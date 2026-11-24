@@ -2,7 +2,7 @@ import { setLocale } from '@unlease/core/i18n';
 import type { CalendarEvent, CalendarLabel } from '../../models/events';
 import { eventFromRecord } from '../../sync/entities';
 import { parseIcs } from '../ics';
-import { defaultImportChoices, forgetImport, importChanges, importedEvents, importUid, knownCalendar, periodCounts, planImport, type ImportFile } from '../importing';
+import { defaultImportChoices, forgetImport, importChanges, importedEvents, importUid, knownCalendar, periodCounts, planImport, quickImportChoices, type ImportFile } from '../importing';
 import { importCounts, importEntries, importReport, importWhen, labelHelp, periodOptions } from '../importWords';
 import { deviceZone } from '../time';
 
@@ -159,6 +159,16 @@ describe('planning an import', () => {
     expect(defaultImportChoices(files).labelNames).toEqual(['Perso', 'Jours fériés en France']);
     expect(defaultImportChoices([file('invite.ics', ics('', SOON))]).labelNames).toBeNull();
     expect(defaultImportChoices([file('club.ics', ics('', SOON, LAST_SPRING))]).labelNames).toEqual(['club']);
+  });
+
+  it('imports in one go with the same choices, without labels', () => {
+    const files = [file('perso.ics', ics('Perso', SOON)), file('feries.ics', ics('Jours fériés en France', LAST_SPRING))];
+    const quick = quickImportChoices(files);
+    expect(quick).toMatchObject({ period: 'all', reminders: 'file', labelNames: null });
+    expect([...quick.filesOff]).toEqual([1]);
+    const plan = planImport(files, [], NOW, counter(), quick);
+    expect(plan.labels).toEqual([]);
+    expect(plan.creates.map(entry => entry.fields.labelIds)).toEqual([[]]);
   });
 });
 

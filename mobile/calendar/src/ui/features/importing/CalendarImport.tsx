@@ -7,9 +7,11 @@
  *    « Choisir un fichier .ics ». A file shared or opened with Agenda lands straight on the preview.
  * 2. Preview: the calendars and what they hold, counted (another calendar added from there), then
  *    every event sorted by date with what becomes of it, each new one left out by its box; the same
- *    file imported before offers « Retirer ces événements ».
- * 3. Choices: the period, a label per calendar, the calendars to leave out, the reminders; each
- *    changes the plan and its counts at once.
+ *    file imported before offers « Retirer ces événements ». Its « Importer » writes at once, as the
+ *    file has it and without labels (`quickImportChoices`); « Import avancé » opens the choices.
+ * 3. Choices: the period, a label per calendar (suggested when the choices first open), the
+ *    calendars to leave out, the reminders; each changes the plan and its counts at once, the
+ *    preview's « Importer » too.
  * 4. Import: planned again against the agenda as it is now, one batch (labels, then events), then the
  *    report; its slip takes it all back.
  */
@@ -23,7 +25,7 @@ import { plural } from '@unlease/core/services/format';
 import { IMPORT_WORDS, type ImportStep, type PreviewEntry } from '@unlease/core/services/importFlow';
 import { EVENT_LIMITS, TRASH_RETENTION_DAYS } from '@unlease/calendar/models/events';
 import type { IcsCalendar } from '@unlease/calendar/services/ics';
-import { defaultImportChoices, importedEvents, importFileName, importLabelNames, knownCalendar, periodCounts, planImport, type ImportChoices, type ImportFile, type ImportOptions, type ImportPeriod, type ImportReminders } from '@unlease/calendar/services/importing';
+import { defaultImportChoices, importedEvents, importFileName, importLabelNames, knownCalendar, periodCounts, planImport, quickImportChoices, type ImportChoices, type ImportFile, type ImportOptions, type ImportPeriod, type ImportReminders } from '@unlease/calendar/services/importing';
 import { calendarMeta, importCounts, importEntries, importReport, labelHelp, periodOptions, reminderOptions } from '@unlease/calendar/services/importWords';
 import { readCalendarFiles } from '@app/importing';
 import { later } from '@app/later';
@@ -34,7 +36,7 @@ import { useLibraryStore } from '@app/store/libraryStore';
 import { showSnack } from '@shared/app/store/uiStore';
 import { pickDocument } from '@shared/platform/documents';
 
-import { AppText, Button, Dialog, Icon, TextField } from '@shared/ui/components';
+import { AppText, Button, Dialog, Icon, ListRow, TextField } from '@shared/ui/components';
 import { ChoiceRadios, ChoiceSwitch, ImportBlock, ImportCounts, ImportFrame, ImportInstructions, ImportPreview, ImportProgress, ImportReport, ImportSheet, useImportHost, type ImportWizardProps } from '@shared/ui/features/importing/ImportFlow';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { RootStackParamList } from '../../navigation/types';
@@ -65,6 +67,8 @@ export function CalendarImport({ onFlow, onImported }: ImportWizardProps) {
   const [choices, setChoices] = useState<ImportChoices | null>(null);
   const [report, setReport] = useState<{ readonly imported: string[]; readonly skipped: string[] } | null>(null);
   const [removing, setRemoving] = useState(false);
+  // The advanced import opened once: its labels suggested then, kept as the person leaves them after.
+  const [advanced, setAdvanced] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   /** Calendars read: the first ones open the preview, more are added to it. */
@@ -74,7 +78,13 @@ export function CalendarImport({ onFlow, onImported }: ImportWizardProps) {
       setNow(Date.now());
       const all = adding ? [...(files ?? []), ...read] : read;
       setFiles(all);
-      setChoices(current => (adding && current ? { ...defaultImportChoices(all), period: current.period, reminders: current.reminders, leftOut: current.leftOut } : defaultImportChoices(all)));
+      // A calendar added keeps what was chosen; with labels on, it gets its own name.
+      setChoices(current =>
+        adding && current
+          ? { ...quickImportChoices(all), period: current.period, reminders: current.reminders, leftOut: current.leftOut, labelNames: current.labelNames ? importLabelNames(all).map((name, at) => current.labelNames?.[at] ?? name) : null }
+          : quickImportChoices(all),
+      );
+      if (!adding) setAdvanced(false);
       setReport(null);
       setStep('preview');
       onFlow?.(true);
@@ -118,9 +128,16 @@ export function CalendarImport({ onFlow, onImported }: ImportWizardProps) {
 
   const change = (patch: Partial<ImportChoices>): void => setChoices(current => (current ? { ...current, ...patch } : current));
 
+  const openAdvanced = (): void => {
+    if (!advanced && files) change({ labelNames: defaultImportChoices(files).labelNames });
+    setAdvanced(true);
+    setStep('choices');
+  };
+
   const restart = useCallback((): void => {
     setFiles(null);
     setChoices(null);
+    setAdvanced(false);
     setReport(null);
     setProblem(null);
     setStep('source');
@@ -191,13 +208,23 @@ export function CalendarImport({ onFlow, onImported }: ImportWizardProps) {
           lead={IMPORT_WORDS.previewLead}
           onBack={restart}
           back={<Button kind="text" label={t('Back')} onPress={restart} />}
-          forward={<Button label={t('Continue')} onPress={() => setStep('choices')} />}
+          forward={<Button icon="download" label={plan.count > 0 ? t('Import {events}', { events: plural(plan.count, 'event') }) : t('Import')} onPress={write} />}
         >
           <ImportSheet>
             <ImportCounts lines={importCounts(plan, context)} />
             <View style={styles.more}>
               <Button kind="text" small icon="plus" label={t('Add another calendar')} busy={reading} onPress={() => later(pick(true))} />
             </View>
+          </ImportSheet>
+          {/* The other way on: the import's choices, before « Importer » at their foot (or back here). */}
+          <ImportSheet>
+            <ListRow
+              icon="settings"
+              title={t('Advanced import')}
+              supporting={t('Choose the period, a label per calendar and the reminders. Otherwise everything comes in as the file has it, without labels.')}
+              trailing={<Icon name="chevronRight" size={20} color={theme.color.inkMuted} />}
+              onPress={openAdvanced}
+            />
           </ImportSheet>
           {imported > 0 ? (
             <ImportSheet title={t('Imported already')}>

@@ -127,6 +127,8 @@ export const FR_SHARED: Dictionary = {
   'events moved to the bin': 'événements placés dans la corbeille',
 
   // The import wizard, both apps: what becomes of each event, the counts, the choices, the report
+  'Advanced import': 'Import avancé',
+  'Choose the period, a label per calendar and the reminders. Otherwise everything comes in as the file has it, without labels.': 'Choisir la période, un libellé par agenda et les rappels. Sinon, tout arrive tel que le fichier le donne, sans libellé.',
   '{when} (UTC)': '{when} (UTC)',
   '{when} ({place} time)': '{when} (heure de {place})',
   'Repeats by a rule Agenda cannot read: only its first date will show.': 'Se répète selon une règle qu’Agenda ne sait pas lire : seule sa première date s’affichera.',

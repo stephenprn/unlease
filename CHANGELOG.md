@@ -4,6 +4,10 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ## [Unreleased]
 
+### Added
+
+- Agenda imports an `.ics` file in one go, on Android and on the web: once the file is read, « Importer {n} événements » under its preview brings every event in as the file has it (its reminders, every date, the holidays' and birthdays' calendars left out among several), without labels. « Import avancé » opens the choices as before: the period, a label per calendar (suggested there), the calendars and the reminders.
+
 ## [0.4.1] - 2026-11-20
 
 ### Changed

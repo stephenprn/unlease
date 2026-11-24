@@ -1,7 +1,8 @@
 /**
  * Agenda's import wizard on the phone: an `.ics` shared with the app lands on its preview (every event
- * with what becomes of it, one left out by its box), the choices change what comes (the period, the
- * label), « Importer » writes one batch, its slip takes it back; the picker's file is read the same,
+ * with what becomes of it, one left out by its box), its « Importer » writes at once without labels,
+ * « Import avancé » opens the choices that change what comes (the period, the label), « Importer »
+ * writes one batch, its slip takes it back; the picker's file is read the same,
  * and its copy in the cache goes. Réglages' « Effacer des données » opens Agenda's parts.
  */
 import { Linking } from 'react-native';
@@ -80,7 +81,7 @@ describe('Agenda, its import', () => {
       pressables(tree, 'Importer Jour de l’an 2020')[0]!.props.onPress();
     });
     await settle();
-    await press(tree, 'Continuer');
+    await press(tree, 'Import avancé');
     expect(textOf(tree)).toContain('Vos choix');
     expect(textOf(tree)).toContain('Nom du libellé');
     await press(tree, 'Importer 1\u00a0événement');
@@ -95,6 +96,21 @@ describe('Agenda, its import', () => {
     await act(async () => snack.action!.run());
     expect(live()).toHaveLength(0);
     expect(useLibraryStore.getState().calendarLabels[label.id]!.deletedAt).not.toBeNull();
+  });
+
+  it('imports a shared file in one go from its preview, without labels', async () => {
+    media.texts['/cache/perso.ics'] = ICS;
+    __queueShare({ id: 'file-2', mimeType: 'text/calendar', text: '', subject: '', files: ['/cache/perso.ics'] });
+    const tree = await boot({ onboarded: true });
+    await settle();
+    expect(textOf(tree)).toContain('Import avancé');
+    await press(tree, 'Importer 2\u00a0événements');
+    expect(textOf(tree)).toContain('Import terminé');
+    expect(live().map(event => [event.title, event.labelIds]).sort()).toEqual([
+      ['Jour de l’an 2020', []],
+      ['Noël', []],
+    ]);
+    expect(Object.values(useLibraryStore.getState().calendarLabels).filter(label => label.deletedAt === null)).toHaveLength(0);
   });
 
   it('reads a picked file, says when it is no calendar, and goes back a step', async () => {

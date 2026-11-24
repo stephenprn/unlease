@@ -995,6 +995,7 @@ Four steps, the same in every app on both clients (`core/services/importFlow.ts`
 - **Import:** a counted meter, then the report: « Import terminé » with the ok tick, what came in, « Laissé de côté » and why, the app's home, « Importer un autre fichier » (never a way out of the first run).
 - **Trail:** over the step's title and lead: the first run's stones at 24 (web), matcha dots with the steps' names (phone). Inside the first run, no trail: one meta line (« Aperçu · Étape 2 sur 4 »).
 - **Foot:** « Retour » (text), then the way on, filled: « Continuer », then « Importer {n} … » with `download`.
+- **In one go (Agenda):** the preview's way on is « Importer {n} … » itself, the file as it is with the default choices and no labels; the choices are one row under the counts, « Import avancé » (`settings`, its effect in meta, a chevron), never a second filled button in the foot.
 
 ### Erasing Data
 « Effacer des données », a page per app (`core/services/erase.ts`).

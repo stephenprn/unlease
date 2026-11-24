@@ -166,6 +166,14 @@ export function defaultImportChoices(files: readonly ImportFile[]): ImportChoice
   };
 }
 
+/**
+ * What the preview's « Importer » writes when the advanced import is never opened: the same, without
+ * labels. Opening it suggests a label per named calendar (`defaultImportChoices`).
+ */
+export function quickImportChoices(files: readonly ImportFile[]): ImportChoices {
+  return { ...defaultImportChoices(files), labelNames: null };
+}
+
 /** The first day a period keeps (null: all of them). */
 export function periodStart(period: ImportPeriod, now: number): Day | null {
   const day = todayOf(now);

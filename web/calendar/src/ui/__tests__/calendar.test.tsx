@@ -259,6 +259,20 @@ describe('Agenda’s web app', () => {
     expect(location.pathname).toBe('/agenda/settings/import');
   });
 
+  it('imports in one go from the preview, as the file has it and without labels', async () => {
+    const user = userEvent.setup();
+    const ics = ['BEGIN:VCALENDAR', 'X-WR-CALNAME:Perso', 'BEGIN:VEVENT', 'UID:q@example.org', 'DTSTART;VALUE=DATE:20261225', 'DTEND;VALUE=DATE:20261226', 'SUMMARY:Noël', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    open('/agenda/settings/import');
+    render(<App />);
+    act(() => setImportFiles([new File([ics], 'perso.ics', { type: 'text/calendar' })]));
+    expect(await screen.findByRole('heading', { name: 'Ce que contient le fichier' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Importer 1\s+événement$/ }));
+    expect(await screen.findByRole('heading', { name: 'Import terminé' })).toBeInTheDocument();
+    const live = Object.values(state().events).filter(event => event.deletedAt === null && event.trashedAt === null);
+    expect(live.map(event => [event.title, event.labelIds])).toEqual([['Noël', []]]);
+    expect(Object.values(state().labels).filter(label => label.deletedAt === null)).toHaveLength(0);
+  });
+
   it('imports through its wizard: the preview, the choices, the report, taken back on its slip or later', async () => {
     const user = userEvent.setup();
     const ics = [
@@ -294,7 +308,9 @@ describe('Agenda’s web app', () => {
     expect(within(list).getByText('Annulé dans le fichier')).toBeInTheDocument();
     // The old one left out by its box.
     await user.click(within(list).getByRole('checkbox', { name: 'Importer Jour de l’an 2020' }));
-    await user.click(screen.getByRole('button', { name: 'Continuer' }));
+    // « Importer » is there already; « Import avancé » opens the choices, a label suggested.
+    expect(screen.getByRole('button', { name: /^Importer 1\s+événement$/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Import avancé/ }));
     expect(await screen.findByRole('heading', { name: 'Vos choix' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Nom du libellé' })).toHaveValue('Perso');
     expect(screen.getByRole('button', { name: /^Importer 1\s+événement$/ })).toBeInTheDocument();
