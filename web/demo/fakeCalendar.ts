@@ -161,6 +161,13 @@ export function calendarRoute(store: CalendarStore, url: URL, method: string, bo
     if (!request.login) return json({ status: 'login' });
     return json({ status: 'ready', kind: 'caldav', url: address, name: '' });
   }
+  if (path === '/api/calendar/feeds/refresh' && method === 'POST') {
+    // The demo's calendars are its own: each read again at once, none failing.
+    const now = Date.now();
+    const followed = store.records().filter(record => record.type === 'calendarFeed' && record.id !== HOLIDAYS_FEED_ID && record.fields.deletedAt === null);
+    for (const record of followed) store.write('calendarFeed', record.id, { refreshedAt: now, error: '' });
+    return json({ read: followed.length, failed: 0 });
+  }
   const refresh = /^\/api\/calendar\/feeds\/([^/]+)\/refresh$/.exec(path);
   if (refresh && method === 'POST') {
     const now = Date.now();

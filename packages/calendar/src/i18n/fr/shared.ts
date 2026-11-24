@@ -239,6 +239,12 @@ export const FR_SHARED: Dictionary = {
   'Kept by your server alone, never on your devices. If your account offers them, prefer an app password.': 'Gardé par votre serveur seul, jamais sur vos appareils. Si votre compte en propose, préférez un mot de passe d’application.',
   'This login no longer opens this calendar.': 'Cet identifiant n’ouvre plus cet agenda.',
   'Login saved: the server is reading the calendar again.': 'Identifiant enregistré : le serveur relit l’agenda.',
+  // Every subscription read again at once (« Autres agendas », Agenda pulled down on the phone)
+  'Read all again': 'Tout relire',
+  'calendar read again': 'agenda relu',
+  'calendars read again': 'agendas relus',
+  'calendar could not be read': 'agenda n’a pas pu être lu',
+  'calendars could not be read': 'agendas n’ont pas pu être lus',
   // The server's words on a calendar (its error, or why an address was refused), shown through t().
   'Login or password refused': 'Identifiant ou mot de passe refusé',
   'Login to enter again': 'Identifiant à saisir à nouveau',

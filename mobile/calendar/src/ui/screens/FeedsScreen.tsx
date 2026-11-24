@@ -1,7 +1,8 @@
 /**
  * The calendars one subscribes to (an iCalendar address: Google Agenda's « Adresse secrète au format
  * iCal », a team's, a sports club's) and the public holidays: each shown or hidden on every device, its
- * colour, its name, when the server last read it (or why it could not), read again now, or left. The
+ * colour, its name, when the server last read it (or why it could not), read again now (one, or all
+ * at once; pulling Agenda's views down reads them too), or left. The
  * server reads each address, every few hours; its events are read-only here (« Dupliquer » makes one's
  * own). An address that cannot be read, or one already followed, is said under its field. A calendar
  * linked from a website (`webcal://`) opens here with its address in the field: subscribed only once
@@ -23,7 +24,8 @@ import { FEED_LOGIN_LIMITS, type FeedConnectResponse } from '@unlease/calendar/s
 import { createId } from '@unlease/core/services/ids';
 import { subscribe, unsubscribe, updateFeed } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
-import { connectFeed, refreshFeed } from '@app/sync/transport';
+import { connectFeed } from '@app/sync/transport';
+import { readFeedAgain, readFeedsAgain } from '@app/feedReading';
 import { later } from '@app/later';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { selectServer, useSettingsStore } from '@shared/app/store/settingsStore';
@@ -48,6 +50,9 @@ export function FeedsScreen({ navigation, route }: ScreenProps<'Feeds'>) {
   const [coloring, setColoring] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [readingAll, setReadingAll] = useState(false);
+  // « Tout relire »: the subscriptions (the holidays keep their pace), offered from two of them.
+  const subscriptions = order.filter(id => id !== HOLIDAYS_FEED_ID && feeds[id]).length;
   const [relogging, setRelogging] = useState<string | null>(null);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -134,16 +139,14 @@ export function FeedsScreen({ navigation, route }: ScreenProps<'Feeds'>) {
   }, [handedUrl, urlField]);
 
   const refresh = async (id: string): Promise<void> => {
-    if (!server) return;
     setBusy(id);
-    try {
-      await refreshFeed(server, id);
-      showSnack(t('Calendar read again'), undefined, { tone: 'success' });
-    } catch (error) {
-      showSnack(error instanceof Error && error.message ? t(error.message) : t('Server unreachable'), undefined, { tone: 'error' });
-    } finally {
-      setBusy(null);
-    }
+    await readFeedAgain(id);
+    setBusy(null);
+  };
+  const readAll = async (): Promise<void> => {
+    setReadingAll(true);
+    await readFeedsAgain();
+    setReadingAll(false);
   };
 
   const coloringFeed = coloring ? feeds[coloring] : undefined;
@@ -195,6 +198,11 @@ export function FeedsScreen({ navigation, route }: ScreenProps<'Feeds'>) {
           </Section>
           {order.length > 0 ? (
             <Section title={t('Your calendars')}>
+              {server && subscriptions > 1 ? (
+                <View style={styles.readAll}>
+                  <Button kind="text" small icon="refresh" label={t('Read all again')} busy={readingAll} onPress={() => later(readAll())} />
+                </View>
+              ) : null}
               {order.map(id => {
                 const feed = feeds[id];
                 if (!feed) return null;
@@ -377,4 +385,6 @@ const makeStyles = (theme: Theme) =>
     sheet: { paddingHorizontal: SHEET_INSET, paddingBottom: 8 },
     sheetForm: { paddingHorizontal: SHEET_INSET, paddingBottom: 12, gap: 14 },
     submit: { flexDirection: 'row', justifyContent: 'flex-end' },
+    // « Tout relire » at the end of the cards' column, over them.
+    readAll: { flexDirection: 'row', justifyContent: 'flex-end' },
   });

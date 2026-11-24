@@ -1,9 +1,10 @@
-/** What both clients say and draw alike: the slips, the lengths, the week's numbers, the layers' colours, the Administration's lines. */
+/** What both clients say and draw alike: the slips (an event deleted, the subscriptions read again), the lengths, the week's numbers, the layers' colours, the Administration's lines. */
 import { setLocale } from '@unlease/core/i18n';
 import type { ServerSettings } from '@unlease/core/sync/settings';
 import { askLine, holidaysLine, publishLine } from '../admin';
 import { LAYER_COLORS } from '../colors';
 import { deletedForGoodWords, deletedWords, lengthWords, weekNumberShort } from '../eventText';
+import { feedsReadWords } from '../feeds';
 import { weekCodesFrom } from '../recurrence';
 
 const settings = (calendar: Partial<ServerSettings['calendar']>, keyed = true): ServerSettings =>
@@ -38,6 +39,16 @@ describe('the words both clients share', () => {
     expect(weekCodesFrom(1)).toEqual([1, 2, 3, 4, 5, 6, 0]);
     expect(weekCodesFrom(0)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(weekCodesFrom(6)).toEqual([6, 0, 1, 2, 3, 4, 5]);
+  });
+
+  it('says how the subscriptions were read again, a failure as a warning', () => {
+    const plain = (words: string): string => words.replace(/\u00a0/g, ' ');
+    expect(feedsReadWords({ read: 3, failed: 0 })).toMatchObject({ tone: 'success' });
+    expect(plain(feedsReadWords({ read: 3, failed: 0 }).message)).toBe('3 agendas relus');
+    expect(plain(feedsReadWords({ read: 1, failed: 0 }).message)).toBe('1 agenda relu');
+    expect(feedsReadWords({ read: 2, failed: 1 })).toMatchObject({ tone: 'warning' });
+    expect(plain(feedsReadWords({ read: 2, failed: 1 }).message)).toBe('1 agenda n’a pas pu être lu');
+    expect(plain(feedsReadWords({ read: 0, failed: 2 }).message)).toBe('2 agendas n’ont pas pu être lus');
   });
 
   it('paints the other apps’ layers in one pigment each', () => {

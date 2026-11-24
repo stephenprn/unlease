@@ -1934,6 +1934,18 @@ li.person {
 }
 
 /* « Autres agendas »: a file rather than an address, under the form and apart from it by a hairline; its words, then its button at the end (under them on a narrow window). */
+/* « Tout relire » over the subscriptions, at their end. */
+.feeds {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.feedsHead {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .feedsImport {
   display: flex;
   flex-wrap: wrap;

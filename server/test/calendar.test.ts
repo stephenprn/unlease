@@ -188,6 +188,29 @@ describe('Agenda on the server', () => {
     expect((await server.app.request('/api/calendar/feeds/club/refresh', { method: 'POST', headers: AUTH })).status).toBe(404);
   });
 
+  it('reads every followed calendar at once, not one read in the last minute, and counts what failed', async () => {
+    const other = 'https://calendar.example.org/other.ics';
+    const fetcher = new FakeFetcher({ [FEED_URL]: { status: 200, body: ics(vevent('a@x', 'A', '20261103T190000')) }, [other]: { status: 404, body: 'gone' } });
+    server = createTestServer({ fetcher });
+    server.sync.push([feed('club', FEED_URL), feed('gone', other), feed('old', FEED_URL, { deletedAt: OLD })]);
+    // The push read them already, this minute: counted as they stand, not read again.
+    await server.calendar.feeds.refresh('club');
+    await server.calendar.feeds.refresh('gone');
+    const asked = () => fetcher.calls.length;
+    const before = asked();
+    const refreshAll = () => server.app.request('/api/calendar/feeds/refresh', { method: 'POST', headers: AUTH });
+    let response = await refreshAll();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ read: 1, failed: 1 });
+    expect(asked()).toBe(before);
+    // A minute on, both are read again (the deleted one and the holidays never).
+    server.time.value += 60_000;
+    response = await refreshAll();
+    expect(await response.json()).toEqual({ read: 1, failed: 1 });
+    expect(asked()).toBe(before + 2);
+    expect(liveEvents(server, 'club')).toHaveLength(1);
+  });
+
   it('keeps a country’s holidays, its region’s too, and drops them with the country', async () => {
     const year = (y: number) => [
       { date: `${y}-01-01`, localName: 'Jour de l’an', name: 'New Year’s Day', countryCode: 'FR', global: true, counties: null },

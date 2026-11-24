@@ -20,6 +20,27 @@ export const PUSH_SUBSCRIPTIONS_PATH = '/api/calendar/push/subscriptions';
 /** `POST /api/calendar/feeds/<id>/refresh`: the server reads the address again now. */
 export const feedRefreshPath = (id: string): string => `/api/calendar/feeds/${encodeURIComponent(id)}/refresh`;
 
+/**
+ * `POST /api/calendar/feeds/refresh`: every calendar followed by its address read again now, as a
+ * person asks (« Tout relire », Agenda pulled down on the phone); the public holidays keep their own
+ * pace. One read in the last minute is not read again. It answers once all are read: how many were
+ * read, and how many failed (each says why on its calendar, `feed.error`). Their events come by sync.
+ */
+export const FEEDS_REFRESH_PATH = '/api/calendar/feeds/refresh';
+
+export interface FeedsRefreshResponse {
+  readonly read: number;
+  readonly failed: number;
+}
+
+export function parseFeedsRefreshResponse(value: unknown): FeedsRefreshResponse | null {
+  if (!isObject(value)) return null;
+  const count = (key: string): number | null => (typeof value[key] === 'number' && Number.isInteger(value[key]) && (value[key] as number) >= 0 ? (value[key] as number) : null);
+  const read = count('read');
+  const failed = count('failed');
+  return read === null || failed === null ? null : { read, failed };
+}
+
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isWhen = (value: unknown): value is string => typeof value === 'string' && (DAY_PATTERN.test(value) || WALL_PATTERN.test(value));
 

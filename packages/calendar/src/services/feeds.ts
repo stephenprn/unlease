@@ -6,6 +6,7 @@
  * not written again (the sync carries nothing). Events long past are left out, so a calendar years
  * old stays small.
  */
+import { plural } from '@unlease/core/services/format';
 import { markupFromPlain } from '@unlease/core/services/richText';
 import { isHttpUrl } from '@unlease/core/services/url';
 import type { Fields } from '@unlease/core/sync/record';
@@ -156,3 +157,12 @@ export const draftLength = (draft: FeedDraft): number => eventLength({ start: dr
 
 /** Whether a draft is all day. */
 export const draftAllDay = (draft: FeedDraft): boolean => isDay(draft.fields.start as string);
+
+/**
+ * What the slip says once every subscribed calendar was read again (« Tout relire », Agenda pulled
+ * down on the phone): how many, or how many failed (each says why on its row in « Autres agendas »).
+ */
+export function feedsReadWords(outcome: { readonly read: number; readonly failed: number }): { readonly message: string; readonly tone: 'success' | 'warning' } {
+  if (outcome.failed > 0) return { message: plural(outcome.failed, 'calendar could not be read', 'calendars could not be read'), tone: 'warning' };
+  return { message: plural(outcome.read, 'calendar read again', 'calendars read again'), tone: 'success' };
+}

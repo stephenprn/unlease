@@ -19,7 +19,8 @@ import { useAgenda } from '@app/hooks/useAgenda';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { useMinute } from '@shared/app/hooks/useMinute';
 
-import { AppText, EdgeSectionList, EmptyLine, EmptyState, FAB_CLEARANCE, Grain, GroundSlice, Organic, RowPanel, useArrivals, usePullToSync, type RowPlace } from '@shared/ui/components';
+import { AppText, EdgeSectionList, EmptyLine, EmptyState, FAB_CLEARANCE, Grain, GroundSlice, Organic, RowPanel, useArrivals, type RowPlace } from '@shared/ui/components';
+import { useAgendaPull } from './useAgendaPull';
 import { listIn } from '@shared/ui/theme/motion';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
@@ -76,7 +77,7 @@ function ScheduleViewComponent({ from, today, labelId, twelveHours, onOpen }: Sc
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const pullToSync = usePullToSync();
+  const pullToSync = useAgendaPull();
   // Each minute: what ends lies back, the now line moves.
   const now = useMinute();
   const [span, setSpan] = useState(STEP_DAYS);

@@ -27,7 +27,8 @@ import { SHAPES } from '@unlease/design/shapes';
 import { useTodayPlan } from '@app/hooks/useTodayPlan';
 import { useWeather } from '@app/hooks/useWeather';
 
-import { AppText, Button, EdgeScrollView, EmptyLine, EmptyState, FAB_CLEARANCE, Icon, Tappable, useArrivals, usePullToSync } from '@shared/ui/components';
+import { AppText, Button, EdgeScrollView, EmptyLine, EmptyState, FAB_CLEARANCE, Icon, Tappable, useArrivals } from '@shared/ui/components';
+import { useAgendaPull } from './useAgendaPull';
 import { listIn, listPressDelay } from '@shared/ui/theme/motion';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
@@ -171,7 +172,7 @@ function TodayViewComponent({ today, now, twelveHours, homePlace, journal, onOpe
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const pullToSync = usePullToSync();
+  const pullToSync = useAgendaPull();
   const { plan, dailyPageId } = useTodayPlan(today, now);
   const rows = useMemo(() => [...plan.allDay, ...plan.timed], [plan]);
   const weather = useWeather(

@@ -4,7 +4,7 @@
  * the suite's guarded reader (`webcal://` as `https://`, public addresses only, 10 MB at most) and
  * keeps its events as Agenda's records, marked with the calendar (`feedId`), rewriting only what
  * changed (`planFeed`). An address is read when its calendar is made or its address changes, every
- * six hours, and when someone asks (`POST /api/calendar/feeds/:id/refresh`); a calendar deleted takes
+ * six hours, and when someone asks (`POST /api/calendar/feeds/:id/refresh`, or all at once); a calendar deleted takes
  * its events with it. A reading that fails says why on the calendar (`error`), and what it served
  * before stays. An address is tried before a device follows it (`connect`): read as iCalendar, or,
  * when it asks for a login and one is given, found over CalDAV, its login then kept.
@@ -26,6 +26,8 @@ import type { FeedLogins } from './logins';
 
 /** How often a calendar is read again. */
 export const FEED_INTERVAL_MS = 6 * 3_600_000;
+/** A calendar read this recently is not read again when a person asks for them all. */
+export const FEED_FRESH_MS = 60_000;
 export const FEED_MAX_BYTES = 10 * 1024 * 1024;
 const FEED_TIMEOUT_MS = 30_000;
 const USER_AGENT = 'Mozilla/5.0 (compatible; calendar subscription)';
@@ -150,6 +152,27 @@ export class FeedReader {
     const job = this.readFeed(feedId).finally(() => this.running.delete(feedId));
     this.running.set(feedId, job);
     return job;
+  }
+
+  /**
+   * Every live calendar followed by its address read now, side by side (`POST
+   * /api/calendar/feeds/refresh`): one read in the last minute counts as it stands, not read again.
+   */
+  async refreshAll(): Promise<{ readonly read: number; readonly failed: number }> {
+    const now = this.options.now();
+    const outcomes = await Promise.all(
+      this.options.records.ofType('calendarFeed').flatMap(record => {
+        if (record.id === HOLIDAYS_FEED_ID || typeof record.fields.deletedAt === 'number' || (record.fields.kind !== 'ics' && record.fields.kind !== 'caldav')) return [];
+        const last = this.read.get(record.id)?.at;
+        if (last !== undefined && now - last < FEED_FRESH_MS) {
+          const failed = typeof record.fields.error === 'string' && record.fields.error !== '';
+          return [Promise.resolve<FeedOutcome>(failed ? { ok: false, status: 502, error: record.fields.error as string } : { ok: true })];
+        }
+        return [this.refresh(record.id)];
+      }),
+    );
+    const failed = outcomes.filter(outcome => !outcome.ok).length;
+    return { read: outcomes.length - failed, failed };
   }
 
   /** What a push brought: a calendar made, its address changed, or deleted. */

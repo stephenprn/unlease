@@ -7,7 +7,8 @@ import { addDays, dayKey } from '@unlease/calendar/services/time';
 import { itemDay } from '@app/agenda';
 import { useAgenda } from '@app/hooks/useAgenda';
 
-import { EdgeScrollView, FAB_CLEARANCE, usePullToSync } from '@shared/ui/components';
+import { EdgeScrollView, FAB_CLEARANCE } from '@shared/ui/components';
+import { useAgendaPull } from './useAgendaPull';
 import { MiniMonth } from './MiniMonth';
 
 export interface YearViewProps {
@@ -21,7 +22,7 @@ export interface YearViewProps {
 
 function YearViewComponent({ year, today, weekStart, labelId, onDay, onMonth }: YearViewProps) {
   const insets = useSafeAreaInsets();
-  const pullToSync = usePullToSync();
+  const pullToSync = useAgendaPull();
   const first = dayKey(year, 1, 1);
   const agenda = useAgenda(first, dayKey(year + 1, 1, 1), labelId);
   const marked = useMemo(() => {

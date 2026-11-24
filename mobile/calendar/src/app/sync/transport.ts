@@ -1,6 +1,6 @@
 /**
  * Agenda's routes on the server (the weather, Claude reading typed words, questions about the
- * calendar, a subscription read again, the holidays' countries) and those of the other apps it asks
+ * calendar, a subscription or all of them read again, the holidays' countries) and those of the other apps it asks
  * (where an event is mentioned, a meeting's page or the day's page in Pages, a gift idea for Carnet),
  * over the suite's transport (`@shared/app/sync/transport`), which this file hands on whole.
  */
@@ -14,6 +14,9 @@ import {
   COUNTRIES_PATH,
   FEED_CONNECT_PATH,
   feedRefreshPath,
+  FEEDS_REFRESH_PATH,
+  parseFeedsRefreshResponse,
+  type FeedsRefreshResponse,
   PARSE_PATH,
   parseCalendarAskResponse,
   parseCountries,
@@ -95,6 +98,11 @@ export function connectFeed(config: ServerConfig, request: FeedConnectRequest): 
 /** `POST /api/calendar/feeds/<id>/refresh`: the server reads the address again now. */
 export function refreshFeed(config: ServerConfig, id: string): Promise<true> {
   return askServer(config, feedRefreshPath(id), {}, () => true as const);
+}
+
+/** `POST /api/calendar/feeds/refresh`: every subscription read again now, how many were read and how many failed. */
+export function refreshFeeds(config: ServerConfig): Promise<FeedsRefreshResponse> {
+  return askServer(config, FEEDS_REFRESH_PATH, {}, parseFeedsRefreshResponse);
 }
 
 export async function fetchCountries(config: ServerConfig, signal?: AbortSignal): Promise<readonly HolidayCountry[]> {

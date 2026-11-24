@@ -14,6 +14,9 @@ import {
   COUNTRIES_PATH,
   FEED_CONNECT_PATH,
   feedRefreshPath,
+  FEEDS_REFRESH_PATH,
+  parseFeedsRefreshResponse,
+  type FeedsRefreshResponse,
   PARSE_PATH,
   parseCalendarAskResponse,
   parseCountries,
@@ -72,6 +75,11 @@ export function connectFeed(config: ServerConfig, request: FeedConnectRequest): 
 /** Asks the server to read a subscribed calendar again now. */
 export function refreshFeed(config: ServerConfig, id: string): Promise<true> {
   return postJson(config, feedRefreshPath(id), {}, () => true);
+}
+
+/** Asks the server to read every subscribed calendar again now: how many were read, how many failed. */
+export function refreshFeeds(config: ServerConfig): Promise<FeedsRefreshResponse> {
+  return postJson(config, FEEDS_REFRESH_PATH, {}, parseFeedsRefreshResponse);
 }
 
 export function makeEventPage(config: ServerConfig, body: FromEventRequest): Promise<PageMade> {

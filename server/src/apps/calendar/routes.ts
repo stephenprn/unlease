@@ -16,6 +16,7 @@ import {
   COUNTRIES_PATH,
   FEED_CONNECT_PATH,
   FEED_LOGIN_LIMITS,
+  FEEDS_REFRESH_PATH,
   FROM_LINK_PATH,
   PARSE_PATH,
   parseCalendarAskRequest,
@@ -97,6 +98,8 @@ export function calendarRoutes(app: Hono<Env>, services: CalendarServices): void
     const outcome = await feeds.connect(request);
     return outcome.ok ? c.json(outcome.answer, 200, noStore) : c.json({ error: outcome.error }, outcome.status);
   });
+
+  app.post(FEEDS_REFRESH_PATH, async c => c.json(await feeds.refreshAll(), 200, noStore));
 
   app.post('/api/calendar/feeds/:id/refresh', async c => {
     const id = c.req.param('id');

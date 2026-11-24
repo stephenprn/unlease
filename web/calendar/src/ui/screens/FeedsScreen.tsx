@@ -2,7 +2,7 @@
  * « Autres agendas »: the calendars subscribed to by their address (Google's « Adresse secrète au
  * format iCal », any iCalendar address, or a calendar behind a login, read over CalDAV: a mailbox's,
  * Nextcloud's), read by the server and kept read-only here, each shown or
- * hidden on every device, renamed, coloured, read again now or unsubscribed; the public holidays
+ * hidden on every device, renamed, coloured, read again now (one, or all at once) or unsubscribed; the public holidays
  * (set in the Administration) among them. A file rather than an address goes to the import, its
  * events copied once (`paths.importer`). An address is tried by the server before it is followed:
  * one that asks for a login shows the login's fields, one that opens several calendars asks which; a
@@ -21,7 +21,7 @@ import { createId } from '@unlease/core/services/ids';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { selectServer, useSettingsStore } from '@shared/app/store/settings';
-import { showError, showSnack, showUndo } from '@shared/app/store/ui';
+import { showSnack, showUndo } from '@shared/app/store/ui';
 import { Button } from '@shared/ui/components/Button';
 import { SelectField } from '@shared/ui/components/SelectField';
 import { Switch } from '@shared/ui/components/Checkbox';
@@ -33,7 +33,8 @@ import { TextField } from '@shared/ui/components/TextField';
 import { useForm, type FieldBinding, type SaveOutcome } from '@shared/ui/components/useForm';
 import { PageHead } from '@shared/ui/navigation/PageHead';
 import { adminPath, Link, navigate, paths as shellPaths } from '@shared/ui/router';
-import { connectFeed, refreshFeed } from '../../app/api';
+import { connectFeed } from '../../app/api';
+import { readFeedAgain, readFeedsAgain } from '../../app/feedReading';
 import { addFeed, deleteFeed, renameFeed, setFeedAccount, setFeedColor, setFeedHidden } from '../../app/store/actions';
 import { useCalendarStore } from '../../app/store/library';
 import styles from '../calendar.module.css';
@@ -117,16 +118,9 @@ function FeedRow({ feed }: { feed: CalendarFeed }) {
   const caldav = feed.kind === 'caldav';
   const holidays = feed.id === HOLIDAYS_FEED_ID;
   const refresh = async (): Promise<void> => {
-    if (!server) return;
     setBusy(true);
-    try {
-      await refreshFeed(server, feed.id);
-      showSnack(t('Calendar read again'), undefined, { tone: 'success' });
-    } catch (error) {
-      showError(error instanceof Error ? error.message : t('The server isn’t responding'));
-    } finally {
-      setBusy(false);
-    }
+    await readFeedAgain(feed.id);
+    setBusy(false);
   };
   return (
     <li className={styles.item}>
@@ -168,6 +162,14 @@ export function FeedsScreen() {
   const feeds = useCalendarStore(s => s.feeds);
   const live = useMemo(() => Object.values(feeds).filter(feed => feed.deletedAt === null).sort((a, b) => (a.position < b.position ? -1 : 1)), [feeds]);
   const server = useSettingsStore(selectServer);
+  // « Tout relire »: the subscriptions (the holidays keep their pace), shown from two of them.
+  const followed = live.filter(feed => feed.id !== HOLIDAYS_FEED_ID).length;
+  const [readingAll, setReadingAll] = useState(false);
+  const readAll = async (): Promise<void> => {
+    setReadingAll(true);
+    await readFeedsAgain();
+    setReadingAll(false);
+  };
   const [url, setUrl] = useState('');
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
@@ -269,13 +271,22 @@ export function FeedsScreen() {
       {live.length === 0 ? (
         <EmptyState scene="reminders" title={t('No other calendars')} text={t('The calendars you subscribe to, and the public holidays, appear here.')} />
       ) : (
-        <OutlinedBox kind="panel" lift="card" className={`${styles.panel} paper`}>
-          <ul className={styles.list}>
-            {live.map(feed => (
-              <FeedRow key={feed.id} feed={feed} />
-            ))}
-          </ul>
-        </OutlinedBox>
+        <div className={styles.feeds}>
+          {followed > 1 ? (
+            <div className={styles.feedsHead}>
+              <Button kind="text" icon="refresh" disabled={!server} busy={readingAll} onClick={() => void readAll()}>
+                {t('Read all again')}
+              </Button>
+            </div>
+          ) : null}
+          <OutlinedBox kind="panel" lift="card" className={`${styles.panel} paper`}>
+            <ul className={styles.list}>
+              {live.map(feed => (
+                <FeedRow key={feed.id} feed={feed} />
+              ))}
+            </ul>
+          </OutlinedBox>
+        </div>
       )}
     </div>
   );

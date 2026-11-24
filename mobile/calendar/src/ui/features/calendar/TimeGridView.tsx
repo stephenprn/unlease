@@ -22,7 +22,8 @@ import { useLibraryStore } from '@app/store/libraryStore';
 import { useCalendarUiStore } from '@app/store/calendarUi';
 import { haptic } from '@shared/platform/haptics';
 
-import { AppText, FAB_CLEARANCE, Icon, Organic, ScrollEdges, Tappable, useArrivals, usePullToSync } from '@shared/ui/components';
+import { AppText, FAB_CLEARANCE, Icon, Organic, ScrollEdges, Tappable, useArrivals } from '@shared/ui/components';
+import { useAgendaPull } from './useAgendaPull';
 import { listIn } from '@shared/ui/theme/motion';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
@@ -90,7 +91,7 @@ function TimeGridViewComponent({ days, today, labelId, twelveHours, weekNumbers,
   );
   // The day scrolls up from under the bottom bar, which lies over the screen's foot.
   const insets = useSafeAreaInsets();
-  const pullToSync = usePullToSync();
+  const pullToSync = useAgendaPull();
   const state = useLibraryStore.getState();
 
   // Opens on the morning, or on now when today shows and it is later; turning the period keeps the hours where they were, as a page turned keeps its line.

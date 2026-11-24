@@ -18,7 +18,7 @@ import { aloneShown, feedKey, labelKey, layerKey, OWN_KEY, shownChoices, type Sh
 import { pebbleTurnOf } from '@unlease/design/pebbles';
 import { addDays, deviceZone, instantToWall, monthGrid, startOfMonth } from '@unlease/calendar/services/time';
 
-import { useSettingsStore } from '@shared/app/store/settings';
+import { selectServer, useSettingsStore } from '@shared/app/store/settings';
 import { useServerSettingsStore } from '@shared/app/store/serverSettings';
 import { showError } from '@shared/app/store/ui';
 import { Icon } from '@shared/ui/components/Icon';
@@ -31,6 +31,7 @@ import shell from '@shared/ui/navigation/shell.module.css';
 import { navigate, paths as shellPaths, type Arrival, type Route } from '@shared/ui/router';
 import { usePresence } from '@shared/ui/components/presence';
 import { askParse } from '../app/api';
+import { readFeedAgain } from '../app/feedReading';
 import { useItems, LAYER_COLORS } from '../app/hooks/useItems';
 import { useNow } from '../app/hooks/useToday';
 import { setFeedHidden } from '../app/store/actions';
@@ -181,23 +182,26 @@ const altClick = (): string => t('{key}+click', { key: isApple() ? '⌥' : 'Alt'
 /**
  * A calendar's menu (its row's ⋮, a right-click on the row): « Afficher uniquement celui-ci » unless
  * it shows alone already, « Tout afficher » while one shows alone (or none); empty when there is
- * nothing to offer. An Alt-click on its stone runs its first choice at once (`quick`).
+ * nothing to offer; then what the row adds (a subscription: « Relire maintenant »). An Alt-click on
+ * its stone runs its first showing choice at once (`quick`).
  */
-function onlyChoices(only: { readonly key: string; readonly shown: Shown } | undefined): { readonly items: MenuItem[]; readonly quick: () => void } | null {
-  if (!only) return null;
-  const choices = shownChoices(only.shown, only.key);
-  const alone = aloneShown(only.shown) === only.key;
-  const items: MenuItem[] = [
-    ...(choices.only ? [{ label: t('Show only this one'), icon: 'eye' as const, shortcut: altClick(), onSelect: () => showOnlyCalendar(only.key) }] : []),
-    ...(choices.all ? [{ label: t('Show all'), icon: 'restore' as const, ...(alone ? { shortcut: altClick() } : {}), onSelect: showAllCalendars }] : []),
-  ];
+function onlyChoices(only: { readonly key: string; readonly shown: Shown } | undefined, more: readonly MenuItem[] = []): { readonly items: MenuItem[]; readonly quick: (() => void) | null } | null {
+  const choices = only ? shownChoices(only.shown, only.key) : { only: false, all: false };
+  const alone = only ? aloneShown(only.shown) === only.key : false;
+  const shown: MenuItem[] = only
+    ? [
+        ...(choices.only ? [{ label: t('Show only this one'), icon: 'eye' as const, shortcut: altClick(), onSelect: () => showOnlyCalendar(only.key) }] : []),
+        ...(choices.all ? [{ label: t('Show all'), icon: 'restore' as const, ...(alone ? { shortcut: altClick() } : {}), onSelect: showAllCalendars }] : []),
+      ]
+    : [];
+  const items = [...shown, ...more.map((item, at) => (at === 0 && shown.length > 0 ? { ...item, separatorBefore: true } : item))];
   if (items.length === 0) return null;
-  return { items, quick: () => (alone ? showAllCalendars() : showOnlyCalendar(only.key)) };
+  return { items, quick: only && shown.length > 0 ? () => (alone ? showAllCalendars() : showOnlyCalendar(only.key)) : null };
 }
 
 /** What another app lays on the calendar (`app`): named for what it lays, the app it comes from at the row's end, as the phone's chips. */
-function ToggleRow({ label, app, color, checked, onToggle, onNavigate, to, stone, only }: { label: string; app?: string; color: string | null; checked: boolean; onToggle: () => void; onNavigate?: () => void; to?: string; stone?: string; only?: { readonly key: string; readonly shown: Shown } }) {
-  const menu = onlyChoices(only);
+function ToggleRow({ label, app, color, checked, onToggle, onNavigate, to, stone, only, actions }: { label: string; app?: string; color: string | null; checked: boolean; onToggle: () => void; onNavigate?: () => void; to?: string; stone?: string; only?: { readonly key: string; readonly shown: Shown }; actions?: readonly MenuItem[] }) {
+  const menu = onlyChoices(only, actions);
   const [menuOpen, setMenuOpen] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
   const appId = useId();
@@ -222,7 +226,7 @@ function ToggleRow({ label, app, color, checked, onToggle, onNavigate, to, stone
         aria-describedby={app ? appId : undefined}
         className={navStyles.markSlot}
         style={{ border: 0, borderRadius: 'var(--cut-small)', background: 'transparent', padding: 0, cursor: 'pointer' }}
-        onClick={event => (menu && event.altKey ? menu.quick() : onToggle())}
+        onClick={event => (menu?.quick && event.altKey ? menu.quick() : onToggle())}
       >
         {stone ? <CalendarCheck stone={stone} color={color} checked={checked} /> : <LabelCheck color={(color ?? 'green') as Parameters<typeof LabelCheck>[0]['color']} checked={checked} size={22} />}
       </button>
@@ -273,6 +277,7 @@ export function CalendarNav({ route, onNavigate }: { route: Route; onNavigate: (
   // Each calendar listed, shown or not: what its menu offers (« Afficher uniquement celui-ci »).
   const listed = useShownHere();
   const { labels, feeds } = useCalendarStore();
+  const server = useSettingsStore(selectServer);
   const liveLabels = useMemo(() => Object.values(labels).filter(label => label.deletedAt === null).sort((a, b) => (a.position < b.position ? -1 : 1)), [labels]);
   const liveFeeds = useMemo(() => Object.values(feeds).filter(feed => feed.deletedAt === null).sort((a, b) => (a.position < b.position ? -1 : 1)), [feeds]);
   const view = route.name === 'agenda' && route.view ? route.view : prefs.view;
@@ -337,7 +342,18 @@ export function CalendarNav({ route, onNavigate }: { route: Route; onNavigate: (
         }
       >
         {liveFeeds.map(feed => (
-          <ToggleRow key={feed.id} label={feedName(feed)} color={feed.color} stone={feed.id} checked={!feed.hidden} onToggle={() => setFeedHidden(feed.id, !feed.hidden)} to={paths.feeds} onNavigate={onNavigate} only={{ key: feedKey(feed.id), shown: listed }} />
+          <ToggleRow
+            key={feed.id}
+            label={feedName(feed)}
+            color={feed.color}
+            stone={feed.id}
+            checked={!feed.hidden}
+            onToggle={() => setFeedHidden(feed.id, !feed.hidden)}
+            to={paths.feeds}
+            onNavigate={onNavigate}
+            only={{ key: feedKey(feed.id), shown: listed }}
+            actions={server ? [{ label: t('Read again now'), icon: 'refresh', onSelect: () => void readFeedAgain(feed.id) }] : []}
+          />
         ))}
         {/* What the other apps lay, each named for what it is, its app at the row's end (as the phone's chips). */}
         <ToggleRow label={t('Birthdays')} app={APPS.contacts.name} color={LAYER_COLORS.birthday} stone="birthday" checked={prefs.birthdays} onToggle={() => savePrefs({ birthdays: !prefs.birthdays })} only={{ key: layerKey('birthdays'), shown: listed }} />
