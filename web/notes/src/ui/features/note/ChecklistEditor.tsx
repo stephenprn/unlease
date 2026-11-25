@@ -110,6 +110,12 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false }: 
   const drag = useRef<Drag | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [drop, setDrop] = useState<Drop | null>(null);
+  // The open items' order, read by the rows' handlers when they act: an item ticked or added
+  // changes it without drawing every row again (a list of hundreds stays quick).
+  const order = useRef(openIds);
+  useLayoutEffect(() => {
+    order.current = openIds;
+  }, [openIds]);
 
   // Focus an item that was just created or merged into, once its field exists.
   useLayoutEffect(() => {
@@ -147,6 +153,7 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false }: 
   const onKey = useCallback(
     (id: string, event: KeyboardEvent<HTMLTextAreaElement>, draft: RowDraft) => {
       const input = event.currentTarget;
+      const openIds = order.current;
       const index = openIds.indexOf(id);
       const { selectionStart: start, selectionEnd: end, value } = input;
       if (event.key === 'Enter' && !event.nativeEvent.isComposing && !event.metaKey && !event.ctrlKey) {
@@ -195,7 +202,7 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false }: 
         focusItem(openIds[index + 1]!, start);
       }
     },
-    [openIds, focusItem],
+    [focusItem],
   );
 
   const onPaste = useCallback((id: string, event: ClipboardEvent<HTMLTextAreaElement>, draft: RowDraft) => {
@@ -211,12 +218,13 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false }: 
   }, []);
 
   const onDelete = useCallback((id: string) => {
+    const openIds = order.current;
     const index = openIds.indexOf(id);
     const undo = deleteCheck(id);
     showUndo(t('Item deleted'), undo);
     const neighbour = openIds[index - 1] ?? openIds[index + 1];
     if (neighbour) focusItem(neighbour, 'end');
-  }, [openIds, focusItem]);
+  }, [focusItem]);
 
   // ── dragging by the grip ──────────────────────────────────────────────
   const onGripDown = useCallback(
@@ -228,7 +236,7 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false }: 
       event.currentTarget.setPointerCapture(event.pointerId);
       const origin = list.current?.getBoundingClientRect().top ?? 0;
       const rect = row.getBoundingClientRect();
-      const slots = openIds
+      const slots = order.current
         .filter(other => other !== id)
         .map(other => {
           const box = rows.current.get(other)?.getBoundingClientRect();
@@ -238,7 +246,7 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false }: 
       setDragging(id);
       setDrop(dropAt(slots, rect.top - origin + rect.height / 2));
     },
-    [openIds],
+    [],
   );
 
   const onGripMove = useCallback((event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -262,10 +270,10 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false }: 
       const target = dropAt(current.slots, current.rowTop + current.rowHeight / 2 + (event.clientY - current.startY)).index;
       setDragging(null);
       setDrop(null);
-      if (target === openIds.indexOf(current.id)) return;
+      if (target === order.current.indexOf(current.id)) return;
       moveCheck(current.id, others[target - 1] ?? null, others[target] ?? null);
     },
-    [openIds, settle],
+    [settle],
   );
 
   return (
