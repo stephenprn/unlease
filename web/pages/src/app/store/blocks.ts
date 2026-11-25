@@ -118,9 +118,19 @@ export const pagesProjection: Projection = {
 /** What a page shows: its blocks, Carnet's notes, collections and links it embeds and mentions, and the contacts and Agenda's events it mentions. */
 export type PagesLibrary = Omit<LibraryState, 'revision'> & BlocksState & { readonly contacts: ContactsState['contacts']; readonly events: EventsState['events'] };
 
+/** The last view made, kept while none of the libraries changed: every block reading it after a change shares one. */
+let joined: { readonly notes: LibraryState; readonly blocks: BlocksState; readonly contacts: ContactsState['contacts']; readonly events: EventsState['events']; readonly library: PagesLibrary } | null = null;
+
 /** The libraries as they are now. */
 export function pagesLibrary(): PagesLibrary {
-  return { ...useLibraryStore.getState(), ...useBlocksStore.getState(), contacts: useContactsStore.getState().contacts, events: useEventsStore.getState().events };
+  const notes = useLibraryStore.getState();
+  const blocks = useBlocksStore.getState();
+  const contacts = useContactsStore.getState().contacts;
+  const events = useEventsStore.getState().events;
+  if (joined && joined.notes === notes && joined.blocks === blocks && joined.contacts === contacts && joined.events === events) return joined.library;
+  const library = { ...notes, ...blocks, contacts, events };
+  joined = { notes, blocks, contacts, events, library };
+  return library;
 }
 
 function subscribeBoth(listener: () => void): () => void {
