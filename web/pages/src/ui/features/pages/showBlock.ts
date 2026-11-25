@@ -1,10 +1,11 @@
 /**
  * A block of the page on screen brought into view and lit a moment with the selection's wash: a
  * search's result, a source Claude cited, a heading picked in a table of contents. The toggles it
- * sits in open first, so it is drawn.
+ * sits in open first, and a long page is drawn whole without waiting for its batches, so it is drawn.
  */
 import { useBlocksStore } from '../../../app/store/blocks';
 import { setToggleOpen } from '../../../app/store/pagesUi';
+import { drawWhole } from './drawnBlocks';
 import { editorRoot } from './editorStore';
 
 /** How long the block wears the wash. */
@@ -60,6 +61,7 @@ function flash(element: HTMLElement): void {
  */
 export function showBlock(page: string, id: string, { at = 'center', done }: { readonly at?: 'center' | 'start'; readonly done?: () => void } = {}): () => void {
   openTogglesAbove(id, page);
+  drawWhole(page);
   let frame = 0;
   let tries = 0;
   // Drawn a frame or so later (a toggle just opened, a page still arriving).

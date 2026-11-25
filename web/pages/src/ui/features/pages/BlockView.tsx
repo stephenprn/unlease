@@ -32,6 +32,7 @@ import { consumeDragClick, pressToDrag } from './dragDrop';
 import { applyDrop } from './drops';
 import { afterTyping, richKey } from './editing';
 import { closeBlockMenu, editorRoot, editorState, flushAll, focusBlock, selectableOutline, selectBlocks, setMenu, useEditorStore, type RichHandle } from './editorStore';
+import { useDrawnBlocks } from './drawnBlocks';
 import { EmojiButton } from './EmojiPicker';
 import { MediaBlock } from './MediaBlock';
 import { usePageContext } from './PageContext';
@@ -86,9 +87,13 @@ function numberedMask(blocks: Readonly<Record<string, Block>>, ids: readonly str
 /**
  * A container's blocks, in order. A block takes its number in a numbered list from here, counted
  * once for the whole container: an item added or gone draws again only the numbers that changed.
+ * A page's own list (`progressive`, keyed by the page) draws its first blocks at once and the
+ * rest right after (`useDrawnBlocks`).
  */
-export const BlockList = memo(function BlockList({ parentId, depth }: { parentId: string; depth: number }) {
-  const ids = useBlocksStore(s => s.blocksByParent[parentId]) ?? NO_IDS;
+export const BlockList = memo(function BlockList({ parentId, depth, progressive = false }: { parentId: string; depth: number; progressive?: boolean }) {
+  const all = useBlocksStore(s => s.blocksByParent[parentId]) ?? NO_IDS;
+  const drawn = useDrawnBlocks(parentId, progressive ? all.length : 0);
+  const ids = drawn < all.length ? all.slice(0, drawn) : all;
   const mask = useBlocksStore(s => numberedMask(s.blocks, s.blocksByParent[parentId]));
   // One more than the numbered item right before it among its siblings; 0 for a block that is not one.
   const numbers = useMemo(() => {
@@ -349,6 +354,11 @@ const Gutter = memo(function Gutter({ block }: { block: Block }) {
     dragBlocks(event.nativeEvent, page, ids);
   };
   const asked = useEditorStore(s => s.blockMenu === block.id);
+  const open = menu || asked;
+  // The menu is made the first time it opens, then kept for its exit and the next time: a page of a
+  // thousand blocks does not make a thousand closed menus.
+  const [made, setMade] = useState(open);
+  if (open && !made) setMade(true);
 
   return (
     <div className={styles.gutter} contentEditable={false} data-gutter="">
@@ -373,18 +383,20 @@ const Gutter = memo(function Gutter({ block }: { block: Block }) {
       >
         <Icon name="grip" size={18} />
       </button>
-      <BlockMenu
-        open={menu || asked}
-        anchor={grip}
-        block={block}
-        onDismiss={() => {
-          setMenuOpen(false);
-          if (!asked) return;
-          closeBlockMenu();
-          // Opened from the keyboard or a right click: the selection keeps the keys once it closes.
-          if (editorState().selected.size > 0) requestAnimationFrame(() => editorRoot()?.focus({ preventScroll: true }));
-        }}
-      />
+      {made || open ? (
+        <BlockMenu
+          open={open}
+          anchor={grip}
+          block={block}
+          onDismiss={() => {
+            setMenuOpen(false);
+            if (!asked) return;
+            closeBlockMenu();
+            // Opened from the keyboard or a right click: the selection keeps the keys once it closes.
+            if (editorState().selected.size > 0) requestAnimationFrame(() => editorRoot()?.focus({ preventScroll: true }));
+          }}
+        />
+      ) : null}
     </div>
   );
 });

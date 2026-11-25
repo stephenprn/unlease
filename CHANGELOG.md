@@ -21,6 +21,7 @@ All notable changes to Unlease are written here: the server and every app share 
 - A collection of hundreds of links in Carnet on the web no longer fetches every picture as it opens, nor catches for a moment once it has (rows, gallery and table): a link's picture is fetched as it comes near the screen. The mosaic still fetches them all, since each picture's height lays out its columns.
 - Contacts' list on the web no longer fetches every photo as it opens: a face is fetched as it comes near the screen, and the photos of a list you left before they arrived are no longer fetched, so the ones on screen never wait behind them.
 - Pages on the web keeps up in a long page: Entrée, a block deleted or moved, or the title renamed no longer draws every block of the page again (a numbered list is counted once, not item by item), so the new line comes about five times sooner on a page of a thousand blocks.
+- A long page in Pages opens at once on the web: its first blocks show straight away (about five times sooner on a page of a thousand blocks) and the rest is drawn right after, without freezing the tab. A block found by a search or a table of contents, and a page come back to with Back, still open whole, where they were.
 
 ## [0.4.1] - 2026-11-20
 

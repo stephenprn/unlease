@@ -71,6 +71,19 @@ describe('a page', () => {
     expect(marks()).toEqual(['1.', '2.', '3.', '4.', '5.']);
   });
 
+  it('opens a long page on its first blocks and draws the rest right after', async () => {
+    const page = createPage({ title: 'Journal' });
+    insertDrafts(
+      page,
+      Array.from({ length: 300 }, (_, index) => ({ kind: 'text' as const, text: `Jour ${index + 1}` })),
+      { parentId: page, index: 0 },
+    );
+    const { container } = render(<PageView id={page} />);
+    const drawn = (): number => container.querySelectorAll('[data-rich-block]').length;
+    expect(drawn()).toBe(40);
+    await waitFor(() => expect(drawn()).toBe(300));
+  });
+
   it('reads as it is from the bin, with a way to restore it', () => {
     const { page } = travelPage();
     trashPage(page);

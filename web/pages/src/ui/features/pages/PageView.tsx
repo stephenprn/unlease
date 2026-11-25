@@ -718,7 +718,7 @@ export function PageView({ id, menu = true }: { id: string; menu?: boolean }) {
             <PageTitle page={page} readOnly={readOnly} />
           </header>
           <div className={styles.blocks}>
-            <BlockList parentId={id} depth={0} />
+            <BlockList key={id} parentId={id} depth={0} progressive />
           </div>
           {/* While it holds nothing: the templates it may start from, under the title (or the empty paragraph being written). */}
           {readOnly ? null : <PageTemplates page={id} />}
