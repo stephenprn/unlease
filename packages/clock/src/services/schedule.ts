@@ -25,8 +25,9 @@ type Timing = Pick<Alarm, 'time' | 'days' | 'date' | 'enabled' | 'skipDay' | 'qu
 const HORIZON_DAYS = 15;
 
 /**
- * The instant `time` is on `day`, on the phone's clock. Agenda's reading (`wallToInstant`) takes the
- * second of a time the clocks repeat; an alarm rings the first, as the engine's `Civil.ringAt` does.
+ * The instant `time` is on `day`, on the phone's clock: a time the clocks repeat rings the first, as
+ * the engine's `Civil.ringAt` does (which looks at the hour before, as this does, its own reading
+ * taking the second).
  */
 export function ringAt(day: Day, time: string, zone = ''): number {
   const wall = `${day}T${time}`;

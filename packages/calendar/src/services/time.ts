@@ -246,12 +246,16 @@ export function wallToInstant(value: string, zone: string): number {
 
 function placeWall(value: string, zone: string): number {
   const asUtc = civilMinutes(value) * MINUTE;
-  const first = zoneOffset(asUtc, zone);
-  const guess = asUtc - first * MINUTE;
-  const second = zoneOffset(guess, zone);
-  if (second === first) return guess;
-  const other = asUtc - second * MINUTE;
-  return zoneOffset(other, zone) === second ? Math.min(guess, other) : Math.max(guess, other);
+  // The zone's offsets half a day either side: a change of the clocks in between is one of them.
+  const before = zoneOffset(asUtc - 12 * 60 * MINUTE, zone);
+  const after = zoneOffset(asUtc + 12 * 60 * MINUTE, zone);
+  const fits = (offset: number): boolean => zoneOffset(asUtc - offset * MINUTE, zone) === offset;
+  const withBefore = fits(before);
+  const withAfter = before !== after && fits(after);
+  // Twice (the autumn night): the first. Once: that one. Never (skipped in spring): read with the offset before, an hour later.
+  if (withBefore && withAfter) return Math.min(asUtc - before * MINUTE, asUtc - after * MINUTE);
+  if (withAfter) return asUtc - after * MINUTE;
+  return asUtc - before * MINUTE;
 }
 
 /** The wall time an instant is in a zone ('' the device's). */

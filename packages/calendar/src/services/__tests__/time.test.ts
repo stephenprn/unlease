@@ -24,6 +24,9 @@ describe('days and times', () => {
     expect(new Date(wallToInstant('2026-11-02T09:00', 'America/New_York')).toISOString()).toBe('2026-11-02T14:00:00.000Z');
     // 2:30 does not exist on the spring night in Paris: an hour later.
     expect(new Date(wallToInstant('2026-03-29T02:30', 'Europe/Paris')).toISOString()).toBe('2026-03-29T01:30:00.000Z');
+    // 2:30 happens twice on the autumn night: the first, still in summer time.
+    expect(new Date(wallToInstant('2026-10-25T02:30', 'Europe/Paris')).toISOString()).toBe('2026-10-25T00:30:00.000Z');
+    expect(new Date(wallToInstant('2026-11-01T01:30', 'America/New_York')).toISOString()).toBe('2026-11-01T05:30:00.000Z');
     expect(instantToWall(Date.UTC(2026, 10, 2, 13, 30), 'Europe/Paris')).toBe('2026-11-02T14:30');
     expect(zoneOffset(Date.UTC(2026, 0, 1), 'Asia/Kolkata')).toBe(330);
     expect(dayToInstant('2026-11-02', 'UTC')).toBe(Date.UTC(2026, 10, 2));
