@@ -6,15 +6,16 @@
  * place, as the phone's rows. An event not over whose place a map can find has « Y aller » at its
  * end (`DirectionsButton`).
  */
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 
 import { t } from '@unlease/core/i18n';
+import type { LineColor } from '@unlease/design/colors';
 import { longDay, shortMonth, shortWeekday, timeRange } from '@unlease/calendar/services/eventText';
 import { directionsTo } from '@unlease/calendar/services/links';
-import { onDay, type Occurrence } from '@unlease/calendar/services/occurrences';
+import type { Occurrence } from '@unlease/calendar/services/occurrences';
 import { addDays, daysBetween, partsOf, weekdayOf } from '@unlease/calendar/services/time';
 
-import { useColorOf, useItems } from '../../app/hooks/useItems';
+import { useColorOf, useItems, useNextBusyDay } from '../../app/hooks/useItems';
 import { useNow } from '../../app/hooks/useToday';
 import { anchorOf, openPeek } from '../../app/store/calendarUi';
 import { usePrefsStore } from '../../app/store/prefs';
@@ -37,12 +38,63 @@ export function ScheduleView({ day, today }: { day: string; today: string }) {
   const items = useItems(day, end);
   // The first day past those shown that holds something, looked for only under a list (never under
   // the empty state); none within the year, nothing more to show.
-  const later = useItems(end, items.length > 0 ? addDays(end, LOOK_AHEAD) : end);
-  const next = useMemo(() => (later.length > 0 ? later.reduce((first, item) => (item.firstDay < first ? item.firstDay : first), later[0]!.firstDay) : null), [later]);
+  const next = useNextBusyDay(end, items.length > 0 ? LOOK_AHEAD : 0);
   // « Afficher plus » reaches that day and a page after it, so what it shows is never only empty days.
   const more = next ? () => setSpan(Math.max(span, daysBetween(day, next)) + SPAN) : undefined;
   return <ScheduleList from={day} days={span} items={items} today={today} onMore={more} />;
 }
+
+/**
+ * The days of [from, from + days) that something touches, each with what touches it, in the items'
+ * order: each item filed under its own days, not every day searched through every item.
+ */
+function daysHolding(items: readonly Occurrence[], from: string, days: number): { day: string; items: Occurrence[] }[] {
+  const end = addDays(from, days);
+  const held = new Map<string, Occurrence[]>();
+  for (const item of items) {
+    const last = item.lastDay < end ? item.lastDay : addDays(end, -1);
+    for (let each = item.firstDay > from ? item.firstDay : from; each <= last; each = addDays(each, 1)) {
+      const list = held.get(each);
+      if (list) list.push(item);
+      else held.set(each, [item]);
+    }
+  }
+  return [...held.keys()].sort().map(day => ({ day, items: held.get(day)! }));
+}
+
+/** The same occurrence as it was drawn: its event (the record, kept while it does not change) and its times. */
+const sameItem = (a: Occurrence, b: Occurrence): boolean => a === b || (a.key === b.key && a.event === b.event && a.start === b.start && a.end === b.end && a.startAt === b.startAt && a.endAt === b.endAt);
+
+interface ScheduleRowProps {
+  readonly item: Occurrence;
+  readonly color: LineColor;
+  readonly over: boolean;
+  readonly twelveHours: boolean;
+  readonly narrow: boolean;
+}
+
+/** An event of the planning: drawn again only when it changes, not at every change of the calendar or every minute. */
+const ScheduleRow = memo(
+  function ScheduleRow({ item, color, over, twelveHours, narrow }: ScheduleRowProps) {
+    const place = item.event.place.trim();
+    const time = timeRange(item, twelveHours);
+    const directions = over ? '' : directionsTo(place);
+    return (
+      <li className={directions ? styles.withEnd : undefined}>
+        <button type="button" className={styles.scheduleItem} data-line={color ?? undefined} data-over={over || undefined} onClick={event => openPeek(item.key, anchorOf(event.currentTarget))}>
+          <span className={styles.swatch} aria-hidden="true" />
+          <span className={`${styles.scheduleTime} t-meta tabular`}>{narrow && place ? `${time} · ${place}` : time}</span>
+          <span className={`${styles.scheduleTitle} t-body`}>
+            {item.event.title.trim() || t('Untitled')}
+            {place && !narrow ? <span className={styles.muted}>{` · ${place}`}</span> : null}
+          </span>
+        </button>
+        {directions ? <DirectionsButton place={directions} compact className={styles.rowEnd} /> : null}
+      </li>
+    );
+  },
+  (a, b) => sameItem(a.item, b.item) && a.color === b.color && a.over === b.over && a.twelveHours === b.twelveHours && a.narrow === b.narrow,
+);
 
 /** Days and their events, in order; also the search's results. */
 export function ScheduleList({ from, days, items, today, onMore }: { from: string; days: number; items: readonly Occurrence[]; today: string; onMore?: () => void }) {
@@ -52,15 +104,7 @@ export function ScheduleList({ from, days, items, today, onMore }: { from: strin
   const narrow = useMedia(NARROW);
   // Days past the panel's top or foot fade there, as far as they run on.
   const scheduleEdges = useScrollEdges({ fade: 'y' });
-  const groups = useMemo(() => {
-    const out: { day: string; items: Occurrence[] }[] = [];
-    for (let index = 0; index < days; index += 1) {
-      const each = addDays(from, index);
-      const held = onDay(items, each);
-      if (held.length > 0) out.push({ day: each, items: held });
-    }
-    return out;
-  }, [from, days, items]);
+  const groups = useMemo(() => daysHolding(items, from, days), [from, days, items]);
   return (
     <div className={`${styles.frame} paper`} data-outline="panel">
       <div ref={scheduleEdges} className={styles.schedule}>
@@ -79,25 +123,9 @@ export function ScheduleList({ from, days, items, today, onMore }: { from: strin
               <span className="t-meta">{shortMonth(partsOf(group.day).month)}</span>
             </div>
             <ul className={styles.scheduleItems}>
-              {group.items.map(item => {
-                const place = item.event.place.trim();
-                const time = timeRange(item, twelveHours);
-                const over = item.endAt <= now;
-                const directions = over ? '' : directionsTo(place);
-                return (
-                  <li key={item.key} className={directions ? styles.withEnd : undefined}>
-                    <button type="button" className={styles.scheduleItem} data-line={colorOf(item) ?? undefined} data-over={over || undefined} onClick={event => openPeek(item.key, anchorOf(event.currentTarget))}>
-                      <span className={styles.swatch} aria-hidden="true" />
-                      <span className={`${styles.scheduleTime} t-meta tabular`}>{narrow && place ? `${time} · ${place}` : time}</span>
-                      <span className={`${styles.scheduleTitle} t-body`}>
-                        {item.event.title.trim() || t('Untitled')}
-                        {place && !narrow ? <span className={styles.muted}>{` · ${place}`}</span> : null}
-                      </span>
-                    </button>
-                    {directions ? <DirectionsButton place={directions} compact className={styles.rowEnd} /> : null}
-                  </li>
-                );
-              })}
+              {group.items.map(item => (
+                <ScheduleRow key={item.key} item={item} color={colorOf(item)} over={item.endAt <= now} twelveHours={twelveHours} narrow={narrow} />
+              ))}
             </ul>
           </section>
         ))}

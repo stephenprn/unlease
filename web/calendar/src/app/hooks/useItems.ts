@@ -82,33 +82,76 @@ export function ownHidden(event: CalendarEvent, prefs: Pick<AgendaPrefs, 'hideOw
   return worn.every(id => prefs.hiddenLabels.includes(id));
 }
 
-/** The occurrences (and layers' items) touching the days [from, to). */
-export function useItems(from: string, to: string): readonly Occurrence[] {
-  const { events, labels, feeds } = useCalendarStore();
-  const prefs = usePrefsStore();
+/** The occurrences (and layers' items) touching the days [from, to), sorted. */
+type ItemsIn = (from: string, to: string) => Occurrence[];
+
+/** What the items are read from, the same function while none of it changes: read only what decides them, not the stores whole. */
+function useItemsIn(): ItemsIn {
+  const events = useCalendarStore(s => s.events);
+  const labels = useCalendarStore(s => s.labels);
+  const feeds = useCalendarStore(s => s.feeds);
+  const hideOwn = usePrefsStore(s => s.hideOwn);
+  const hiddenLabels = usePrefsStore(s => s.hiddenLabels);
+  const birthdays = usePrefsStore(s => s.birthdays);
+  const noteReminders = usePrefsStore(s => s.noteReminders);
+  const pageDates = usePrefsStore(s => s.pageDates);
   const contacts = useContactsStore(s => s.contacts);
   const notes = useLibraryStore(s => s.notes);
   const blocks = usePageBlocksStore(s => s.blocks);
   return useMemo(() => {
     const hiddenFeeds = hiddenFeedIds(Object.values(feeds));
-    const out = occurrencesIn(Object.values(events), from, to, { hiddenFeeds }).filter(item => !ownHidden(item.event, prefs, labels));
-    if (prefs.birthdays) {
-      for (const birthday of birthdaysIn(Object.values(contacts), from, to)) out.push(layerOccurrence(birthday.key, birthdayTitle(birthday.name, birthday.age), birthday.day, addDays(birthday.day, 1)));
-    }
-    if (prefs.noteReminders) {
-      for (const reminder of remindersIn(Object.values(notes), dayToInstant(from), dayToInstant(to))) {
-        const start = instantToWall(reminder.at, '');
-        out.push(layerOccurrence(reminder.key, reminder.title || t('Reminder'), start, addMinutes(start, 30)));
+    const list = Object.values(events);
+    const hidden = { hideOwn, hiddenLabels };
+    return (from, to) => {
+      const out = occurrencesIn(list, from, to, { hiddenFeeds }).filter(item => !ownHidden(item.event, hidden, labels));
+      if (birthdays) {
+        for (const birthday of birthdaysIn(Object.values(contacts), from, to)) out.push(layerOccurrence(birthday.key, birthdayTitle(birthday.name, birthday.age), birthday.day, addDays(birthday.day, 1)));
       }
-    }
-    if (prefs.pageDates) {
-      for (const date of pageDatesIn(blocks, from, to)) {
-        const start = date.time ? `${date.day}T${date.time}` : date.day;
-        out.push(layerOccurrence(date.key, date.title || t('Untitled'), start, date.time ? addMinutes(start, 30) : addDays(date.day, 1)));
+      if (noteReminders) {
+        for (const reminder of remindersIn(Object.values(notes), dayToInstant(from), dayToInstant(to))) {
+          const start = instantToWall(reminder.at, '');
+          out.push(layerOccurrence(reminder.key, reminder.title || t('Reminder'), start, addMinutes(start, 30)));
+        }
       }
+      if (pageDates) {
+        for (const date of pageDatesIn(blocks, from, to)) {
+          const start = date.time ? `${date.day}T${date.time}` : date.day;
+          out.push(layerOccurrence(date.key, date.title || t('Untitled'), start, date.time ? addMinutes(start, 30) : addDays(date.day, 1)));
+        }
+      }
+      return out.sort(compareOccurrences);
+    };
+  }, [events, labels, feeds, hideOwn, hiddenLabels, birthdays, noteReminders, pageDates, contacts, notes, blocks]);
+}
+
+/** The occurrences (and layers' items) touching the days [from, to). */
+export function useItems(from: string, to: string): readonly Occurrence[] {
+  const itemsIn = useItemsIn();
+  return useMemo(() => itemsIn(from, to), [itemsIn, from, to]);
+}
+
+/** How far ahead `useNextBusyDay` looks at first; each look after goes twice as far. */
+const FIRST_LOOK = 30;
+
+/**
+ * The first day from `from` on, within `days`, that something touches (its first day: one begun
+ * earlier and still going counts too); null when nothing does. Looked for a month ahead first, then
+ * twice as far each time, so a busy calendar is not counted a year ahead to find tomorrow.
+ */
+export function useNextBusyDay(from: string, days: number): string | null {
+  const itemsIn = useItemsIn();
+  return useMemo(() => {
+    const end = addDays(from, days);
+    let start = from;
+    for (let span = FIRST_LOOK; start < end; span *= 2) {
+      const stop = addDays(start, span) < end ? addDays(start, span) : end;
+      const found = itemsIn(start, stop);
+      // Whatever touches a later stretch begins after all that touches this one: the first found is the first.
+      if (found.length > 0) return found.reduce((first, item) => (item.firstDay < first ? item.firstDay : first), found[0]!.firstDay);
+      start = stop;
     }
-    return out.sort(compareOccurrences);
-  }, [events, labels, feeds, prefs, contacts, notes, blocks, from, to]);
+    return null;
+  }, [itemsIn, from, days]);
 }
 
 /** The colour an occurrence is painted in: its own, a label's, a calendar's, a layer's, else Réglages' colour for your events. */
