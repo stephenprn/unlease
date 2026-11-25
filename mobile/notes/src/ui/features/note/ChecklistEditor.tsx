@@ -4,9 +4,9 @@
  * empty one goes), a multi-line paste becomes several items, and × offers the item back.
  */
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Linking, StyleSheet, TextInput, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Dimensions, Keyboard, Linking, StyleSheet, TextInput, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { LayoutAnimationConfig, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig, runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type AnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useShallow } from 'zustand/react/shallow';
 
 import { noteBackdrop } from '@unlease/design/backgrounds';
@@ -40,6 +40,14 @@ const ROW_IN = listInAtOnce;
 const ROW_IN_LATE = listIn;
 /** Out of the way before the next item slides into its place. */
 const ROW_OUT = listOut;
+/**
+ * A long list opens at once: its first draw holds a screenful of items (an item is a 48 row at least)
+ * and a few more; the others follow once that is on screen, a batch at a time, with no motion.
+ */
+const ROW_PITCH = 48;
+const FIRST_SLACK = 4;
+const REST_AFTER_MS = 60;
+const ROWS_PER_BATCH = 40;
 /** Two Enters closer than this are one press echoed (a hardware key submits on its press and again in the next item). */
 const SPLIT_ECHO_MS = 150;
 
@@ -83,9 +91,37 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false, on
   // An item taken up is a strip of the note's own paper lifted off it, so it hides what it passes over.
   const color = useLibraryStore(s => s.notes[noteId]?.color ?? null);
   const paper = useMemo(() => [noteBackdrop(theme.mode, color, null), corners(SHAPES.tab), { boxShadow: theme.lift.raised }], [theme, color]);
+  // One item is taken up at a time, and follows `drag`; one just dropped settles into its slot by `settle`.
+  // Kept here rather than on every item, which a long list would pay for as it opens.
+  const drag = useSharedValue(0);
+  const settle = useSharedValue(0);
+  const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: drag.value }] }));
+  const settleStyle = useAnimatedStyle(() => ({ transform: [{ translateY: settle.value }] }));
   const openIds = useMemo(() => (open ? open.split(',') : []), [open]);
   const doneIds = useMemo(() => (done ? done.split(',') : []), [done]);
   const [showDone, setShowDone] = useState(true);
+  // How many items are drawn (open ones first, then the ticked ones): all of them once the list is whole.
+  const firstRows = useMemo(() => Math.ceil(Dimensions.get('window').height / ROW_PITCH) + FIRST_SLACK, []);
+  const drawable = openIds.length + (showDone ? doneIds.length : 0);
+  const [limit, setLimit] = useState(() => (drawable <= firstRows ? Infinity : firstRows));
+  // Items come in and glide once the list has been drawn whole: those drawn to fill it just appear.
+  const [moving, setMoving] = useState(limit === Infinity);
+  useEffect(() => {
+    if (limit === Infinity) {
+      setMoving(true);
+      return;
+    }
+    const timer = setTimeout(() => setLimit(n => (n + ROWS_PER_BATCH >= drawable ? Infinity : n + ROWS_PER_BATCH)), moving ? 0 : REST_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [limit, drawable, moving]);
+  const toggleDone = useCallback(() => {
+    // A long ticked group unfolds as the list opens: a screenful, then the rest.
+    if (!showDone && doneIds.length > firstRows) setLimit(openIds.length + firstRows);
+    setShowDone(!showDone);
+  }, [showDone, doneIds.length, openIds.length, firstRows]);
+  const shownOpen = limit >= openIds.length ? openIds : openIds.slice(0, limit);
+  const openWhole = shownOpen === openIds;
+  const shownDone = !showDone ? [] : limit === Infinity ? doneIds : doneIds.slice(0, Math.max(0, limit - openIds.length));
   const inputs = useRef(new Map<string, InputRef>());
   const pendingFocus = useRef<Focus | null>(autoFocusFirst && openIds[0] ? { id: openIds[0], caret: 'end' } : null);
   const rows = useRef(new Map<string, { y: number; height: number }>());
@@ -93,13 +129,16 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false, on
   // A dropped item is drawn afresh in its new place (a new key), starting where the finger let it go;
   // while it is held, its old self leaves without a fade, so nothing is seen twice.
   const [held, setHeld] = useState<string | null>(null);
-  const [dropped, setDropped] = useState<{ id: string; from: number } | null>(null);
+  // An object each time, so the same item dropped twice settles twice.
+  const [dropped, setDropped] = useState<{ readonly id: string } | null>(null);
   const [generations, setGenerations] = useState<ReadonlyMap<string, number>>(new Map());
   useEffect(() => {
     if (!dropped) return;
+    // Dropped: it finishes the way into its slot from where the finger let it go.
+    settle.value = withSpring(0, spatial);
     const timer = setTimeout(() => setDropped(null), 600);
     return () => clearTimeout(timer);
-  }, [dropped]);
+  }, [dropped, settle]);
 
   // Focus an item just created, split off or joined, once its input exists, the caret where the gesture left it.
   useEffect(() => {
@@ -190,14 +229,17 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false, on
     [openIds],
   );
 
-  const onDrag = useCallback((id: string, y: number) => setDropIndex(indexAt(y)), [indexAt]);
+  /** Where a held item stands in the list: its top as last laid out, moved by the finger. */
+  const heldAt = (id: string, moved: number): number => (rows.current.get(id)?.y ?? 0) + moved;
+  const onDrag = useCallback((id: string, moved: number) => setDropIndex(indexAt(heldAt(id, moved))), [indexAt]);
   const onHold = useCallback((id: string | null) => {
     setHeld(id);
     if (!id) setDropIndex(null);
   }, []);
 
   const onDrop = useCallback(
-    (id: string, y: number) => {
+    (id: string, moved: number) => {
+      const y = heldAt(id, moved);
       setDropIndex(null);
       const target = indexAt(y);
       const from = openIds.indexOf(id);
@@ -214,11 +256,13 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false, on
       const above = target > from ? rows.current.get(openIds[target - 1] ?? '') : undefined;
       const below = target <= from ? rows.current.get(openIds[target] ?? '') : undefined;
       const top = above && own ? above.y + above.height - own.height : below ? below.y : y;
-      setDropped({ id, from: y - top });
+      // Drawn first where it was let go, before it settles.
+      settle.value = y - top;
+      setDropped({ id });
       setGenerations(current => new Map(current).set(id, (current.get(id) ?? 0) + 1));
       moveCheck(id, before === id ? null : before, after === id ? null : after);
     },
-    [indexAt, openIds],
+    [indexAt, openIds, settle],
   );
 
   const indicatorTop = (() => {
@@ -234,37 +278,33 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false, on
     <LayoutAnimationConfig skipEntering skipExiting>
       <View>
         <View>
-          {openIds.map(id => (
-            <Animated.View
+          {shownOpen.map(id => (
+            <OpenRow
               key={`${id}:${generations.get(id) ?? 0}`}
-              layout={ROW_MOVE}
-              entering={dropped?.id === id ? undefined : ROW_IN}
-              exiting={held === id ? undefined : ROW_OUT}
-              onLayout={event => onLayoutRow(id, event)}
-              // Held or settling, it rides above every other item, those after it included.
-              style={held === id || dropped?.id === id ? styles.above : undefined}
-            >
-              <CheckRow
-                id={id}
-                editable={editable}
-                register={register}
-                onSplit={split}
-                onMergeUp={mergeUp}
-                onEmptyBackspace={removeEmpty}
-                onPasteLines={pasteLines}
-                onDrag={onDrag}
-                onDrop={onDrop}
-                onHold={onHold}
-                onLinkAtCaret={onLinkAtCaret}
-                rowY={rows.current.get(id)?.y ?? 0}
-                settleFrom={dropped?.id === id ? dropped.from : 0}
-                raised={held === id || dropped?.id === id ? paper : null}
-              />
-            </Animated.View>
+              id={id}
+              moving={moving}
+              held={held === id}
+              settling={dropped?.id === id}
+              dragStyle={dragStyle}
+              settleStyle={settleStyle}
+              drag={drag}
+              onLayoutRow={onLayoutRow}
+              editable={editable}
+              register={register}
+              onSplit={split}
+              onMergeUp={mergeUp}
+              onEmptyBackspace={removeEmpty}
+              onPasteLines={pasteLines}
+              onDrag={onDrag}
+              onDrop={onDrop}
+              onHold={onHold}
+              onLinkAtCaret={onLinkAtCaret}
+              paper={paper}
+            />
           ))}
           {indicatorTop !== null ? <View pointerEvents="none" style={[styles.indicator, { top: indicatorTop - 1, backgroundColor: theme.color.ink }]} /> : null}
         </View>
-        {editable ? (
+        {editable && openWhole ? (
           <Animated.View layout={ROW_MOVE}>
             <Tappable onPress={() => addAfter(openIds[openIds.length - 1] ?? null)} accessibilityLabel={t('Add an item')} style={styles.addRow}>
               <View style={styles.gripSpace} />
@@ -277,9 +317,9 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false, on
             </Tappable>
           </Animated.View>
         ) : null}
-        {doneIds.length > 0 ? (
-          <Animated.View layout={ROW_MOVE} entering={ROW_IN_LATE} exiting={ROW_OUT} style={styles.doneSection}>
-            <Tappable onPress={() => setShowDone(value => !value)} accessibilityLabel={showDone ? t('Hide ticked items') : t('Show ticked items')} style={styles.doneHeader}>
+        {doneIds.length > 0 && openWhole ? (
+          <Animated.View layout={ROW_MOVE} entering={moving ? ROW_IN_LATE : undefined} exiting={ROW_OUT} style={styles.doneSection}>
+            <Tappable onPress={toggleDone} accessibilityLabel={showDone ? t('Hide ticked items') : t('Show ticked items')} style={styles.doneHeader}>
               {/* The chevron in the boxes' column, the count on the items' words. */}
               <View style={styles.gripSpace} />
               <View style={styles.addIcon}>
@@ -289,19 +329,51 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false, on
                 {plural(doneIds.length, 'ticked item', 'ticked items')}
               </AppText>
             </Tappable>
-            {showDone
-              ? doneIds.map(id => (
-                  <Animated.View key={id} layout={ROW_MOVE} entering={ROW_IN_LATE} exiting={ROW_OUT}>
-                    <DoneRow id={id} editable={editable} />
-                  </Animated.View>
-                ))
-              : null}
+            {shownDone.map(id => (
+              <Animated.View key={id} layout={ROW_MOVE} entering={moving ? ROW_IN_LATE : undefined} exiting={ROW_OUT}>
+                <DoneRow id={id} editable={editable} />
+              </Animated.View>
+            ))}
           </Animated.View>
         ) : null}
       </View>
     </LayoutAnimationConfig>
   );
 }
+
+type Motion = AnimatedStyle<ViewStyle>;
+
+interface OpenRowProps extends Omit<CheckRowProps, 'motion' | 'raised'> {
+  /** The list is whole: an item new to it comes in. */
+  readonly moving: boolean;
+  readonly held: boolean;
+  /** Just dropped, it settles into its slot. */
+  readonly settling: boolean;
+  readonly dragStyle: Motion;
+  readonly settleStyle: Motion;
+  readonly onLayoutRow: (id: string, event: LayoutChangeEvent) => void;
+  /** The paper an item taken up is drawn on. */
+  readonly paper: StyleProp<ViewStyle>;
+}
+
+/** An open item in its slot, kept from drawing again while the list around it fills or changes. */
+const OpenRow = memo(function OpenRowView({ moving, held, settling, dragStyle, settleStyle, onLayoutRow, paper, ...row }: OpenRowProps) {
+  const styles = useThemedStyles(makeStyles);
+  const raised = held || settling;
+  const { id } = row;
+  return (
+    <Animated.View
+      layout={ROW_MOVE}
+      entering={!moving || settling ? undefined : ROW_IN}
+      exiting={held ? undefined : ROW_OUT}
+      onLayout={event => onLayoutRow(id, event)}
+      // Held or settling, it rides above every other item, those after it included.
+      style={raised ? styles.above : undefined}
+    >
+      <CheckRow {...row} motion={held ? dragStyle : settling ? settleStyle : null} raised={raised ? paper : null} />
+    </Animated.View>
+  );
+});
 
 /** The group's chevron turns a quarter as it opens or folds. */
 function Chevron({ open, color }: { open: boolean; color: string }) {
@@ -328,14 +400,16 @@ interface CheckRowProps {
   readonly onEmptyBackspace: (id: string) => void;
   /** Returns the item's own text once written. */
   readonly onPasteLines: (id: string, since: string, lines: string[]) => string;
-  readonly onDrag: (id: string, y: number) => void;
-  readonly onDrop: (id: string, y: number) => void;
+  /** How far the finger has moved the held item. */
+  readonly onDrag: (id: string, moved: number) => void;
+  readonly onDrop: (id: string, moved: number) => void;
   /** Taken up (its id) or let go without a drop (null). */
   readonly onHold: (id: string | null) => void;
   readonly onLinkAtCaret?: (href: string | null) => void;
-  readonly rowY: number;
-  /** Just dropped: how far from its new place it was let go; it settles in from there. */
-  readonly settleFrom: number;
+  /** The list's offset of the item held (`drag`), written by this item's grip. */
+  readonly drag: SharedValue<number>;
+  /** Held or settling: how it moves (the held item's or the settling one's), none for any other. */
+  readonly motion: Motion | null;
   /** Taken up or settling: the paper it is drawn on. */
   readonly raised: StyleProp<ViewStyle> | null;
 }
@@ -345,7 +419,7 @@ const openAddress = (href: string): void => {
   Linking.openURL(href).catch(() => showSnack(t('Couldn’t open this link'), undefined, { tone: 'error' }));
 };
 
-const CheckRow = memo(function CheckRowView({ id, editable, register, onSplit, onMergeUp, onEmptyBackspace, onPasteLines, onDrag, onDrop, onHold, onLinkAtCaret, rowY, settleFrom, raised }: CheckRowProps) {
+const CheckRow = memo(function CheckRowView({ id, editable, register, onSplit, onMergeUp, onEmptyBackspace, onPasteLines, onDrag, onDrop, onHold, onLinkAtCaret, drag, motion, raised }: CheckRowProps) {
   // A long item wraps onto more lines, which stay still as one is added.
   const growing = useGrowingInput();
   const styles = useThemedStyles(makeStyles);
@@ -378,12 +452,6 @@ const CheckRow = memo(function CheckRowView({ id, editable, register, onSplit, o
   const seenReplays = useRef(replays);
   /** The caret as the field last reported it; the native side reports only a change from 0, 0. */
   const selection = useRef({ start: 0, end: 0 });
-  const offset = useSharedValue(settleFrom);
-
-  // Dropped: it finishes the way into its slot from where the finger let it go.
-  useEffect(() => {
-    if (settleFrom !== 0) offset.value = withSpring(0, spatial);
-  }, [settleFrom, offset]);
 
   // Follow edits that arrive from another device, unless this row is being typed in; a step undone or redone shows at once.
   useEffect(() => {
@@ -415,39 +483,38 @@ const CheckRow = memo(function CheckRowView({ id, editable, register, onSplit, o
     onSplit(id, text, caret);
   };
 
-  const drag = Gesture.Pan()
+  const grip = Gesture.Pan()
     .activateAfterLongPress(220)
     .onStart(() => {
+      drag.value = 0;
       runOnJS(haptic)('pick');
       runOnJS(onHold)(id);
     })
     .onUpdate(event => {
-      offset.value = event.translationY;
-      runOnJS(onDrag)(id, rowY + event.translationY);
+      drag.value = event.translationY;
+      runOnJS(onDrag)(id, event.translationY);
     })
     .onEnd(event => {
-      runOnJS(onDrop)(id, rowY + event.translationY);
+      runOnJS(onDrop)(id, event.translationY);
       // A drop that moves it redraws it in its new place; one that does not lets it ease back, after a beat.
-      offset.value = withDelay(80, withSpring(0, spatial));
+      drag.value = withDelay(80, withSpring(0, spatial));
     })
     .onFinalize((_event, success) => {
       if (success) return;
       runOnJS(onHold)(null);
-      offset.value = withSpring(0, spatial);
+      drag.value = withSpring(0, spatial);
     });
-
-  const animated = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }));
 
   if (!item) return null;
   return (
-    <AnimatedOrganic style={[styles.row, raised, animated]}>
+    <AnimatedOrganic style={[styles.row, raised, motion]}>
       {raised ? (
         <Organic style={[StyleSheet.absoluteFill, styles.grain]} pointerEvents="none">
           <Grain />
         </Organic>
       ) : null}
       {editable ? (
-        <GestureDetector gesture={drag}>
+        <GestureDetector gesture={grip}>
           <View style={styles.grip} accessibilityLabel={t('Hold to move')} accessible>
             <Icon name="grip" size={18} color={theme.color.inkFaint} />
           </View>

@@ -12,7 +12,7 @@
  * pebble just round its box, so stacked boxes keep clear of each other; its reach stays a finger
  * wide and a row tall.
  */
-import React, { memo, useEffect } from 'react';
+import React, { memo, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
@@ -36,23 +36,33 @@ export interface CheckMarkProps {
   readonly size?: number;
 }
 
-function CheckMarkComponent({ checked, recede = false, size = CHECK_GRID }: CheckMarkProps) {
-  const theme = useTheme();
-  const on = useSharedValue(checked ? 1 : 0);
+/** The fill and its press, drawn once the box has been checked: a long list of open boxes draws their edges alone. */
+function CheckFill({ checked, from, size, color }: { checked: boolean; from: number; size: number; color: string }) {
+  const on = useSharedValue(from);
   useEffect(() => {
     on.value = withTiming(checked ? 1 : 0, { duration: duration.short, easing: standard });
   }, [checked, on]);
   const filled = useAnimatedStyle(() => ({ opacity: on.value, transform: [{ scale: FILL_FROM + (1 - FILL_FROM) * on.value }] }));
   return (
+    <Animated.View style={[StyleSheet.absoluteFill, filled]}>
+      <Svg width={size} height={size} viewBox={CHECK_VIEWBOX}>
+        <Path d={CHECK_FILL_PATH} fill={color} fillRule="evenodd" />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+function CheckMarkComponent({ checked, recede = false, size = CHECK_GRID }: CheckMarkProps) {
+  const theme = useTheme();
+  // Checked as it is first drawn, the fill is there; checked later, it presses in from nothing.
+  const [fillFrom, setFillFrom] = useState<number | null>(checked ? 1 : null);
+  if (checked && fillFrom === null) setFillFrom(0);
+  return (
     <View style={{ width: size, height: size }} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width={size} height={size} viewBox={CHECK_VIEWBOX} style={StyleSheet.absoluteFill}>
         <Path d={CHECK_EDGE_PATH} fill="none" stroke={theme.color.inkMuted} strokeWidth={CHECK_EDGE} />
       </Svg>
-      <Animated.View style={[StyleSheet.absoluteFill, filled]}>
-        <Svg width={size} height={size} viewBox={CHECK_VIEWBOX}>
-          <Path d={CHECK_FILL_PATH} fill={recede ? theme.color.inkMuted : theme.color.ink} fillRule="evenodd" />
-        </Svg>
-      </Animated.View>
+      {fillFrom !== null ? <CheckFill checked={checked} from={fillFrom} size={size} color={recede ? theme.color.inkMuted : theme.color.ink} /> : null}
     </View>
   );
 }

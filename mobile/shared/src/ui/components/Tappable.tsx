@@ -40,7 +40,8 @@ export interface TappableProps extends Omit<PressableProps, 'style' | 'children'
   readonly frost?: boolean;
 }
 
-const PressContext = createContext<{ readonly pressed: SharedValue<number>; readonly color: string } | null>(null);
+/** `touched`: pressed at least once; the tint is drawn from then on, so a long list of controls draws none until one is touched. */
+const PressContext = createContext<{ readonly pressed: SharedValue<number>; readonly color: string; readonly touched: boolean } | null>(null);
 
 const SPRING = { damping: 14, stiffness: 320, mass: 0.5 } as const;
 /** The tint comes at once under the finger and lingers a little as it lets go. */
@@ -142,14 +143,14 @@ export function PressSurface({ style, pebble = null, children }: { style: StyleP
     const border = typeof flat.borderWidth === 'number' ? flat.borderWidth : 0;
     return (
       <Organic style={style} pebble={pebble}>
-        {press ? <OrganicTint pressed={press.pressed} shape={organic} pebble={pebble} inset={border} color={press.color} /> : null}
+        {press?.touched ? <OrganicTint pressed={press.pressed} shape={organic} pebble={pebble} inset={border} color={press.color} /> : null}
         {children}
       </Organic>
     );
   }
   return (
     <View style={style}>
-      {press && shape ? <Tint pressed={press.pressed} shape={shape} color={press.color} /> : null}
+      {press?.touched && shape ? <Tint pressed={press.pressed} shape={shape} color={press.color} /> : null}
       {children}
     </View>
   );
@@ -160,6 +161,8 @@ function TappableComponent({ style, children, onDark = false, onFill = false, no
   const pressed = useSharedValue(0);
   // Only a pebble re-renders on the press: it hands the press to its native view, which gives and springs back.
   const [down, setDown] = useState(false);
+  // The tint is drawn from the first press: its animated layer costs a list of controls at its first draw.
+  const [touched, setTouched] = useState(false);
   const stone = pebble != null;
   const organic = useMemo(() => organicPaint(style, !!outline || stone), [style, outline, stone]);
   const shape = useMemo(() => (noTint || organic ? null : tintShape(style)), [noTint, organic, style]);
@@ -169,6 +172,7 @@ function TappableComponent({ style, children, onDark = false, onFill = false, no
     (event: GestureResponderEvent) => {
       pressed.value = pressScale === 1 ? withTiming(1, PRESS_IN) : withSpring(1, SPRING);
       if (stone) setDown(true);
+      setTouched(true);
       onPressIn?.(event);
     },
     [pressed, pressScale, onPressIn, stone],
@@ -184,12 +188,12 @@ function TappableComponent({ style, children, onDark = false, onFill = false, no
 
   const props = { accessibilityRole, disabled, onPressIn: handleIn, onPressOut: handleOut, ...rest };
   const rootStyle = [organic ? organic.box : style, disabled && !ownDisabled ? styles.disabled : null];
-  const surface = useMemo(() => ({ pressed, color }), [pressed, color]);
+  const surface = useMemo(() => ({ pressed, color, touched }), [pressed, color, touched]);
   const content = (
     <PressContext.Provider value={surface}>
       {organic?.layer ? <Organic pointerEvents="none" shape={organic.shape} outline={outline} pebble={pebble} pressed={down} frost={frost} style={organic.layer} /> : null}
-      {organic && !noTint ? <OrganicTint pressed={pressed} shape={organic.shape} outline={outline} pebble={pebble} down={down} inset={organic.border} color={color} /> : null}
-      {shape ? <Tint pressed={pressed} shape={shape} color={color} /> : null}
+      {organic && !noTint && touched ? <OrganicTint pressed={pressed} shape={organic.shape} outline={outline} pebble={pebble} down={down} inset={organic.border} color={color} /> : null}
+      {shape && touched ? <Tint pressed={pressed} shape={shape} color={color} /> : null}
       {children}
     </PressContext.Provider>
   );
