@@ -39,4 +39,25 @@ describe('days and times', () => {
     expect(readClock('25h')).toBeNull();
     expect(readClock('midi')).toBeNull();
   });
+
+  it('reads a zone’s offset the same, minute by minute, across its changes of the clocks', () => {
+    // What the platform says, read afresh each time, against the offsets kept by day.
+    const platform = (instant: number, zone: string): number => {
+      const format = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+      const parts: Record<string, number> = {};
+      for (const part of format.formatToParts(new Date(instant))) if (part.type !== 'literal') parts[part.type] = Number(part.value);
+      return Math.round((Date.UTC(parts.year!, parts.month! - 1, parts.day!, parts.hour! % 24, parts.minute!, parts.second!) - instant) / 60_000);
+    };
+    const nights: [string, number][] = [
+      ['Europe/Paris', Date.UTC(2026, 2, 29)],
+      ['Europe/Paris', Date.UTC(2026, 9, 25)],
+      ['America/New_York', Date.UTC(2026, 2, 8)],
+      ['Australia/Lord_Howe', Date.UTC(2026, 3, 4)],
+      ['America/St_Johns', Date.UTC(2026, 10, 1)],
+      ['Asia/Kathmandu', Date.UTC(2026, 5, 1)],
+    ];
+    for (const [zone, around] of nights) {
+      for (let instant = around - 36 * 3_600_000; instant <= around + 36 * 3_600_000; instant += 15 * 60_000) expect([zone, instant, zoneOffset(instant, zone)]).toEqual([zone, instant, platform(instant, zone)]);
+    }
+  });
 });

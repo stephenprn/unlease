@@ -186,14 +186,37 @@ export function deviceZone(): string {
   }
 }
 
-/** Minutes the zone is ahead of UTC at an instant (+60 in Paris in winter); the device's offset for '' or a zone the platform does not know. */
-export function zoneOffset(instant: number, zone: string): number {
-  const format = zone ? formatterFor(zone) : null;
-  if (!format) return -new Date(instant).getTimezoneOffset();
+/** The zone's offset at an instant, read from the platform (slow: a long agenda asks it thousands of times). */
+function readOffset(instant: number, format: Intl.DateTimeFormat): number {
   const parts: Record<string, number> = {};
   for (const part of format.formatToParts(new Date(instant))) if (part.type !== 'literal') parts[part.type] = Number(part.value);
   const asUtc = Date.UTC(parts.year!, parts.month! - 1, parts.day!, parts.hour! % 24, parts.minute!, parts.second!);
   return Math.round((asUtc - Math.floor(instant / 1000) * 1000) / MINUTE);
+}
+
+const UTC_DAY = 24 * 60 * MINUTE;
+/** Past this many, the days known are forgotten and read again. */
+const STEADY_KEPT = 50_000;
+/**
+ * A zone's offset over a UTC day, by zone and day, when the day's two ends agree (no change of the
+ * clocks in it: a zone never changes twice in a day), null when they differ (each instant read).
+ */
+const steadyDays = new Map<string, number | null>();
+
+/** Minutes the zone is ahead of UTC at an instant (+60 in Paris in winter); the device's offset for '' or a zone the platform does not know. */
+export function zoneOffset(instant: number, zone: string): number {
+  const format = zone ? formatterFor(zone) : null;
+  if (!format) return -new Date(instant).getTimezoneOffset();
+  const day = Math.floor(instant / UTC_DAY);
+  const key = `${zone}|${day}`;
+  let steady = steadyDays.get(key);
+  if (steady === undefined) {
+    const start = readOffset(day * UTC_DAY, format);
+    steady = readOffset((day + 1) * UTC_DAY - 1000, format) === start ? start : null;
+    if (steadyDays.size >= STEADY_KEPT) steadyDays.clear();
+    steadyDays.set(key, steady);
+  }
+  return steady ?? readOffset(instant, format);
 }
 
 /**
