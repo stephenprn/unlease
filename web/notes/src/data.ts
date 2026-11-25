@@ -11,6 +11,7 @@ import { loadLineViews, resetLineViews } from './app/store/lineViews';
 import { notesProjection, useLibraryStore } from './app/store/library';
 import { resetNotesUi } from './app/store/notesUi';
 import { followServer, loadPrefs, resetPrefs } from './app/store/prefs';
+import { loadTickedFolds, resetTickedFolds } from './app/store/tickedFolds';
 import type { AppData } from '@shared/modules';
 import { paths } from './ui/routes';
 
@@ -20,6 +21,7 @@ export const notesData: AppData = {
   load: () => {
     loadPrefs();
     loadLineViews();
+    loadTickedFolds();
     followServer();
     installMentionNamer();
   },
@@ -29,6 +31,7 @@ export const notesData: AppData = {
     resetBoard();
     resetPrefs();
     resetLineViews();
+    resetTickedFolds();
   },
   fileOwner: id => {
     const attachment = useLibraryStore.getState().attachments[id];

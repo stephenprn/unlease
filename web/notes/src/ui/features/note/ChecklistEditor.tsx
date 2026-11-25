@@ -24,6 +24,7 @@ import { TEXT_LIMITS } from '@unlease/notes/sync/types';
 import { addCheck, deleteCheck, moveCheck, saveTypedText, toggleCheck } from '../../../app/store/actions';
 import { mergeIntoPrevious, pasteLines, splitCheck, splitPastedLines } from '../../../app/store/editing';
 import { useLibraryStore } from '../../../app/store/library';
+import { setTickedFolded, useTickedFolded } from '../../../app/store/tickedFolds';
 import { useNoteHistoryContext } from '../../../app/hooks/useNoteHistory';
 import { showUndo } from '@shared/app/store/ui';
 import { onBeforePause } from '@shared/app/sync/loop';
@@ -98,7 +99,8 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false }: 
   );
   const openIds = useMemo(() => (open ? open.split(',') : []), [open]);
   const doneIds = useMemo(() => (done ? done.split(',') : []), [done]);
-  const [showDone, setShowDone] = useState(true);
+  // The ticked group folded or open as this browser last left it, for this list.
+  const showDone = !useTickedFolded(noteId);
   const inputs = useRef(new Map<string, HTMLTextAreaElement>());
   const rows = useRef(new Map<string, HTMLLIElement>());
   const list = useRef<HTMLUListElement>(null);
@@ -303,7 +305,7 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false }: 
       ) : null}
       {doneIds.length > 0 ? (
         <div className={styles.doneSection} data-motion="done" data-motion-late>
-          <button type="button" className={styles.doneToggle} aria-expanded={showDone} onClick={() => setShowDone(value => !value)}>
+          <button type="button" className={styles.doneToggle} aria-expanded={showDone} onClick={() => setTickedFolded(noteId, showDone)}>
             <Icon name={showDone ? 'chevronDown' : 'chevronRight'} size={20} />
             {plural(doneIds.length, 'ticked item', 'ticked items')}
           </button>

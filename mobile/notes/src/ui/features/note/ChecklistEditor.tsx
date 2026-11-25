@@ -18,6 +18,7 @@ import { lineLinkAt } from '@unlease/core/services/url';
 import { TEXT_LIMITS } from '@unlease/notes/sync/types';
 import { addCheck, deleteCheck, mergeIntoPrevious, moveCheck, pasteChecks, saveTypedText, splitCheck, toggleCheck } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
+import { setTickedFolded, useTickedFolded } from '@app/store/tickedFoldStore';
 import { useNoteHistoryContext } from '@app/hooks/useNoteHistory';
 import { showSnack } from '@shared/app/store/uiStore';
 import { haptic } from '@shared/platform/haptics';
@@ -99,7 +100,8 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false, on
   const settleStyle = useAnimatedStyle(() => ({ transform: [{ translateY: settle.value }] }));
   const openIds = useMemo(() => (open ? open.split(',') : []), [open]);
   const doneIds = useMemo(() => (done ? done.split(',') : []), [done]);
-  const [showDone, setShowDone] = useState(true);
+  // The ticked group folded or open as this phone last left it, for this list.
+  const showDone = !useTickedFolded(noteId);
   // How many items are drawn (open ones first, then the ticked ones): all of them once the list is whole.
   const firstRows = useMemo(() => Math.ceil(Dimensions.get('window').height / ROW_PITCH) + FIRST_SLACK, []);
   const drawable = openIds.length + (showDone ? doneIds.length : 0);
@@ -117,8 +119,8 @@ function ChecklistEditorComponent({ noteId, editable, autoFocusFirst = false, on
   const toggleDone = useCallback(() => {
     // A long ticked group unfolds as the list opens: a screenful, then the rest.
     if (!showDone && doneIds.length > firstRows) setLimit(openIds.length + firstRows);
-    setShowDone(!showDone);
-  }, [showDone, doneIds.length, openIds.length, firstRows]);
+    setTickedFolded(noteId, showDone);
+  }, [showDone, doneIds.length, openIds.length, firstRows, noteId]);
   const shownOpen = limit >= openIds.length ? openIds : openIds.slice(0, limit);
   const openWhole = shownOpen === openIds;
   const shownDone = !showDone ? [] : limit === Infinity ? doneIds : doneIds.slice(0, Math.max(0, limit - openIds.length));

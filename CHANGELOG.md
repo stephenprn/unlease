@@ -8,6 +8,7 @@ All notable changes to Unlease are written here: the server and every app share 
 
 - Agenda imports an `.ics` file in one go, on Android and on the web: once the file is read, « Importer {n} événements » under its preview brings every event in as the file has it (its reminders, every date, the holidays' and birthdays' calendars left out among several), without labels. « Import avancé » opens the choices as before: the period, a label per calendar (suggested there), the calendars and the reminders.
 - Agenda reads your subscribed calendars again when you ask, on Android and on the web: « Tout relire » in « Autres agendas » reads them all at once, pulling Agenda's views down on Android reads them too (quietly, unless one fails), and each calendar's menu in the web's navigation offers « Relire maintenant ». A calendar read in the last minute is not read again. Update the server first: an older one does not know « Tout relire ».
+- Carnet remembers whether a checklist's ticked items are folded, on Android and on the web: a list opens again with « éléments cochés » folded or open as you left it. Each device keeps its own choice.
 
 ### Fixed
 

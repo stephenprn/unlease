@@ -11,6 +11,7 @@ import { databaseDirectory } from '@shared/platform/storage';
 import { ensureInbox } from './store/actions';
 import { loadLayout } from './store/layoutStore';
 import { loadLineViews } from './store/lineViewStore';
+import { loadTickedFolds } from './store/tickedFoldStore';
 import { loadLibrary } from './store/libraryStore';
 import { startMentionNames } from './mentionNames';
 import { startShareShortcuts } from './shareShortcuts';
@@ -32,6 +33,7 @@ export function bootstrap(): BootResult {
     loadSettings();
     loadLayout();
     loadLineViews();
+    loadTickedFolds();
     loadLibrary();
     // The people formatted notes mention are named from Contacts' records, from here on.
     startMentionNames();
