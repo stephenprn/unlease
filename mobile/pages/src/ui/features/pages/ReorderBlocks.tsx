@@ -17,7 +17,7 @@
  * `ReorderHost` shows it, over everything else.
  */
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Keyboard, ScrollView, StyleSheet, View, type AccessibilityActionEvent, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { BackHandler, Dimensions, Keyboard, ScrollView, StyleSheet, View, type AccessibilityActionEvent, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Keyframe, LayoutAnimationConfig, LinearTransition, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -210,6 +210,12 @@ const ROW_MOVE = listMove;
 const ROW_SHIFT = LinearTransition.duration(duration.short).easing(standard);
 const ROW_IN = listIn;
 const ROW_OUT = listOut;
+/**
+ * A long page's outline draws only the rows near the screen (every row is one pitch tall, so the
+ * others are room kept for them): those within a screen above it and two below, taken again each
+ * `WINDOW_STEP` rows scrolled.
+ */
+const WINDOW_STEP = 8;
 
 interface RowProps {
   readonly row: OutlineRow;
@@ -325,6 +331,16 @@ function ReorderLayer({ request }: { request: ReorderRequest }) {
   const live = useMemo(() => pageOutline(blocks, children, page), [blocks, children, page]);
   const liveRef = useRef(live);
   liveRef.current = live;
+  // The rows drawn: around the chosen one as it opens (`placeChosen` scrolls it a third down the screen).
+  const [windowStep, setWindowStep] = useState(() => {
+    const index = request.block ? live.findIndex(row => row.id === request.block) : -1;
+    return index < 0 ? 0 : Math.max(0, Math.floor((index * PITCH - Dimensions.get('window').height / 3) / (WINDOW_STEP * PITCH)));
+  });
+  // Rows new to the outline (a move undone, a block come from another device) come in; the first outline's do not.
+  const liveIds = useMemo(() => new Set(live.map(row => row.id)), [live]);
+  const [seen, setSeen] = useState({ ids: liveIds, arrived: new Set<string>() as ReadonlySet<string> });
+  if (seen.ids !== liveIds) setSeen({ ids: liveIds, arrived: new Set([...liveIds].filter(id => !seen.ids.has(id))) });
+  const arrived = seen.arrived;
 
   // Over the whole page, it is all TalkBack reaches (with the slip) while it is up.
   const layer = useModalLayer(true);
@@ -529,19 +545,24 @@ function ReorderLayer({ request }: { request: ReorderRequest }) {
 
   const shown = lifted ? lifted.shown : live;
   // The words of each row, its columns numbered within their row.
-  const looks = useMemo(() => {
+  // Worked out for the rows drawn only, each once while the page stays as it is.
+  const lookOf = useMemo(() => {
     const out = new Map<string, RowLook>();
-    for (const row of shown) {
+    return (row: OutlineRow): RowLook => {
+      const known = out.get(row.id);
+      if (known) return known;
       const siblings = children[row.parentId] ?? [];
       const columns = row.kind === 'columns' ? (children[row.id]?.length ?? 0) : 0;
-      out.set(row.id, rowLook(blocks[row.id], row, siblings.indexOf(row.id) + 1, columns));
-    }
-    return out;
-  }, [shown, blocks, children]);
+      const look = rowLook(blocks[row.id], row, siblings.indexOf(row.id) + 1, columns);
+      out.set(row.id, look);
+      return look;
+    };
+  }, [blocks, children]);
 
   // The strip: the held row, or the one settling into its place (drawn at the depth it was lifted from, `shiftX` taking it to its new one).
   const floating = lifted ?? settling;
-  const floatingLook = floating ? looks.get(floating.id) : undefined;
+  const floatingRow = floating ? live.find(row => row.id === floating.id) : undefined;
+  const floatingLook = floatingRow ? lookOf(floatingRow) : undefined;
 
   // Where the held row would land, among the other rows: the list opens a gap there (back at its own
   // place while it can land nowhere), the focus line in it as far in as its depth.
@@ -560,7 +581,7 @@ function ReorderLayer({ request }: { request: ReorderRequest }) {
   const rowView = (row: OutlineRow) => (
     <OutlineRowView
       row={row}
-      look={looks.get(row.id)!}
+      look={lookOf(row)}
       chosen={row.id === request.block}
       hidden={row.id === lifted?.id || row.id === settling?.id}
       canLift={row.movable && !readOnly && (!busy || row.id === lifted?.id)}
@@ -573,10 +594,22 @@ function ReorderLayer({ request }: { request: ReorderRequest }) {
   );
   // The rows in order, the gap among the others; the held row keeps its own place, out of the flow
   // and unseen, so the finger's gesture on it never moves (the same view, never remounted).
+  // Only the rows near the screen are drawn (`WINDOW_STEP`), the others' room kept above and below them.
+  const screen = Dimensions.get('window').height;
+  const windowTop = windowStep * WINDOW_STEP * PITCH;
+  const first = Math.max(0, Math.floor((windowTop - screen) / PITCH));
+  const end = Math.ceil((windowTop + 2 * screen) / PITCH);
   const laid: React.ReactNode[] = [];
   let other = 0;
+  let flow = 0;
+  const inWindow = (): boolean => flow >= first && flow < end;
+  const lay = (node: React.ReactNode): void => {
+    if (inWindow()) laid.push(node);
+    flow += 1;
+  };
   for (const row of shown) {
     if (row.id === lifted?.id) {
+      // Held, it is drawn wherever the window is, so the finger's gesture on it never ends.
       laid.push(
         <Animated.View key={row.id} style={[styles.slot, styles.heldSlot, { top: lifted.slot * PITCH }]}>
           {rowView(row)}
@@ -584,15 +617,21 @@ function ReorderLayer({ request }: { request: ReorderRequest }) {
       );
       continue;
     }
-    if (landing?.gap === other) laid.push(gapRow);
-    laid.push(
-      <Animated.View key={row.id} layout={lifted ? ROW_SHIFT : ROW_MOVE} entering={ROW_IN} exiting={ROW_OUT} style={styles.slot}>
-        {rowView(row)}
-      </Animated.View>,
-    );
+    if (landing?.gap === other) lay(gapRow);
+    if (inWindow()) {
+      laid.push(
+        // A row comes in when it is new to the outline, not when the window reaches it.
+        <Animated.View key={row.id} layout={lifted ? ROW_SHIFT : ROW_MOVE} entering={arrived.has(row.id) ? ROW_IN : undefined} exiting={ROW_OUT} style={styles.slot}>
+          {rowView(row)}
+        </Animated.View>,
+      );
+    }
+    flow += 1;
     other += 1;
   }
-  if (landing && landing.gap >= other) laid.push(gapRow);
+  if (landing && landing.gap >= other) lay(gapRow);
+  const above = Math.min(first, flow) * PITCH;
+  const below = Math.max(0, flow - end) * PITCH;
   return (
     <Animated.View ref={layer} collapsable={false} entering={IN} exiting={OUT} style={styles.layer} accessibilityViewIsModal>
       <Ground />
@@ -620,6 +659,8 @@ function ReorderLayer({ request }: { request: ReorderRequest }) {
           scrollEnabled={!lifted}
           onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
             scrollY.current = event.nativeEvent.contentOffset.y;
+            const next = Math.max(0, Math.floor((scrollY.current - rowsTop.current) / (WINDOW_STEP * PITCH)));
+            setWindowStep(current => (current === next ? current : next));
           }}
           scrollEventThrottle={16}
           onContentSizeChange={(_width, height) => {
@@ -639,7 +680,9 @@ function ReorderLayer({ request }: { request: ReorderRequest }) {
             {shown.length === 0 ? <EmptyLine size="body" text={t('This page has no blocks yet.')} style={styles.empty} /> : null}
             {/* The list as it opens is simply there; what changes after it moves. */}
             <LayoutAnimationConfig skipEntering>
+              {above > 0 ? <View style={{ height: above }} /> : null}
               {laid}
+              {below > 0 ? <View style={{ height: below }} /> : null}
             </LayoutAnimationConfig>
           </View>
         </EdgeScrollView>

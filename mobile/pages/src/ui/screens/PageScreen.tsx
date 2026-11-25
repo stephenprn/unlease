@@ -610,7 +610,7 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
               <>
                 <View style={styles.blocks}>
                   <LayoutAnimationConfig skipEntering>
-                    <BlockList parentId={id} depth={0} />
+                    <BlockList parentId={id} depth={0} paced whole={!!target} />
                   </LayoutAnimationConfig>
                 </View>
                 {empty && !binned ? (

@@ -6,8 +6,8 @@
  * themselves (code, table, media, bookmark, embed); held down, any block opens its actions (a table
  * on its frame, its cells holding for their row's). Side by side columns stack, as on the web's phone width.
  */
-import React, { memo, useCallback, useEffect } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import React, { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Dimensions, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut, Keyframe, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -15,7 +15,7 @@ import { isLineColor } from '@unlease/design/colors';
 import { SHAPES } from '@unlease/design/shapes';
 import { t, tx } from '@unlease/core/i18n';
 import { CAPTION_KINDS, RICH_KINDS, UNTITLED_PAGE, type Block, type BlockKind } from '@unlease/pages/models/blocks';
-import { bulletMark, listDepth, listNumber, numberLabel } from '@unlease/pages/services/blocks';
+import { bulletMark, listDepth, numberLabel } from '@unlease/pages/services/blocks';
 import { useLibraryStore, type LibraryState } from '@app/store/libraryStore';
 import { insertBlock, updateBlock } from '@app/store/pages';
 import { setToggleOpen, usePagesUiStore } from '@app/store/pagesUi';
@@ -91,37 +91,86 @@ function drawn(block: Block | undefined): block is Block {
   return !!block && block.deletedAt === null && block.kind !== 'column' && block.kind !== 'row' && !(block.kind === 'page' && block.trashedAt !== null);
 }
 
-/** The drawn sibling before `index`, if any. */
-function drawnAbove(blocks: LibraryState['blocks'], siblings: readonly string[], index: number): Block | undefined {
-  for (let at = index - 1; at >= 0; at -= 1) {
-    const sibling = blocks[siblings[at]!];
-    if (drawn(sibling)) return sibling;
+/**
+ * How a container lays its blocks out, in one pass over it: each one's room above (the larger of its
+ * own and its drawn neighbour's below; the first sits right under what holds it), its room under
+ * (its own when it is the last drawn one, which its container keeps, the web's `flow-root`; else
+ * the next one's room above counts it), and a numbered item's number (one more than the numbered
+ * item right before it). As one string, so the list draws again only when one of them changes, and
+ * its blocks take plain numbers: a block added or removed draws only the neighbours it moves.
+ */
+function layoutOf(blocks: LibraryState['blocks'], ids: readonly string[]): string {
+  const out: string[] = [];
+  let above: Block | undefined;
+  let lastDrawn = -1;
+  for (let at = 0; at < ids.length; at += 1) if (drawn(blocks[ids[at]!])) lastDrawn = at;
+  let number = 0;
+  for (let at = 0; at < ids.length; at += 1) {
+    const block = blocks[ids[at]!];
+    number = block?.kind === 'numbered' ? number + 1 : 0;
+    if (!drawn(block)) {
+      out.push('0:0:0');
+      continue;
+    }
+    const [ownAbove, ownUnder] = spaceOf(block.kind);
+    const top = above ? Math.max(spaceOf(above.kind)[1], ownAbove) : 0;
+    out.push(`${top}:${at === lastDrawn ? ownUnder : 0}:${number}`);
+    above = block;
   }
-  return undefined;
+  return out.join(',');
 }
 
-/** The room above a block: the larger of its own and its drawn neighbour's below; the first sits right under what holds it. */
-function spaceAbove(blocks: LibraryState['blocks'], siblings: readonly string[], index: number, kind: BlockKind): number {
-  const above = drawnAbove(blocks, siblings, index);
-  return above ? Math.max(spaceOf(above.kind)[1], spaceOf(kind)[0]) : 0;
+interface Slot {
+  readonly top: number;
+  readonly under: number;
+  readonly number: number;
 }
 
-/** The room under a block: its own when it is the last drawn one, which its container keeps (the web's `flow-root`); else the next one's room above counts it. */
-function spaceUnder(blocks: LibraryState['blocks'], siblings: readonly string[], index: number, kind: BlockKind): number {
-  for (let at = index + 1; at < siblings.length; at += 1) if (drawn(blocks[siblings[at]!])) return 0;
-  return spaceOf(kind)[1];
-}
+/**
+ * A long page opens at once: its first draw holds a screenful of blocks (a block is a line at
+ * least) and a few more; the others follow once that is on screen, a batch at a time, and come in
+ * without motion. A page opened at a block draws whole, so the block is there to scroll to.
+ */
+const FIRST_LINE = 30;
+const FIRST_SLACK = 6;
+const REST_AFTER_MS = 60;
+const BLOCKS_PER_BATCH = 60;
 
-/** A container's blocks, in order. */
-export const BlockList = memo(function BlockList({ parentId, depth }: { parentId: string; depth: number }) {
+/** Whether the page is still drawing its blocks: those drawn meanwhile come in without motion. Read as it draws, never followed. */
+const FillingContext = createContext<{ filling: boolean }>({ filling: false });
+
+/** A container's blocks, in order; `paced` (the page's own), drawn a batch at a time unless `whole`. */
+export const BlockList = memo(function BlockList({ parentId, depth, paced = false, whole = false }: { parentId: string; depth: number; paced?: boolean; whole?: boolean }) {
   const ids = useLibraryStore(s => s.blocksByParent[parentId]) ?? NO_IDS;
-  return (
-    <>
-      {ids.map((id, index) => (
-        <BlockView key={id} id={id} depth={depth} siblings={ids} index={index} />
-      ))}
-    </>
+  const layout = useLibraryStore(s => layoutOf(s.blocks, s.blocksByParent[parentId] ?? NO_IDS));
+  const slots = useMemo<Slot[]>(
+    () =>
+      layout === ''
+        ? []
+        : layout.split(',').map(entry => {
+            const [top, under, number] = entry.split(':').map(Number);
+            return { top: top ?? 0, under: under ?? 0, number: number ?? 0 };
+          }),
+    [layout],
   );
+  const firstBlocks = useMemo(() => Math.ceil(Dimensions.get('window').height / FIRST_LINE) + FIRST_SLACK, []);
+  const [limit, setLimit] = useState(() => (!paced || whole || ids.length <= firstBlocks ? Infinity : firstBlocks));
+  const shownLimit = whole ? Infinity : limit;
+  // One object for the page's life, so its blocks are not drawn again when it fills.
+  const filling = useRef({ filling: false }).current;
+  useEffect(() => {
+    if (shownLimit === Infinity) return;
+    const timer = setTimeout(() => setLimit(n => (n + BLOCKS_PER_BATCH >= ids.length ? Infinity : n + BLOCKS_PER_BATCH)), limit === firstBlocks ? REST_AFTER_MS : 0);
+    return () => clearTimeout(timer);
+  }, [shownLimit, limit, ids.length, firstBlocks]);
+  // Once whole, the blocks drawn from here on come in with motion; while it fills, without.
+  if (paced) filling.filling = shownLimit !== Infinity;
+  const shown = shownLimit >= ids.length ? ids : ids.slice(0, shownLimit);
+  const list = shown.map((id, index) => {
+    const slot = slots[index];
+    return <BlockView key={id} id={id} depth={depth} marginTop={slot?.top ?? 0} marginBottom={slot?.under ?? 0} number={slot?.number ?? 0} />;
+  });
+  return paced ? <FillingContext.Provider value={filling}>{list}</FillingContext.Provider> : <>{list}</>;
 });
 
 /** In a callout, its paragraphs after the first start at its text's edge, as far below it as two paragraphs are apart. */
@@ -140,9 +189,9 @@ function Children({ id, depth, flush = false }: { id: string; depth: number; flu
 }
 
 /** A list item's mark: a bullet by depth, or its number among the items before it. */
-function ListMark({ block, siblings, index }: { block: Block; siblings: readonly string[]; index: number }) {
+function ListMark({ block, number }: { block: Block; number: number }) {
   const styles = useThemedStyles(makeStyles);
-  const label = useLibraryStore(s => (block.kind === 'numbered' ? numberLabel(listNumber(s.blocks, siblings, index), listDepth(s.blocks, block.id, 'numbered')) : bulletMark(listDepth(s.blocks, block.id, 'bullet'))));
+  const label = useLibraryStore(s => (block.kind === 'numbered' ? numberLabel(number, listDepth(s.blocks, block.id, 'numbered')) : bulletMark(listDepth(s.blocks, block.id, 'bullet'))));
   return (
     <View style={[styles.lead, { height: lineHeightOf(block.kind) }]} importantForAccessibility="no-hide-descendants">
       <AppText variant="editorBody" style={block.kind === 'bullet' ? styles.bullet : null}>
@@ -171,13 +220,13 @@ function ToggleChevron({ block }: { block: Block }) {
 }
 
 /** The leading mark of a text kind: a list's, a task's box, a toggle's chevron; none for a paragraph or a heading. */
-function Lead({ block, siblings, index }: { block: Block; siblings: readonly string[]; index: number }) {
+function Lead({ block, number }: { block: Block; number: number }) {
   const styles = useThemedStyles(makeStyles);
   const { page, readOnly } = usePageContext();
   switch (block.kind) {
     case 'bullet':
     case 'numbered':
-      return <ListMark block={block} siblings={siblings} index={index} />;
+      return <ListMark block={block} number={number} />;
     case 'todo':
       return (
         <View style={[styles.lead, styles.box, { height: lineHeightOf(block.kind) }]}>
@@ -192,7 +241,7 @@ function Lead({ block, siblings, index }: { block: Block; siblings: readonly str
 }
 
 /** A text kind: its mark and its words on one row, what it holds under it. */
-function TextBlock({ block, depth, siblings, index }: { block: Block; depth: number; siblings: readonly string[]; index: number }) {
+function TextBlock({ block, depth, number }: { block: Block; depth: number; number: number }) {
   const styles = useThemedStyles(makeStyles);
   const { page, readOnly } = usePageContext();
   const open = usePagesUiStore(s => block.kind !== 'toggle' || s.openToggles.has(block.id));
@@ -200,7 +249,7 @@ function TextBlock({ block, depth, siblings, index }: { block: Block; depth: num
   return (
     <>
       <View style={styles.line}>
-        <Lead block={block} siblings={siblings} index={index} />
+        <Lead block={block} number={number} />
         <View style={styles.main}>
           <RichInput block={block} placeholder={t(PLACEHOLDERS[block.kind] ?? '')} hintOnFocus={block.kind === 'text'} done={block.kind === 'todo' && block.checked} />
         </View>
@@ -291,8 +340,8 @@ function HoldForActions({ id, children }: { id: string; children: React.ReactNod
   );
 }
 
-function Content({ block, depth, siblings, index }: { block: Block; depth: number; siblings: readonly string[]; index: number }) {
-  if (RICH_KINDS.has(block.kind) && block.kind !== 'callout') return <TextBlock block={block} depth={depth} siblings={siblings} index={index} />;
+function Content({ block, depth, number }: { block: Block; depth: number; number: number }) {
+  if (RICH_KINDS.has(block.kind) && block.kind !== 'callout') return <TextBlock block={block} depth={depth} number={number} />;
   switch (block.kind) {
     case 'callout':
       return <Callout block={block} depth={depth} />;
@@ -366,13 +415,12 @@ function Content({ block, depth, siblings, index }: { block: Block; depth: numbe
   }
 }
 
-const BlockView = memo(function BlockView({ id, depth, siblings, index }: { id: string; depth: number; siblings: readonly string[]; index: number }) {
+/** A block in its container: `number` is a numbered item's (`layoutOf`), its margins its room in the list. */
+const BlockView = memo(function BlockView({ id, depth, marginTop, marginBottom, number }: { id: string; depth: number; marginTop: number; marginBottom: number; number: number }) {
   const styles = useThemedStyles(makeStyles);
   const block = useLibraryStore(s => s.blocks[id]);
   const lit = useBlockFlash(s => s.flash === id);
-  const kind = block?.kind ?? 'text';
-  const marginTop = useLibraryStore(s => spaceAbove(s.blocks, siblings, index, kind));
-  const marginBottom = useLibraryStore(s => spaceUnder(s.blocks, siblings, index, kind));
+  const page = useContext(FillingContext);
   if (!drawn(block)) return null;
   const spacing: ViewStyle = { marginTop, marginBottom };
   if (block.kind === 'columns') {
@@ -383,8 +431,8 @@ const BlockView = memo(function BlockView({ id, depth, siblings, index }: { id: 
     );
   }
   return (
-    <Animated.View ref={(view: React.ComponentRef<typeof View> | null) => placeBlock(id, view)} style={spacing} entering={ENTER}>
-      <Content block={block} depth={depth} siblings={siblings} index={index} />
+    <Animated.View ref={(view: React.ComponentRef<typeof View> | null) => placeBlock(id, view)} style={spacing} entering={page.filling ? undefined : ENTER}>
+      <Content block={block} depth={depth} number={number} />
       {CAPTION_KINDS.has(block.kind) ? <Caption block={block} /> : null}
       {/* Reached from a source Claude cited: the selection's wash, a moment, then it fades. */}
       {lit ? <Animated.View pointerEvents="none" entering={FadeIn.duration(duration.short)} exiting={FadeOut.duration(duration.medium)} style={styles.flash} /> : null}
