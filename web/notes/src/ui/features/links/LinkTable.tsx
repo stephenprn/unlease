@@ -10,7 +10,7 @@
  * A line opens the link's panel; its title is the link itself (a new tab, the keyboard). The stamp
  * and the page sit at its end under a pointer or the keyboard, as on a row.
  */
-import { memo, useMemo, useState, type MouseEvent, type ReactNode, type Ref, type UIEvent } from 'react';
+import { memo, useMemo, useRef, useState, type MouseEvent, type ReactNode, type Ref, type UIEvent } from 'react';
 
 import { t } from '@unlease/core/i18n';
 import { formatDay } from '@unlease/core/services/format';
@@ -55,7 +55,9 @@ const LinkLine = memo(function LinkLine({ id, now, columns, onOpen }: { id: stri
   const link = useLibraryStore(s => s.links[id]);
   const reading = useCanRead();
   const claude = useServerFeature('claude');
-  const kept = useBlobUrl(link?.imageIds[0]);
+  // Its picture fetched as the line comes near the screen.
+  const thumb = useRef<HTMLSpanElement>(null);
+  const kept = useBlobUrl(link?.imageIds[0], 'display', true, thumb);
   const [lost, setLost] = useState<string | null>(null);
   if (!link) return null;
 
@@ -71,7 +73,7 @@ const LinkLine = memo(function LinkLine({ id, now, columns, onOpen }: { id: stri
     <tr className={styles.line} data-done={link.done || undefined} data-flip={id} onClick={event => onLine(event, () => onOpen(id))}>
       <th scope="row" className={styles.lead}>
         <span className={styles.leadInner}>
-          <span className={styles.thumb} data-picture={image ? true : undefined}>
+          <span ref={thumb} className={styles.thumb} data-picture={image ? true : undefined}>
             {image ? <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} onError={() => setLost(image)} /> : <Icon name={KIND_ICONS[link.kind]} size={18} />}
           </span>
           {failed ? <Icon name="alert" size={16} className={styles.lineAlert} /> : null}

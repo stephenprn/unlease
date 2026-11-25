@@ -14,7 +14,7 @@
  * page from a paper capsule over the picture's corner under a pointer or the keyboard (a finger
  * stamps from the link's panel, as from a row), its reading or what stopped it under the title.
  */
-import { memo, useState, type CSSProperties, type MouseEvent } from 'react';
+import { memo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 
 import { t } from '@unlease/core/i18n';
 import { formatDay } from '@unlease/core/services/format';
@@ -51,7 +51,9 @@ function LinkTileComponent({ id, now, shape, onOpen }: { id: string; now: number
   const link = useLibraryStore(s => s.links[id]);
   const reading = useCanRead();
   const claude = useServerFeature('claude');
-  const kept = useBlobUrl(link?.imageIds[0]);
+  // A gallery's pictures fetched as they come near the screen; a mosaic's all at once, since each one's height lays out the columns.
+  const picture = useRef<HTMLDivElement>(null);
+  const kept = useBlobUrl(link?.imageIds[0], 'display', true, shape === 'gallery' ? picture : undefined);
   const [lost, setLost] = useState<string | null>(null);
   // A picture's proportions, once known (here or on an earlier visit): the mosaic's piece takes them.
   const [ratio, setRatio] = useState<number | null>(null);
@@ -129,7 +131,7 @@ function LinkTileComponent({ id, now, shape, onOpen }: { id: string; now: number
           onOpen(id);
         }}
       />
-      <div className={styles.frameSpot}>
+      <div ref={picture} className={styles.frameSpot}>
         <div ref={frameRef} className={styles.frame} style={frameStyle} data-picture={image ? true : undefined}>
           {image ? (
             <img

@@ -9,7 +9,7 @@
  * places and the row keeps its height, so nothing jumps under the pointer. A link still pending
  * with nothing to read it is a plain link, never a reading that does not end.
  */
-import { memo, useState, type MouseEvent } from 'react';
+import { memo, useRef, useState, type MouseEvent } from 'react';
 
 import { t } from '@unlease/core/i18n';
 import { formatDay } from '@unlease/core/services/format';
@@ -52,7 +52,9 @@ function LinkRowComponent({ id, now, onOpen }: { id: string; now: number; onOpen
   const reading = useCanRead();
   // …and what may be asked of Claude, once the server has said it has a key.
   const claude = useServerFeature('claude');
-  const kept = useBlobUrl(link?.imageIds[0]);
+  // Its picture fetched as the row comes near the screen: a long collection's far rows cost nothing.
+  const picture = useRef<HTMLDivElement>(null);
+  const kept = useBlobUrl(link?.imageIds[0], 'display', true, picture);
   // A picture that would not load (a site refusing to be shown elsewhere): the kind's glyph instead, never an empty frame.
   const [lost, setLost] = useState<string | null>(null);
   // A stamp pressed while the row is on screen lands; one already there on arrival does not.
@@ -88,7 +90,7 @@ function LinkRowComponent({ id, now, onOpen }: { id: string; now: number; onOpen
           onOpen(id);
         }}
       />
-      <div className={styles.frame}>
+      <div ref={picture} className={styles.frame}>
         <div ref={frameRef} className={styles.image} style={frameVars} data-picture={image ? true : undefined}>
           {image ? (
             <img src={image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} onError={() => setLost(image)} />

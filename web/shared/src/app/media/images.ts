@@ -204,11 +204,12 @@ function whenNear(element: Element | null, onNear: () => void): () => void {
  * once when this browser already holds it.
  */
 export function useBlobUrl(id: string | null | undefined, variant: Variant = 'display', onServer = true, lazy?: RefObject<Element | null>): string | null {
-  const [near, setNear] = useState(!lazy);
+  const [seen, setSeen] = useState(false);
+  const near = !lazy || seen;
   const held = !!id && (near || entries.get(keyOf(id, variant))?.status === 'ready');
   useEffect(() => {
     if (near || held || !id) return undefined;
-    return whenNear(lazy?.current ?? null, () => setNear(true));
+    return whenNear(lazy?.current ?? null, () => setSeen(true));
   }, [near, held, id, lazy]);
   const shown = held ? id : null;
   const subscribe = useCallback(
