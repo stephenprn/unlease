@@ -23,6 +23,7 @@ All notable changes to Unlease are written here: the server and every app share 
 - Pages on the web keeps up in a long page: Entrée, a block deleted or moved, or the title renamed no longer draws every block of the page again (a numbered list is counted once, not item by item), so the new line comes about five times sooner on a page of a thousand blocks.
 - A long page in Pages opens at once on the web: its first blocks show straight away (about five times sooner on a page of a thousand blocks) and the rest is drawn right after, without freezing the tab. A block found by a search or a table of contents, and a page come back to with Back, still open whole, where they were.
 - Agenda's « Planning » on the web opens about three times sooner on a busy calendar, and keeps up as events change: it no longer counts a whole year ahead to know whether « Afficher plus » has more to show, and draws again only the events that changed.
+- Agenda's views keep up better as events change, on the web and on Android: an event's hours are placed in its time zone once, not again for every event at every change (the planning of a busy year then follows a change about twice as fast again).
 
 ## [0.4.1] - 2026-11-20
 

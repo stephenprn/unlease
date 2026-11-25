@@ -220,11 +220,31 @@ export function zoneOffset(instant: number, zone: string): number {
 }
 
 /**
+ * Wall times already placed in a zone the platform knows: the views count the same occurrences again
+ * at every change, and each placing asks the platform's zones two or three times. The device's own
+ * zone ('', or one the platform does not know) is never kept: it can change under a running app.
+ */
+const placed = new Map<string, number>();
+/** Kept at most, then forgotten all at once. */
+const PLACED_KEPT = 20_000;
+
+/**
  * The instant a wall time (or a day's midnight) is in a zone. A time that a change of the clocks
  * skips (2:30 on the spring night) is read with the offset before it, so it lands an hour later, as
  * iCalendar asks; one that happens twice is the first.
  */
 export function wallToInstant(value: string, zone: string): number {
+  if (!zone || formatterFor(zone) === null) return placeWall(value, zone);
+  const key = `${zone} ${value}`;
+  const known = placed.get(key);
+  if (known !== undefined) return known;
+  const instant = placeWall(value, zone);
+  if (placed.size >= PLACED_KEPT) placed.clear();
+  placed.set(key, instant);
+  return instant;
+}
+
+function placeWall(value: string, zone: string): number {
   const asUtc = civilMinutes(value) * MINUTE;
   const first = zoneOffset(asUtc, zone);
   const guess = asUtc - first * MINUTE;

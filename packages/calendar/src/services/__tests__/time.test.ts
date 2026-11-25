@@ -29,6 +29,19 @@ describe('days and times', () => {
     expect(dayToInstant('2026-11-02', 'UTC')).toBe(Date.UTC(2026, 10, 2));
   });
 
+  it('places a wall time the same when asked again, from what it kept', () => {
+    const walls = [
+      ['2026-03-29T02:30', 'Europe/Paris'],
+      ['2026-10-25T02:30', 'Europe/Paris'],
+      ['2026-11-02T09:00', 'America/New_York'],
+      ['2026-11-02', 'Asia/Kolkata'],
+    ] as const;
+    const first = walls.map(([value, zone]) => wallToInstant(value, zone));
+    expect(walls.map(([value, zone]) => wallToInstant(value, zone))).toEqual(first);
+    expect(new Date(first[0]!).toISOString()).toBe('2026-03-29T01:30:00.000Z');
+    expect(new Date(first[2]!).toISOString()).toBe('2026-11-02T14:00:00.000Z');
+  });
+
   it('reads a time as people type it', () => {
     expect(readClock('20h')).toBe('20:00');
     expect(readClock('9h5')).toBe('09:50');
