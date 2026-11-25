@@ -5,8 +5,9 @@
  * a collection opened again stands as it stood), by a 4:5 picture's until then.
  */
 import React, { memo, useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Dimensions, StyleSheet, View } from 'react-native';
 
+import { usePaced } from '../../components';
 import { LinkTile } from './LinkTile';
 
 /** The pieces' heights by link and width, measured. */
@@ -22,8 +23,13 @@ export interface LinkMosaicProps {
   readonly onLongPress?: (id: string) => void;
 }
 
-function LinkMosaicComponent({ ids, width, gap, onOpen, onLongPress }: LinkMosaicProps) {
+function LinkMosaicComponent({ ids: all, width, gap, onOpen, onLongPress }: LinkMosaicProps) {
   const column = (width - gap) / 2;
+  // A long mosaic opens with a screenful of pieces (two columns of 4:5 pictures) and lays the rest right after;
+  // a piece always goes to the shorter column, so those first ones stand where they would have anyway.
+  const [first] = useState(() => 2 * Math.ceil(Dimensions.get('window').height / (column * 1.25 + gap)) + 2);
+  const { count } = usePaced(all.length, first, 24);
+  const ids = useMemo(() => (count >= all.length ? all : all.slice(0, count)), [all, count]);
   const [, setSeen] = useState(0);
   const onHeight = useCallback(
     (id: string, height: number) => {

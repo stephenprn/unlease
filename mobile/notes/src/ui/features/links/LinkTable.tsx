@@ -10,7 +10,7 @@
  * line pressed (either half) opens the link's page, held it moves the link, as a row.
  */
 import React, { memo, useMemo, useState } from 'react';
-import { Image, Linking, StyleSheet, View } from 'react-native';
+import { Dimensions, Image, Linking, StyleSheet, View } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
 import { t } from '@unlease/core/i18n';
@@ -24,7 +24,7 @@ import { selectCanRead, useSettingsStore } from '@shared/app/store/settingsStore
 import { showSnack } from '@shared/app/store/uiStore';
 import { useLibraryStore } from '@app/store/libraryStore';
 
-import { AppText, EdgeScrollView, Icon, Organic, Tappable } from '../../components';
+import { AppText, EdgeScrollView, Icon, Organic, Tappable, usePaced } from '../../components';
 import { ReadingTrack } from '@shared/ui/components/ReadingTrack';
 import { listPressDelay } from '@shared/ui/theme/motion';
 import { corners } from '@shared/ui/theme/shape';
@@ -35,6 +35,8 @@ import { KIND_ICONS } from './kindIcon';
 const LINE = 56;
 const HEAD = 44;
 const GROUP = 52;
+/** A long collection's table opens with a screenful of lines and draws the rest right after (`usePaced`). */
+const FIRST_LINES = Math.ceil(Dimensions.get('window').height / LINE) + 2;
 const LEAD = 188;
 const WIDTHS = { site: 132, price: 104, fact: 140, note: 184, added: 92 } as const;
 
@@ -203,9 +205,11 @@ function LinkTableComponent({ open, done, sort, priced, onSort, onOpen, onLongPr
   const columns: Columns = useMemo(() => ({ facts: JSON.parse(shape.facts) as LineColumn[], notes: shape.notes }), [shape.facts, shape.notes]);
   const [pressed, setPressed] = useState<string | null>(null);
   const [under, setUnder] = useState(false);
+  // The open links first, then the done ones and their heading once every open one is drawn.
+  const { count } = usePaced(open.length + done.length, FIRST_LINES);
   const groups: { readonly ids: readonly string[]; readonly title: string | null }[] = [
-    { ids: open, title: null },
-    ...(done.length > 0 ? [{ ids: done, title: t('Done · {count}', { count: done.length }) }] : []),
+    { ids: count >= open.length ? open : open.slice(0, count), title: null },
+    ...(done.length > 0 && count > open.length ? [{ ids: done.slice(0, count - open.length), title: t('Done · {count}', { count: done.length }) }] : []),
   ];
 
   return (
