@@ -10,7 +10,7 @@
  * its place and never changes as it becomes the one on screen; only the page left behind on the far
  * side is drawn again, out of sight. The time grids keep the same hours in all three (`usePeriodScroll`).
  */
-import React, { createContext, memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -23,6 +23,8 @@ const THRESHOLD = SWIPE_SHARE;
 /** How far a period jumped to comes in from (Carnet's steps come 24; a whole calendar a little more). */
 const ENTER_SHIFT = 40;
 const SLOTS = [0, 1, 2] as const;
+/** The periods either side are drawn this long after the one shown: opening or switching view waits on one period, not three. */
+const ASIDE_AFTER_MS = 120;
 
 /** Where slot `slot` stands while page `page` is on screen: -1 before, 0 on screen, 1 after. */
 function roleOf(slot: number, page: number): -1 | 0 | 1 {
@@ -84,6 +86,14 @@ const Slot = memo(function Slot({ slot, page, x, width, enter, fade, scrollY, ch
 
 function PeriodPagerComponent({ view, period, anchors, swipes, onStep, onTurning, renderPeriod }: PeriodPagerProps) {
   const reduced = useReducedMotion();
+  // The view whose periods either side are drawn: a view just shown draws its own period first.
+  const [asideFor, setAsideFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (asideFor === view) return;
+    const timer = setTimeout(() => setAsideFor(view), ASIDE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [view, asideFor]);
+  const aside = swipes && asideFor === view;
   const width = useSharedValue(0);
   const x = useSharedValue(0);
   const enter = useSharedValue(0);
@@ -227,7 +237,7 @@ function PeriodPagerComponent({ view, period, anchors, swipes, onStep, onTurning
     <GestureDetector gesture={pan}>
       <View onLayout={onLayout} style={styles.fill}>
         {pages.map(({ slot, role, anchor }) =>
-          swipes || role === 0 ? (
+          aside || role === 0 ? (
             <Slot key={slot} slot={slot} page={page} x={x} width={width} enter={enter} fade={fade} scrollY={scrollY}>
               {renderPeriod(anchor, role === 0)}
             </Slot>

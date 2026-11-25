@@ -16,6 +16,7 @@ All notable changes to Unlease are written here: the server and every app share 
 - A long page opens at once in Pages on Android: a page of 600 blocks took about a second before it showed, and now shows in about a tenth of one, its first screenful drawn first and the rest right after. Adding or removing a block no longer draws every other block of the page again, and « Réorganiser » opens at once on a long page too (it took two seconds on 600 blocks), drawing only the rows near the screen.
 - A long collection opens at once in Carnet on Android in its mosaic and table layouts: 400 links took about two thirds of a second before they showed, and now show in about a tenth of one, the first screenful drawn first and the rest right after.
 - Typing in a contact's form in Contacts on Android no longer names and sorts every country of the calling codes at each key: the list is worked out once, and only when its sheet opens.
+- Agenda's views open faster on Android and on the web, the year above all (it took about two thirds of a second on Android, now about a fifth): the hour of each event in its time zone is worked out once per day instead of once per event, and on Android a view shows its own period before drawing the ones either side, which a swipe brings in.
 
 ## [0.4.1] - 2026-11-20
 
