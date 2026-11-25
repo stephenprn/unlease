@@ -14,7 +14,7 @@ import { pagesLibrary } from '../../app/store/blocks';
 import { closeLock, isLockOpen } from '@shared/app/lock';
 import { writeLocal } from '@shared/app/store/records';
 import { useUiStore } from '@shared/app/store/ui';
-import { createPage, insertBlock, insertDrafts, insertTable, movePages, setCell, setCollectionView, setPageLocked, trashPage } from '../../app/store/pages';
+import { createPage, insertBlock, insertDrafts, insertTable, movePages, setCell, setCollectionView, setPageLocked, trashPage, turnInto } from '../../app/store/pages';
 import { setExpanded, setToggleOpen, usePagesUiStore } from '../../app/store/pagesUi';
 import { BLOCKS_TYPE, htmlToDrafts, pageMarkdown, readBlocks, writeBlocks } from '../features/pages/clipboard';
 import { selectBlocks } from '../features/pages/editorStore';
@@ -55,6 +55,20 @@ describe('a page', () => {
     expect(within(screen.getByRole('table')).getByRole('button', { name: 'Nom : Hôtel' })).toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: 'Marquer comme fait' }));
     expect(state().blocks[todo]!.checked).toBe(true);
+  });
+
+  it('numbers a list’s items, starting again after a block that is not one, and again when a block joins it', () => {
+    const page = createPage({ title: 'Recette' });
+    const ids = insertDrafts(
+      page,
+      ['Farine', 'Eau', 'Sel', 'Pétrir', 'Cuire'].map((text, index) => ({ kind: index === 3 ? 'text' : 'numbered', text })),
+      { parentId: page, index: 0 },
+    );
+    const { container } = render(<PageView id={page} />);
+    const marks = (): string[] => [...container.querySelectorAll('span[data-kind="numbered"]')].map(mark => mark.textContent ?? '');
+    expect(marks()).toEqual(['1.', '2.', '3.', '1.']);
+    act(() => turnInto(page, [ids[3]!], 'numbered'));
+    expect(marks()).toEqual(['1.', '2.', '3.', '4.', '5.']);
   });
 
   it('reads as it is from the bin, with a way to restore it', () => {

@@ -6,7 +6,7 @@
  * they land. Opened at `#block-<id>` (from a search), it shows that block. A page in the bin reads
  * as it is and can be restored.
  */
-import { memo, useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import { t } from '@unlease/core/i18n';
@@ -569,6 +569,8 @@ export function PageView({ id, menu = true }: { id: string; menu?: boolean }) {
   // Behind the shut lock (its own, or a page's above it): its head shows, its blocks wait.
   const locker = useBlocksStore(s => lockingPage(s.blocks, id));
   const lockOpen = useLockOpen();
+  // The same while the page stays: its blocks are not all drawn again when its title changes.
+  const context = useMemo(() => ({ page: id, readOnly: binned }), [id, binned]);
 
   useEffect(() => {
     openEditor(id);
@@ -666,7 +668,7 @@ export function PageView({ id, menu = true }: { id: string; menu?: boolean }) {
   };
 
   return (
-    <PageContext.Provider value={{ page: id, readOnly }}>
+    <PageContext.Provider value={context}>
       <article ref={article} className={styles.page} aria-label={page.text.trim() || t(UNTITLED_PAGE)}>
         {binned ? <BinBanner id={id} /> : null}
         <PageBar id={id} menu={menu && !readOnly} />

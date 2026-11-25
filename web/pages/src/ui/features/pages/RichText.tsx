@@ -17,7 +17,7 @@ import { saveBlockText, updateBlock } from '../../../app/store/pages';
 import { onBeforePause } from '@shared/app/sync/loop';
 import { copyWords } from './clipboard';
 import { applyPendingFocus, registerRich, type RichHandle } from './editorStore';
-import { lookOf, mentionsKey } from './mentions';
+import { lookOf, mentionsKey, mentionTargets } from './mentions';
 import { isCanonical, readRich, renderRich, selectionOffsets, setSelectionOffsets } from './richDom';
 import { useToday } from './today';
 
@@ -57,7 +57,8 @@ function RichTextComponent({ page, id, markup, placeholder, hintOnFocus, classNa
   const leaving = useRef(false);
   // A date reads « Demain » until midnight: the day is part of how the text looks.
   const today = useToday();
-  const looks = usePagesLibrary(s => mentionsKey(s, markup)) + (markup.includes('{@date=') ? today : '');
+  const targets = useMemo(() => mentionTargets(markup), [markup]);
+  const looks = usePagesLibrary(s => mentionsKey(s, targets)) + (markup.includes('{@date=') ? today : '');
   const drawnLooks = useRef(looks);
 
   const caretNow = useCallback((): Caret | null => {

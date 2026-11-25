@@ -5,11 +5,11 @@
  * mark, a task its box, a toggle its chevron, a callout its wash and emoji; the others draw
  * themselves (code, table, media, bookmark, embed, columns), with their caption under them.
  */
-import { memo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 
 import { t, tx } from '@unlease/core/i18n';
 import { CAPTION_KINDS, canNest, UNTITLED_PAGE, type Block, type BlockKind } from '@unlease/pages/models/blocks';
-import { bulletMark, isWithin, listDepth, listNumber, numberLabel } from '@unlease/pages/services/blocks';
+import { bulletMark, isWithin, listDepth, numberLabel } from '@unlease/pages/services/blocks';
 import { plural } from '@unlease/core/services/format';
 import { markupToPlain } from '@unlease/core/services/richText';
 import { dateWords } from '@unlease/core/services/dates';
@@ -31,7 +31,7 @@ import { ColumnsBlock } from './ColumnsBlock';
 import { consumeDragClick, pressToDrag } from './dragDrop';
 import { applyDrop } from './drops';
 import { afterTyping, richKey } from './editing';
-import { closeBlockMenu, editorRoot, editorState, flushAll, focusBlock, selectableOutline, selectBlocks, setMenu, useEditorStore } from './editorStore';
+import { closeBlockMenu, editorRoot, editorState, flushAll, focusBlock, selectableOutline, selectBlocks, setMenu, useEditorStore, type RichHandle } from './editorStore';
 import { EmojiButton } from './EmojiPicker';
 import { MediaBlock } from './MediaBlock';
 import { usePageContext } from './PageContext';
@@ -75,39 +75,70 @@ const LABELS: Partial<Record<BlockKind, string>> = {
   immich: tx('Photos from Immich'),
 };
 
-/** A container's blocks, in order. */
+/** Which of a container's blocks are numbered items, as one string ('1' for one, '0' for any other): their numbers change only when it does. */
+function numberedMask(blocks: Readonly<Record<string, Block>>, ids: readonly string[] | undefined): string {
+  if (!ids) return '';
+  let mask = '';
+  for (const id of ids) mask += blocks[id]?.kind === 'numbered' ? '1' : '0';
+  return mask;
+}
+
+/**
+ * A container's blocks, in order. A block takes its number in a numbered list from here, counted
+ * once for the whole container: an item added or gone draws again only the numbers that changed.
+ */
 export const BlockList = memo(function BlockList({ parentId, depth }: { parentId: string; depth: number }) {
   const ids = useBlocksStore(s => s.blocksByParent[parentId]) ?? NO_IDS;
+  const mask = useBlocksStore(s => numberedMask(s.blocks, s.blocksByParent[parentId]));
+  // One more than the numbered item right before it among its siblings; 0 for a block that is not one.
+  const numbers = useMemo(() => {
+    const out: number[] = [];
+    let run = 0;
+    for (const flag of mask) {
+      run = flag === '1' ? run + 1 : 0;
+      out.push(run);
+    }
+    return out;
+  }, [mask]);
   return (
     <>
       {ids.map((id, index) => (
-        <BlockView key={id} id={id} depth={depth} siblings={ids} index={index} />
+        <BlockView key={id} id={id} depth={depth} number={numbers[index] ?? 0} />
       ))}
     </>
   );
 });
 
 /** A block's text, its keys sent to the editor with the block as it stands when they come. */
-function BlockText({ block }: { block: Block }) {
+const BlockText = memo(function BlockText({ block }: { block: Block }) {
   const { page, readOnly } = usePageContext();
-  const fresh = (): Block => useBlocksStore.getState().blocks[block.id] ?? block;
+  const id = block.id;
+  const drawn = useRef(block);
+  useLayoutEffect(() => {
+    drawn.current = block;
+  });
+  // Stable, so the text is not visited again while nothing of it changed.
+  const fresh = useCallback((): Block => useBlocksStore.getState().blocks[id] ?? drawn.current, [id]);
+  const onKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>, handle: RichHandle) => richKey(event, page, fresh(), handle), [page, fresh]);
+  const onTyped = useCallback((handle: RichHandle) => afterTyping(page, fresh(), handle), [page, fresh]);
+  const onPaste = useCallback((event: ClipboardEvent<HTMLDivElement>, handle: RichHandle) => pasteInto(event, page, fresh(), handle), [page, fresh]);
   const placeholder = PLACEHOLDERS[block.kind];
   return (
     <RichText
       page={page}
-      id={block.id}
+      id={id}
       markup={block.text}
       placeholder={placeholder ? t(placeholder) : ''}
       hintOnFocus={block.kind === 'text'}
       className={`${styles.rich} ${styles[`kind_${block.kind}`] ?? ''}`}
       label={t(LABELS[block.kind] ?? 'Text')}
       readOnly={readOnly}
-      onKeyDown={(event, handle) => richKey(event, page, fresh(), handle)}
-      onTyped={handle => afterTyping(page, fresh(), handle)}
-      onPaste={(event, handle) => pasteInto(event, page, fresh(), handle)}
+      onKeyDown={onKeyDown}
+      onTyped={onTyped}
+      onPaste={onPaste}
     />
   );
-}
+});
 
 /** What a block holds, under it: indented under an item or a toggle (it follows the item closely); `flush` in a callout, whose paragraphs after the first start at its text's edge. */
 function Children({ id, depth, flush = false }: { id: string; depth: number; flush?: boolean }) {
@@ -120,9 +151,11 @@ function Children({ id, depth, flush = false }: { id: string; depth: number; flu
   );
 }
 
-/** A list item's mark: a bullet by depth, or its number among the items before it. */
-function ListMark({ block, siblings, index }: { block: Block; siblings: readonly string[]; index: number }) {
-  const label = useBlocksStore(s => (block.kind === 'numbered' ? numberLabel(listNumber(s.blocks, siblings, index), listDepth(s.blocks, block.id, 'numbered')) : bulletMark(listDepth(s.blocks, block.id, 'bullet'))));
+/** A list item's mark: a bullet by depth, or its number among the items before it (`number`, counted by its list). */
+function ListMark({ block, number }: { block: Block; number: number }) {
+  const numbered = block.kind === 'numbered';
+  const depth = useBlocksStore(s => listDepth(s.blocks, block.id, numbered ? 'numbered' : 'bullet'));
+  const label = numbered ? numberLabel(number, depth) : bulletMark(depth);
   return (
     <span className={styles.listMark} data-kind={block.kind} aria-hidden="true">
       {label}
@@ -199,7 +232,7 @@ function PageLink({ block }: { block: Block }) {
   );
 }
 
-function Content({ block, depth, siblings, index }: { block: Block; depth: number; siblings: readonly string[]; index: number }) {
+function Content({ block, depth, number }: { block: Block; depth: number; number: number }) {
   const { page, readOnly } = usePageContext();
   switch (block.kind) {
     case 'text':
@@ -218,7 +251,7 @@ function Content({ block, depth, siblings, index }: { block: Block; depth: numbe
       return (
         <>
           <div className={styles.line}>
-            <ListMark block={block} siblings={siblings} index={index} />
+            <ListMark block={block} number={number} />
             <div className={styles.main}>
               <BlockText block={block} />
             </div>
@@ -297,7 +330,7 @@ export function dragBlocks(event: PointerEvent, page: string, ids: readonly stri
   });
 }
 
-function Gutter({ block }: { block: Block }) {
+const Gutter = memo(function Gutter({ block }: { block: Block }) {
   const { page } = usePageContext();
   const [menu, setMenuOpen] = useState(false);
   const grip = useRef<HTMLButtonElement>(null);
@@ -354,9 +387,9 @@ function Gutter({ block }: { block: Block }) {
       />
     </div>
   );
-}
+});
 
-const BlockView = memo(function BlockView({ id, depth, siblings, index }: { id: string; depth: number; siblings: readonly string[]; index: number }) {
+const BlockView = memo(function BlockView({ id, depth, number }: { id: string; depth: number; number: number }) {
   const { readOnly } = usePageContext();
   const block = useBlocksStore(s => s.blocks[id]);
   const selected = useEditorStore(s => s.selected.has(id));
@@ -372,7 +405,7 @@ const BlockView = memo(function BlockView({ id, depth, siblings, index }: { id: 
     <div className={styles.block} data-kind={block.kind} data-drop-block={id} data-select-block={id} data-drop-sides={sides || undefined} data-selected={selected || undefined}>
       {readOnly ? null : <Gutter block={block} />}
       <div className={styles.body}>
-        <Content block={block} depth={depth} siblings={siblings} index={index} />
+        <Content block={block} depth={depth} number={number} />
         {CAPTION_KINDS.has(block.kind) ? <Caption block={block} /> : null}
       </div>
     </div>

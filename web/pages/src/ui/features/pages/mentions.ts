@@ -48,14 +48,22 @@ export function lookOf(s: PagesLibrary, target: BlockTarget): MentionLook {
   }
 }
 
-/** What the mentions of a text look like, as one string: a block draws its text again when it changes. */
-export function mentionsKey(s: PagesLibrary, markup: string): string {
-  if (!markup.includes('{@')) return '';
+const NO_TARGETS: readonly BlockTarget[] = [];
+
+/** What a text mentions, in order: read once per text, not at every change of the libraries. */
+export function mentionTargets(markup: string): readonly BlockTarget[] {
+  if (!markup.includes('{@')) return NO_TARGETS;
+  const targets: BlockTarget[] = [];
+  for (const run of parseRich(markup)) if (run.kind === 'mention') targets.push(run.target);
+  return targets.length > 0 ? targets : NO_TARGETS;
+}
+
+/** What the mentions of a text (`mentionTargets`) look like, as one string: a block draws its text again when it changes. */
+export function mentionsKey(s: PagesLibrary, targets: readonly BlockTarget[]): string {
   let key = '';
-  for (const run of parseRich(markup)) {
-    if (run.kind !== 'mention') continue;
-    const look = lookOf(s, run.target);
-    key += `${run.target.id}|${look.title}|${look.emoji ?? ''}|${look.emblem?.shape ?? ''}${look.emblem?.color ?? ''}|${look.gone ? 1 : 0};`;
+  for (const target of targets) {
+    const look = lookOf(s, target);
+    key += `${target.id}|${look.title}|${look.emoji ?? ''}|${look.emblem?.shape ?? ''}${look.emblem?.color ?? ''}|${look.gone ? 1 : 0};`;
   }
   return key;
 }
