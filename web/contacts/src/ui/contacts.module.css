@@ -208,10 +208,10 @@ h3.letter::before {
   transition: background-color var(--duration-short) var(--ease-standard);
 }
 
-/* A list of thousands opens at once: a row is laid out and painted once it nears the view (its focus ring and its press stay inside it). */
+/* A list of thousands opens at once: a row is laid out and painted once it nears the view (its focus ring and its press stay inside it), standing meanwhile at a row's height (its 56 less its padding). */
 .lists .row {
   content-visibility: auto;
-  contain-intrinsic-size: auto 56px;
+  contain-intrinsic-size: auto 48px;
 }
 
 @media (hover: hover) {
