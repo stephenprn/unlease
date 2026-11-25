@@ -5,7 +5,7 @@
  * place as the board's. One quiet line leads to the pages in the bin. Back leaves the app.
  */
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, Dimensions, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
@@ -33,7 +33,7 @@ import { requestTitleFocus, setExpanded } from '@app/store/pagesUi';
 import { useLockOpen } from '@shared/app/lock';
 import { selectDrawerOpen, setDrawerOpen, showSnack, useUiStore } from '@shared/app/store/uiStore';
 
-import { AppText, EdgeScrollView, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Icon, ListRow, SearchHeader, Sheet, SyncLine, Tappable, useArrivals, usePullToSync } from '@shared/ui/components';
+import { AppText, EdgeScrollView, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Icon, ListRow, SearchHeader, Sheet, SyncLine, Tappable, useArrivals, usePaced, usePullToSync } from '@shared/ui/components';
 import { settingsFound, SettingsMatches, settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { Drawer } from '../navigation/Drawer';
 import type { ScreenProps } from '../navigation/types';
@@ -47,6 +47,9 @@ const FEW_PAGES = 3;
 /** Under this many pages « Toutes les pages » already shows them at a glance: no « Récentes » to repeat them. */
 const RECENT_FROM = 5;
 const RECENT = 4;
+/** A long list of pages opens with a screenful of rows and draws the rest right after (`usePaced`). */
+const FIRST_ROWS = Math.ceil(Dimensions.get('window').height / 64) + 2;
+const NO_GLANCE = { preview: '', path: '' } as const;
 
 /** A page's first words (its own content's, a sub-page's are its own) and the pages above it. */
 function pageGlance(s: LibraryState, id: string): { readonly preview: string; readonly path: string } {
@@ -83,8 +86,9 @@ function PageMark({ icon }: { icon: string | null }) {
 const PageRow = memo(function PageRow({ id, now, recent, onOpen, onActions, snippet, query }: { id: string; now: number; recent: boolean; onOpen: (id: string) => void; onActions?: (id: string) => void; snippet?: string; query?: string }) {
   const styles = useThemedStyles(makeStyles);
   const page = useLibraryStore(s => s.blocks[id]);
-  const glance = useLibraryStore(useShallow(s => pageGlance(s, id)));
-  const subPages = useLibraryStore(s => childPagesOf(s, id).length);
+  // A recent page shows where it sits and its first words; any other its sub-pages: each row works out only what it shows.
+  const glance = useLibraryStore(useShallow(s => (recent ? pageGlance(s, id) : NO_GLANCE)));
+  const subPages = useLibraryStore(s => (recent ? 0 : childPagesOf(s, id).length));
   const edited = useLibraryStore(s => pageEdited(s, id));
   if (!page) return null;
   const title = page.text.trim() || t(UNTITLED_PAGE);
@@ -185,6 +189,8 @@ export function PagesScreen({ navigation, route }: ScreenProps<'Pages'>) {
   const searching = query.trim().length > 0;
   const results = usePageResults(query);
   const roots = useChildPages(null);
+  const { count: shownRoots } = usePaced(roots.length, FIRST_ROWS);
+  const { count: shownResults } = usePaced(results.length, FIRST_ROWS, 40, query);
   const count = useLibraryStore(s => livePageIds(s).length);
   const recent = useRecentPages(RECENT);
   // What arrives while the home is shown settles in; back from a search, the lists are shown whole.
@@ -266,7 +272,7 @@ export function PagesScreen({ navigation, route }: ScreenProps<'Pages'>) {
                 {searchSummary(query, results.length)}
               </AppText>
             )}
-            {results.map(hit => (
+            {results.slice(0, shownResults).map(hit => (
               <PageRow key={hit.pageId} id={hit.pageId} now={now} recent onOpen={id => openFound(id, hit.blockId)} onActions={setActing} snippet={hit.snippet || undefined} query={query} />
             ))}
           </View>
@@ -299,7 +305,7 @@ export function PagesScreen({ navigation, route }: ScreenProps<'Pages'>) {
                 <AppText variant="section" style={styles.head} accessibilityRole="header">
                   {t('All pages')}
                 </AppText>
-                {roots.map(id => (
+                {roots.slice(0, shownRoots).map(id => (
                   <Animated.View key={id} layout={listMove} entering={arrivedRoots.has(id) ? listIn : undefined} exiting={listOut}>
                     <PageRow id={id} now={now} recent={false} onOpen={openPage} onActions={setActing} />
                   </Animated.View>
