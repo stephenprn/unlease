@@ -5,7 +5,7 @@
  * each group when the list is long enough to look one up. A face is the box that picks its row,
  * under a pointer and while a pick is on; the selection bar acts on what is picked.
  */
-import { memo, useEffect, useMemo, useRef, type RefObject } from 'react';
+import { memo, useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 
 import { t } from '@unlease/core/i18n';
 import type { Contact } from '@unlease/contacts/models/contacts';
@@ -33,7 +33,7 @@ export function toggleFavorite(contact: Contact): void {
   showUndo(contact.favorite ? t('Removed from favourites') : t('Added to favourites'), undo);
 }
 
-const ContactRow = memo(function ContactRow({ id, order, picking, run }: { id: string; order: SortOrder; picking: boolean; run: readonly string[] }) {
+const ContactRow = memo(function ContactRow({ id, order, run }: { id: string; order: SortOrder; run: readonly string[] }) {
   const contact = useContactsStore(s => s.contacts[id]);
   const labels = useContactsStore(s => s.labels);
   const picked = useContactsUi(s => s.selection.has(id));
@@ -43,7 +43,7 @@ const ContactRow = memo(function ContactRow({ id, order, picking, run }: { id: s
   const phone = contact.phones.find(entry => entry.number.trim())?.number ?? '';
   const worn = contact.labelIds.map(labelId => labels[labelId]).filter(label => label && label.deletedAt === null);
   return (
-    <li className={styles.row} data-motion={id} data-picked={picked || undefined} data-picking={picking || undefined}>
+    <li className={styles.row} data-motion={id} data-picked={picked || undefined}>
       <button type="button" className={styles.pick} role="checkbox" aria-checked={picked} aria-label={t('Select {name}', { name })} onClick={event => (event.shiftKey ? pickRange(run, id) : toggleSelected(id))}>
         <Avatar contact={contact} size={40} />
         <span className={styles.pickBox}>
@@ -88,7 +88,7 @@ export interface ListSection {
 }
 
 /** One section's rows, a letter heading each group. */
-function SectionRows({ section, order, picking }: { section: ListSection; order: SortOrder; picking: boolean }) {
+function SectionRows({ section, order }: { section: ListSection; order: SortOrder }) {
   // Every contact under its letter, as on the phone.
   const lettered = section.letters === true;
   // Maj+clic picks a run within the section, in the order it shows.
@@ -98,7 +98,7 @@ function SectionRows({ section, order, picking }: { section: ListSection; order:
     return (
       <ul className={styles.group}>
         {section.contacts.map(contact => (
-          <ContactRow key={contact.id} id={contact.id} order={order} picking={picking} run={run} />
+          <ContactRow key={contact.id} id={contact.id} order={order} run={run} />
         ))}
       </ul>
     );
@@ -120,7 +120,7 @@ function SectionRows({ section, order, picking }: { section: ListSection; order:
           </h3>
           <ul className={styles.group} aria-label={group.letter}>
             {group.contacts.map(contact => (
-              <ContactRow key={contact.id} id={contact.id} order={order} picking={picking} run={run} />
+              <ContactRow key={contact.id} id={contact.id} order={order} run={run} />
             ))}
           </ul>
         </div>
@@ -163,9 +163,21 @@ function useStuckBands(root: RefObject<HTMLElement | null>): void {
 /** More contacts than this coming or going at once (a whole pick binned, an import): the list just changes. */
 const MOVING_AT_MOST = 40;
 
+/**
+ * The lists' frame, wearing `data-picking` while a pick is on (every face then shows its box): the
+ * first pick and the last unpick change one attribute, and no row is drawn again.
+ */
+function PickFrame({ root, children }: { root: RefObject<HTMLDivElement | null>; children: ReactNode }) {
+  const picking = useContactsUi(s => s.selection.size > 0);
+  return (
+    <div ref={root} className={styles.lists} data-picking={picking || undefined}>
+      {children}
+    </div>
+  );
+}
+
 export function ContactList({ sections }: { sections: readonly ListSection[] }) {
   const order = useSortOrder();
-  const picking = useContactsUi(s => s.selection.size > 0);
   const query = useQuery();
   const shown = sections.filter(section => section.contacts.length > 0);
   const root = useRef<HTMLDivElement>(null);
@@ -173,7 +185,7 @@ export function ContactList({ sections }: { sections: readonly ListSection[] }) 
   useListMotion(root, { scene: `${query}|${order}|${sections.map(section => section.id).join(',')}`, most: MOVING_AT_MOST, late: true });
   useStuckBands(root);
   return (
-    <div ref={root} className={styles.lists}>
+    <PickFrame root={root}>
       {shown.map((section, index) => (
         <section key={section.id} aria-label={section.title ?? t('Contacts')} data-motion={`section:${section.id}`}>
           {section.title ? (
@@ -191,10 +203,10 @@ export function ContactList({ sections }: { sections: readonly ListSection[] }) 
                 <span>{t('Labels')}</span>
               </div>
             ) : null}
-            <SectionRows section={section} order={order} picking={picking} />
+            <SectionRows section={section} order={order} />
           </OutlinedBox>
         </section>
       ))}
-    </div>
+    </PickFrame>
   );
 }
