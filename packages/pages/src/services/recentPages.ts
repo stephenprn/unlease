@@ -70,6 +70,9 @@ export interface MovePlacesOptions {
   readonly untitled: string;
 }
 
+/** Titles in French order, one collator kept (`localeCompare(…, 'fr')` makes one at every comparison). */
+const FRENCH = new Intl.Collator('fr');
+
 /**
  * « Déplacer vers »'s pages: every page out of the bin it may go into, by its title under the pages
  * above it, sorted by where it sits; what is typed keeps those whose title holds it. With nothing
@@ -89,7 +92,7 @@ export function movePlaces(blocks: BlockMap, children: ChildIndex, { query, excl
   const byPlace = (a: Block, b: Block): number => {
     const [left, right] = [trail(a), trail(b)];
     for (let at = 0; at < Math.min(left.length, right.length); at += 1) {
-      const order = left[at]!.localeCompare(right[at]!, 'fr');
+      const order = FRENCH.compare(left[at]!, right[at]!);
       if (order !== 0) return order;
     }
     return left.length - right.length || (a.id < b.id ? -1 : 1);
