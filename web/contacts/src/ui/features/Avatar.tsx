@@ -3,7 +3,7 @@
  * life, `pebbleTurnOf`), or their initials on a tile of their own wash in the frame's continuous
  * corner (text never lies on the pebble). Without a name, the person glyph on that tile.
  */
-import { memo } from 'react';
+import { memo, useRef } from 'react';
 
 import type { LineColor } from '@unlease/design/colors';
 import { pebbleTurnOf } from '@unlease/design/pebbles';
@@ -22,10 +22,13 @@ type Face = Pick<Contact, 'id' | 'firstName' | 'lastName' | 'company' | 'emails'
 
 function AvatarComponent({ contact, size = 40, photo }: { contact: Face; size?: number; photo?: { readonly id: string | null; readonly uploaded: boolean } }) {
   const photoId = photo ? photo.id : contact.photoId;
-  const url = useBlobUrl(photoId, 'display', photo ? photo.uploaded : contact.photoUploaded);
+  const face = useRef<HTMLSpanElement>(null);
+  // A long list's faces far below are fetched as they come near.
+  const url = useBlobUrl(photoId, 'display', photo ? photo.uploaded : contact.photoUploaded, face);
   const letters = initials(contact);
   return (
     <span
+      ref={face}
       className={styles.avatar}
       data-pebble={url ? pebbleTurnOf(contact.id) : undefined}
       data-still={url ? true : undefined}

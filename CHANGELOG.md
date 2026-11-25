@@ -17,6 +17,7 @@ All notable changes to Unlease are written here: the server and every app share 
 - A long collection opens at once in Carnet on Android in its mosaic and table layouts: 400 links took about two thirds of a second before they showed, and now show in about a tenth of one, the first screenful drawn first and the rest right after.
 - Typing in a contact's form in Contacts on Android no longer names and sorts every country of the calling codes at each key: the list is worked out once, and only when its sheet opens.
 - Agenda's views open faster on Android and on the web, the year above all (it took about two thirds of a second on Android, now about a fifth): the hour of each event in its time zone is worked out once per day instead of once per event, and on Android a view shows its own period before drawing the ones either side, which a swipe brings in.
+- Contacts' list on the web no longer fetches every photo as it opens: a face is fetched as it comes near the screen, and the photos of a list you left before they arrived are no longer fetched, so the ones on screen never wait behind them.
 
 ## [0.4.1] - 2026-11-20
 

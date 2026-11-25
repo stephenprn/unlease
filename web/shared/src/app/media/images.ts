@@ -12,7 +12,7 @@
  * uploaded, so it is there at once and offline. The browser's HTTP cache keeps
  * the server's copies (they are immutable), so a reload costs no bandwidth.
  */
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
 
 import { useSettingsStore } from '../store/settings';
 import { downloadBlob } from '../sync/transport';
@@ -85,6 +85,13 @@ function load(key: string, id: string, variant: Variant, onServer: boolean): voi
   const entry = entryFor(key);
   entry.status = 'loading';
   queue.push(async () => {
+    // Nothing shows it any more (a long list left before its turn came): not fetched, and loaded
+    // again when something asks, so what is on screen never waits behind what was.
+    if (entries.get(key) !== entry) return;
+    if (entry.refs <= 0) {
+      entry.status = 'idle';
+      return;
+    }
     const local = await readStoredFile(id).catch(() => null);
     const blob = local ?? (onServer ? await source(id, variant).catch(() => null) : null);
     const current = entries.get(key);
@@ -155,17 +162,60 @@ export function retryFailedImages(): void {
   }
 }
 
+/** How far ahead of the view a lazy image starts loading, in px: a screenful's scroll. */
+const NEAR_PX = 800;
+
+/** Elements waiting to come near the view, and what to do then: one observer for them all. */
+const nearing = new Map<Element, () => void>();
+let nearObserver: IntersectionObserver | null = null;
+
+/** Calls `onNear` once `element` comes within `NEAR_PX` of the view (at once without one); the returned function stops waiting. */
+function whenNear(element: Element | null, onNear: () => void): () => void {
+  if (!element || typeof IntersectionObserver === 'undefined') {
+    onNear();
+    return () => {};
+  }
+  nearObserver ??= new IntersectionObserver(
+    seen => {
+      for (const sight of seen) {
+        if (!sight.isIntersecting) continue;
+        const call = nearing.get(sight.target);
+        nearObserver?.unobserve(sight.target);
+        nearing.delete(sight.target);
+        call?.();
+      }
+    },
+    // `scrollMargin` (where the browser has it) reaches as far into a scroller of the page's own.
+    { rootMargin: `${NEAR_PX}px 0px`, scrollMargin: `${NEAR_PX}px` } as IntersectionObserverInit,
+  );
+  nearing.set(element, onNear);
+  nearObserver.observe(element);
+  return () => {
+    if (nearing.delete(element)) nearObserver?.unobserve(element);
+  };
+}
+
 /**
  * The object URL for a blob, or null while it loads (or when it cannot).
  * `onServer` false (a photo whose upload has not landed) shows this browser's
  * own copy if it has one, and loads from the server once it flips to true.
+ * `lazy`, the element that shows it: fetched only once that element comes near
+ * the view (a long list's faces and pictures far below cost nothing), shown at
+ * once when this browser already holds it.
  */
-export function useBlobUrl(id: string | null | undefined, variant: Variant = 'display', onServer = true): string | null {
+export function useBlobUrl(id: string | null | undefined, variant: Variant = 'display', onServer = true, lazy?: RefObject<Element | null>): string | null {
+  const [near, setNear] = useState(!lazy);
+  const held = !!id && (near || entries.get(keyOf(id, variant))?.status === 'ready');
+  useEffect(() => {
+    if (near || held || !id) return undefined;
+    return whenNear(lazy?.current ?? null, () => setNear(true));
+  }, [near, held, id, lazy]);
+  const shown = held ? id : null;
   const subscribe = useCallback(
-    (listener: () => void) => (id ? acquire(id, variant, onServer, listener) : () => {}),
-    [id, variant, onServer],
+    (listener: () => void) => (shown ? acquire(shown, variant, onServer, listener) : () => {}),
+    [shown, variant, onServer],
   );
-  const snapshot = useCallback(() => (id ? (entries.get(keyOf(id, variant))?.url ?? null) : null), [id, variant]);
+  const snapshot = useCallback(() => (shown ? (entries.get(keyOf(shown, variant))?.url ?? null) : null), [shown, variant]);
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
@@ -177,4 +227,7 @@ export function resetImages(): void {
   queue.length = 0;
   active = 0;
   source = serverSource;
+  nearing.clear();
+  nearObserver?.disconnect();
+  nearObserver = null;
 }
