@@ -242,8 +242,8 @@ async function main() {
       for (const [name, page] of Object.entries(PICTURES)) writeFileSync(`${OUT}${name}-${scheme}.jpg`, await draw(browser, page(design, brand, scheme)));
     }
 
-    // Each app's mark, and the six in a row (the README's header).
-    const apps = ['notes', 'pages', 'calendar', 'contacts', 'clock', 'wallet'];
+    // Each app's mark, and all of them in a row (the README's header).
+    const apps = ['notes', 'pages', 'calendar', 'contacts', 'clock', 'wallet', 'radar'];
     const inner = svg => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
     for (const app of apps) writeFileSync(`${OUT}marks/${APPS[app].slug}.svg`, `${brand.iconSvg(app)}\n`);
     const row = apps.map((app, at) => `<g transform="translate(${at * 600} 0)">${inner(brand.iconSvg(app))}</g>`).join('');

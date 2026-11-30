@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/images/marks.svg" alt="The marks of Carnet, Pages, Agenda, Contacts, Clock and Wallet" height="64">
+  <img src="docs/images/marks.svg" alt="The marks of Carnet, Pages, Agenda, Contacts, Clock, Wallet and Radar" height="64">
 </p>
 
 <h1 align="center">Unlease</h1>
 
 <p align="center">
   <b>Stop leasing your data to Google, and unleash yourself.</b><br>
-  Notes, documents, a calendar, contacts, an alarm clock and a wallet on your own server, in place of Google Keep, Docs, Calendar, Contacts, Clock and Wallet.<br>
+  Notes, documents, a calendar, contacts, an alarm clock, a wallet and the news you follow on your own server, in place of Google Keep, Docs, Calendar, Contacts, Clock, Wallet and Alerts.<br>
   One Docker container, apps for the web and Android, offline first.
 </p>
 
@@ -29,9 +29,9 @@
   <a href="https://demo.unlease.org/?lang=en"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.jpg"><img src="docs/images/banner-light.jpg" alt="The six apps side by side: Carnet's wall of notes, Pages' recent pages, a week in Agenda, the list in Contacts, the alarms in Clock and the cards in Wallet"></picture></a>
 </p>
 
-Unlease is six apps you run yourself, in place of Google's: **Carnet** for Keep, **Pages** for Docs and Notion, **Agenda** for Calendar, **Contacts** for Contacts, **Clock** for Clock and **Wallet** for Wallet. Your notes, documents, calendar, address book, alarms, cards and papers live in one place you own and on every device you use, and they keep working without a network. Take one app or all six: each stands on its own, and together they see into each other. A page cites a checklist, your contacts' birthdays show in your calendar, a note's reminder sits beside your meetings, and your alarm shows the day ahead.
+Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Keep, **Pages** for Docs and Notion, **Agenda** for Calendar, **Contacts** for Contacts, **Clock** for Clock, **Wallet** for Wallet and **Radar** for Alerts and News. Your notes, documents, calendar, address book, alarms, cards, papers and the subjects you follow live in one place you own and on every device you use, and they keep working without a network. Take one app or all seven: each stands on its own, and together they see into each other. A page cites a checklist, your contacts' birthdays show in your calendar, a note's reminder sits beside your meetings, and your alarm shows the day ahead.
 
-- **Modular.** Run one app or all six, and turn each on or off later in the Administration (its data is kept). On Android, install only the apps you want: each is its own APK.
+- **Modular.** Run one app or all seven, and turn each on or off later in the Administration (its data is kept). On Android, install only the apps you want: each is its own APK.
 - **One container on your homelab.** One Docker image for amd64 and arm64: a NAS, a Raspberry Pi 4 or 5, a small VPS. 1 GB of memory is comfortable. All your data is one SQLite file plus your photos, copied every day.
 - **Offline first.** The Android apps keep everything on the phone and sync with your server when they reach it. Installed from your server, the web apps keep an offline copy too.
 - **A server is optional.** Without one, an app keeps everything on that phone or in that browser, and you connect it to a server whenever you like.
@@ -47,7 +47,7 @@ Unlease is six apps you run yourself, in place of Google's: **Carnet** for Keep,
 | A Claude API key | No | Links read and filed, answers about your pages and your week |
 | S3 storage, Seafile | No | Backups away from home; photos and files in your Seafile library |
 
-**Try it first:** [the demo](https://demo.unlease.org/?lang=en) runs the six web apps in your browser, with made-up notes, pages, people, events, alarms and cards, in English or French. Nothing leaves your browser, and every reload starts afresh. The pictures below come from it.
+**Try it first:** [the demo](https://demo.unlease.org/?lang=en) runs the seven web apps in your browser, with made-up notes, pages, people, events, alarms, cards and news, in English or French. Nothing leaves your browser, and every reload starts afresh. The pictures below come from it.
 
 > [!WARNING]
 > Unlease is young (0.x). Until 1.0, a minor version (0.2 to 0.3) may break things, and the [changelog](CHANGELOG.md) says what to do. The Android apps are APKs from the [releases](https://github.com/stephenprn/unlease/releases/latest), not on a store.
@@ -170,18 +170,35 @@ Unlease is six apps you run yourself, in place of Google's: **Carnet** for Keep,
 
 </details>
 
-| | Carnet | Pages | Agenda | Contacts | Clock | Wallet |
-| --- | :-: | :-: | :-: | :-: | :-: | :-: |
-| On the web | `/notes` | `/pages` | `/agenda` | `/contacts` | `/clock` (alarms ring on the phone) | `/wallet` |
-| On Android | `carnet-vX.Y.Z.apk` | `pages-vX.Y.Z.apk` | `agenda-vX.Y.Z.apk` | `contacts-vX.Y.Z.apk` | `clock-vX.Y.Z.apk` | `wallet-vX.Y.Z.apk` |
-| Without a server | ✓ | ✓ | ✓ | ✓ | ✓ (no weather) | ✓ |
-| Home-screen widgets | 6 | – | 5 | 2 | 5 | – |
-| Moves in from | Google Keep (Takeout) | – | Google Calendar (iCalendar) | Google Contacts (vCard, CSV), the phone | – | – |
-| With Claude | reads and files links | answers about your pages | answers about your week | – | – | fills in a paper's fields |
+### <img src="docs/images/marks/radar.svg" width="28" height="28" align="top" alt=""> Radar
+
+**Replaces Google Alerts and Google News.** The subjects you follow (« Pixel 11 GrapheneOS », « Euro 2026 »): Claude reads what is new on each across news sites, blogs, forums and social networks, in every language, and sums it up in a few lines with its sources, at the hour you choose. It needs your server and a Claude key.
+
+<details>
+<summary><b>Everything Radar does</b></summary>
+
+- **A subject at a time**: its latest summary whole (the news in one sentence, a few points, each followed by the numbers of the pages it rests on), then the earlier ones; the subjects with something unread marked.
+- **Fresh and short**: each search looks only for what is new since the last one and never repeats what you were told; a quiet day says « nothing new » and rings nothing; big news is marked important.
+- **Sources in every language**: Claude searches the subject's own press and communities as well as English ones, and names each source, its language and its day; an address no search returned is never shown.
+- **When it looks**: every 6 or 12 hours, every day, every other day, every week, or only when you press « Refresh »; each search runs a little before the subject's hour so the news is fresh when it rings. What a subject costs a month is shown as you choose.
+- **Dates to come** (a release, a match) under a summary, each one tap from Agenda's form, filled.
+- **Pause** a subject, or give it a last day (the final): it is searched no more after it.
+- **On Android**: the news rings at its hour (the default one, or the subject's own), armed on the phone; read on one device, it rings on none. **On the web**: the same subjects and summaries.
+
+</details>
+
+| | Carnet | Pages | Agenda | Contacts | Clock | Wallet | Radar |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| On the web | `/notes` | `/pages` | `/agenda` | `/contacts` | `/clock` (alarms ring on the phone) | `/wallet` | `/radar` (news rings on the phone) |
+| On Android | `carnet-vX.Y.Z.apk` | `pages-vX.Y.Z.apk` | `agenda-vX.Y.Z.apk` | `contacts-vX.Y.Z.apk` | `clock-vX.Y.Z.apk` | `wallet-vX.Y.Z.apk` | `radar-vX.Y.Z.apk` |
+| Without a server | ✓ | ✓ | ✓ | ✓ | ✓ (no weather) | ✓ | – |
+| Home-screen widgets | 6 | – | 5 | 2 | 5 | – | – |
+| Moves in from | Google Keep (Takeout) | – | Google Calendar (iCalendar) | Google Contacts (vCard, CSV), the phone | – | – | – |
+| With Claude | reads and files links | answers about your pages | answers about your week | – | – | fills in a paper's fields | searches and sums up the news |
 
 ## How the apps behave
 
-The six apps are one suite: on the phone and on the web they look, move and answer alike, so what you learn in one works in the others.
+The seven apps are one suite: on the phone and on the web they look, move and answer alike, so what you learn in one works in the others.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/android-dark.jpg"><img src="docs/images/android-light.jpg" alt="The four Android apps side by side: Carnet's wall of notes, a page in Pages, a week in Agenda and the list in Contacts"></picture>
