@@ -1,0 +1,8 @@
+<resources>
+    <!-- APPS.radar.name (packages/core/src/apps.ts). -->
+    <string name="app_name">Radar</string>
+
+    <!-- The launcher's shortcuts, a long press on the app's icon (res/xml/shortcuts.xml): short, then whole. -->
+    <string name="shortcut_new_short">Follow</string>
+    <string name="shortcut_new_long">Follow a subject</string>
+</resources>

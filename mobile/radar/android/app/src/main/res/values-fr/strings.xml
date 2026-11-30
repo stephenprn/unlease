@@ -1,0 +1,8 @@
+<resources>
+    <!-- French, for a phone or an app in French (English is values/). -->
+    <string name="app_name">Radar</string>
+
+    <!-- The launcher's shortcuts, a long press on the app's icon (res/xml/shortcuts.xml): short, then whole. -->
+    <string name="shortcut_new_short">Suivre</string>
+    <string name="shortcut_new_long">Suivre un sujet</string>
+</resources>
