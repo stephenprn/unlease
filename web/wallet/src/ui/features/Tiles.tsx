@@ -11,7 +11,7 @@ import { formatPrice } from '@unlease/core/services/format';
 import type { WalletItem } from '@unlease/wallet/models/item';
 import { expiryOf } from '@unlease/wallet/services/expiry';
 import { pebbleTurnOf } from '@unlease/design/pebbles';
-import { expiryWords, itemInk, kindName, KIND_GLYPHS } from '@unlease/wallet/services/words';
+import { expiryWords, itemGlyph, itemInk, itemTitle, kindName, KIND_GLYPHS, pointsWords, ticketWhenWords } from '@unlease/wallet/services/words';
 
 import { Icon } from '@shared/ui/components/Icon';
 import { OutlinedBox } from '@shared/ui/components/Outline';
@@ -32,20 +32,32 @@ function ExpiryLine({ item, today }: { item: WalletItem; today: string }) {
   return <span className={state.tone === 'expired' ? styles.expired : state.tone === 'soon' ? styles.soon : undefined}>{words}</span>;
 }
 
+/** What a card's tile says at its foot: a ticket's day and hour, a coupon's offer, a gift card's balance, the points, else the end of its number. */
+function footOf(item: WalletItem, today: string): string {
+  const d = item.details;
+  if (item.kind === 'emergency') return t('In case of emergency');
+  if (d.ticket) return [ticketWhenWords(d.ticket, today), d.ticket.seat].filter(Boolean).join(' · ');
+  if (item.kind === 'coupon' && d.offer) return d.offer;
+  if (d.balance) return formatPrice(d.balance.amount, d.balance.currency);
+  if (d.points !== null) return pointsWords(d.points, null, today);
+  if (d.tap) return t('Opens by tapping');
+  return d.number || d.barcode?.value ? numberEnd(d.number || d.barcode!.value) : '';
+}
+
 function CardTileComponent({ item, today }: { item: WalletItem; today: string }) {
   const d = item.details;
-  const end = d.balance ? formatPrice(d.balance.amount, d.balance.currency) : d.number || d.barcode?.value ? numberEnd(d.number || d.barcode!.value) : '';
+  const end = footOf(item, today);
   return (
     <li>
       <OutlinedBox kind="card" lift="card" edge={false} data-line={itemInk(item)}>
         <Link to={paths.item(item.id)} background={paths.cards} className={`${styles.tile} t-label`}>
           <span className={styles.tileHead}>
-            <span className={`${styles.tileTitle} t-card-title`}>{item.title || kindName(item.kind)}</span>
-            {item.favourite ? <Icon name="star" size={18} className={styles.star} /> : <Icon name={KIND_GLYPHS[item.kind]} size={20} className={styles.tileGlyph} />}
+            <span className={`${styles.tileTitle} t-card-title`}>{itemTitle(item)}</span>
+            {item.favourite ? <Icon name="star" size={18} className={styles.star} /> : <Icon name={itemGlyph(item)} size={20} className={styles.tileGlyph} />}
           </span>
           <span className={`${styles.tileFoot} t-meta`}>
-            <span className={styles.tabular}>{item.kind === 'emergency' ? t('In case of emergency') : end}</span>
-            <ExpiryLine item={item} today={today} />
+            <span className={styles.tabular}>{end}</span>
+            {d.ticket ? null : <ExpiryLine item={item} today={today} />}
           </span>
         </Link>
       </OutlinedBox>

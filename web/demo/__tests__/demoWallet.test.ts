@@ -19,7 +19,7 @@ describe('the demo’s wallet', () => {
     const items = records.filter(record => record.type !== VAULT_TYPE);
     const opened = items.map(record => itemFromRecord(browserCipher, record, { cards: keys.cards, papers: keys.papers })).filter(isOpen);
     expect(opened).toHaveLength(items.length);
-    expect(opened.filter(item => item.tier === 'cards').map(item => item.kind).sort()).toEqual(['card', 'card', 'card', 'card', 'emergency', 'giftCard']);
+    expect(opened.filter(item => item.tier === 'cards').map(item => item.kind).sort()).toEqual(['card', 'card', 'card', 'card', 'card', 'coupon', 'coupon', 'emergency', 'giftCard', 'ticket', 'ticket', 'ticket']);
     expect(opened.filter(item => item.tier === 'papers').map(item => item.kind).sort()).toEqual(['document', 'document', 'idCard', 'passport']);
     // The cards alone open with the cards' key; the papers stay sealed.
     const cardsOnly = items.map(record => itemFromRecord(browserCipher, record, { cards: keys.cards, papers: null }));

@@ -21,7 +21,7 @@ import { lockVault, useVaultStore } from '../app/store/vault';
 import { ItemEditor } from './features/ItemEditor';
 import { ItemView } from './features/ItemView';
 import { openNew } from './features/open';
-import { HOME, isWalletPlace, paths } from './routes';
+import { HOME, isWalletPlace, paths, placeOfKind } from './routes';
 import { CardsScreen } from './screens/CardsScreen';
 import { DocumentsScreen } from './screens/DocumentsScreen';
 import { PapersScreen } from './screens/PapersScreen';
@@ -43,7 +43,7 @@ export function WalletScreen({ route }: { route: Route }) {
 export function walletPageUnder(route: Route, background: string | undefined): Route | null {
   if (route.name !== 'walletItem' && route.name !== 'walletEdit' && route.name !== 'walletNew') return null;
   if (background) return parseRoute(new URL(background, location.origin).pathname);
-  if (route.name === 'walletNew') return route.kind === 'document' ? { name: 'walletDocuments' } : ['card', 'giftCard', 'emergency'].includes(route.kind) ? { name: 'wallet' } : { name: 'walletPapers' };
+  if (route.name === 'walletNew') return placeOfKind(route.kind);
   return { name: 'wallet' };
 }
 

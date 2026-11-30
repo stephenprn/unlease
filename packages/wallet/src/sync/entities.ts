@@ -5,13 +5,13 @@
  * throws. Writing seals each field under the item's own key, its place named (`crypto/seal`).
  */
 import { editedAt, type Fields, type SyncRecord } from '@unlease/core/sync/record';
-import { DAY_PATTERN } from '@unlease/calendar/models/events';
+import { DAY_PATTERN, WALL_PATTERN } from '@unlease/calendar/models/events';
 import type { WalletCipher } from '../crypto/cipher';
 import { fieldPlace, openValue, sealValue } from '../crypto/seal';
 import { ITEM_TYPE, newKey, openItemKey, readDerivedSeal, sealItemKey, WALLET_TIERS, type TierKeys, type VaultFields, type WalletTier } from '../crypto/vault';
 import { isBarcodeFormat, type Barcode } from '../models/barcode';
 import { isDocumentType } from '../models/documentTypes';
-import { EMPTY_DETAILS, isItemKind, ITEM_LIMITS, tierOfKind, type FileRole, type ItemDetails, type ItemKind, type ShownItem, type Usage, type WalletFile, type WalletItem } from '../models/item';
+import { EMPTY_DETAILS, isItemKind, isTicketMode, ITEM_LIMITS, tierOfKind, type FileRole, type ItemDetails, type ItemKind, type ShownItem, type Ticket, type Usage, type WalletFile, type WalletItem } from '../models/item';
 // Declares Wallet's record types to the sync before any record is read.
 import { SEALED_ITEM_FIELDS, type SealedItemField } from './types';
 
@@ -56,6 +56,27 @@ function readBarcode(value: unknown): Barcode | null {
   return isBarcodeFormat(b.format) && typeof b.value === 'string' && b.value ? { format: b.format, value: b.value.slice(0, 2000) } : null;
 }
 
+/** A day or a wall time, or ''. */
+const asWhen = (value: unknown): string => (typeof value === 'string' && (DAY_PATTERN.test(value) || WALL_PATTERN.test(value)) ? value : '');
+
+function readTicket(value: unknown): Ticket | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const t = value as Record<string, unknown>;
+  return {
+    mode: isTicketMode(t.mode) ? t.mode : 'other',
+    start: asWhen(t.start),
+    end: asWhen(t.end),
+    timeZone: typeof t.timeZone === 'string' && /^[A-Za-z0-9_+\-/]{1,64}$/.test(t.timeZone) ? t.timeZone : '',
+    from: asString(t.from, 200),
+    to: asString(t.to, 200),
+    venue: asString(t.venue, 200),
+    seat: asString(t.seat, 200),
+    gate: asString(t.gate, 100),
+    reference: asString(t.reference, 100),
+    service: asString(t.service, 100),
+  };
+}
+
 /** Sealed details read back, every part checked: what is wrong reads as empty. */
 export function readDetails(value: unknown): ItemDetails {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return EMPTY_DETAILS;
@@ -85,6 +106,15 @@ export function readDetails(value: unknown): ItemDetails {
       : [],
     files: Array.isArray(d.files) ? d.files.flatMap(file => readFile(file) ?? []).slice(0, ITEM_LIMITS.files) : [],
     remind: Array.isArray(d.remind) ? [...new Set(d.remind.filter((days): days is number => Number.isInteger(days) && days >= 0 && days <= 3650))].sort((a, b) => b - a) : null,
+    pin: asString(d.pin, 100),
+    points: typeof d.points === 'number' && Number.isFinite(d.points) ? d.points : null,
+    pointsOn: asDay(d.pointsOn),
+    level: asString(d.level, 100),
+    tap: d.tap === true,
+    offer: asString(d.offer, 400),
+    usedOn: asDay(d.usedOn),
+    ticket: readTicket(d.ticket),
+    archivedOn: asDay(d.archivedOn),
   };
 }
 

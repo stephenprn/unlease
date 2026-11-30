@@ -5,14 +5,27 @@
  */
 import { foldText, scoreTerms, queryTerms } from '@unlease/core/services/search';
 import type { WalletItem } from '../models/item';
-import { documentTypeName, kindName } from './words';
+import { documentTypeName, kindName, ticketModeName } from './words';
 
 export function itemSearchText(item: WalletItem): { readonly title: string; readonly rest: string } {
   const d = item.details;
   return {
     title: foldText(item.title),
     rest: foldText(
-      [kindName(item.kind), d.docType ? documentTypeName(d.docType) : '', d.issuer, d.holder, d.number, d.barcode?.value ?? '', ...d.labels, item.notes, item.text].join('\n'),
+      [
+        kindName(item.kind),
+        d.docType ? documentTypeName(d.docType) : '',
+        d.issuer,
+        d.holder,
+        d.number,
+        d.barcode?.value ?? '',
+        d.level,
+        d.offer,
+        ...(d.ticket ? [ticketModeName(d.ticket.mode), d.ticket.from, d.ticket.to, d.ticket.venue, d.ticket.reference, d.ticket.service] : []),
+        ...d.labels,
+        item.notes,
+        item.text,
+      ].join('\n'),
     ),
   };
 }

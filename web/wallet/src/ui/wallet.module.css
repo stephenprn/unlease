@@ -676,3 +676,67 @@
 .hidden {
   display: none;
 }
+
+/* A choice of its own beside its words: the checkbox, then its title and what it means under it. */
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.checkRow > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 9px;
+}
+
+/* « Cartes »' parts: today's tickets, the next ones, the cards, the archive. */
+.cardsPart {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.archiveToggle {
+  align-self: flex-start;
+}
+
+/* A ticket's journey under its barcode: where to, when, then the seat and the gate in large figures. */
+.journey {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.journeyParts {
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+}
+
+.journeyParts dt {
+  color: var(--ink-muted);
+}
+
+.journeyParts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A card that opens its door by tapping: what to do instead, before anything else. */
+.tapNote {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--cut-panel);
+  background: var(--paper-high);
+}
+
+.tapNote > svg {
+  flex: none;
+  margin-top: 2px;
+}

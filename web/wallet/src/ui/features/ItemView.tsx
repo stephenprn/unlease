@@ -13,20 +13,25 @@ import { formatIsoDay, formatPrice } from '@unlease/core/services/format';
 import { today as todayOf } from '@unlease/calendar/services/time';
 import { contactName } from '@unlease/contacts/services/names';
 import { pebbleTurnOf } from '@unlease/design/pebbles';
-import { IDENTITY_KINDS, type WalletItem } from '@unlease/wallet/models/item';
+import { IDENTITY_KINDS, type Ticket, type WalletItem } from '@unlease/wallet/models/item';
 import { expiryOf, keepTermOf } from '@unlease/wallet/services/expiry';
-import { documentTypeName, expiryWords, itemInk, keepWords, kindName, KIND_GLYPHS, validUntilWords } from '@unlease/wallet/services/words';
+import { archiveReason, bookingOf, ticketAgendaQuery } from '@unlease/wallet/services/passes';
+import { archiveWords, documentTypeName, expiryWords, itemGlyph, itemInk, keepWords, kindName, KIND_GLYPHS, itemTitle, pointsWords, routeWords, ticketModeName, ticketWhenWords, validUntilWords } from '@unlease/wallet/services/words';
 
 import { useContactsStore } from '@contacts/app/store/library';
 import { useMinute } from '@shared/app/hooks/useMinute';
+import { selectServerApps, useSettingsStore } from '@shared/app/store/settings';
+import { appHome } from '@shared/app/suitePlaces';
+import { browserPath, Link } from '@shared/ui/router';
 import { showSnack, showUndo } from '@shared/app/store/ui';
 import { Button } from '@shared/ui/components/Button';
 import { DialogFrame } from '@shared/ui/components/Dialog';
 import { Icon } from '@shared/ui/components/Icon';
 import { IconButton } from '@shared/ui/components/IconButton';
 import { Layer } from '@shared/ui/components/Layer';
-import { deleteItem, markUsed, setFavourite } from '../../app/store/actions';
-import { useWalletStore } from '../../app/store/library';
+import { changeDetails, deleteItem, markUsed, setFavourite } from '../../app/store/actions';
+import { liveItems, useWalletStore } from '../../app/store/library';
+import { paths } from '../routes';
 import { usePrefsStore } from '../../app/store/prefs';
 import { useVaultStatus } from '../../app/store/vault';
 import styles from '../wallet.module.css';
@@ -38,11 +43,71 @@ import { WatermarkDialog } from './WatermarkDialog';
 
 const FACE_LABELS = { front: 'Front [side]', back: 'Back [side]', page: 'Page', photo: 'Photo' } as const;
 
-function copy(text: string): void {
+function copy(text: string, done = t('Number copied')): void {
   void navigator.clipboard
     .writeText(text)
-    .then(() => showSnack(t('Number copied'), undefined, { tone: 'success' }))
+    .then(() => showSnack(done, undefined, { tone: 'success' }))
     .catch(() => showSnack(t('The number couldn’t be copied'), undefined, { tone: 'error' }));
+}
+
+/** A ticket's journey, under its barcode: where, when, the seat and the gate, large enough to read at a gate. */
+function Journey({ ticket, today, titled }: { ticket: Ticket; today: string; titled: boolean }) {
+  // Named by its route, the dialog's title already says it.
+  const route = titled ? routeWords(ticket) : '';
+  const when = ticketWhenWords(ticket, today);
+  const parts: [string, string][] = [];
+  if (ticket.service) parts.push([ticket.mode === 'flight' ? t('Flight') : t('Train or line'), ticket.service]);
+  if (ticket.seat) parts.push([t('Seat'), ticket.seat]);
+  if (ticket.gate) parts.push([ticket.mode === 'flight' ? t('Gate') : ticket.mode === 'train' ? t('Platform') : t('Entrance'), ticket.gate]);
+  return (
+    <section className={styles.journey} aria-label={ticketModeName(ticket.mode)}>
+      {route ? <p className="t-title">{route}</p> : null}
+      {when ? <p className="t-body-strong">{when}</p> : null}
+      {parts.length > 0 ? (
+        <dl className={styles.journeyParts}>
+          {parts.map(([label, value]) => (
+            <div key={label}>
+              <dt className="t-label">{label}</dt>
+              <dd className="t-title">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </section>
+  );
+}
+
+/** Whether the server runs Agenda: a ticket's « Ajouter à Agenda » opens its form. */
+function useAgendaHere(): boolean {
+  const apps = useSettingsStore(selectServerApps);
+  return apps === null || apps.includes('calendar');
+}
+
+/** The other tickets of its booking: each passenger, each leg. */
+function Booking({ item, today }: { item: WalletItem; today: string }) {
+  const items = useWalletStore(state => state.items);
+  const others = bookingOf(item, liveItems(items)).filter(each => each.id !== item.id);
+  if (others.length === 0) return null;
+  return (
+    <section className={styles.cardsPart} aria-label={t('Same booking')}>
+      <h3 className="t-label">{t('Same booking')}</h3>
+      <ul className={styles.rows}>
+        {others.map(each => (
+          <li key={each.id}>
+            <Link to={paths.item(each.id)} className={styles.row} replace>
+              <span className={styles.rowGlyph} data-line={itemInk(each)} data-pebble-under={pebbleTurnOf(each.id)}>
+                <Icon name={itemGlyph(each)} size={22} />
+              </span>
+              <span className={styles.rowWords}>
+                <span className={`${styles.rowTitle} t-body-strong`}>{each.details.holder || each.title}</span>
+                <span className={`${styles.rowMeta} t-meta`}>{[each.details.ticket ? ticketWhenWords(each.details.ticket, today) : null, each.details.ticket?.seat].filter(Boolean).join(' · ')}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 const isIdentity = (item: WalletItem): boolean => (IDENTITY_KINDS as readonly string[]).includes(item.kind);
@@ -105,9 +170,9 @@ function Facts({ item }: { item: WalletItem }) {
   const owner = person && person.deletedAt === null ? contactName(person) : null;
   const rows: [string, ReactNode][] = [];
   if (item.kind === 'document' && d.docType) rows.push([t('Type'), documentTypeName(d.docType)]);
-  if (d.issuer) rows.push([item.tier === 'cards' ? t('Shop') : t('Issued by'), d.issuer]);
+  if (d.issuer) rows.push([d.ticket ? t('Sold by') : item.tier === 'cards' ? t('Shop') : t('Issued by'), d.issuer]);
   if (owner && !identity) rows.push([t('For'), owner]);
-  if (d.holder && !(identity && !owner)) rows.push([t('Name on it'), d.holder]);
+  if (d.holder && !d.ticket && !(identity && !owner)) rows.push([t('Name on it'), d.holder]);
   if (d.number && item.tier === 'papers' && !identity)
     rows.push([
       t('Number [paper]'),
@@ -129,6 +194,28 @@ function Facts({ item }: { item: WalletItem }) {
       </>,
     ]);
   if (d.balance) rows.push([t('Balance'), formatPrice(d.balance.amount, d.balance.currency)]);
+  if (d.offer) rows.push([t('Offer'), d.offer]);
+  if (d.pin)
+    rows.push([
+      t('PIN'),
+      <>
+        <span className={styles.tabular}>{d.pin}</span>
+        <IconButton icon="copy" label={t('Copy the PIN')} size={18} compact onClick={() => copy(d.pin, t('PIN copied'))} />
+      </>,
+    ]);
+  if (d.points !== null) rows.push([t('Points'), pointsWords(d.points, d.pointsOn, today)]);
+  if (d.level) rows.push([t('Status [loyalty]'), d.level]);
+  if (d.ticket?.reference)
+    rows.push([
+      t('Booking reference'),
+      <>
+        <span className={styles.tabular}>{d.ticket.reference}</span>
+        <IconButton icon="copy" label={t('Copy the reference')} size={18} compact onClick={() => copy(d.ticket!.reference, t('Reference copied'))} />
+      </>,
+    ]);
+  if (d.ticket && d.holder) rows.push([t('Passenger or holder'), d.holder]);
+  const archived = archiveReason(item, today);
+  if (archived) rows.push([t('In the archive'), archiveWords(archived, d.usedOn)]);
   if (keep) rows.push([t('Keep'), keep]);
   if (d.labels.length > 0) rows.push([t('Labels'), d.labels.join(', ')]);
   if (rows.length === 0) return null;
@@ -162,9 +249,24 @@ function Opened({ item, onClose }: { item: WalletItem; onClose: () => void }) {
   const pictures = item.details.files.filter(file => file.mime.startsWith('image/'));
   const top = usePrefsStore(s => s.barcodeTop);
   const card = item.tier === 'cards';
+  const today = todayOf(useMinute());
+  const agenda = useAgendaHere();
+  const d = item.details;
+  const byHand = d.archivedOn !== null;
+  const archivable = card && item.kind !== 'emergency';
+  const toggleUsed = (): void => {
+    const usedOn = d.usedOn ? null : today;
+    changeDetails(item, details => ({ ...details, usedOn }));
+    if (usedOn) showUndo(t('Marked as used: it goes to the archive'), () => changeDetails(item, details => ({ ...details, usedOn: null })));
+  };
+  const toggleArchive = (): void => {
+    const archivedOn = byHand ? null : today;
+    changeDetails(item, details => ({ ...details, archivedOn }));
+    if (archivedOn) showUndo(t('{name} archived', { name: item.title || kindName(item.kind) }), () => changeDetails(item, details => ({ ...details, archivedOn: null })));
+  };
   return (
     <DialogFrame
-      title={item.title || kindName(item.kind)}
+      title={itemTitle(item)}
       titleId={titleId}
       onClose={onClose}
       kind="list"
@@ -180,6 +282,17 @@ function Opened({ item, onClose }: { item: WalletItem; onClose: () => void }) {
               {t('Copy to send')}
             </Button>
           ) : null}
+          {item.kind === 'coupon' ? (
+            <Button kind="tonal" icon={d.usedOn ? 'undo' : 'check'} onClick={toggleUsed}>
+              {d.usedOn ? t('Not used') : t('Used')}
+            </Button>
+          ) : null}
+          {d.ticket?.start && agenda ? (
+            <Button kind="text" icon="calendar" href={browserPath(`${appHome('calendar')}/new?${ticketAgendaQuery(item.title || routeWords(d.ticket), d.ticket)}`)}>
+              {t('Add to Agenda')}
+            </Button>
+          ) : null}
+          {archivable ? <IconButton icon={byHand ? 'unarchive' : 'archive'} label={byHand ? t('Take out of the archive') : t('Archive')} onClick={toggleArchive} /> : null}
           {item.tier === 'cards' ? <IconButton icon="star" label={item.favourite ? t('Remove from favourites') : t('Add to favourites')} pressed={item.favourite} onClick={() => setFavourite(item, !item.favourite)} /> : null}
           <Button icon="edit" onClick={() => openEdit(item.id)}>
             {t('Edit')}
@@ -188,7 +301,14 @@ function Opened({ item, onClose }: { item: WalletItem; onClose: () => void }) {
       }
     >
       <div className={styles.view}>
+        {d.tap ? (
+          <p className={`${styles.tapNote} t-body`}>
+            <Icon name="card" size={20} />
+            {t('This card opens its door by tapping: hold the plastic card to the reader. No app but its issuer’s can answer an NFC reader.')}
+          </p>
+        ) : null}
         {card && top ? <Till item={item} /> : null}
+        {d.ticket ? <Journey ticket={d.ticket} today={today} titled={item.title !== ''} /> : null}
         {isIdentity(item) ? <PaperHead item={item} /> : null}
         {item.details.files.length > 0 ? (
           <div className={styles.faces}>
@@ -202,7 +322,7 @@ function Opened({ item, onClose }: { item: WalletItem; onClose: () => void }) {
         ) : null}
         {card && !top ? <Till item={item} /> : null}
         <Facts item={item} />
-        {item.details.expiresOn && item.tier === 'cards' ? <p className="t-meta">{validUntilWords(item.details.expiresOn)}</p> : null}
+        {item.kind === 'ticket' ? <Booking item={item} today={today} /> : null}
         {item.notes.trim() ? <p className={`${styles.notes} t-body`}>{item.notes}</p> : null}
       </div>
       <WatermarkDialog item={item} open={watermark} onClose={() => setWatermark(false)} />

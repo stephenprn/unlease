@@ -14,9 +14,11 @@ import { isLineColor } from '@unlease/design/colors';
 import { contactName } from '@unlease/contacts/services/names';
 import { BARCODE_FORMATS, barcodeProblem, guessFormat, isBarcodeFormat, type BarcodeFormat } from '@unlease/wallet/models/barcode';
 import { DOCUMENT_TYPES, type DocumentType } from '@unlease/wallet/models/documentTypes';
-import { EMPTY_DETAILS, IDENTITY_KINDS, ITEM_LIMITS, tierOfKind, type FileRole, type ItemDetails, type ItemKind, type WalletFile, type WalletItem } from '@unlease/wallet/models/item';
+import { CARD_KINDS, EMPTY_DETAILS, EMPTY_TICKET, IDENTITY_KINDS, ITEM_LIMITS, TICKET_MODES, tierOfKind, type FileRole, type ItemDetails, type ItemKind, type TicketMode, type WalletFile, type WalletItem } from '@unlease/wallet/models/item';
+import { deviceZone, readClock, today as todayOf } from '@unlease/calendar/services/time';
 import { readGoogleWalletLink, type GoogleWalletCard } from '@unlease/wallet/services/googleWallet';
-import { barcodeProblemWords, documentTypeName, formatName, kindName } from '@unlease/wallet/services/words';
+import { joinWhen, splitWhen } from '@unlease/wallet/services/passes';
+import { barcodeProblemWords, documentTypeName, formatName, kindName, pointsTyped, readPoints, routeWords, ticketModeName } from '@unlease/wallet/services/words';
 
 import { useContactsStore } from '@contacts/app/store/library';
 import { removeStoredFile } from '@shared/app/media/files';
@@ -24,6 +26,7 @@ import { useServerFeature } from '@shared/app/store/serverSettings';
 import { showError, showSnack, showUndo, showWarning } from '@shared/app/store/ui';
 import { LabelColorPicker } from '@contacts/ui/features/LabelColorPicker';
 import { Button } from '@shared/ui/components/Button';
+import { Checkbox } from '@shared/ui/components/Checkbox';
 import { DialogFrame } from '@shared/ui/components/Dialog';
 import { FormMessage } from '@shared/ui/components/FormMessage';
 import { Icon } from '@shared/ui/components/Icon';
@@ -62,16 +65,39 @@ interface Draft {
   readonly labels: string;
   readonly notes: string;
   readonly files: readonly WalletFile[];
+  readonly pin: string;
+  readonly points: string;
+  readonly level: string;
+  readonly tap: boolean;
+  readonly offer: string;
+  readonly mode: TicketMode;
+  readonly startDay: string;
+  readonly startClock: string;
+  readonly endDay: string;
+  readonly endClock: string;
+  readonly from: string;
+  readonly to: string;
+  readonly venue: string;
+  readonly seat: string;
+  readonly gate: string;
+  readonly reference: string;
+  readonly service: string;
 }
+
+/** The barcode a new item of a kind starts with: a card's Code 128, a coupon's code typed without one, a ticket's QR code. */
+const startFormat = (kind: ItemKind): BarcodeFormat | 'none' => (kind === 'ticket' ? 'qr' : kind === 'coupon' ? 'none' : tierOfKind(kind) === 'cards' && kind !== 'emergency' ? 'code128' : 'none');
 
 function draftOf(kind: ItemKind, item: WalletItem | null): Draft {
   const d = item?.details ?? EMPTY_DETAILS;
+  const ticket = d.ticket ?? EMPTY_TICKET;
+  const start = splitWhen(ticket.start);
+  const end = splitWhen(ticket.end);
   return {
     title: item?.title ?? '',
     issuer: d.issuer,
     holder: d.holder,
     number: d.number || d.barcode?.value || '',
-    format: d.barcode?.format ?? (tierOfKind(kind) === 'cards' && kind !== 'emergency' ? 'code128' : 'none'),
+    format: d.barcode?.format ?? (item ? 'none' : startFormat(kind)),
     color: d.color,
     issuedOn: d.issuedOn ?? '',
     expiresOn: d.expiresOn ?? '',
@@ -87,6 +113,23 @@ function draftOf(kind: ItemKind, item: WalletItem | null): Draft {
     labels: d.labels.join(', '),
     notes: item?.notes ?? '',
     files: d.files,
+    pin: d.pin,
+    points: pointsTyped(d.points),
+    level: d.level,
+    tap: d.tap,
+    offer: d.offer,
+    mode: ticket.mode,
+    startDay: start.day ?? '',
+    startClock: start.clock ?? '',
+    endDay: end.day ?? '',
+    endClock: end.clock ?? '',
+    from: ticket.from,
+    to: ticket.to,
+    venue: ticket.venue,
+    seat: ticket.seat,
+    gate: ticket.gate,
+    reference: ticket.reference,
+    service: ticket.service,
   };
 }
 
@@ -118,6 +161,40 @@ function detailsOf(kind: ItemKind, draft: Draft, base: ItemDetails): ItemDetails
       .filter(Boolean)
       .slice(0, ITEM_LIMITS.labels),
     files: draft.files,
+    pin: kind === 'giftCard' || kind === 'coupon' ? draft.pin.trim() : '',
+    ...pointsOf(kind, draft, base),
+    level: kind === 'card' ? draft.level.trim() : '',
+    tap: kind === 'card' && draft.tap,
+    offer: kind === 'coupon' ? draft.offer.trim() : '',
+    ticket: kind === 'ticket' ? ticketOf(draft, base) : null,
+  };
+}
+
+/** Points typed: dated today when they changed, else as they were read. */
+function pointsOf(kind: ItemKind, draft: Draft, base: ItemDetails): Pick<ItemDetails, 'points' | 'pointsOn'> {
+  const points = kind === 'card' ? readPoints(draft.points) : null;
+  if (points === null) return { points: null, pointsOn: null };
+  return { points, pointsOn: points === base.points ? base.pointsOn : todayOf(Date.now()) };
+}
+
+function ticketOf(draft: Draft, base: ItemDetails): ItemDetails['ticket'] {
+  const clock = (typed: string): string | null => (typed.trim() ? readClock(typed) : null);
+  const start = joinWhen(day(draft.startDay), clock(draft.startClock));
+  const end = joinWhen(day(draft.endDay) ?? (draft.endClock.trim() ? day(draft.startDay) : null), clock(draft.endClock));
+  const travel = draft.mode !== 'event' && draft.mode !== 'other';
+  return {
+    mode: draft.mode,
+    start,
+    end,
+    // A ticket keeps the zone it was written in: its hours are those printed on it.
+    timeZone: base.ticket?.timeZone || deviceZone(),
+    from: travel ? draft.from.trim() : '',
+    to: travel ? draft.to.trim() : '',
+    venue: travel ? '' : draft.venue.trim(),
+    seat: draft.seat.trim(),
+    gate: draft.gate.trim(),
+    reference: draft.reference.trim(),
+    service: travel ? draft.service.trim() : '',
   };
 }
 
@@ -200,8 +277,11 @@ function EditorForm({ kind: startKind, item, closing, under, onClose }: FormProp
 
   const numberProblem = cards && draft.format !== 'none' && draft.number.trim() ? barcodeProblem(draft.format, draft.number.trim()) : null;
   const form = useForm({
-    title: (kind === 'card' || kind === 'giftCard' || kind === 'document') && isBlank(draft.title) ? (kind === 'document' ? t('Name the document.') : t('Name the shop or the card.')) : null,
+    title: (kind === 'card' || kind === 'giftCard' || kind === 'coupon' || kind === 'document') && isBlank(draft.title) ? (kind === 'document' ? t('Name the document.') : t('Name the shop or the card.')) : null,
     number: numberProblem && draft.format !== 'none' ? barcodeProblemWords(numberProblem, draft.format) : null,
+    points: kind === 'card' && draft.points.trim() && readPoints(draft.points) === null ? t('Type a number of points.') : null,
+    startClock: kind === 'ticket' && draft.startClock.trim() && !readClock(draft.startClock) ? t('Type an hour: 14:30.') : null,
+    endClock: kind === 'ticket' && draft.endClock.trim() && !readClock(draft.endClock) ? t('Type an hour: 14:30.') : null,
   });
 
   const keyOf = (): Uint8Array | null => (prepared ? prepared.key : itemKey(item!.id));
@@ -278,7 +358,8 @@ function EditorForm({ kind: startKind, item, closing, under, onClose }: FormProp
 
   const save = (): void => {
     const details = detailsOf(kind, draft, item?.details ?? EMPTY_DETAILS);
-    const title = draft.title.trim() || (kind === 'emergency' ? t('In case of emergency') : kindName(kind));
+    const ticket = details.ticket;
+    const title = draft.title.trim() || (kind === 'emergency' ? t('In case of emergency') : ticket ? routeWords(ticket) || ticketModeName(ticket.mode) : kindName(kind));
     if (item) updateItem(item.id, { title, details, notes: draft.notes, ...(item.kind !== kind ? { kind } : {}) });
     else if (prepared) addItem(prepared, { kind, title, details, notes: draft.notes, text: '' });
     // Files picked then taken off the item: their sealed copies go.
@@ -360,14 +441,27 @@ function EditorForm({ kind: startKind, item, closing, under, onClose }: FormProp
         </div>
 
         {identity ? <SelectField label={t('Type')} value={kind} options={IDENTITY_KINDS.map(each => ({ value: each as ItemKind, label: kindName(each) }))} onChange={setKind} /> : null}
+        {cards && !item ? (
+          <SelectField
+            label={t('Type')}
+            value={kind}
+            options={CARD_KINDS.map(each => ({ value: each as ItemKind, label: kindName(each) }))}
+            onChange={next => {
+              setKind(next);
+              // A new kind's barcode, while nothing is typed.
+              if (!draft.number.trim()) set({ format: startFormat(next) });
+            }}
+          />
+        ) : null}
+        {kind === 'ticket' ? <SelectField label={t('Travel by')} value={draft.mode} options={TICKET_MODES.map(mode => ({ value: mode, label: ticketModeName(mode) }))} onChange={mode => set({ mode })} /> : null}
 
         <TextField
-          label={kind === 'card' || kind === 'giftCard' ? t('Shop or card') : identity ? t('Name in the wallet') : t('Name')}
-          placeholder={kind === 'document' ? t('Tax notice 2026, flat lease…') : kind === 'card' ? t('Bakery, library, gym…') : kindName(kind)}
+          label={kind === 'card' || kind === 'giftCard' || kind === 'coupon' ? t('Shop or card') : identity ? t('Name in the wallet') : t('Name')}
+          placeholder={kind === 'document' ? t('Tax notice 2026, flat lease…') : kind === 'card' ? t('Bakery, library, gym…') : kind === 'ticket' ? t('Paris → Lyon, a concert…') : kindName(kind)}
           value={draft.title}
           onChange={title => set({ title })}
           field={form.field('title')}
-          optional={!(kind === 'card' || kind === 'giftCard' || kind === 'document')}
+          optional={!(kind === 'card' || kind === 'giftCard' || kind === 'coupon' || kind === 'document')}
           maxLength={200}
         />
 
@@ -378,11 +472,48 @@ function EditorForm({ kind: startKind, item, closing, under, onClose }: FormProp
           </div>
         ) : null}
 
+        {kind === 'coupon' ? <TextField label={t('Offer')} placeholder={t('−20 % on everything, a free coffee…')} value={draft.offer} onChange={offer => set({ offer })} optional maxLength={400} /> : null}
+
+        {kind === 'ticket' ? (
+          <>
+            {draft.mode === 'event' || draft.mode === 'other' ? (
+              <TextField label={t('Venue')} value={draft.venue} onChange={venue => set({ venue })} optional maxLength={200} />
+            ) : (
+              <div className={styles.pair}>
+                <TextField label={t('From')} value={draft.from} onChange={from => set({ from })} optional maxLength={200} />
+                <TextField label={t('To')} value={draft.to} onChange={to => set({ to })} optional maxLength={200} />
+              </div>
+            )}
+            <div className={styles.pair}>
+              <TextField label={draft.mode === 'event' || draft.mode === 'other' ? t('Day') : t('Leaves on')} type="date" value={draft.startDay} onChange={startDay => set({ startDay })} optional />
+              <TextField label={t('Time [of day]')} placeholder="14:30" value={draft.startClock} onChange={startClock => set({ startClock })} field={form.field('startClock')} optional inputMode="numeric" />
+            </div>
+            <div className={styles.pair}>
+              <TextField label={draft.mode === 'event' || draft.mode === 'other' ? t('Ends on') : t('Arrives on')} type="date" value={draft.endDay} onChange={endDay => set({ endDay })} optional help={t('Leave it empty when it is the same day.')} />
+              <TextField label={t('Time [of day]')} placeholder="16:32" value={draft.endClock} onChange={endClock => set({ endClock })} field={form.field('endClock')} optional inputMode="numeric" />
+            </div>
+            <div className={styles.pair}>
+              <TextField label={t('Seat')} placeholder={draft.mode === 'train' ? t('Carriage 12, seat 64') : draft.mode === 'flight' ? '14C' : undefined} value={draft.seat} onChange={seat => set({ seat })} optional maxLength={200} />
+              <TextField label={draft.mode === 'flight' ? t('Gate') : draft.mode === 'train' ? t('Platform') : t('Entrance')} value={draft.gate} onChange={gate => set({ gate })} optional maxLength={100} />
+            </div>
+            <div className={styles.pair}>
+              {draft.mode === 'event' || draft.mode === 'other' ? null : (
+                <TextField label={draft.mode === 'flight' ? t('Flight') : t('Train or line')} placeholder={draft.mode === 'flight' ? 'AF 1234' : draft.mode === 'train' ? 'TGV 6611' : undefined} value={draft.service} onChange={service => set({ service })} optional maxLength={100} />
+              )}
+              <TextField label={t('Booking reference')} help={t('Tickets with the same reference are shown together.')} value={draft.reference} onChange={reference => set({ reference })} optional maxLength={100} autoCapitalize="characters" spellCheck={false} />
+            </div>
+            <div className={styles.pair}>
+              <TextField label={t('Passenger or holder')} value={draft.holder} onChange={holder => set({ holder })} optional autoComplete="off" />
+              <TextField label={t('Sold by')} placeholder={t('SNCF, Air France, Ticketmaster…')} value={draft.issuer} onChange={issuer => set({ issuer })} optional />
+            </div>
+          </>
+        ) : null}
+
         {cards && kind !== 'emergency' ? (
           <>
             <div className={styles.pair}>
               <TextField
-                label={t('Card number')}
+                label={kind === 'coupon' ? t('Code') : kind === 'ticket' ? t('Ticket number') : t('Card number')}
                 inputMode="text"
                 spellCheck={false}
                 value={draft.number}
@@ -394,7 +525,7 @@ function EditorForm({ kind: startKind, item, closing, under, onClose }: FormProp
                 }}
                 field={form.field('number')}
                 optional
-                help={t('Type it as written under the barcode, add the card’s picture, or paste a Google Wallet link.')}
+                help={kind === 'ticket' ? t('What the barcode holds, if you type it: adding the ticket’s picture or PDF reads it for you.') : t('Type it as written under the barcode, add the card’s picture, or paste a Google Wallet link.')}
               />
               <SelectField label={t('Barcode')} value={draft.format} options={[...BARCODE_FORMATS.map(format => ({ value: format, label: formatName(format) })), { value: 'none' as const, label: t('No barcode') }]} onChange={format => set({ format })} />
             </div>
@@ -430,8 +561,24 @@ function EditorForm({ kind: startKind, item, closing, under, onClose }: FormProp
             <SelectField label={t('Currency')} value={draft.currency} options={['EUR', 'CHF', 'GBP', 'USD', 'CAD'].map(code => ({ value: code, label: code }))} onChange={currency => set({ currency })} />
           </div>
         ) : null}
+        {kind === 'giftCard' || kind === 'coupon' ? <TextField label={t('PIN')} help={t('Shown on the card when it is open, never on its tile.')} value={draft.pin} onChange={pin => set({ pin })} optional maxLength={100} autoComplete="off" spellCheck={false} /> : null}
+        {kind === 'card' ? (
+          <>
+            <div className={styles.pair}>
+              <TextField label={t('Points')} inputMode="decimal" value={draft.points} onChange={points => set({ points })} field={form.field('points')} optional />
+              <TextField label={t('Status [loyalty]')} placeholder={t('Gold, Premium member…')} value={draft.level} onChange={level => set({ level })} optional maxLength={100} />
+            </div>
+            <div className={styles.checkRow}>
+              <Checkbox checked={draft.tap} onToggle={() => set({ tap: !draft.tap })} label={t('Opens a door by tapping')} />
+              <span className="t-body">
+                {t('Opens a door by tapping')}
+                <span className="t-meta">{t('A badge that a reader reads by NFC, as some gyms’ turnstiles do. No app but the issuer’s can answer such a reader: Wallet keeps the card to remind you to bring the plastic one.')}</span>
+              </span>
+            </div>
+          </>
+        ) : null}
 
-        {kind !== 'emergency' ? (
+        {kind !== 'emergency' && kind !== 'ticket' ? (
           <div className={styles.pair}>
             {kind === 'document' ? <TextField label={t('Date of the document')} type="date" value={draft.docDate} onChange={docDate => set({ docDate })} optional /> : null}
             <TextField

@@ -780,6 +780,36 @@ export const ICONS = {
   car: {
     line: form([pillow(3, 10.4, 18, 7.6, 2.6, 0.35), 'M5.4 10.4L7.2 6.6C7.6 5.7 8.4 5.2 9.4 5.2H14.6C15.6 5.2 16.4 5.7 16.8 6.6L18.6 10.4', line(6.4, 18.2, 6.4, 20.4), line(17.6, 18.2, 17.6, 20.4)], dots([[7.2, 14.2, 1.25], [16.8, 14.2, 1.25]])),
   },
+  // Wallet's tickets, by how they travel. A plane seen from above, nose up and to the right.
+  plane: {
+    line: form(
+      turn(
+        soft(
+          [[12, 2.4, 1.7], [13.3, 4.8], [13.3, 9.4], [20.6, 13.4, 0.9], [20.6, 15.2, 0.7], [13.3, 13.2], [13.3, 17.4], [15.8, 19.2, 0.7], [15.8, 20.8, 0.6], [12, 19.8], [8.2, 20.8, 0.6], [8.2, 19.2, 0.7], [10.7, 17.4], [10.7, 13.2], [3.4, 15.2, 0.7], [3.4, 13.4, 0.9], [10.7, 9.4], [10.7, 4.8]],
+          { r: 0.9 },
+        ),
+        45,
+      ),
+    ),
+  },
+  // A train from the front: its round head, the windscreen, two lamps, and the rails opening under it.
+  train: {
+    line: form(
+      ['M6 15.6V7.8C6 4.8 8.6 3 12 3C15.4 3 18 4.8 18 7.8V15.6C18 16.6 17.2 17.4 16.2 17.4H7.8C6.8 17.4 6 16.6 6 15.6Z', pillow(8.4, 6.4, 7.2, 4.4, 1.4, 0.2), line(8.6, 17.4, 6.6, 21), line(15.4, 17.4, 17.4, 21)],
+      dots([[9.2, 14, 1.2], [14.8, 14, 1.2]]),
+    ),
+  },
+  // A coach from the front: a square body, its tall windscreen, the mirrors, two lamps and the wheels.
+  bus: {
+    line: form(
+      [pillow(5, 3, 14, 15, 2.4, 0.3), wave(5, 11.6, 19, 11.6, 0.3), soft([[5, 6], [3, 6.6], [3, 9.4]], { closed: false, r: 0.9 }), soft([[19, 6], [21, 6.6], [21, 9.4]], { closed: false, r: 0.9 }), line(7.8, 18, 7.8, 20.6), line(16.2, 18, 16.2, 20.6)],
+      dots([[8.4, 14.8, 1.15], [15.6, 14.8, 1.15]]),
+    ),
+  },
+  // A boat: its hull on the water, the cabin, a funnel.
+  boat: {
+    line: form([soft([[2.8, 12.6], [21.2, 12.6], [18.4, 17.6], [5.6, 17.6]], { r: 1.2, swell: 0.2 }), soft([[7, 12.6], [7, 8.4], [16, 8.4], [16, 12.6]], { closed: false, r: 1.1 }), soft([[10.4, 8.4], [10.4, 4.2], [14.2, 4.2], [14.2, 8.4]], { closed: false, r: 0.9 }), wave(3, 21, 21, 21, 0.45, 4)]),
+  },
   // A till receipt: torn into teeth at its foot, three lines printed on it.
   receipt: {
     line: form([

@@ -6,7 +6,7 @@
  * the server. Their defaults follow what renewing takes: a passport six months ahead (many countries
  * ask for six months of validity on arrival) and again a month ahead; an identity card or a licence
  * three months ahead; a residence permit four months, then two (a prefecture's appointment takes
- * that long); a gift card a month, then a week.
+ * that long); a gift card a month, then a week; a coupon three days ahead.
  */
 import { addDays, addMonths, daysBetween } from '@unlease/calendar/services/time';
 import { DOCUMENT_TYPE_INFO } from '../models/documentTypes';
@@ -15,6 +15,9 @@ import type { Day, ItemKind, WalletItem } from '../models/item';
 export const DEFAULT_REMINDERS: Readonly<Record<ItemKind, readonly number[]>> = {
   card: [7],
   giftCard: [30, 7],
+  coupon: [3],
+  // A ticket's notice rings before it starts (`passes.ticketNoticeAt`), not before an end.
+  ticket: [],
   emergency: [],
   idCard: [90],
   passport: [182, 30],
@@ -70,7 +73,8 @@ export function plannedReminders(items: readonly WalletItem[], today: Day): Plan
   const out: PlannedReminder[] = [];
   for (const item of items) {
     const end = item.details.expiresOn;
-    if (!end || item.deletedAt !== null) continue;
+    // A coupon used, an item put in the archive: nothing more to remind.
+    if (!end || item.deletedAt !== null || item.details.usedOn || item.details.archivedOn) continue;
     for (const daysBefore of remindersOf(item)) {
       const day = addDays(end, -daysBefore);
       const late = daysBetween(day, today);

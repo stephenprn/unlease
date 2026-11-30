@@ -13,6 +13,26 @@ export const FR_SHARED: Dictionary = {
   'Residence permit': 'Titre de séjour',
   'Other identity paper': 'Autre pièce d’identité',
   'Document': 'Document',
+  'Coupon': 'Bon de réduction',
+  'Ticket': 'Billet',
+
+  // Tickets, coupons, loyalty points, the archive
+  'Plane': 'Avion',
+  'Train': 'Train',
+  'Coach or bus': 'Car ou bus',
+  'Boat': 'Bateau',
+  'Event': 'Événement',
+  'Today': 'Aujourd’hui',
+  'Tomorrow': 'Demain',
+  'Used on {date}': 'Utilisé le {date}',
+  'Used': 'Utilisé',
+  'Past': 'Passé',
+  'Expired': 'Expiré',
+  'Archived': 'Archivé',
+  '{points} on {date}': '{points} au {date}',
+  'point': 'point',
+  'points': 'points',
+  'Use it before it ends.': 'Utilisez-le avant qu’il ne prenne fin.',
 
   // Document types
   'Taxes': 'Impôts',

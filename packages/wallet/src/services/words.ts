@@ -1,16 +1,21 @@
 /** What Wallet says of its items, in the interface's language: kinds, document types, formats, expiries. */
 import { localized, t, tx } from '@unlease/core/i18n';
-import { formatIsoDay, plural } from '@unlease/core/services/format';
+import { formatIsoDay, formatNumber, plural } from '@unlease/core/services/format';
+import { clockWords, weekdayDay } from '@unlease/calendar/services/eventText';
+import { clockPart, daysBetween } from '@unlease/calendar/services/time';
 import { isLineColor, type LineColor } from '@unlease/design/colors';
 import type { GlyphName } from '@unlease/design/glyphs';
 import type { BarcodeFormat, BarcodeProblem } from '../models/barcode';
 import { DOCUMENT_TYPE_INFO, type DocumentType } from '../models/documentTypes';
-import { tierOfKind, type ItemKind, type PaperKind } from '../models/item';
+import { tierOfKind, type Day, type ItemKind, type PaperKind, type Ticket, type TicketMode } from '../models/item';
 import type { ExpiryState, KeepTerm } from './expiry';
+import type { ArchiveReason } from './passes';
 
 const KIND_NAMES = localized<ItemKind>({
   card: tx('Card'),
   giftCard: tx('Gift card'),
+  coupon: tx('Coupon'),
+  ticket: tx('Ticket'),
   emergency: tx('Emergency card'),
   idCard: tx('Identity card'),
   passport: tx('Passport'),
@@ -26,6 +31,8 @@ export const kindName = (kind: ItemKind): string => t(KIND_NAMES[kind]);
 export const KIND_GLYPHS: Readonly<Record<ItemKind, GlyphName>> = {
   card: 'card',
   giftCard: 'gift',
+  coupon: 'percent',
+  ticket: 'ticket',
   emergency: 'medical',
   idCard: 'idCard',
   passport: 'passport',
@@ -50,6 +57,84 @@ export const PAPER_INKS: Readonly<Record<PaperKind, LineColor>> = {
   otherId: 'grey',
   document: 'ochre',
 };
+
+const MODE_NAMES = localized<TicketMode>({
+  flight: tx('Plane'),
+  train: tx('Train'),
+  bus: tx('Coach or bus'),
+  boat: tx('Boat'),
+  event: tx('Event'),
+  other: tx('Other'),
+});
+
+export const ticketModeName = (mode: TicketMode): string => t(MODE_NAMES[mode]);
+
+export const TICKET_GLYPHS: Readonly<Record<TicketMode, GlyphName>> = {
+  flight: 'plane',
+  train: 'train',
+  bus: 'bus',
+  boat: 'boat',
+  event: 'ticket',
+  other: 'ticket',
+};
+
+/** An item's glyph: a ticket's by how it travels. */
+export const itemGlyph = (item: { readonly kind: ItemKind; readonly details: { readonly ticket: Ticket | null } }): GlyphName =>
+  item.kind === 'ticket' && item.details.ticket ? TICKET_GLYPHS[item.details.ticket.mode] : KIND_GLYPHS[item.kind];
+
+/** What an item is called: its title, else a ticket's route, else its kind. */
+export const itemTitle = (item: { readonly kind: ItemKind; readonly title: string; readonly details: { readonly ticket: Ticket | null } }): string =>
+  item.title || (item.details.ticket ? routeWords(item.details.ticket) : '') || kindName(item.kind);
+
+/** Where a ticket goes: « Paris Gare de Lyon → Lyon Part-Dieu », or its venue. */
+export function routeWords(ticket: Ticket): string {
+  if (ticket.from && ticket.to) return `${ticket.from} → ${ticket.to}`;
+  return ticket.venue || ticket.from || ticket.to;
+}
+
+/**
+ * When a ticket is, as printed on it (its own zone's day and hour): « Aujourd’hui · 14:30 »,
+ * « Demain · 07:12 », « Mer. 3 déc. 2026 · 20:00 », « Sam. 6 déc. 2026 » when no hour is known.
+ */
+export function ticketWhenWords(ticket: Ticket, today: Day, twelveHours = false): string | null {
+  if (!ticket.start) return null;
+  const day = ticket.start.slice(0, 10);
+  const delta = daysBetween(today, day);
+  const dayWords = delta === 0 ? t('Today') : delta === 1 ? t('Tomorrow') : weekdayDay(day, Number(today.slice(0, 4)));
+  const clock = ticket.start.length > 10 ? clockWords(clockPart(ticket.start), twelveHours) : null;
+  const until = ticket.end.length > 10 && ticket.end.slice(0, 10) === day ? clockWords(clockPart(ticket.end), twelveHours) : null;
+  return [dayWords, clock && until ? `${clock} – ${until}` : clock].filter(Boolean).join(' · ');
+}
+
+/** Why it is in the archive, on its row: « Utilisé le 3 déc. 2026 », « Passé », « Expiré », « Archivé ». */
+export function archiveWords(reason: ArchiveReason, usedOn: Day | null): string {
+  switch (reason) {
+    case 'used':
+      return usedOn ? t('Used on {date}', { date: formatIsoDay(usedOn) }) : t('Used');
+    case 'past':
+      return t('Past');
+    case 'expired':
+      return t('Expired');
+    case 'byHand':
+    default:
+      return t('Archived');
+  }
+}
+
+/** A loyalty card's points: « 1 240 points », with the day they were read when it is not today. */
+export function pointsWords(points: number, on: Day | null, today: Day): string {
+  const count = plural(points, 'point');
+  return on && on !== today ? t('{points} on {date}', { points: count, date: formatIsoDay(on) }) : count;
+}
+
+/** A number of points as typed: digits, a space or a dot between thousands, a decimal comma. */
+export function readPoints(typed: string): number | null {
+  const clean = typed.replace(/[\s\u00a0\u202f.]/g, '').replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(clean)) return null;
+  return Number(clean);
+}
+
+export const pointsTyped = (points: number | null): string => (points === null ? '' : formatNumber(points, 2));
 
 /** An item's pigment: a card's own (an emergency card's red), a paper's kind's. */
 export function itemInk(item: { readonly kind: ItemKind; readonly details: { readonly color: string | null } }): LineColor {
@@ -167,6 +252,8 @@ export function reminderWords(kind: ItemKind, title: string, daysBefore: number)
       ? t('Many countries ask for 6 months of validity on arrival: renew it now if you travel soon.')
       : kind === 'giftCard'
         ? t('Spend what is left on it before it expires.')
+        : kind === 'coupon'
+          ? t('Use it before it ends.')
         : t('Time to renew it, or to replace it with the new one.');
   return { title: `${name} · ${when}`, body };
 }
