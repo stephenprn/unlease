@@ -83,6 +83,16 @@ export const APP_WORDS: Record<AppId, AppWords> = {
     languageNote: tx('The app’s screens, the dates and the reminders.'),
     phoneOffNote: tx('Its reminders before a paper expires don’t ring on this phone while it is off.'),
   }),
+  radar: localized({
+    tagline: tx('News you follow'),
+    description: tx('The subjects you follow, and Claude’s short summary of what is new on each, read across news sites, blogs, forums and social networks in every language, with its sources.'),
+    replaces: tx('Replaces Google Alerts and Google News'),
+    search: tx('Search your subjects'),
+    searchHint: tx('Search a subject, or the words of its summaries and their sources.'),
+    language: tx('Language of the app and of summaries'),
+    languageNote: tx('The app’s screens, and the language Claude writes the summaries of the subjects you add from this device in. Sources are read in every language.'),
+    phoneOffNote: tx('Its notifications don’t ring on this phone while it is off.'),
+  }),
 };
 
 /**

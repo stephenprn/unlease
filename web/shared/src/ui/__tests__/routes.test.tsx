@@ -129,8 +129,8 @@ describe('the launcher', () => {
     expect(within(apps).getByRole('link', { name: 'Carnet' })).toHaveAttribute('aria-current', 'true');
     // The Administration is at the navigation's foot, not in the launcher.
     expect(within(dialog).queryByRole('link', { name: 'Administration' })).not.toBeInTheDocument();
-    // Every app is ready: nothing is announced.
-    expect(within(dialog).queryByRole('list', { name: 'Bientôt disponible' })).not.toBeInTheDocument();
+    // An announced app shows apart, opening nothing.
+    expect(within(within(dialog).getByRole('list', { name: 'Bientôt disponible' })).getByText('Radar')).toBeInTheDocument();
     // Pages loads over the entry the launcher gave back, and the history stays still while it loads: a step would cancel the load.
     const step = vi.spyOn(history, 'go');
     await user.click(within(apps).getByRole('link', { name: 'Pages' }));

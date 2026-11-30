@@ -31,6 +31,7 @@ import { createContactsApp, CONTACTS_PUSH_RULES, type ContactsApp } from './cont
 import { createPagesApp, PAGES_PUSH_REPAIRS, PAGES_PUSH_RULES, type PagesApp } from './pages';
 import { createClockApp, type ClockApp } from './clock';
 import { createWalletApp, WALLET_PUSH_RULES, type WalletApp } from './wallet';
+import { createRadarApp, type RadarApp } from './radar';
 import type { Env, ServerApp } from './types';
 
 /** Every app's rules for what a push brings, given to the sync before any app is made: they hold whatever is on. */
@@ -61,6 +62,8 @@ export interface AppDeps {
   /** How Immich is reached. */
   readonly immichFetch?: typeof fetch;
   readonly now?: () => number;
+  /** How often Radar looks for subjects due; tests set it. */
+  readonly radarTickMs?: number;
 }
 
 export interface Suite {
@@ -72,6 +75,7 @@ export interface Suite {
   readonly calendar: CalendarApp;
   readonly clock: ClockApp;
   readonly wallet: WalletApp;
+  readonly radar: RadarApp;
   /** What Claude has cost, month by month, every app's calls together. */
   readonly usage: UsageStore;
   /** Routes the apps share, served whatever is on: Claude's spending, the places found as they are typed, Immich. */
@@ -95,16 +99,18 @@ export function createApps(deps: AppDeps): Suite {
   const calendar = createCalendarApp({ db, sync, records, settings, usage, claude: () => claude.current(), fetcher, now, ...(deps.pushFetch ? { pushFetch: deps.pushFetch } : {}) });
   const clock = createClockApp({ db, fetcher, now });
   const wallet = createWalletApp({ sync, records, usage, claude: () => claude.current(), now });
+  const radar = createRadarApp({ sync, records, usage, claude: () => claude.current(), now, ...(deps.radarTickMs ? { tickMs: deps.radarTickMs } : {}) });
   const seerrFetch = deps.seerrFetch;
   const places = new PlaceFinder(deps.placesUrl ?? null, now, deps.placesFetch ?? fetch);
   return {
-    apps: [notes, pages, calendar, contacts, clock, wallet],
+    apps: [notes, pages, calendar, contacts, clock, wallet, radar],
     notes,
     pages,
     contacts,
     calendar,
     clock,
     wallet,
+    radar,
     usage,
     routes: app => {
       usageRoute(app, { usage, settings, now });
