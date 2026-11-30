@@ -27,8 +27,15 @@ export const FR_SHARED: Dictionary = {
   'Notification hour': 'Heure des notifications',
   'Notify on this phone': 'Notifier sur ce téléphone',
   // The server's reasons a search failed (`server/src/apps/radar`)
-  'Claude has no key: add one in the Administration.': 'Claude n’a pas de clé : ajoutez-en une dans l’Administration.',
+  'Claude has no key: add one in the Administration.': 'Claude n’a pas de clé : ajoutez-en une dans l’administration.',
   'Search refused by Claude': 'Recherche refusée par Claude',
   'Search too long': 'Recherche trop longue',
-  'Search error': 'Erreur de recherche',
+  'Search error': 'Erreur de la recherche',
+  // Days and how a subject is followed
+  'Today {time}': 'Aujourd’hui {time}',
+  'Yesterday {time}': 'Hier {time}',
+  'Followed until {day}': 'Suivi jusqu’au {day}',
+  'Paused': 'En pause',
+  'notified at {hour}': 'notifié à {hour}',
+  'until {day}': 'jusqu’au {day}',
 };

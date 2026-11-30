@@ -16,6 +16,7 @@ import { blockFields } from '@unlease/pages/sync/entities';
 import { contactFields, contactLabelFields } from '@unlease/contacts/sync/entities';
 import { calendarChanges } from './demoCalendar';
 import { clockChanges } from './demoClock';
+import { radarChanges } from './demoRadar';
 import type { BlockKind, BlockTarget, CellValue, TableColumn } from '@unlease/pages/models/blocks';
 import type { LineColor, NotePattern } from '@unlease/design/colors';
 import type { DrawingInk, DrawingSize, DrawingTool } from '@unlease/notes/models/drawing';
@@ -1074,6 +1075,8 @@ export function buildDemoRecords(now: number = Date.now()): SyncRecord[] {
   for (const event of calendarChanges(now)) add(event.time, event.changes);
   // Clock: a few alarms (one of them rung and switched off), saved timers and cities.
   for (const event of clockChanges(now)) add(event.time, event.changes);
+  // Radar: the subjects followed and what Claude found on them, all made up.
+  for (const event of radarChanges(now)) add(event.time, event.changes);
 
   // Clocks at each record's own time (as a Keep import does), so "Modifiée hier" says yesterday.
   let counter = 0;

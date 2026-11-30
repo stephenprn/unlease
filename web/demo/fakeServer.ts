@@ -21,6 +21,8 @@
  * done (`setupDone`), and a pull answers only the record types it names (`SyncRequest.types`).
  * Wallet's vault (`/api/wallet/vault`) is kept as the server keeps it, the first one sent; « Remplir
  * avec Claude » (`/api/wallet/read`) answers made-up fields that say nothing was read.
+ * Radar's searches pretend too: a subject added or refreshed is « searched » for a few seconds,
+ * then gets a briefing that says it is made up (`radarSearch`), as the server writes one.
  */
 import { foldText } from '@unlease/core/services/search';
 import { MAX_PULL, type SyncResponse } from '@unlease/core/sync/protocol';
@@ -56,6 +58,9 @@ import { keysBetween } from '@unlease/core/services/fractionalIndex';
 import { parseEnabledApps, PAGES_ASK_DEFAULTS, PAGES_REACH_CHARS, BACKUP_KEEP_MAX, DRIVE_FOLDER_DEFAULT, isBackupRecurrence, isClaudeModel, isColdStorage, isPagesReach, isStorageClass, type BackupSettings, type DriveSettings, type PagesAskSettings, type SeerrSettings, type ImmichSettings, type ServerSettings, type CalendarSettings, parseCalendarPatch } from '@unlease/core/sync/settings';
 import { immichRoute } from './fakeImmich';
 import { VAULT_ID, VAULT_TYPE } from '@unlease/wallet/crypto/vault';
+import { refreshAsked } from '@unlease/radar/services/schedule';
+import { briefingFields, subjectFromRecord } from '@unlease/radar/sync/entities';
+import { BRIEFING_TYPE, SUBJECT_TYPE } from '@unlease/radar/sync/types';
 import { vaultFromRecord } from '@unlease/wallet/sync/entities';
 import { parseReadRequest, parseVaultCreate, readReadFields, WALLET_READ_PATH, WALLET_VAULT_PATH, type ReadRequest, type VaultCreateResponse } from '@unlease/wallet/sync/routes';
 
@@ -351,6 +356,7 @@ export class FakeServer {
       }
       const record = this.records.get(key)?.record;
       if (record?.type === 'link' && record.fields.status === 'pending' && record.fields.deletedAt === null) this.read(record.id);
+      if (record?.type === SUBJECT_TYPE) this.radarSearch(record.id);
     }
     if (changed) this.notify();
   }
@@ -416,6 +422,55 @@ export class FakeServer {
       }
       this.write('link', linkId, patch);
     }, 3_200);
+  }
+
+  /**
+   * Radar: a subject added or refreshed is searched a few seconds, then gets a briefing, made up and
+   * saying so, its sources example pages; without Claude it fails as the server's does.
+   */
+  private radarSearch(subjectId: string): void {
+    const stored = this.records.get(`${SUBJECT_TYPE}:${subjectId}`);
+    if (!stored) return;
+    const subject = subjectFromRecord(stored.record);
+    if (!refreshAsked(subject) || subject.trashedAt !== null || subject.deletedAt !== null || this.reading.has(subjectId)) return;
+    const started = Date.now();
+    this.write(SUBJECT_TYPE, subjectId, { status: 'searching', triedAt: started });
+    if (!this.settings.enabled) {
+      this.write(SUBJECT_TYPE, subjectId, { status: 'failed', error: 'Claude has no key: add one in the Administration.' });
+      return;
+    }
+    this.reading.add(subjectId);
+    setTimeout(() => {
+      this.reading.delete(subjectId);
+      const current = subjectFromRecord(this.records.get(`${SUBJECT_TYPE}:${subjectId}`)!.record);
+      if (current.deletedAt !== null) return;
+      const at = Date.now();
+      const fr = current.lang === 'fr';
+      const slug = encodeURIComponent(current.title.toLowerCase().replace(/\s+/g, '-'));
+      this.write(
+        BRIEFING_TYPE,
+        createId(at),
+        briefingFields({
+          subjectId,
+          at,
+          since: current.checkedAt,
+          lang: current.lang,
+          headline: fr ? `Démonstration : Claude ne cherche rien ici, ce résumé sur « ${current.title} » est inventé.` : `Demo: Claude searches nothing here; this summary of “${current.title}” is made up.`,
+          points: [
+            { text: fr ? 'Sur votre serveur, Claude lit la presse, les blogs, les forums et les réseaux sociaux, dans toutes les langues.' : 'On your server, Claude reads news sites, blogs, forums and social networks, in every language.', sources: [0] },
+            { text: fr ? 'Chaque point renvoie aux pages sur lesquelles il repose.' : 'Each point links to the pages it rests on.', sources: [0, 1] },
+          ],
+          sources: [
+            { url: `https://news.example.org/${slug}`, title: fr ? 'Une page inventée pour la démonstration' : 'A page made up for the demo', site: 'news.example.org', lang: current.lang, day: null },
+            { url: `https://forum.example.net/${slug}`, title: 'Made-up thread', site: 'forum.example.net', lang: 'en', day: null },
+          ],
+          dates: [],
+          important: false,
+          deletedAt: null,
+        }),
+      );
+      this.write(SUBJECT_TYPE, subjectId, { status: 'idle', error: null, checkedAt: at, newsAt: at });
+    }, 4_000);
   }
 
   /** The templates links are read with, live and deleted, as the server keeps them. */

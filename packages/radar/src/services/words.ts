@@ -3,9 +3,9 @@
  * last was and will be, what a search costs, and why one failed.
  */
 import { localized, t, tx } from '@unlease/core/i18n';
-import { formatUsd } from '@unlease/core/services/format';
+import { formatIsoDay, formatUsd } from '@unlease/core/services/format';
 import { CLAUDE_COST_PER_WEB_SEARCH, type ClaudeModel } from '@unlease/core/sync/settings';
-import type { RefreshRate } from '../models/subject';
+import type { RefreshRate, Subject } from '../models/subject';
 import { SEARCHES_PER_MONTH } from './schedule';
 
 /** How often, as a choice reads. */
@@ -41,4 +41,14 @@ export function costLine(rate: RefreshRate, model: ClaudeModel): string {
 /** The server's reasons a search failed (English keys, `server/src/apps/radar`), as the apps show them. */
 export function searchError(error: string): string {
   return t(error);
+}
+
+/** What the subject's line says of how it is followed: « Chaque jour · à 08:00 », « En pause », « Terminé le 19 juil. ». */
+export function followWords(subject: Pick<Subject, 'every' | 'paused' | 'notify' | 'endsOn'>, hour: string, over: boolean): string {
+  if (over && subject.endsOn) return t('Followed until {day}', { day: formatIsoDay(subject.endsOn) });
+  if (subject.paused) return t('Paused');
+  const parts = [RATE_NAMES[subject.every]];
+  if (subject.notify && subject.every !== 'manual') parts.push(t('notified at {hour}', { hour }));
+  if (subject.endsOn) parts.push(t('until {day}', { day: formatIsoDay(subject.endsOn) }));
+  return parts.join(' · ');
 }

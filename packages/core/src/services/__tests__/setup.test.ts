@@ -54,7 +54,7 @@ describe('the first run', () => {
       ['contacts', false, false, false],
       ['clock', false, false, false],
       ['wallet', false, false, false],
-      ['radar', false, true, false],
+      ['radar', false, false, false],
     ]);
     expect(toggleSetupApp(['notes', 'pages'], 'notes', 'pages')).toEqual(['pages']);
     expect(toggleSetupApp(['pages'], 'notes', 'pages')).toEqual(['notes', 'pages']);

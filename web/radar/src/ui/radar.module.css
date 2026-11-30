@@ -1,0 +1,893 @@
+/*
+ * Radar's web app: a subject at a time. Its chips across the top (Carnet's chip row, without stones:
+ * a subject has no pigment), its head, its latest briefing on one sheet of paper read as a page (the
+ * narrow page width), the earlier ones as rows opening in place, its form, its bin.
+ */
+
+.screen {
+  max-width: var(--page-narrow);
+  padding: var(--screen-top) var(--screen-side) var(--screen-foot);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── the chips ──────────────────────────────────────────────────────────── */
+
+/* One row, scrolling sideways under a finger; from 1100px the docked navigation lists the subjects. */
+.chipsRow {
+  margin: 0 calc(-1 * var(--screen-side));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chipsRow::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .chipsRow {
+    display: none;
+  }
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  width: max-content;
+  margin: 0;
+  padding: 2px var(--screen-side) 4px;
+  list-style: none;
+}
+
+.chip,
+.chipNew {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  max-width: 230px;
+  padding: 0 16px;
+  border-radius: var(--cut-chip);
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+/* Paper at 84%, hairline, the card's lift. */
+.chip {
+  border: 1px solid var(--hairline);
+  background: color-mix(in srgb, var(--paper) 84%, transparent);
+  box-shadow: var(--lift-card);
+}
+
+.chipName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The subject shown: on the primary's wash, its name a weight up. */
+.chip[aria-current='page'] {
+  border-color: transparent;
+  background: var(--action-container);
+  color: var(--on-action-container);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .chip:not([aria-current='page']):hover {
+    background: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  }
+}
+
+.chip:active {
+  background: color-mix(in srgb, var(--ink) 10%, var(--paper));
+}
+
+.chip:focus-visible,
+.chipNew:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Something unread: a dot in the link's ink. */
+.chipDot,
+.navDot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--link);
+}
+
+.chip[aria-current='page'] .chipDot {
+  background: var(--on-action-container);
+}
+
+/* « + Sujet »: a dashed edge, its words and its plus in the link's ink, as « + Collection ». */
+.chipNew {
+  gap: 6px;
+  padding: 0 14px;
+  border: 1px dashed var(--dashed);
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+}
+
+@media (hover: hover) {
+  .chipNew:hover {
+    background: color-mix(in srgb, var(--link) 8%, transparent);
+  }
+}
+
+.chipNew:active {
+  background: color-mix(in srgb, var(--link) 12%, transparent);
+}
+
+/* ── the subject ────────────────────────────────────────────────────────── */
+
+.subject {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: subjectIn var(--duration-medium) var(--ease-decelerate);
+}
+
+@keyframes subjectIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subject {
+    animation-name: fadeIn;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+.subjectHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+}
+
+.subjectTitles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.subjectTitle {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.subjectTitles > .t-meta,
+.subjectTitles > :global(.t-meta) {
+  color: var(--ink-muted);
+}
+
+.subjectActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* What the last search came to: one meta line; Claude at work, or why it failed. */
+.status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-height: 24px;
+  margin: 0;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+
+.statusSpinner {
+  width: 16px;
+  height: 16px;
+}
+
+.statusError {
+  color: var(--danger);
+}
+
+.statusError > svg {
+  flex: none;
+}
+
+/* Claude without a key: one quiet line on the well. */
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--cut-tab);
+  background: var(--paper-high);
+  color: var(--ink-muted);
+}
+
+.notice > svg {
+  flex: none;
+}
+
+/* ── the briefing ───────────────────────────────────────────────────────── */
+
+/* One sheet of paper, the panel's corner: a page read, not a card among many. */
+.sheet {
+  padding: 22px 24px 18px;
+}
+
+@media (max-width: 719px) {
+  .sheet {
+    padding: 18px 16px 14px;
+  }
+}
+
+.briefing {
+  display: flex;
+  flex-direction: column;
+}
+
+.briefingWhen {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0 0 6px;
+  color: var(--ink-muted);
+}
+
+.briefingWhen > span:nth-child(2)::before {
+  content: '·';
+  margin-right: 8px;
+}
+
+.headline {
+  margin: 0 0 12px;
+  text-wrap: pretty;
+}
+
+/* A tag: a small label on its tone's wash, never a pebble (it is no choice). */
+.tag {
+  padding: 2px 8px;
+  border-radius: var(--cut-small);
+  white-space: nowrap;
+}
+
+.tagNew {
+  background: var(--action-container);
+  color: var(--on-action-container);
+}
+
+.tagImportant {
+  background: color-mix(in srgb, var(--waiting) 18%, var(--paper));
+  color: var(--ink);
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 18px;
+  list-style: disc;
+}
+
+.points > li {
+  display: list-item;
+  padding-left: 2px;
+  text-wrap: pretty;
+}
+
+.points > li::marker {
+  color: var(--ink-muted);
+}
+
+.cites {
+  white-space: nowrap;
+}
+
+/* A source's number after a claim: on the primary's wash at the detail corner (Pages' answers). */
+.cite {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  margin: 0 1px 0 4px;
+  padding: 0 4px;
+  border-radius: var(--cut-detail);
+  background: var(--action-container);
+  color: var(--on-action-container);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  vertical-align: 2px;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+/* A finger's room around a small mark. */
+.cite::after {
+  content: '';
+  position: absolute;
+  inset: -8px -3px;
+}
+
+@media (hover: hover) {
+  .cite:hover {
+    background: color-mix(in srgb, var(--on-action-container) 18%, var(--action-container));
+  }
+}
+
+.cite:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.part {
+  margin-top: 20px;
+}
+
+.partTitle {
+  margin: 0 0 6px;
+  color: var(--ink-muted);
+}
+
+/* A date to come: its glyph, the day over what happens, « Ajouter à l'agenda » at its end. */
+.dates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.date {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 4px 6px 12px;
+  border-radius: var(--cut-tab);
+  background: color-mix(in srgb, var(--paper-high) 55%, transparent);
+}
+
+.date > svg {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.dateText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dateAdd {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--cut-button);
+  color: var(--link);
+  text-decoration: none;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .dateAdd:hover {
+    background: color-mix(in srgb, var(--link) 8%, transparent);
+  }
+}
+
+.dateAdd:active {
+  background: color-mix(in srgb, var(--link) 12%, transparent);
+}
+
+.dateAdd:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The sources, numbered as the claims cite them; each row its page, its press inside its own shape. */
+.sources {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.source {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 10px;
+  padding: 7px 8px;
+  border-radius: var(--cut-tab);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .source:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.source:active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.source:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.sourceNumber {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  padding: 0 4px;
+  border-radius: var(--cut-detail);
+  background: var(--action-container);
+  color: var(--on-action-container);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.sourceText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sourceHead {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.sourceHead > :global(.t-meta) {
+  color: var(--ink-muted);
+}
+
+/* Another language than the briefing's: its code, small, on the well. */
+.lang {
+  padding: 0 5px;
+  border-radius: var(--cut-detail);
+  background: var(--paper-high);
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.sourceTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--ink-muted);
+}
+
+.sourceOut {
+  margin-top: 2px;
+  color: var(--ink-muted);
+}
+
+/* Claude at work on a first search: the scissors' track, quiet words. */
+.waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.waiting > :global(.t-meta) {
+  color: var(--ink-muted);
+}
+
+.track {
+  position: relative;
+  height: 4px;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--track);
+}
+
+.track::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 32%;
+  border-radius: inherit;
+  background: var(--action);
+  animation: track 1.6s var(--ease-standard) infinite;
+}
+
+@keyframes track {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(320%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track::after {
+    animation: none;
+    width: 100%;
+    opacity: 0.35;
+  }
+}
+
+/* ── earlier briefings ──────────────────────────────────────────────────── */
+
+.earlier {
+  margin-top: 12px;
+}
+
+.earlier > .partTitle {
+  margin-left: 4px;
+}
+
+.earlierList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.earlierItem {
+  border-radius: var(--cut-tab);
+}
+
+.earlierItem[open] {
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.earlierSummary {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px;
+  border-radius: var(--cut-tab);
+  list-style: none;
+  cursor: pointer;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+.earlierSummary::-webkit-details-marker {
+  display: none;
+}
+
+@media (hover: hover) {
+  .earlierSummary:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.earlierSummary:active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.earlierSummary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.earlierWhen {
+  color: var(--ink-muted);
+}
+
+.earlierHeadline {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.earlierItem[open] .earlierHeadline {
+  visibility: hidden;
+}
+
+.earlierChevron {
+  align-self: center;
+  color: var(--ink-muted);
+  transition: transform var(--duration-medium) var(--ease-standard);
+}
+
+.earlierItem[open] .earlierChevron {
+  transform: rotate(180deg);
+}
+
+.earlierBody {
+  margin-top: -36px;
+  padding: 0 16px 14px;
+}
+
+.earlierBody .briefingWhen {
+  visibility: hidden;
+}
+
+@media (max-width: 719px) {
+  .earlierSummary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+
+  .earlierWhen {
+    grid-column: 1;
+  }
+
+  .earlierHeadline {
+    grid-column: 1;
+    white-space: normal;
+  }
+
+  .earlierChevron {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+
+  .earlierItem[open] .earlierHeadline {
+    display: none;
+  }
+
+  .earlierBody {
+    margin-top: 0;
+  }
+}
+
+/* ── search ─────────────────────────────────────────────────────────────── */
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.resultCount {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.resultList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: var(--cut-tab);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+.result > svg {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+@media (hover: hover) {
+  .result:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.result:active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.resultText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.resultLine {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-muted);
+}
+
+/* ── the bin ────────────────────────────────────────────────────────────── */
+
+.binList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.binRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--cut-card);
+  box-shadow: var(--lift-card);
+}
+
+.binRow > svg {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+/* ── the form ───────────────────────────────────────────────────────────── */
+
+.editor {
+  --frame-width: min(520px, 100vw - 32px);
+}
+
+.footStart {
+  margin-right: auto;
+}
+
+/* Its width says how long the answer is: a date. */
+.dayField {
+  max-width: 260px;
+}
+
+.toggles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  margin: 0 -12px;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--cut-tab);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+.toggle > svg {
+  flex: none;
+}
+
+@media (hover: hover) {
+  .toggle:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.toggle:active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.toggle:focus-visible {
+  outline-offset: -2px;
+}
+
+.toggleText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggleText > :global(.t-meta) {
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+
+/* ── Réglages: the default hour ─────────────────────────────────────────── */
+
+/* An hour's stepper, in the segmented choice's track: its two ends on pebbles, the bell and the hour between. */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  padding: 4px;
+  border-radius: var(--cut-track);
+  background: var(--track);
+}
+
+.stepperValue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 132px;
+  overflow: hidden;
+}
+
+.stepperValue > span {
+  display: inline-block;
+}
+
+.stepperValue > span[data-from='earlier'] {
+  animation: fromEarlier var(--duration-short) var(--ease-decelerate);
+}
+
+.stepperValue > span[data-from='later'] {
+  animation: fromLater var(--duration-short) var(--ease-decelerate);
+}
+
+@keyframes fromEarlier {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+@keyframes fromLater {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepperValue > span[data-from] {
+    animation-name: fadeIn;
+  }
+}
+
+.settingsHelp {
+  margin: 0;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}

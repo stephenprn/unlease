@@ -47,7 +47,7 @@ export type CollagePiece =
       readonly rotate: number;
     };
 
-export type CollageScene = 'notes' | 'reminders' | 'archive' | 'trash' | 'label' | 'welcome' | 'search' | 'cards' | 'papers' | 'documents';
+export type CollageScene = 'notes' | 'reminders' | 'archive' | 'trash' | 'label' | 'welcome' | 'search' | 'cards' | 'papers' | 'documents' | 'radar';
 
 /** What a card's shapes are painted with, each client mapping it to its theme: the paper, its edge, the inks, the pigment and its wash. */
 export type CollagePaint = 'paper' | 'outline' | 'ink' | 'inkMuted' | 'fill' | 'tint' | 'on';
@@ -164,6 +164,14 @@ export const SCENES: Record<CollageScene, readonly CollagePiece[]> = {
     { kind: 'sheet', x: 86, y: 22, width: 86, height: 104, rotate: 4, lines: 3 },
     { kind: 'emblem', emblem: 'feuille', ink: 'leaf', x: 166, y: 34, size: 70, rotate: 22 },
     { kind: 'emblem', emblem: 'etoile', ink: 'orange', x: 22, y: 10, size: 34, rotate: -8 },
+  ],
+  /** Radar's subjects: two clippings laid askew, a wave for what comes in, a bird bringing the news, the morning's sun. */
+  radar: [
+    { kind: 'emblem', emblem: 'vague', ink: 'sky', x: 2, y: 12, size: 58, rotate: -12 },
+    { kind: 'sheet', x: 48, y: 40, width: 80, height: 94, rotate: -8, lines: 3 },
+    { kind: 'sheet', x: 102, y: 26, width: 84, height: 100, rotate: 5, lines: 2 },
+    { kind: 'emblem', emblem: 'oiseau', ink: 'orange', x: 172, y: 4, size: 58, rotate: 10 },
+    { kind: 'emblem', emblem: 'soleil', ink: 'yellow', x: 186, y: 100, size: 40, rotate: 0 },
   ],
   /**
    * An app's search with nothing found: sheets fanned as if leafed through, the front one turned

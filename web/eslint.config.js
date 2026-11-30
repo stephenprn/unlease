@@ -34,8 +34,8 @@ const NO_DB = { group: ['**/app/db/*', '**/app/db'], message: 'ui goes through a
 
 /** The shell knows no app: an app brings itself through its module (`shared/src/modules`). */
 const NO_APPS = [
-  { group: ['@notes/*', '@pages/*', '@contacts/*', '@calendar/*', '@clock/*', '@wallet/*', '@demo/*'], message: 'The shell imports no app: the app brings it through its module (shared/src/modules).' },
-  { group: ['@unlease/notes/*', '@unlease/pages/*', '@unlease/contacts/*', '@unlease/calendar/*', '@unlease/clock/*', '@unlease/wallet/*'], message: 'The shell imports no app\'s package: only core and design.' },
+  { group: ['@notes/*', '@pages/*', '@contacts/*', '@calendar/*', '@clock/*', '@wallet/*', '@radar/*', '@demo/*'], message: 'The shell imports no app: the app brings it through its module (shared/src/modules).' },
+  { group: ['@unlease/notes/*', '@unlease/pages/*', '@unlease/contacts/*', '@unlease/calendar/*', '@unlease/clock/*', '@unlease/wallet/*', '@unlease/radar/*'], message: 'The shell imports no app\'s package: only core and design.' },
 ];
 
 /** Carnet knows nothing of Pages, but the one route it calls (« Garder une copie »). */
@@ -82,6 +82,15 @@ const NO_WALLET = [
   { group: ['@unlease/wallet/*'], message: 'No other app reads Wallet\'s package: its records are sealed.' },
 ];
 
+/** Radar reads Agenda's package (days and hours in a zone) and no other app's; no app imports Radar's. */
+const RADAR_READS = [
+  { group: ['@notes/*', '@pages/*', '@contacts/*', '@calendar/*', '@clock/*', '@wallet/*', '@demo/*'], message: 'Radar imports no other app\'s web app.' },
+  { group: ['@unlease/notes/*', '@unlease/pages/*', '@unlease/contacts/*', '@unlease/clock/*', '@unlease/wallet/*'], message: 'Radar imports no other app\'s package but Agenda\'s.' },
+];
+const NO_RADAR = [
+  { group: ['@radar/*', '@unlease/radar/*'], message: 'No other app reads Radar: its subjects are its own.' },
+];
+
 /** Tests draw the whole suite (the shell with its apps): the areas' rules are for the code itself. */
 const TESTS = ['**/__tests__/**'];
 
@@ -93,7 +102,7 @@ export default defineConfig(
   { files: ['public/sw.js', 'root/sw.js'], languageOptions: { globals: globals.serviceworker } },
   tseslint.configs.recommended,
   {
-    files: ['shared/**/*.{ts,tsx}', 'notes/src/**/*.{ts,tsx}', 'pages/src/**/*.{ts,tsx}', 'contacts/src/**/*.{ts,tsx}', 'calendar/src/**/*.{ts,tsx}', 'clock/src/**/*.{ts,tsx}', 'wallet/src/**/*.{ts,tsx}', 'demo/**/*.{ts,tsx}'],
+    files: ['shared/**/*.{ts,tsx}', 'notes/src/**/*.{ts,tsx}', 'pages/src/**/*.{ts,tsx}', 'contacts/src/**/*.{ts,tsx}', 'calendar/src/**/*.{ts,tsx}', 'clock/src/**/*.{ts,tsx}', 'wallet/src/**/*.{ts,tsx}', 'radar/src/**/*.{ts,tsx}', 'demo/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat['recommended-latest']],
     languageOptions: { globals: globals.browser },
     rules: {
@@ -108,18 +117,20 @@ export default defineConfig(
   // Later entries win for the same file: each area's whole set, its ui's with the database's rule.
   restricted(NO_APPS, ['shared/src/**/*.{ts,tsx}']),
   restricted([...NO_APPS, NO_DB], ['shared/src/ui/**/*.{ts,tsx}']),
-  restricted([...NO_PAGES, ...NO_CONTACTS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET], ['notes/src/**/*.{ts,tsx}']),
-  restricted([...NO_PAGES, ...NO_CONTACTS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, NO_DB], ['notes/src/ui/**/*.{ts,tsx}']),
-  restricted([...NO_OTHER_APPS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET], ['contacts/src/**/*.{ts,tsx}']),
-  restricted([...NO_OTHER_APPS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, NO_DB], ['contacts/src/ui/**/*.{ts,tsx}']),
-  restricted([...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET], ['pages/src/**/*.{ts,tsx}']),
-  restricted([...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, NO_DB], ['pages/src/ui/**/*.{ts,tsx}']),
-  restricted([...CALENDAR_READS, ...NO_CLOCK, ...NO_WALLET], ['calendar/src/**/*.{ts,tsx}']),
-  restricted([...CALENDAR_READS, ...NO_CLOCK, ...NO_WALLET, NO_DB], ['calendar/src/ui/**/*.{ts,tsx}']),
-  restricted([...CLOCK_READS, ...NO_WALLET], ['clock/src/**/*.{ts,tsx}']),
-  restricted([...CLOCK_READS, ...NO_WALLET, NO_DB], ['clock/src/ui/**/*.{ts,tsx}']),
-  restricted(WALLET_READS, ['wallet/src/**/*.{ts,tsx}']),
-  restricted([...WALLET_READS, NO_DB], ['wallet/src/ui/**/*.{ts,tsx}']),
+  restricted([...NO_PAGES, ...NO_CONTACTS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR], ['notes/src/**/*.{ts,tsx}']),
+  restricted([...NO_PAGES, ...NO_CONTACTS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR, NO_DB], ['notes/src/ui/**/*.{ts,tsx}']),
+  restricted([...NO_OTHER_APPS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR], ['contacts/src/**/*.{ts,tsx}']),
+  restricted([...NO_OTHER_APPS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR, NO_DB], ['contacts/src/ui/**/*.{ts,tsx}']),
+  restricted([...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR], ['pages/src/**/*.{ts,tsx}']),
+  restricted([...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR, NO_DB], ['pages/src/ui/**/*.{ts,tsx}']),
+  restricted([...CALENDAR_READS, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR], ['calendar/src/**/*.{ts,tsx}']),
+  restricted([...CALENDAR_READS, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR, NO_DB], ['calendar/src/ui/**/*.{ts,tsx}']),
+  restricted([...CLOCK_READS, ...NO_WALLET, ...NO_RADAR], ['clock/src/**/*.{ts,tsx}']),
+  restricted([...CLOCK_READS, ...NO_WALLET, ...NO_RADAR, NO_DB], ['clock/src/ui/**/*.{ts,tsx}']),
+  restricted([...WALLET_READS, ...NO_RADAR], ['wallet/src/**/*.{ts,tsx}']),
+  restricted([...WALLET_READS, ...NO_RADAR, NO_DB], ['wallet/src/ui/**/*.{ts,tsx}']),
+  restricted(RADAR_READS, ['radar/src/**/*.{ts,tsx}']),
+  restricted([...RADAR_READS, NO_DB], ['radar/src/ui/**/*.{ts,tsx}']),
   {
     files: ['**/__tests__/**', 'shared/test/**'],
     rules: { 'no-restricted-syntax': 'off' },

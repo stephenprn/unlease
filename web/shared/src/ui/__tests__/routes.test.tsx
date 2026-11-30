@@ -125,12 +125,12 @@ describe('the launcher', () => {
     await user.click(screen.getByRole('button', { name: 'Applications Unlease' }));
     const dialog = await screen.findByRole('dialog', { name: 'Applications Unlease' });
     const apps = within(dialog).getByRole('list', { name: 'Applications' });
-    expect(within(apps).getAllByRole('link').map(link => link.textContent)).toEqual(['Carnet', 'Pages', 'Agenda', 'Contacts', 'Clock', 'Wallet']);
+    expect(within(apps).getAllByRole('link').map(link => link.textContent)).toEqual(['Carnet', 'Pages', 'Agenda', 'Contacts', 'Clock', 'Wallet', 'Radar']);
     expect(within(apps).getByRole('link', { name: 'Carnet' })).toHaveAttribute('aria-current', 'true');
     // The Administration is at the navigation's foot, not in the launcher.
     expect(within(dialog).queryByRole('link', { name: 'Administration' })).not.toBeInTheDocument();
-    // An announced app shows apart, opening nothing.
-    expect(within(within(dialog).getByRole('list', { name: 'Bientôt disponible' })).getByText('Radar')).toBeInTheDocument();
+    // Every app is ready: nothing is announced.
+    expect(within(dialog).queryByRole('list', { name: 'Bientôt disponible' })).not.toBeInTheDocument();
     // Pages loads over the entry the launcher gave back, and the history stays still while it loads: a step would cancel the load.
     const step = vi.spyOn(history, 'go');
     await user.click(within(apps).getByRole('link', { name: 'Pages' }));

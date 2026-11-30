@@ -1,4 +1,4 @@
-# Cloudflare Pages response headers, for the whole site (every app, under /notes/, /pages/, /contacts/, /agenda/, /clock/ and /wallet/).
+# Cloudflare Pages response headers, for the whole site (every app, under /notes/, /pages/, /contacts/, /agenda/, /clock/, /wallet/ and /radar/).
 # The API host is chosen in the app's settings, so connect-src allows any
 # https origin, never a plain-http or local one (the dev server sends no
 # policy, and a server serving the apps is 'self'); images come from the
@@ -52,6 +52,12 @@
 /wallet/fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
+/radar/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/radar/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # Each app's worker holds its whole path, `/notes` as well as `/notes/…`.
 /notes/sw.js
   Service-Worker-Allowed: /notes
@@ -70,3 +76,6 @@
 
 /wallet/sw.js
   Service-Worker-Allowed: /wallet
+
+/radar/sw.js
+  Service-Worker-Allowed: /radar
