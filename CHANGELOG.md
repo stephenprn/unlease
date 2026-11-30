@@ -18,6 +18,7 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ### Fixed
 
+- Wallet draws a card's QR code, Aztec code or Data Matrix again, on Android and on the web: it said « Ce numéro ne peut pas être dessiné en code-barres » for every square code.
 - A long checklist in Carnet opens at once on Android: a list of 200 items took over a second before it showed, and now shows in about a tenth of one. Its first screenful is drawn first and the rest right after, each item costs about half as much to draw, and a checkbox or button draws its press only once it is touched, which lightens every app's long lists a little.
 - A long page opens at once in Pages on Android: a page of 600 blocks took about a second before it showed, and now shows in about a tenth of one, its first screenful drawn first and the rest right after. Adding or removing a block no longer draws every other block of the page again, and « Réorganiser » opens at once on a long page too (it took two seconds on 600 blocks), drawing only the rows near the screen.
 - Pages' home on Android opens faster with hundreds of pages: « Toutes les pages » and a search's results draw a screenful first and the rest right after, and each page's row works out only what it shows.

@@ -19,7 +19,8 @@ const loadBwip = (): Promise<Bwip> => (loading ??= import('bwip-js/browser'));
 export async function barcodeSvg(format: BarcodeFormat, value: string): Promise<string | null> {
   const bwip = await loadBwip();
   try {
-    return bwip.toSVG({ bcid: BWIP_NAMES[format], text: value, scale: 3, height: isSquareFormat(format) ? undefined : 18, includetext: false, barcolor: '1A1817', backgroundcolor: 'FFFFFF', paddingwidth: 6, paddingheight: 6 });
+    // A square code takes no height (bwip-js refuses one left undefined); a linear one is 18 mm tall.
+    return bwip.toSVG({ bcid: BWIP_NAMES[format], text: value, scale: 3, ...(isSquareFormat(format) ? {} : { height: 18 }), includetext: false, barcolor: '1A1817', backgroundcolor: 'FFFFFF', paddingwidth: 6, paddingheight: 6 });
   } catch {
     return null;
   }

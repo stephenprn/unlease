@@ -13,7 +13,8 @@ import { AppText } from '@shared/ui/components';
 
 export function barcodeSvg(format: BarcodeFormat, value: string): string | null {
   try {
-    return toSVG({ bcid: BWIP_NAMES[format], text: value, scale: 3, height: isSquareFormat(format) ? undefined : 18, includetext: false, barcolor: '1A1817', backgroundcolor: 'FFFFFF', paddingwidth: 4, paddingheight: 4 } as never);
+    // A square code takes no height (bwip-js refuses one left undefined); a linear one is 18 mm tall.
+    return toSVG({ bcid: BWIP_NAMES[format], text: value, scale: 3, ...(isSquareFormat(format) ? {} : { height: 18 }), includetext: false, barcolor: '1A1817', backgroundcolor: 'FFFFFF', paddingwidth: 4, paddingheight: 4 } as never);
   } catch {
     return null;
   }
