@@ -21,6 +21,7 @@ jest.mock('react-native-safe-area-context', () => {
 
 // App-local TurboModules are not node modules: a root __mocks__ entry is not picked up.
 jest.mock('../shared/specs/NativeWalletVault', () => require('../shared/__mocks__/NativeWalletVault'));
+jest.mock('../shared/specs/NativeReminders', () => require('../shared/__mocks__/NativeReminders'));
 jest.mock('../shared/specs/NativeMedia', () => require('../shared/__mocks__/NativeMedia'));
 jest.mock('../shared/specs/NativeHaptics', () => require('../shared/__mocks__/NativeHaptics'));
 jest.mock('../shared/specs/NativeTextFields', () => require('../shared/__mocks__/NativeTextFields'));

@@ -16,6 +16,7 @@ import com.stephenprn.unlease.organic.OrganicPackage
 import com.stephenprn.unlease.overlays.OverlaysPackage
 import com.stephenprn.unlease.suitelink.SuiteLinkPackage
 import com.stephenprn.unlease.textfields.TextFieldsPackage
+import com.stephenprn.unlease.reminders.RemindersPackage
 import com.stephenprn.wallet.vault.WalletVaultPackage
 
 class MainApplication : Application(), ReactApplication {
@@ -39,6 +40,8 @@ class MainApplication : Application(), ReactApplication {
           add(LauncherIconPackage())
           // Wallet's own: the vault's cryptography, the Keystore, the window's guards.
           add(WalletVaultPackage())
+          // The notifications kept on time with the app closed (src/reminders), as every app that rings.
+          add(RemindersPackage())
         },
     )
   }

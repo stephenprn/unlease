@@ -288,10 +288,16 @@ writeClock('drawable/ic_stat_timer.xml', vector(24, 24, glyphPaths('timer', 1, 0
 writeClock('drawable/ic_stat_stopwatch.xml', vector(24, 24, glyphPaths('stopwatch', 1, 0, 0, '#FFFFFFFF')));
 shortcutIcons(writeClock, { alarm: 'bellPlus', timer: 'timer', stopwatch: 'stopwatch', settings: 'settings' });
 
-// Wallet: its launcher (a card slid out of its pocket), and its shortcuts (the cards at the till, the search).
+// Wallet: its launcher (a card slid out of its pocket), its reminders' status bar icon, and its shortcuts (the cards at the till, the search).
 const writeWallet = writeIn(WALLET_RES);
 launcher(writeWallet, wallet);
 launcherPalettes(WALLET_RES, writeWallet, wallet);
+{
+  const scale = 20 / Math.max(BOUNDS.width, BOUNDS.height);
+  const tx = 12 - (BOUNDS.x + BOUNDS.width / 2) * scale;
+  const ty = 12 - (BOUNDS.y + BOUNDS.height / 2) * scale;
+  writeWallet('drawable/ic_stat_wallet.xml', vector(24, 24, wallet(scale.toFixed(4), tx.toFixed(2), ty.toFixed(2), '  ', '#FFFFFFFF')));
+}
 shortcutIcons(writeWallet, { cards: 'card', search: 'search' });
 
 // Radar: its launcher (a signal coming in), its news' status bar icon and its shortcut (follow a subject).

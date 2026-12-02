@@ -1,11 +1,24 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Sync, and a paper read by Claude on the person's say, need the owner's server. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- To hear the network come back, so sync resumes at once. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- The background sync's network watch, registered again after a restart (SyncReceiver). -->
+    <!-- A card's or a paper's end and a ticket's departure ring (Notifee) on time, asked when the first
+         one is planned; RECEIVE_BOOT_COMPLETED lets Notifee arm them again after a restart, the
+         reminders' refresh and the background sync run (RefreshReceiver, SyncReceiver). Exact alarms,
+         so a ticket's notice rings before it leaves: from Android 13 USE_EXACT_ALARM, granted at
+         install; Android 12 asks for SCHEDULE_EXACT_ALARM. Sideloaded, never on Play, so the store's
+         exact-alarm policy does not apply. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" tools:node="replace" />
+    <!-- Declared by Notifee for features this app never uses. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" tools:node="remove" />
+    <uses-permission android:name="android.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS" tools:node="remove" />
 
     <!-- The suite's link between its apps on one phone (mobile/shared, SuiteLink): only an app signed
          by the same key holds this permission, so only the suite's own apps read each other's
@@ -224,6 +237,29 @@
       <!-- Sync with the app closed (mobile/shared/android, backgroundsync): a network coming up, the
            watch's own intent only this app sends, and a restart or an update, protected broadcasts
            only Android sends, so not exported. -->
+      <!-- The notifications seen to after the system's changes (mobile/shared/android/src/reminders): each
+           a protected broadcast only Android sends, so not exported. -->
+      <receiver android:name="com.stephenprn.unlease.reminders.RefreshReceiver" android:exported="false">
+        <intent-filter>
+          <action android:name="android.intent.action.BOOT_COMPLETED" />
+          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+          <action android:name="android.intent.action.TIME_SET" />
+          <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+          <action android:name="android.intent.action.LOCALE_CHANGED" />
+          <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+        </intent-filter>
+      </receiver>
+
+      <service android:name="app.notifee.core.ForegroundService" tools:node="remove" />
+      <!-- Notifee declares the activity a notification's tap goes through exported, with no permission:
+           any app could start it with extras of its choosing, handed to the app as a press on one of
+           its notifications. Only the app's own notifications go through it, by PendingIntents, which
+           start a component that is not exported as well. -->
+      <activity
+        android:name="app.notifee.core.NotificationReceiverActivity"
+        android:exported="false"
+        tools:replace="android:exported" />
+
       <receiver android:name="com.stephenprn.unlease.backgroundsync.SyncReceiver" android:exported="false">
         <intent-filter>
           <action android:name="android.intent.action.BOOT_COMPLETED" />

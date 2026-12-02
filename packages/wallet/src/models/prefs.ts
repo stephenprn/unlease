@@ -13,9 +13,11 @@ export interface WalletPrefs {
   readonly brighten: boolean;
   /** The barcode at the top of the screen, where a till's scanner reaches it. */
   readonly barcodeTop: boolean;
+  /** This phone rings the reminders: a card's or a paper's end coming, a ticket before it leaves. */
+  readonly remindHere: boolean;
 }
 
-export const DEFAULT_WALLET_PREFS: WalletPrefs = { lockAfter: 0, brighten: true, barcodeTop: false };
+export const DEFAULT_WALLET_PREFS: WalletPrefs = { lockAfter: 0, brighten: true, barcodeTop: false, remindHere: true };
 
 export function readWalletPrefs(value: unknown): WalletPrefs {
   if (typeof value !== 'object' || value === null) return DEFAULT_WALLET_PREFS;
@@ -24,5 +26,6 @@ export function readWalletPrefs(value: unknown): WalletPrefs {
     lockAfter: (LOCK_AFTER_CHOICES as readonly unknown[]).includes(raw.lockAfter) ? (raw.lockAfter as LockAfter) : DEFAULT_WALLET_PREFS.lockAfter,
     brighten: typeof raw.brighten === 'boolean' ? raw.brighten : DEFAULT_WALLET_PREFS.brighten,
     barcodeTop: typeof raw.barcodeTop === 'boolean' ? raw.barcodeTop : DEFAULT_WALLET_PREFS.barcodeTop,
+    remindHere: typeof raw.remindHere === 'boolean' ? raw.remindHere : DEFAULT_WALLET_PREFS.remindHere,
   };
 }

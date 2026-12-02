@@ -12,6 +12,7 @@ import { t } from '@unlease/core/i18n';
 import { SETTINGS_SECTIONS } from '@unlease/core/services/settingsSearch';
 import { LOCK_AFTER_CHOICES, type LockAfter } from '@unlease/wallet/models/prefs';
 import { TILL_SETTINGS_SECTION, VAULT_SETTINGS_SECTION } from '@unlease/wallet/services/settingsPlaces';
+import { remindHere } from '@app/notices';
 import { setPrefs, usePrefsStore } from '@app/store/prefs';
 import { disableFingerprint, enableFingerprint, lockPapers, renewRecovery, useVaultStatus, useVaultStore } from '@app/store/vault';
 import { biometrics } from '@app/window';
@@ -107,6 +108,16 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
         <Section title={t('At the till')} anchor={TILL_SETTINGS_SECTION}>
           <ListRow icon="sun" title={t('Brighten the screen')} supporting={t('Full brightness while a card shows, so every scanner reads it.')} trailing={<Switch value={prefs.brighten} accessibilityLabel={t('Brighten the screen')} onValueChange={brighten => setPrefs({ brighten })} />} onPress={() => setPrefs({ brighten: !prefs.brighten })} />
           <ListRow icon="barcode" title={t('Barcode at the top of the screen')} supporting={t('Where a till’s scanner reaches it best on some counters.')} trailing={<Switch value={prefs.barcodeTop} accessibilityLabel={t('Barcode at the top of the screen')} onValueChange={barcodeTop => setPrefs({ barcodeTop })} />} onPress={() => setPrefs({ barcodeTop: !prefs.barcodeTop })} />
+        </Section>
+
+        <Section title={t('Reminders')}>
+          <ListRow
+            icon="bell"
+            title={t('Reminders on this phone')}
+            supporting={t('A card, a paper or a coupon about to end, and a ticket shortly before it leaves.')}
+            trailing={<Switch value={prefs.remindHere} accessibilityLabel={t('Reminders on this phone')} onValueChange={on => void remindHere(on)} />}
+            onPress={() => void remindHere(!prefs.remindHere)}
+          />
         </Section>
 
         <AppearanceEntrySection onOpen={() => navigation.navigate('Appearance')} />

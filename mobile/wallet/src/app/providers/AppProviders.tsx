@@ -8,9 +8,14 @@ import { navigate, navigationRef } from '@ui/navigation/navigationRef';
 import { FingerprintOffer } from '@ui/features/vault/FingerprintOffer';
 
 import { bootstrap } from '../bootstrap';
+import { useNotices } from '../hooks/useNotices';
+
+/** A notification pressed: its item. */
+const openItem = (id: string): void => navigate('Item', { id });
 
 function Overlays(): React.ReactElement {
   useAppLifecycle();
+  useNotices(openItem);
   return <FingerprintOffer />;
 }
 

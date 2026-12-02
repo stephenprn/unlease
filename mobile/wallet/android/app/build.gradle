@@ -79,10 +79,12 @@ android {
 
     namespace "com.stephenprn.wallet"
     // The suite's shared Kotlin and resources (mobile/shared/android: the organic view, haptics,
-    // connectivity, media, the clipboard, SuiteLink), compiled into every app of the suite.
+    // connectivity, media, the clipboard, SuiteLink), compiled into every app of the suite; and the
+    // reminders kept on time (src/reminders), into the apps that ring.
     sourceSets {
         main {
             java.srcDirs += "${rootDir}/../../shared/android/src/main/java"
+            java.srcDirs += "${rootDir}/../../shared/android/src/reminders/java"
             res.srcDirs += "${rootDir}/../../shared/android/src/main/res"
         }
     }
@@ -118,7 +120,7 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
-    // Sync with the app closed (mobile/shared/android, backgroundsync); the other apps' version.
+    // The reminders' refresh with the app closed (src/reminders) and the background sync; Notifee's own version.
     implementation("androidx.work:work-runtime:2.8.0")
     // The vault (vault/): Argon2id and XChaCha20-Poly1305 the same as the web's and the server's tools,
     // in Bouncy Castle's lightweight API (no provider registered); the fingerprint through Jetpack's

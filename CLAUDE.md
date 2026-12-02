@@ -21,7 +21,7 @@ One repository holds everything:
 | `packages/notes`, `contacts`, `calendar`, `pages`, `clock`, `wallet`, `radar` | Each app's domain: its record types, models, services, its server routes' contracts, its French |
 | `web` | A web app per app on the shell they share: `shared` (`@shared/*`), `notes`, `pages`, `contacts`, `calendar`, `clock`, `wallet`, `radar` (`@<app>/*`), `demo` (the demo and its fake server). Vite, React, zustand, IndexedDB; one install, one lint, two builds |
 | `mobile/shared` | What every Android app shares (`@shared/*`, no install of its own): storage, sync, setup, Administration, components, theme, native specs and Kotlin, fonts, textures. React Native 0.88 bare CLI, op-sqlite, zustand, React Navigation, Reanimated |
-| `mobile/notes`, `pages`, `contacts`, `calendar`, `clock`, `wallet`, `radar` | An APK each (`com.stephenprn.carnet`, `.pages`, `.contacts`, `.agenda`, `.clock`, `.wallet`, `.radar`); Notifee in all but Pages and Wallet; Clock's alarm engine in Kotlin |
+| `mobile/notes`, `pages`, `contacts`, `calendar`, `clock`, `wallet`, `radar` | An APK each (`com.stephenprn.carnet`, `.pages`, `.contacts`, `.agenda`, `.clock`, `.wallet`, `.radar`); Notifee in all but Pages; Clock's alarm engine in Kotlin |
 | `server` | Node 24, Hono, node:sqlite, sharp, Anthropic SDK: the platform (`src/`, with `src/claude` and `src/reading` shared by every app) and each app's module (`src/apps/<app>`, listed in `src/apps/registry.ts`) |
 | `tools` | Generators (icons, fonts, textures, widgets, emoji), the dictionaries' check, the release's version script |
 

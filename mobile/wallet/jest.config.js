@@ -9,7 +9,7 @@ module.exports = {
   resolver: '<rootDir>/../shared/config/jestResolver.cjs',
   transformIgnorePatterns: [
     // These ship untranspiled ESM/Flow and must go through babel.
-    'node_modules/(?!(?:@react-native|react-native|@react-navigation|react-native-.*|@op-engineering|@noble)/)',
+    'node_modules/(?!(?:@react-native|react-native|@react-navigation|react-native-.*|@op-engineering|@noble|@notifee)/)',
   ],
   // Mirror the babel/tsconfig aliases so tests import the way the app does.
   moduleNameMapper: {
