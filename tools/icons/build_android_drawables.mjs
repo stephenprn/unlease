@@ -298,6 +298,8 @@ launcherPalettes(WALLET_RES, writeWallet, wallet);
   const ty = 12 - (BOUNDS.y + BOUNDS.height / 2) * scale;
   writeWallet('drawable/ic_stat_wallet.xml', vector(24, 24, wallet(scale.toFixed(4), tx.toFixed(2), ty.toFixed(2), '  ', '#FFFFFFFF')));
 }
+// Its Quick Settings tile (tile/CardsTileService): the cards' glyph, which Android tints.
+writeWallet('drawable/ic_tile_cards.xml', vector(24, 24, glyphPaths('card', 1, 0, 0, '#FFFFFFFF')));
 shortcutIcons(writeWallet, { cards: 'card', search: 'search' });
 
 // Radar: its launcher (a signal coming in), its news' status bar icon and its shortcut (follow a subject).

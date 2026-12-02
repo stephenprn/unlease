@@ -257,6 +257,18 @@
       <!-- Sync with the app closed (mobile/shared/android, backgroundsync): a network coming up, the
            watch's own intent only this app sends, and a restart or an update, protected broadcasts
            only Android sends, so not exported. -->
+      <!-- The Quick Settings tile (tile/CardsTileService): « Cartes » from the shade, after unlocking. -->
+      <service
+        android:name=".tile.CardsTileService"
+        android:exported="true"
+        android:label="@string/tile_cards"
+        android:icon="@drawable/ic_tile_cards"
+        android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+        <intent-filter>
+          <action android:name="android.service.quicksettings.action.QS_TILE" />
+        </intent-filter>
+      </service>
+
       <!-- The notifications seen to after the system's changes (mobile/shared/android/src/reminders): each
            a protected broadcast only Android sends, so not exported. -->
       <receiver android:name="com.stephenprn.unlease.reminders.RefreshReceiver" android:exported="false">
