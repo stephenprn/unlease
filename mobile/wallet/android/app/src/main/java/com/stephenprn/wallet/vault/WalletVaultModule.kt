@@ -88,6 +88,19 @@ class WalletVaultModule(private val context: ReactApplicationContext) : NativeWa
     }
   }
 
+  override fun readFile(path: String, promise: Promise) {
+    worker.execute {
+      try {
+        val file = File(path)
+        // A pass is a few hundred kilobytes: anything past 20 MB is not one.
+        if (file.length() > 20L * 1024 * 1024) throw IllegalArgumentException("too large")
+        promise.resolve(encode(file.readBytes()))
+      } catch (error: Throwable) {
+        promise.reject("read", error.message ?: "read failed", error)
+      }
+    }
+  }
+
   override fun openFile(key: String, blobId: String, input: String, output: String, promise: Promise) {
     worker.execute {
       try {

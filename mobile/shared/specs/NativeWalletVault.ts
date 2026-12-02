@@ -16,6 +16,8 @@ export interface Spec extends TurboModule {
   argon2id(password: string, salt: string, ops: number, memKiB: number): Promise<string>;
   /** A file sealed under `key` for blob `blobId` (`UWB1`, nonce, XChaCha20-Poly1305), written to `output`; its size. */
   sealFile(key: string, blobId: string, input: string, output: string): Promise<number>;
+  /** A picked file's bytes (an Apple Wallet pass), base64url: read once to fill a form, never kept. */
+  readFile(path: string): Promise<string>;
   /** A sealed file opened to `output`; false when it does not open (another key, bytes altered). */
   openFile(key: string, blobId: string, input: string, output: string): Promise<boolean>;
   /** Whether the fingerprint or the screen lock can guard a key here: `ready`, `none` (nothing enrolled), `unavailable`. */

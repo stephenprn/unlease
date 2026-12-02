@@ -25,7 +25,7 @@ import { barcodeProblemWords, documentTypeGlyph, documentTypeName, formatName, k
 import { addItem, deleteItem, itemKey, prepareItem, updateItem } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { useVaultStatus } from '@app/store/vault';
-import { pickForItem, type PickSource } from '@app/pick';
+import { pickForItem, pickPass, type PickSource } from '@app/pick';
 import { dropPicked } from '@app/files';
 import { showSnack } from '@shared/app/store/uiStore';
 import { readClipboard } from '@shared/platform/clipboard';
@@ -295,6 +295,18 @@ function EditForm({ kind: startKind, item, onDone }: { kind: ItemKind; item: Wal
     else showSnack(t('No Google Wallet link copied. In Google Wallet, open the card, share it, then copy the link.'), undefined, { tone: 'warning' });
   };
 
+  // An Apple Wallet pass: the form filled from it, the pictures already added kept.
+  const importPass = async (): Promise<void> => {
+    const outcome = await pickPass();
+    if (outcome.status === 'error') showSnack(outcome.message, undefined, { tone: 'error' });
+    if (outcome.status !== 'ok') return;
+    const pass = outcome.pass;
+    setKind(pass.kind);
+    const filled = draftOf(pass.kind, { title: pass.title, notes: pass.notes, details: { ...EMPTY_DETAILS, ...pass.details } } as WalletItem);
+    setDraft(current => ({ ...filled, files: current.files }));
+    showSnack(t('Filled from the pass. Check it against the original before saving.'), undefined, { tone: 'success' });
+  };
+
   const keyOf = (): Uint8Array | null => (prepared ? prepared.key : item ? itemKey(item.id) : null);
 
   const take = async (source: PickSource): Promise<void> => {
@@ -361,7 +373,12 @@ function EditForm({ kind: startKind, item, onDone }: { kind: ItemKind; item: Wal
       <TopBar title={item ? t('Edit {name}', { name: item.title || kindName(kind) }) : kindName(kind)} onBack={unsaved.guard(cancel)} closes />
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         <EdgeScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {!item && (kind === 'card' || kind === 'giftCard') ? <Button kind="tonal" icon="link" label={t('Paste a Google Wallet link')} onPress={() => void pasteGoogle()} style={styles.paste} /> : null}
+          {!item && cards ? (
+            <View style={styles.imports}>
+              {kind === 'card' || kind === 'giftCard' ? <Button kind="tonal" icon="link" label={t('Paste a Google Wallet link')} onPress={() => void pasteGoogle()} /> : null}
+              <Button kind="tonal" icon="ticket" label={t('Import a .pkpass')} onPress={() => void importPass()} />
+            </View>
+          ) : null}
           {sides.length > 0 ? (
             <View style={styles.files}>
               {draft.files.map((file, index) => (
@@ -650,7 +667,7 @@ function makeStyles(theme: Theme) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: theme.color.wall },
     fill: { flex: 1 },
-    paste: { alignSelf: 'flex-start' },
+    imports: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     content: { padding: 16, paddingBottom: 32, gap: 14 },
     files: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
     thumb: { width: 104, gap: 4 },

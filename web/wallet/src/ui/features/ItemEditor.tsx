@@ -18,6 +18,8 @@ import { CARD_KINDS, EMPTY_DETAILS, EMPTY_TICKET, IDENTITY_KINDS, ITEM_LIMITS, T
 import { deviceZone, readClock, today as todayOf } from '@unlease/calendar/services/time';
 import { readGoogleWalletLink, type GoogleWalletCard } from '@unlease/wallet/services/googleWallet';
 import { joinWhen, splitWhen } from '@unlease/wallet/services/passes';
+import { readPkpass, type PassImport } from '@unlease/wallet/services/pkpass';
+import type { ReadTicket } from '@unlease/wallet/sync/routes';
 import { barcodeProblemWords, documentTypeName, formatName, kindName, pointsTyped, readPoints, routeWords, ticketModeName } from '@unlease/wallet/services/words';
 
 import { useContactsStore } from '@contacts/app/store/library';
@@ -198,6 +200,26 @@ function ticketOf(draft: Draft, base: ItemDetails): ItemDetails['ticket'] {
   };
 }
 
+/** A ticket's fields as Claude read them, over what is typed only where nothing is. */
+function ticketFromRead(current: Draft, read: ReadTicket): Partial<Draft> {
+  const start = splitWhen(read.start ?? '');
+  const end = splitWhen(read.end ?? '');
+  return {
+    mode: read.mode,
+    startDay: current.startDay || (start.day ?? ''),
+    startClock: current.startClock || (start.clock ?? ''),
+    endDay: current.endDay || (end.day && end.day !== start.day ? end.day : ''),
+    endClock: current.endClock || (end.clock ?? ''),
+    from: current.from || read.from || '',
+    to: current.to || read.to || '',
+    venue: current.venue || read.venue || '',
+    seat: current.seat || read.seat || '',
+    gate: current.gate || read.gate || '',
+    reference: current.reference || read.reference || '',
+    service: current.service || read.service || '',
+  };
+}
+
 const ROLE_WORDS: Readonly<Record<FileRole, string>> = { front: 'Front [side]', back: 'Back [side]', page: 'Page', photo: 'Photo' };
 
 function FileStrip({ files, onRemove }: { files: readonly WalletFile[]; onRemove: (id: string) => void }) {
@@ -271,6 +293,22 @@ function EditorForm({ kind: startKind, item, closing, under, onClose }: FormProp
     else if (!title) showSnack(t('Number taken from Google Wallet. Name the shop, and check the barcode’s type against the card.'), undefined, { tone: 'success' });
     else showSnack(t('Card filled from Google Wallet. Check the barcode against the card.'), undefined, { tone: 'success' });
   };
+  // An Apple Wallet pass: the form filled from it, the pictures already added kept.
+  const takePass = (pass: PassImport): void => {
+    setKind(pass.kind);
+    const filled = draftOf(pass.kind, { title: pass.title, notes: pass.notes, details: { ...EMPTY_DETAILS, ...pass.details } } as WalletItem);
+    setDraft(current => ({ ...filled, files: current.files }));
+    showSnack(t('Filled from the pass. Check it against the original before saving.'), undefined, { tone: 'success' });
+  };
+  const importPass = async (): Promise<void> => {
+    const [file] = await pickFiles('.pkpass,application/vnd.apple.pkpass', false, false);
+    if (!file) return;
+    try {
+      takePass(readPkpass(new Uint8Array(await file.arrayBuffer()), getLocale() === 'en' ? 'en' : 'fr', deviceZone()));
+    } catch {
+      showError(t('This file isn’t an Apple Wallet pass Wallet can read.'));
+    }
+  };
   const initial = useMemo(() => draftOf(startKind, item), [startKind, item]);
   const dirty = kind !== startKind || JSON.stringify(initial) !== JSON.stringify(draft);
   const unsaved = useUnsaved(dirty && !closing, { page: under });
@@ -338,14 +376,17 @@ function EditorForm({ kind: startKind, item, closing, under, onClose }: FormProp
         title: current.title || read.title || '',
         issuer: current.issuer || read.issuer || '',
         holder: current.holder || read.holder || '',
-        number: current.number || read.number || '',
         issuedOn: current.issuedOn || read.issuedOn || '',
         expiresOn: current.expiresOn || read.expiresOn || '',
         birthDate: current.birthDate || read.birthDate || '',
         docType: kind === 'document' && current.docType === 'other' && read.docType ? read.docType : current.docType,
         docDate: current.docDate || read.docDate || '',
         amount: current.amount || (read.amount !== null ? String(read.amount) : ''),
-        notes: current.notes || read.summary || '',
+        notes: current.notes || (tierOfKind(kind) === 'cards' ? '' : read.summary || ''),
+        offer: current.offer || read.offer || '',
+        points: current.points || (read.points !== null ? pointsTyped(read.points) : ''),
+        ...(read.ticket ? ticketFromRead(current, read.ticket) : {}),
+        number: current.number || read.number || read.ticket?.code || '',
       }));
       showSnack(t('Filled in by Claude: check each field against the paper.'), undefined, { tone: 'success' });
     } catch {
@@ -414,6 +455,11 @@ function EditorForm({ kind: startKind, item, closing, under, onClose }: FormProp
       <div className={styles.fields}>
         <FileStrip files={draft.files} onRemove={id => set({ files: draft.files.filter(file => file.id !== id) })} />
         <div className={styles.actions}>
+          {cards && !item ? (
+            <Button kind="tonal" icon="ticket" onClick={() => void importPass()}>
+              {t('Import a .pkpass')}
+            </Button>
+          ) : null}
           {kind === 'document' ? (
             <>
               <Button kind="tonal" icon="camera" onClick={() => void addFiles('page', true)}>

@@ -254,6 +254,11 @@ function madeUpReading(request: ReadRequest): Record<string, unknown> {
   if (kind === 'card' || kind === 'giftCard' || kind === 'emergency') {
     return { kind, title: english ? 'Corner Shop' : 'Épicerie du coin', issuer: english ? 'Corner Shop' : 'Épicerie du coin', number: '0042 7781 3305', ...(kind === 'giftCard' ? { amount: 20, currency: 'EUR' } : {}), summary };
   }
+  if (kind === 'coupon') return { kind, title: english ? 'Corner Shop' : 'Épicerie du coin', issuer: english ? 'Corner Shop' : 'Épicerie du coin', number: 'DEMO-10', offer: english ? '−10 % on your next basket' : '−10 % sur votre prochain panier', expiresOn: `${year}-12-31`, summary };
+  if (kind === 'ticket') {
+    const day = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+    return { kind, title: null, issuer: 'Rail Atlantique', holder: 'Jordan Ellis', ticket: { mode: 'train', start: `${day}T09:12`, end: `${day}T11:20`, from: 'Lyon Part-Dieu', to: 'Marseille Saint-Charles', seat: english ? 'Carriage 4, seat 31' : 'Voiture 4, place 31', reference: 'DEMO42', service: 'Train 6111', code: null }, summary };
+  }
   if (kind === 'document') {
     return { kind, title: english ? `Home insurance certificate ${year}` : `Attestation d’assurance habitation ${year}`, issuer: english ? 'Example Insurance' : 'Assurances Exemple', docType: 'insurance', docDate: `${year}-01-15`, expiresOn: `${year}-12-31`, summary };
   }

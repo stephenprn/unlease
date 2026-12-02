@@ -10,10 +10,10 @@
  * - `POST /api/wallet/read` is « Remplir avec Claude », only on the person's say: the pages of one item,
  *   opened on the device, are sent once; Claude's reading comes back and nothing is kept.
  */
-import { DAY_PATTERN } from '@unlease/calendar/models/events';
+import { DAY_PATTERN, WALL_PATTERN } from '@unlease/calendar/models/events';
 import { readDerivedSeal, type VaultFields } from '../crypto/vault';
 import { isSealed } from '../crypto/seal';
-import { isItemKind, type ItemKind } from '../models/item';
+import { isItemKind, isTicketMode, type ItemKind, type TicketMode } from '../models/item';
 import { isDocumentType, type DocumentType } from '../models/documentTypes';
 
 export const WALLET_VAULT_PATH = '/api/wallet/vault';
@@ -65,6 +65,27 @@ export interface ReadFields {
   readonly amount: number | null;
   readonly currency: string | null;
   readonly summary: string | null;
+  /** A coupon's offer as printed. */
+  readonly offer: string | null;
+  /** A loyalty card's points, when printed. */
+  readonly points: number | null;
+  /** A ticket's journey or event, its hours as printed on it (a wall time `2026-12-03T18:42`, or a day). */
+  readonly ticket: ReadTicket | null;
+}
+
+export interface ReadTicket {
+  readonly mode: TicketMode;
+  readonly start: string | null;
+  readonly end: string | null;
+  readonly from: string | null;
+  readonly to: string | null;
+  readonly venue: string | null;
+  readonly seat: string | null;
+  readonly gate: string | null;
+  readonly reference: string | null;
+  readonly service: string | null;
+  /** What the ticket's barcode holds, when it is printed as text too; else null. */
+  readonly code: string | null;
 }
 
 export interface ReadResponse {
@@ -99,6 +120,25 @@ export function parseReadRequest(raw: unknown): ReadRequest | null {
 
 const text = (value: unknown, max: number): string | null => (typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null);
 const day = (value: unknown): string | null => (typeof value === 'string' && DAY_PATTERN.test(value) ? value : null);
+const when = (value: unknown): string | null => (typeof value === 'string' && (DAY_PATTERN.test(value) || WALL_PATTERN.test(value)) ? value : null);
+
+function readTicket(value: unknown): ReadTicket | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const r = value as Record<string, unknown>;
+  return {
+    mode: isTicketMode(r.mode) ? r.mode : 'other',
+    start: when(r.start),
+    end: when(r.end),
+    from: text(r.from, 200),
+    to: text(r.to, 200),
+    venue: text(r.venue, 200),
+    seat: text(r.seat, 200),
+    gate: text(r.gate, 100),
+    reference: text(r.reference, 100),
+    service: text(r.service, 100),
+    code: text(r.code, 2000),
+  };
+}
 
 /** Claude's answer read as fields, what is misshapen left out. */
 export function readReadFields(value: unknown): ReadFields {
@@ -119,5 +159,8 @@ export function readReadFields(value: unknown): ReadFields {
     amount,
     currency: amount === null ? null : currency,
     summary: text(r.summary, 600),
+    offer: text(r.offer, 400),
+    points: typeof r.points === 'number' && Number.isFinite(r.points) && r.points >= 0 ? r.points : null,
+    ticket: readTicket(r.ticket),
   };
 }

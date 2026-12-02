@@ -3,10 +3,14 @@
  * files alone, never the gallery), the photo picker, or a PDF from the document picker; then sealed
  * under the item's key at once (`./files`).
  */
-import { t } from '@unlease/core/i18n';
+import { getLocale, t } from '@unlease/core/i18n';
+import { fromBase64Url } from '@unlease/core/services/bytes';
+import { deviceZone } from '@unlease/calendar/services/time';
 import type { FileRole, WalletFile } from '@unlease/wallet/models/item';
+import { PassError, readPkpass, type PassImport } from '@unlease/wallet/services/pkpass';
 import { pickDocument } from '@shared/platform/documents';
-import { capturePhoto, pickImages } from '@shared/platform/media';
+import { capturePhoto, pickImages, removePath } from '@shared/platform/media';
+import { vaultNative } from '@platform/vault';
 
 import { keepPicked } from './files';
 
@@ -31,4 +35,25 @@ export async function pickForItem(itemKey: Uint8Array, source: PickSource, role:
   const files: WalletFile[] = [];
   for (const picked of result.files) files.push(await keepPicked(itemKey, picked, role, name));
   return { status: 'ok', files };
+}
+
+/**
+ * An Apple Wallet pass picked and read on the phone (`services/pkpass`): its fields, never the file,
+ * which is dropped once read. Android rarely knows a `.pkpass`'s type, so any file can be picked.
+ */
+export type PassOutcome = { readonly status: 'ok'; readonly pass: PassImport } | { readonly status: 'cancelled' } | { readonly status: 'error'; readonly message: string };
+
+export async function pickPass(): Promise<PassOutcome> {
+  const picked = await pickDocument(['application/vnd.apple.pkpass', 'application/vnd.apple.pkpasses', 'application/zip', 'application/octet-stream']);
+  if (picked.status === 'cancelled') return { status: 'cancelled' };
+  if (picked.status !== 'ok' || !picked.path) return { status: 'error', message: t('This file couldn’t be read.') };
+  try {
+    const bytes = fromBase64Url(await vaultNative.readFile(picked.path));
+    if (!bytes) throw new PassError('unreadable');
+    return { status: 'ok', pass: readPkpass(bytes, getLocale() === 'en' ? 'en' : 'fr', deviceZone()) };
+  } catch {
+    return { status: 'error', message: t('This file isn’t an Apple Wallet pass Wallet can read.') };
+  } finally {
+    void removePath(picked.path);
+  }
 }
