@@ -27,11 +27,14 @@ import { useLibraryStore } from '@app/store/libraryStore';
 import { useVaultStatus } from '@app/store/vault';
 import { pickForItem, pickPass, type PickSource } from '@app/pick';
 import { dropShared, PASS_MIME, readSharedPass, sealShared, type Shared } from '@app/intake';
+import { readWithClaude } from '@app/read';
+import { useServerFeature } from '@shared/app/hooks/useServerFeature';
+import type { ReadTicket } from '@unlease/wallet/sync/routes';
 import type { PassImport } from '@unlease/wallet/services/pkpass';
 import { dropPicked } from '@app/files';
 import { showSnack } from '@shared/app/store/uiStore';
 import { readClipboard } from '@shared/platform/clipboard';
-import { AppText, Button, EdgeScrollView, FormFoot, Ground, Icon, IconButton, LineColorPicker, ListRow, Organic, PickerField, Sheet, SheetScroll, Tappable, TextField, TopBar, useUnsaved } from '@shared/ui/components';
+import { AppText, Button, Dialog, EdgeScrollView, FormFoot, Ground, Icon, IconButton, LineColorPicker, ListRow, Organic, PickerField, Sheet, SheetScroll, Tappable, TextField, TopBar, useUnsaved } from '@shared/ui/components';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 
@@ -194,6 +197,26 @@ function detailsOf(kind: ItemKind, draft: Draft, base: ItemDetails): ItemDetails
   };
 }
 
+/** A ticket's fields as Claude read them, over what is typed only where nothing is (days as the form types them). */
+function ticketFromRead(current: Draft, read: ReadTicket): Partial<Draft> {
+  const start = splitWhen(read.start ?? '');
+  const end = splitWhen(read.end ?? '');
+  return {
+    mode: read.mode,
+    startDay: current.startDay || typedDay(start.day),
+    startClock: current.startClock || (start.clock ?? ''),
+    endDay: current.endDay || (end.day && end.day !== start.day ? typedDay(end.day) : ''),
+    endClock: current.endClock || (end.clock ?? ''),
+    from: current.from || read.from || '',
+    to: current.to || read.to || '',
+    venue: current.venue || read.venue || '',
+    seat: current.seat || read.seat || '',
+    gate: current.gate || read.gate || '',
+    reference: current.reference || read.reference || '',
+    service: current.service || read.service || '',
+  };
+}
+
 const clockProblem = (typed: string): string | null => (typed.trim() && !readClock(typed) ? t('Type an hour: 14:30.') : null);
 
 const dayProblem = (typed: string, past = false): string | null => (typed.trim() && !readDay(typed, past) ? t('Type the day as written: 12/03/2031.') : null);
@@ -255,6 +278,9 @@ function EditForm({ kind: startKind, item, shared, onDone }: { kind: ItemKind; i
   const [sent, setSent] = useState(false);
   const [sheet, setSheet] = useState<'kind' | 'cardKind' | 'mode' | 'format' | 'docType' | 'person' | 'keep' | 'currency' | 'source' | null>(null);
   const [role, setRole] = useState<FileRole>('front');
+  const [consent, setConsent] = useState(false);
+  const [reading, setReading] = useState(false);
+  const claude = useServerFeature('claude');
   const contacts = useLibraryStore(s => s.contacts);
   const cards = tierOfKind(kind) === 'cards';
   const identity = !cards && kind !== 'document';
@@ -330,6 +356,44 @@ function EditForm({ kind: startKind, item, shared, onDone }: { kind: ItemKind; i
     // Once, as the form opens with what was handed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // « Remplir avec Claude »: on the person's say, after saying what is sent; only empty fields are filled.
+  const fill = async (): Promise<void> => {
+    setConsent(false);
+    const key = keyOf();
+    if (!key) return;
+    setReading(true);
+    try {
+      const read = await readWithClaude(key, draft.files, kind);
+      if (!read) {
+        showSnack(t('Add a picture of it first.'), undefined, { tone: 'error' });
+        return;
+      }
+      setDraft(current => ({
+        ...current,
+        title: current.title || read.title || '',
+        issuer: current.issuer || read.issuer || '',
+        holder: current.holder || read.holder || '',
+        issuedOn: current.issuedOn || typedDay(read.issuedOn),
+        expiresOn: current.expiresOn || typedDay(read.expiresOn),
+        birthDate: current.birthDate || typedDay(read.birthDate),
+        docType: kind === 'document' && current.docType === 'other' && read.docType ? read.docType : current.docType,
+        docDate: current.docDate || typedDay(read.docDate),
+        amount: current.amount || (read.amount !== null ? String(read.amount) : ''),
+        notes: current.notes || (cards ? '' : read.summary || ''),
+        offer: current.offer || read.offer || '',
+        points: current.points || (read.points !== null ? pointsTyped(read.points) : ''),
+        ...(read.ticket ? ticketFromRead(current, read.ticket) : {}),
+        number: current.number || read.number || read.ticket?.code || '',
+      }));
+      showSnack(t('Filled in by Claude: check each field against the paper.'), undefined, { tone: 'success' });
+    } catch {
+      showSnack(t('Claude couldn’t read it this time.'), undefined, { tone: 'error' });
+    } finally {
+      if (!prepared) key.fill(0);
+      setReading(false);
+    }
+  };
 
   const keyOf = (): Uint8Array | null => (prepared ? prepared.key : item ? itemKey(item.id) : null);
 
@@ -429,6 +493,8 @@ function EditForm({ kind: startKind, item, shared, onDone }: { kind: ItemKind; i
               )}
             </View>
           ) : null}
+
+          {claude && draft.files.some(file => file.mime.startsWith('image/')) ? <Button kind="text" icon="sparkle" label={t('Fill in with Claude')} busy={reading} onPress={() => setConsent(true)} style={styles.claude} /> : null}
 
           {identity ? <PickerField label={t('Type')} value={kindName(kind)} icon={KIND_GLYPHS[kind]} onPress={() => setSheet('kind')} /> : null}
           {cards && !item ? <PickerField label={t('Type')} value={kindName(kind)} icon={KIND_GLYPHS[kind]} onPress={() => setSheet('cardKind')} /> : null}
@@ -646,6 +712,14 @@ function EditForm({ kind: startKind, item, shared, onDone }: { kind: ItemKind; i
           {kind === 'document' || kind === 'ticket' ? <ListRow icon="pdf" title={t('Choose a PDF')} onPress={() => { setSheet(null); void take('pdf'); }} /> : null}
         </SheetScroll>
       </Sheet>
+      <Dialog
+        visible={consent}
+        title={t('Fill in with Claude')}
+        message={t('Its pictures are opened on this device and sent once, through your server, to Claude, which reads its fields. Your server keeps nothing of them; Anthropic’s own policy applies to what it receives. Everything else in your wallet stays sealed.')}
+        confirmLabel={t('Send to Claude')}
+        onConfirm={() => void fill()}
+        onCancel={() => setConsent(false)}
+      />
       {unsaved.dialog}
     </>
   );
@@ -692,6 +766,7 @@ function makeStyles(theme: Theme) {
     screen: { flex: 1, backgroundColor: theme.color.wall },
     fill: { flex: 1 },
     imports: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    claude: { alignSelf: 'flex-start' },
     content: { padding: 16, paddingBottom: 32, gap: 14 },
     files: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
     thumb: { width: 104, gap: 4 },

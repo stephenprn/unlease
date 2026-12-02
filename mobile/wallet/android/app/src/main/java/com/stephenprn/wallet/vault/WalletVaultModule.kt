@@ -88,6 +88,30 @@ class WalletVaultModule(private val context: ReactApplicationContext) : NativeWa
     }
   }
 
+  override fun jpegForReading(path: String, maxSide: Double, promise: Promise) {
+    worker.execute {
+      try {
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(path, bounds)
+        val longest = maxOf(bounds.outWidth, bounds.outHeight)
+        if (longest <= 0) throw IllegalArgumentException("not a picture")
+        // Decoded at the smallest power of two still larger than wanted, then scaled to the side.
+        var sample = 1
+        while (longest / (sample * 2) >= maxSide) sample *= 2
+        val decoded = android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) ?: throw IllegalArgumentException("not a picture")
+        val scale = minOf(1.0, maxSide / maxOf(decoded.width, decoded.height))
+        val shown = if (scale < 1.0) android.graphics.Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt().coerceAtLeast(1), (decoded.height * scale).toInt().coerceAtLeast(1), true) else decoded
+        val out = java.io.ByteArrayOutputStream()
+        shown.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, out)
+        if (shown !== decoded) shown.recycle()
+        decoded.recycle()
+        promise.resolve(Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP))
+      } catch (error: Throwable) {
+        promise.reject("jpeg", error.message ?: "jpeg failed", error)
+      }
+    }
+  }
+
   override fun readFile(path: String, promise: Promise) {
     worker.execute {
       try {

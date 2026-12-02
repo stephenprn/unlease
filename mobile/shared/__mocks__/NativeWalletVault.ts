@@ -23,6 +23,7 @@ export default {
   argon2id: async (): Promise<string> => Buffer.alloc(32, 7).toString('base64url'),
   sealFile: async (): Promise<number> => 0,
   readFile: async (): Promise<string> => '',
+  jpegForReading: async (): Promise<string> => '',
   openFile: async (): Promise<boolean> => true,
   biometrics: (): string => (state.fingerprint ? 'ready' : 'none'),
   hasTierKey: (tier: string): boolean => state.keys.has(tier),
