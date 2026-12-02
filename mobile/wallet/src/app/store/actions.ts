@@ -6,7 +6,7 @@
 import { createId } from '@unlease/core/services/ids';
 import type { Fields } from '@unlease/core/sync/record';
 import { ITEM_TYPE } from '@unlease/wallet/crypto/vault';
-import { tierOfKind, type ItemKind, type WalletItem } from '@unlease/wallet/models/item';
+import { tierOfKind, type ItemKind, type ItemDetails, type WalletItem } from '@unlease/wallet/models/item';
 import { eraseChanges } from '@unlease/wallet/services/erase';
 import { blobIdsOf, itemKeyOf, newItemFields, sealItemValues, type NewItem, type SealedValues } from '@unlease/wallet/sync/entities';
 import { requestSync } from '@shared/app/sync/syncManager';
@@ -50,6 +50,11 @@ export function markUsed(item: WalletItem, now = Date.now()): void {
 }
 
 export const setFavourite = (item: WalletItem, favourite: boolean): boolean => updateItem(item.id, { favourite });
+
+/** The details changed by `change`, written. */
+export function changeDetails(item: WalletItem, change: (details: ItemDetails) => ItemDetails): boolean {
+  return updateItem(item.id, { details: change(item.details) });
+}
 
 export function deleteItem(id: string, now = Date.now()): () => void {
   const before = getRecord(ITEM_TYPE, id)?.fields.deletedAt ?? null;

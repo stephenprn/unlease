@@ -9,7 +9,8 @@ import { formatIsoDay, plural } from '@unlease/core/services/format';
 import { pebbleTurnOf } from '@unlease/design/pebbles';
 import type { WalletItem } from '@unlease/wallet/models/item';
 import { expiryOf } from '@unlease/wallet/services/expiry';
-import { documentTypeGlyph, documentTypeName, expiryWords, itemInk, kindName, KIND_GLYPHS } from '@unlease/wallet/services/words';
+import { archiveReason } from '@unlease/wallet/services/passes';
+import { archiveWords, documentTypeGlyph, documentTypeName, expiryWords, itemGlyph, itemInk, itemTitle, kindName, routeWords, ticketWhenWords } from '@unlease/wallet/services/words';
 import { AppText, Icon, Organic, Tappable } from '@shared/ui/components';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
@@ -19,13 +20,15 @@ function ItemRowComponent({ item, today, onOpen }: { item: WalletItem; today: st
   const styles = useThemedStyles(makeStyles);
   const d = item.details;
   const ink = theme.line[itemInk(item)];
-  const glyph = item.kind === 'document' && d.docType ? documentTypeGlyph(d.docType) : KIND_GLYPHS[item.kind];
+  const glyph = item.kind === 'document' && d.docType ? documentTypeGlyph(d.docType) : itemGlyph(item);
   const what = item.kind === 'document' && d.docType ? documentTypeName(d.docType) : kindName(item.kind);
-  const meta = [what, d.issuer, d.docDate ? formatIsoDay(d.docDate) : ''].filter(Boolean).join(' · ');
+  const meta = (d.ticket ? [ticketWhenWords(d.ticket, today), routeWords(d.ticket)] : [what, d.issuer, d.docDate ? formatIsoDay(d.docDate) : '']).filter(Boolean).join(' · ');
+  // In the archive, why it is there; else how soon it expires, or how many pages it holds.
+  const archived = archiveReason(item, today);
   const expiry = expiryOf(item, today);
-  const warn = expiry.tone === 'soon' || expiry.tone === 'expired';
-  const end = warn ? expiryWords(expiry) : d.files.length > 1 ? plural(d.files.length, 'page') : null;
-  const title = item.title || kindName(item.kind);
+  const warn = !archived && (expiry.tone === 'soon' || expiry.tone === 'expired');
+  const end = archived ? archiveWords(archived, d.usedOn) : warn ? expiryWords(expiry) : d.files.length > 1 ? plural(d.files.length, 'page') : null;
+  const title = itemTitle(item);
   return (
     <Tappable outline="card" style={styles.row} onPress={() => onOpen(item.id)} accessibilityRole="button" accessibilityLabel={[title, meta, end].filter(Boolean).join(', ')}>
       <Organic pebble={pebbleTurnOf(item.id)} style={[styles.glyph, { backgroundColor: ink.tint }]}>

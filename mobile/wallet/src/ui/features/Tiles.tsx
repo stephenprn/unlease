@@ -12,7 +12,7 @@ import { t } from '@unlease/core/i18n';
 import { formatPrice } from '@unlease/core/services/format';
 import type { WalletItem } from '@unlease/wallet/models/item';
 import { expiryOf } from '@unlease/wallet/services/expiry';
-import { expiryWords, itemInk, kindName, KIND_GLYPHS } from '@unlease/wallet/services/words';
+import { expiryWords, itemGlyph, itemInk, itemTitle, kindName, KIND_GLYPHS, pointsWords, ticketWhenWords } from '@unlease/wallet/services/words';
 import { pebbleTurnOf } from '@unlease/design/pebbles';
 import { AppText, Icon, Organic, Tappable } from '@shared/ui/components';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
@@ -37,6 +37,18 @@ function ExpiryLine({ item, today }: { item: WalletItem; today: string }) {
   );
 }
 
+/** What a card's tile says at its foot: a ticket's day and hour, a coupon's offer, a gift card's balance, the points, else the end of its number. */
+function cardFoot(item: WalletItem, today: string): string {
+  const d = item.details;
+  if (item.kind === 'emergency') return t('In case of emergency');
+  if (d.ticket) return [ticketWhenWords(d.ticket, today), d.ticket.seat].filter(Boolean).join(' · ');
+  if (item.kind === 'coupon' && d.offer) return d.offer;
+  if (d.balance) return formatPrice(d.balance.amount, d.balance.currency);
+  if (d.points !== null) return pointsWords(d.points, null, today);
+  if (d.tap) return t('Opens by tapping');
+  return numberEnd(d.number || d.barcode?.value || '');
+}
+
 interface TileProps {
   readonly item: WalletItem;
   readonly today: string;
@@ -51,14 +63,8 @@ function TileComponent({ item, today, person, onOpen }: TileProps) {
   const card = item.tier === 'cards';
   const ink = theme.line[itemInk(item)];
   const background = card ? ink.tint : theme.color.paper;
-  const foot = card
-    ? item.kind === 'emergency'
-      ? t('In case of emergency')
-      : d.balance
-        ? formatPrice(d.balance.amount, d.balance.currency)
-        : numberEnd(d.number || d.barcode?.value || '')
-    : (person ?? d.holder);
-  const title = item.title || kindName(item.kind);
+  const foot = card ? cardFoot(item, today) : (person ?? d.holder);
+  const title = itemTitle(item);
   return (
     <Tappable outline="card" style={[styles.tile, { backgroundColor: background }]} onPress={() => onOpen(item.id)} accessibilityRole="button" accessibilityLabel={[title, kindName(item.kind), foot].filter(Boolean).join(', ')}>
       <View style={styles.head}>
@@ -69,7 +75,7 @@ function TileComponent({ item, today, person, onOpen }: TileProps) {
           item.favourite ? (
             <Icon name="star" solid size={18} color={theme.color.ink} />
           ) : (
-            <Icon name={KIND_GLYPHS[item.kind]} size={20} color={theme.color.inkMuted} />
+            <Icon name={itemGlyph(item)} size={20} color={theme.color.inkMuted} />
           )
         ) : (
           <Organic pebble={pebbleTurnOf(item.id)} style={[styles.stone, { backgroundColor: ink.tint }]}>
@@ -78,10 +84,10 @@ function TileComponent({ item, today, person, onOpen }: TileProps) {
         )}
       </View>
       <View style={styles.foot}>
-        <AppText variant="meta" numberOfLines={1} style={styles.end}>
+        <AppText variant="meta" numberOfLines={item.kind === 'ticket' || item.kind === 'coupon' ? 2 : 1} style={styles.end}>
           {foot}
         </AppText>
-        <ExpiryLine item={item} today={today} />
+        {d.ticket ? null : <ExpiryLine item={item} today={today} />}
       </View>
     </Tappable>
   );

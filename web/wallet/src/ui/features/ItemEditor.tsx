@@ -288,7 +288,7 @@ function EditorForm({ kind: startKind, item, closing, under, onClose }: FormProp
 
   const addFiles = async (role: FileRole, capture: boolean): Promise<void> => {
     const multiple = role === 'page';
-    const files = await pickFiles(kind === 'document' ? 'image/*,application/pdf' : 'image/*', multiple, capture);
+    const files = await pickFiles(kind === 'document' || kind === 'ticket' ? 'image/*,application/pdf' : 'image/*', multiple, capture);
     const key = keyOf();
     if (!key) {
       showError(t('The vault locked meanwhile: unlock it and try again.'));

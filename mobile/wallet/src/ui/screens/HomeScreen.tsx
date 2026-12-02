@@ -20,7 +20,9 @@ import { contactName } from '@unlease/contacts/services/names';
 import { DOCUMENT_TYPES, type DocumentType } from '@unlease/wallet/models/documentTypes';
 import { isIdentityKind, type ItemKind, type WalletItem } from '@unlease/wallet/models/item';
 import { discardable } from '@unlease/wallet/services/expiry';
-import { orderCards, orderDocuments, orderIdentity } from '@unlease/wallet/services/order';
+import { orderDocuments, orderIdentity } from '@unlease/wallet/services/order';
+import { planCards } from '@unlease/wallet/services/passes';
+import { plural } from '@unlease/core/services/format';
 import { searchItems } from '@unlease/wallet/services/search';
 import { WALLET_SETTINGS_PLACES } from '@unlease/wallet/services/settingsPlaces';
 import { documentTypeName } from '@unlease/wallet/services/words';
@@ -111,10 +113,9 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
     for (const contact of Object.values(contacts)) if (contact.deletedAt === null) out[contact.id] = contactName(contact);
     return out;
   }, [contacts]);
-  const cards = useMemo(() => {
-    const ordered = orderCards(live.filter(item => item.tier === 'cards'), now);
-    return [...ordered.filter(item => item.kind === 'emergency'), ...ordered.filter(item => item.kind !== 'emergency')];
-  }, [live, now]);
+  const plan = useMemo(() => planCards(live, now), [live, now]);
+  const [archive, setArchive] = useState(false);
+  const passes = plan.today.length + plan.upcoming.length > 0;
   const papers = useMemo(() => orderIdentity(live.filter(item => isIdentityKind(item.kind))), [live]);
   const documents = useMemo(() => orderDocuments(live.filter(item => item.kind === 'document')), [live]);
   const stale = useMemo(() => new Set(discardable(documents, today).map(item => item.id)), [documents, today]);
@@ -144,6 +145,8 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
         ? [
             { icon: 'card' as const, label: t('Card'), onPress: () => add('card') },
             { icon: 'gift' as const, label: t('Gift card'), onPress: () => add('giftCard') },
+            { icon: 'ticket' as const, label: t('Ticket'), onPress: () => add('ticket') },
+            { icon: 'percent' as const, label: t('Coupon'), onPress: () => add('coupon') },
             { icon: 'medical' as const, label: t('Emergency card'), onPress: () => add('emergency') },
           ]
         : place === 'papers'
@@ -197,10 +200,54 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
   else if (place === 'cards')
     body = locked('cards') ? (
       <LockPanel subject="cards" />
-    ) : cards.length > 0 ? (
-      <TileGrid items={cards} today={today} onOpen={open} />
+    ) : passes || plan.cards.length > 0 || plan.archived.length > 0 ? (
+      <>
+        {plan.today.length > 0 ? (
+          <View style={styles.group}>
+            <AppText variant="section" accessibilityRole="header" style={styles.section}>
+              {t('Today')}
+            </AppText>
+            <TileGrid items={plan.today} today={today} onOpen={open} />
+          </View>
+        ) : null}
+        {plan.upcoming.length > 0 ? (
+          <View style={styles.group}>
+            <AppText variant="section" accessibilityRole="header" style={styles.section}>
+              {t('Coming up')}
+            </AppText>
+            <TileGrid items={plan.upcoming} today={today} onOpen={open} />
+          </View>
+        ) : null}
+        {plan.cards.length > 0 ? (
+          <View style={styles.group}>
+            {passes ? (
+              <AppText variant="section" accessibilityRole="header" style={styles.section}>
+                {t('Cards')}
+              </AppText>
+            ) : null}
+            <TileGrid items={plan.cards} today={today} onOpen={open} />
+          </View>
+        ) : null}
+        {plan.archived.length > 0 ? (
+          <View style={styles.group}>
+            <Button kind="text" icon={archive ? 'chevronDown' : 'archive'} label={t('Archive · {count}', { count: plural(plan.archived.length, 'item [wallet]', 'items [wallet]') })} onPress={() => setArchive(!archive)} style={styles.archive} />
+            {archive ? (
+              <>
+                <AppText variant="meta" style={styles.summary}>
+                  {t('Past tickets, used coupons and expired cards: kept and found by search, out of the way.')}
+                </AppText>
+                <View style={styles.list}>
+                  {plan.archived.map(item => (
+                    <ItemRow key={item.id} item={item} today={today} onOpen={open} />
+                  ))}
+                </View>
+              </>
+            ) : null}
+          </View>
+        ) : null}
+      </>
     ) : (
-      <EmptyState scene="cards" title={t('No cards yet')} text={t('Your loyalty cards, gift cards and the card to show in an emergency, ready at the till.')} style={styles.empty}>
+      <EmptyState scene="cards" title={t('No cards yet')} text={t('Your loyalty cards, gift cards, coupons and tickets, and the card to show in an emergency, ready at the till and the gate.')} style={styles.empty}>
         <Button kind="tonal" icon="plus" label={t('Add a card')} onPress={() => add('card')} />
       </EmptyState>
     );
@@ -290,6 +337,7 @@ function makeStyles(theme: Theme) {
     summary: { marginHorizontal: 28 },
     empty: { marginTop: 8 },
     chips: { paddingHorizontal: 12, gap: 8 },
+    archive: { alignSelf: 'flex-start', marginHorizontal: 16 },
     chip: { height: 40, paddingHorizontal: 14, justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: theme.color.hairline, backgroundColor: theme.color.paper },
   });
 }
