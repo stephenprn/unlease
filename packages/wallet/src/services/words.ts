@@ -112,12 +112,12 @@ export function archiveWords(reason: ArchiveReason, usedOn: Day | null): string 
     case 'used':
       return usedOn ? t('Used on {date}', { date: formatIsoDay(usedOn) }) : t('Used');
     case 'past':
-      return t('Past');
+      return t('Past [wallet]');
     case 'expired':
       return t('Expired');
     case 'byHand':
     default:
-      return t('Archived');
+      return t('Archived [wallet]');
   }
 }
 
