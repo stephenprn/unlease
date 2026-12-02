@@ -6,19 +6,25 @@ import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 import com.stephenprn.unlease.launch.LaunchIntents
+import com.stephenprn.wallet.intake.IntakeModule
 
 class MainActivity : ReactActivity() {
 
-  /** Brought back (Recents, or Android recreating it), the link that first opened the task is not followed again. */
+  /**
+   * Brought back (Recents, or Android recreating it), the link that first opened the task is not
+   * followed again, and a pass that opened it is not parked twice.
+   */
   override fun onCreate(savedInstanceState: Bundle?) {
-    LaunchIntents.forgetReplayed(this, savedInstanceState)
+    val replayed = LaunchIntents.forgetReplayed(this, savedInstanceState)
     super.onCreate(savedInstanceState)
+    if (!replayed) IntakeModule.receive(this, intent)
   }
 
-  /** singleTask: a link (`unlease-wallet://cards`) tapped while the app is open arrives here. */
+  /** singleTask: a link (`unlease-wallet://cards`) tapped, or a pass opened, while the app is open arrives here. */
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
+    IntakeModule.receive(this, intent)
   }
 
   /** The root `index.js` registers (`app.json`). */

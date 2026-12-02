@@ -7,7 +7,7 @@
  * or into its number (`services/googleWallet`): the number, and the name and barcode when the link
  * carries them. Leaving with changes asks first.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 
 import { getLocale, t } from '@unlease/core/i18n';
@@ -26,6 +26,8 @@ import { addItem, deleteItem, itemKey, prepareItem, updateItem } from '@app/stor
 import { useLibraryStore } from '@app/store/libraryStore';
 import { useVaultStatus } from '@app/store/vault';
 import { pickForItem, pickPass, type PickSource } from '@app/pick';
+import { dropShared, PASS_MIME, readSharedPass, sealShared, type Shared } from '@app/intake';
+import type { PassImport } from '@unlease/wallet/services/pkpass';
 import { dropPicked } from '@app/files';
 import { showSnack } from '@shared/app/store/uiStore';
 import { readClipboard } from '@shared/platform/clipboard';
@@ -243,7 +245,7 @@ function ChoiceSheet<T extends string>({ title, choices, value, visible, onChoos
   );
 }
 
-function EditForm({ kind: startKind, item, onDone }: { kind: ItemKind; item: WalletItem | null; onDone: () => void }) {
+function EditForm({ kind: startKind, item, shared, onDone }: { kind: ItemKind; item: WalletItem | null; shared?: Shared; onDone: () => void }) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [kind, setKind] = useState<ItemKind>(startKind);
@@ -299,13 +301,35 @@ function EditForm({ kind: startKind, item, onDone }: { kind: ItemKind; item: Wal
   const importPass = async (): Promise<void> => {
     const outcome = await pickPass();
     if (outcome.status === 'error') showSnack(outcome.message, undefined, { tone: 'error' });
-    if (outcome.status !== 'ok') return;
-    const pass = outcome.pass;
+    if (outcome.status === 'ok') fillFromPass(outcome.pass);
+  };
+  const fillFromPass = (pass: PassImport): void => {
     setKind(pass.kind);
     const filled = draftOf(pass.kind, { title: pass.title, notes: pass.notes, details: { ...EMPTY_DETAILS, ...pass.details } } as WalletItem);
     setDraft(current => ({ ...filled, files: current.files }));
     showSnack(t('Filled from the pass. Check it against the original before saving.'), undefined, { tone: 'success' });
   };
+
+  // Handed by another app: a pass fills the form, pictures and a PDF become its sides, once.
+  const took = useRef(false);
+  useEffect(() => {
+    if (!shared || item || took.current) return;
+    took.current = true;
+    if (shared.mime === PASS_MIME) {
+      void readSharedPass(shared).then(pass => pass && fillFromPass(pass));
+      return;
+    }
+    if (!prepared) {
+      dropShared(shared);
+      return;
+    }
+    void sealShared(prepared.key, shared, startKind, kindName(startKind)).then(files => {
+      setPicked(current => [...current, ...files.map(file => file.id)]);
+      setDraft(current => ({ ...current, files: [...current.files, ...files].slice(0, ITEM_LIMITS.files) }));
+    });
+    // Once, as the form opens with what was handed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const keyOf = (): Uint8Array | null => (prepared ? prepared.key : item ? itemKey(item.id) : null);
 
@@ -647,7 +671,7 @@ export function EditScreen({ navigation, route }: ScreenProps<'Edit'>) {
   } else if (kind) {
     const open = status === 'open' || (status === 'cards' && tierOfKind(kind) === 'cards');
     body = open ? (
-      <EditForm kind={kind} item={null} onDone={done} />
+      <EditForm kind={kind} item={null} shared={route.params.shared} onDone={done} />
     ) : (
       <>
         <TopBar title={kindName(kind)} onBack={done} />

@@ -69,6 +69,26 @@
         <!-- Opened from the launcher through its entries below (one per palette's icon), never directly:
              every other way in stays here. -->
 
+        <!-- An Apple Wallet pass opened with Wallet or shared to it (a mail's attachment, a download):
+             its form opens filled from it (IntakeModule, app/intake.ts), nothing kept before it is saved. -->
+        <intent-filter>
+            <action android:name="android.intent.action.VIEW" />
+            <action android:name="android.intent.action.SEND" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:mimeType="application/vnd.apple.pkpass" />
+            <data android:mimeType="application/vnd.apple.pkpasses" />
+        </intent-filter>
+        <!-- A ticket's PDF, a card's pictures, shared to Wallet: a new item's form with them. Through the
+             share sheet only, so Wallet never offers itself to open every PDF. -->
+        <intent-filter>
+            <action android:name="android.intent.action.SEND" />
+            <action android:name="android.intent.action.SEND_MULTIPLE" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="application/pdf" />
+            <data android:mimeType="image/*" />
+        </intent-filter>
+
         <!-- unlease-wallet://cards (APPS.wallet.scheme), its home with no path: custom scheme, no host. -->
         <intent-filter>
             <action android:name="android.intent.action.VIEW" />
