@@ -571,7 +571,7 @@ function EditorForm({ kind: startKind, item, closing, under, onClose }: FormProp
                 }}
                 field={form.field('number')}
                 optional
-                help={kind === 'ticket' ? t('What the barcode holds, if you type it: adding the ticket’s picture or PDF reads it for you.') : t('Type it as written under the barcode, add the card’s picture, or paste a Google Wallet link.')}
+                help={kind === 'ticket' ? t('What the barcode holds, as printed under it. Without it, keep the ticket’s picture or PDF to show at the gate.') : t('Type it as written under the barcode, add the card’s picture, or paste a Google Wallet link.')}
               />
               <SelectField label={t('Barcode')} value={draft.format} options={[...BARCODE_FORMATS.map(format => ({ value: format, label: formatName(format) })), { value: 'none' as const, label: t('No barcode') }]} onChange={format => set({ format })} />
             </div>

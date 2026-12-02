@@ -199,7 +199,7 @@ export const FR_SCREENS: Dictionary = {
   'SNCF, Air France, Ticketmaster…': 'SNCF, Air France, Ticketmaster…',
   'Code': 'Code',
   'Ticket number': 'Numéro du billet',
-  'What the barcode holds, if you type it: adding the ticket’s picture or PDF reads it for you.': 'Ce que contient le code-barres, si vous le tapez : ajouter la photo ou le PDF du billet le lit pour vous.',
+  'What the barcode holds, as printed under it. Without it, keep the ticket’s picture or PDF to show at the gate.': 'Ce que contient le code-barres, tel qu’imprimé dessous. Sinon, gardez la photo ou le PDF du billet à montrer à l’embarquement.',
   'PIN': 'Code PIN',
   'Shown on the card when it is open, never on its tile.': 'Affiché sur la carte ouverte, jamais sur sa vignette.',
   'Points': 'Points',

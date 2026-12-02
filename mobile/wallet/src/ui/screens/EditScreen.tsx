@@ -581,7 +581,7 @@ function EditForm({ kind: startKind, item, shared, onDone }: { kind: ItemKind; i
                 autoCorrect={false}
                 error={shown('number')}
                 optional
-                help={kind === 'ticket' ? t('What the barcode holds, if you type it: adding the ticket’s picture or PDF reads it for you.') : t('Type it as written under the barcode, add the card’s picture, or paste a Google Wallet link.')}
+                help={kind === 'ticket' ? t('What the barcode holds, as printed under it. Without it, keep the ticket’s picture or PDF to show at the gate.') : t('Type it as written under the barcode, add the card’s picture, or paste a Google Wallet link.')}
               />
               <PickerField label={t('Barcode')} value={draft.format === 'none' ? t('No barcode') : formatName(draft.format)} icon="barcode" onPress={() => setSheet('format')} />
               <View style={styles.colour}>
