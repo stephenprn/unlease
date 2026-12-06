@@ -20,7 +20,7 @@ import { KIND_ICONS } from '@notes/ui/features/links/kindIcon';
 import type { MentionLook } from './richDom';
 import { type PagesLibrary } from '../../../app/store/blocks';
 
-const GONE: Readonly<Record<TargetType, string>> = localized({ note: tx('Note deleted'), link: tx('Link deleted'), page: tx('Deleted page'), contact: tx('Contact deleted'), event: tx('Event deleted') });
+const GONE: Readonly<Record<TargetType, string>> = localized({ note: tx('Note deleted'), link: tx('Link deleted'), page: tx('Deleted page'), contact: tx('Contact deleted'), event: tx('Event deleted'), task: tx('Task deleted') });
 
 export function lookOf(s: PagesLibrary, target: BlockTarget): MentionLook {
   const title = targetTitle(s, target);

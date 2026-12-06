@@ -47,7 +47,7 @@ export type CollagePiece =
       readonly rotate: number;
     };
 
-export type CollageScene = 'notes' | 'reminders' | 'archive' | 'trash' | 'label' | 'welcome' | 'search' | 'cards' | 'papers' | 'documents' | 'radar';
+export type CollageScene = 'notes' | 'reminders' | 'archive' | 'trash' | 'label' | 'welcome' | 'search' | 'cards' | 'papers' | 'documents' | 'radar' | 'tasks' | 'today' | 'history';
 
 /** What a card's shapes are painted with, each client mapping it to its theme: the paper, its edge, the inks, the pigment and its wash. */
 export type CollagePaint = 'paper' | 'outline' | 'ink' | 'inkMuted' | 'fill' | 'tint' | 'on';
@@ -164,6 +164,27 @@ export const SCENES: Record<CollageScene, readonly CollagePiece[]> = {
     { kind: 'sheet', x: 86, y: 22, width: 86, height: 104, rotate: 4, lines: 3 },
     { kind: 'emblem', emblem: 'feuille', ink: 'leaf', x: 166, y: 34, size: 70, rotate: 22 },
     { kind: 'emblem', emblem: 'etoile', ink: 'orange', x: 22, y: 10, size: 34, rotate: -8 },
+  ],
+  /** Tasks' empty list: a list ticked on its sheet, a leaf and a clover pinned beside it, a star for what matters. */
+  tasks: [
+    { kind: 'emblem', emblem: 'trefle', ink: 'green', x: 10, y: 24, size: 78, rotate: -14 },
+    { kind: 'sheet', x: 76, y: 26, width: 92, height: 104, rotate: -4, lines: 3, check: true },
+    { kind: 'emblem', emblem: 'feuille', ink: 'leaf', x: 168, y: 62, size: 66, rotate: 18 },
+    { kind: 'emblem', emblem: 'etoile', ink: 'orange', x: 178, y: 6, size: 36, rotate: 10 },
+  ],
+  /** Tasks' day before it is planned: the sun coming up behind a blank sheet, a cloud passing. */
+  today: [
+    { kind: 'emblem', emblem: 'soleil', ink: 'yellow', x: 22, y: 8, size: 92, rotate: 0 },
+    { kind: 'sheet', x: 86, y: 30, width: 88, height: 100, rotate: 5, lines: 2, check: true },
+    { kind: 'emblem', emblem: 'nuage', ink: 'sky', x: 150, y: 86, size: 70, rotate: -4 },
+    { kind: 'emblem', emblem: 'etoile', ink: 'red', x: 186, y: 10, size: 30, rotate: -10 },
+  ],
+  /** Tasks' days gone by: sheets in a pile under the evening's moon, a pebble kept. */
+  history: [
+    { kind: 'emblem', emblem: 'lune', ink: 'lilac', x: 14, y: 10, size: 80, rotate: -12 },
+    { kind: 'sheet', x: 66, y: 40, width: 82, height: 96, rotate: -9, lines: 2 },
+    { kind: 'sheet', x: 98, y: 24, width: 86, height: 104, rotate: 4, lines: 3, check: true },
+    { kind: 'emblem', emblem: 'galet', ink: 'green', x: 184, y: 92, size: 44, rotate: 0 },
   ],
   /** Radar's subjects: two clippings laid askew, a wave for what comes in, a bird bringing the news, the morning's sun. */
   radar: [

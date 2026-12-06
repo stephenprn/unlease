@@ -1,0 +1,63 @@
+/** Tasks' models and services: what both clients and the server's words share. */
+import type { Dictionary } from '@unlease/core/i18n';
+
+export const FR_SHARED: Dictionary = {
+  // Lists
+  'My tasks': 'Mes tâches',
+  'Untitled list': 'Liste sans titre',
+  'Untitled task': 'Tâche sans titre',
+  'task': 'tâche',
+  'tasks': 'tâches',
+  'list': 'liste',
+  'lists': 'listes',
+  // Rhythms
+  'Every day': 'Chaque jour',
+  'Every {count} days': 'Tous les {count} jours',
+  'Every week': 'Chaque semaine',
+  'Every {count} weeks': 'Toutes les {count} semaines',
+  'Every month': 'Chaque mois',
+  'Every {count} months': 'Tous les {count} mois',
+  'Every year': 'Chaque année',
+  'Every {count} years': 'Tous les {count} ans',
+  'Whenever needed': 'Quand il le faut',
+  '{span} after the last time': '{span} après la dernière fois',
+  '{every}, on {days}': '{every}, le {days}',
+  '{some} and {last}': '{some} et {last}',
+  'week': 'semaine',
+  'weeks': 'semaines',
+  'month': 'mois',
+  'months': 'mois',
+  'year': 'an',
+  'years': 'ans',
+  'Never done': 'Jamais faite',
+  'Done today': 'Faite aujourd’hui',
+  'Done yesterday': 'Faite hier',
+  'Done {days} ago': 'Faite il y a {days}',
+  // The day
+  'Put off {times}': 'Reportée {times}',
+  'time': 'fois',
+  'times': 'fois',
+  '{done} of {total} done': '{done} sur {total} faites',
+  // Notifications
+  'Plan your day': 'Planifiez votre journée',
+  '{tasks} left from before': '{tasks} restées d’avant',
+  '{tasks} for today': '{tasks} pour aujourd’hui',
+  'Pick what today is for.': 'Choisissez à quoi servira aujourd’hui.',
+  'How did today go?': 'Comment s’est passée la journée ?',
+  'All {count} done. Well done.': 'Les {count} sont faites. Bravo.',
+  '{done} done, {left} to decide': '{done} faites, {left} à décider',
+  // Réglages
+  'Your day': 'Journée',
+  'Plan my day': 'Planifier ma journée',
+  'Look back on my day': 'Faire le point le soir',
+  'Tasks left over': 'Tâches restées en plan',
+  'A full day': 'Une journée pleine',
+  'Ring on this phone': 'Sonner sur ce téléphone',
+  // Erasing
+  'Tasks and lists': 'Tâches et listes',
+  'No tasks': 'Aucune tâche',
+  '{tasks}, in {lists}': '{tasks}, dans {lists}',
+  'History of your days': 'Historique de vos journées',
+  'No days kept': 'Aucune journée gardée',
+  '{days}; the tasks stay': '{days} ; les tâches restent',
+};

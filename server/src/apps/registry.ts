@@ -32,6 +32,7 @@ import { createPagesApp, PAGES_PUSH_REPAIRS, PAGES_PUSH_RULES, type PagesApp } f
 import { createClockApp, type ClockApp } from './clock';
 import { createWalletApp, WALLET_PUSH_RULES, type WalletApp } from './wallet';
 import { createRadarApp, type RadarApp } from './radar';
+import { createTasksApp, type TasksApp } from './tasks';
 import type { Env, ServerApp } from './types';
 
 /** Every app's rules for what a push brings, given to the sync before any app is made: they hold whatever is on. */
@@ -76,6 +77,7 @@ export interface Suite {
   readonly clock: ClockApp;
   readonly wallet: WalletApp;
   readonly radar: RadarApp;
+  readonly tasks: TasksApp;
   /** What Claude has cost, month by month, every app's calls together. */
   readonly usage: UsageStore;
   /** Routes the apps share, served whatever is on: Claude's spending, the places found as they are typed, Immich. */
@@ -100,10 +102,11 @@ export function createApps(deps: AppDeps): Suite {
   const clock = createClockApp({ db, fetcher, now });
   const wallet = createWalletApp({ sync, records, usage, claude: () => claude.current(), now });
   const radar = createRadarApp({ sync, records, usage, claude: () => claude.current(), now, ...(deps.radarTickMs ? { tickMs: deps.radarTickMs } : {}) });
+  const tasks = createTasksApp({ sync, records, now });
   const seerrFetch = deps.seerrFetch;
   const places = new PlaceFinder(deps.placesUrl ?? null, now, deps.placesFetch ?? fetch);
   return {
-    apps: [notes, pages, calendar, contacts, clock, wallet, radar],
+    apps: [notes, pages, calendar, contacts, clock, wallet, radar, tasks],
     notes,
     pages,
     contacts,
@@ -111,6 +114,7 @@ export function createApps(deps: AppDeps): Suite {
     clock,
     wallet,
     radar,
+    tasks,
     usage,
     routes: app => {
       usageRoute(app, { usage, settings, now });

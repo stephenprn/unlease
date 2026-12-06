@@ -63,6 +63,7 @@
         <package android:name="com.stephenprn.clock${suiteSuffix}" />
         <package android:name="com.stephenprn.wallet${suiteSuffix}" />
         <package android:name="com.stephenprn.radar${suiteSuffix}" />
+        <package android:name="com.stephenprn.tasks${suiteSuffix}" />
         <!-- WhatsApp's actions show while it is installed (its business edition too). -->
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />

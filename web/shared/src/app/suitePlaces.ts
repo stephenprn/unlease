@@ -10,7 +10,7 @@ import { isRefType, type RefType } from '@unlease/core/refs';
 const part = encodeURIComponent;
 
 /** Each app's home on the web: its id, but Agenda's `/agenda` (as the build's `WEB_PATHS`). */
-const WEB_HOMES: Readonly<Record<AppId, string>> = { notes: '/notes', pages: '/pages', contacts: '/contacts', calendar: '/agenda', clock: '/clock', wallet: '/wallet', radar: '/radar' };
+const WEB_HOMES: Readonly<Record<AppId, string>> = { notes: '/notes', pages: '/pages', contacts: '/contacts', calendar: '/agenda', clock: '/clock', wallet: '/wallet', radar: '/radar', tasks: '/tasks' };
 
 /** An app's home on the web (`/agenda` for Agenda, whose id is `calendar`). */
 export const appHome = (app: AppId): string => WEB_HOMES[app];
@@ -22,6 +22,9 @@ export const dayPlace = (day: string): string => `${WEB_HOMES.calendar}/day/${pa
 export const alarmForEventPlace = ({ eventId, occurrence, at, title }: { readonly eventId: string; readonly occurrence: string; readonly at: number; readonly title: string }): string =>
   `${WEB_HOMES.clock}/new?event=${part(eventId)}&occurrence=${part(occurrence)}&at=${at}&title=${part(title)}`;
 
+/** A new task in Tasks' form, filled in (Carnet's « Ajouter à Tasks »): the phone's `newTaskPlace` twin; `query` from `prefillQuery`. */
+export const newTaskPlace = (query: string): string => `${WEB_HOMES.tasks}/new${query ? `?${query}` : ''}`;
+
 /** Each type's address, in the app that shows it. */
 const WEB_PLACES: Readonly<Record<RefType, (id: string) => string>> = {
   note: id => `/notes/note/${part(id)}`,
@@ -29,6 +32,7 @@ const WEB_PLACES: Readonly<Record<RefType, (id: string) => string>> = {
   page: id => `/pages/${part(id)}`,
   contact: id => `/contacts/contact/${part(id)}`,
   event: id => `/agenda/event/${part(id)}`,
+  task: id => `/tasks/task/${part(id)}`,
 };
 
 /** A reference's address in the app that has it; null for a type this build does not know. */

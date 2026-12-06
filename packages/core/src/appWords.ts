@@ -93,6 +93,16 @@ export const APP_WORDS: Record<AppId, AppWords> = {
     languageNote: tx('The app’s screens, and the language Claude writes the summaries of the subjects you add from this device in. Sources are read in every language.'),
     phoneOffNote: tx('Its notifications don’t ring on this phone while it is off.'),
   }),
+  tasks: localized({
+    tagline: tx('Tasks and your day'),
+    description: tx('Your to-do lists, the tasks that come back like the laundry, and each morning the day you plan from them, looked back on in the evening and kept in a history.'),
+    replaces: tx('Replaces Google Tasks'),
+    search: tx('Search your tasks'),
+    searchHint: tx('Search a task’s title or its details, accents or not.'),
+    language: tx('Interface language'),
+    languageNote: tx('The app’s screens, the days and what its notifications say.'),
+    phoneOffNote: tx('Its reminders and its prompts to plan your day don’t ring on this phone while it is off.'),
+  }),
 };
 
 /**

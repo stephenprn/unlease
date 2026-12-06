@@ -78,3 +78,11 @@ export const MARK_WALLET =
  */
 export const MARK_RADAR =
   'M35.01 20.39L63.86 17.36A11.6 11.6 0 0 1 76.6 27.69L80.23 62.18A19.72 19.72 0 0 1 62.68 83.85L38.45 86.4A13.92 13.92 0 0 1 23.15 74.01L19.53 39.52A17.4 17.4 0 0 1 35.01 20.39ZM34.85 66.66A4.6 4.6 0 1 1 44 65.7A4.6 4.6 0 1 1 34.85 66.66ZM37.63 49.08A17.2 17.2 0 0 1 56.53 64.39A2.2 2.2 0 0 1 52.15 64.85A12.8 12.8 0 0 0 38.09 53.45A2.2 2.2 0 0 1 37.63 49.08ZM36.37 37.14A29.2 29.2 0 0 1 68.46 63.13A2.2 2.2 0 0 1 64.09 63.59A24.8 24.8 0 0 0 36.83 41.52A2.2 2.2 0 0 1 36.37 37.14Z';
+
+/**
+ * Tasks' mark: the card with a tick cut out of it, round at its ends and its elbow, as wide as
+ * Clock's ring, so the pebble shows through as what is done. Its phone app's launcher and its brand
+ * in the app. Drafted by tools/icons/draft_tasks_mark.mjs.
+ */
+export const MARK_TASKS =
+  'M35.01 20.39L63.86 17.36A11.6 11.6 0 0 1 76.6 27.69L80.23 62.18A19.72 19.72 0 0 1 62.68 83.85L38.45 86.4A13.92 13.92 0 0 1 23.15 74.01L19.53 39.52A17.4 17.4 0 0 1 35.01 20.39ZM38.91 52.42A2.6 2.6 0 0 0 35.44 56.29L45.43 65.29A2.6 2.6 0 0 0 49.34 64.79L64.94 41.03A2.6 2.6 0 0 0 60.6 38.17L46.67 59.4Z';

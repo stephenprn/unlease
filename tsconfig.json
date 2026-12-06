@@ -28,7 +28,8 @@
       "@unlease/pages/*": ["./packages/pages/src/*"],
       "@unlease/clock/*": ["./packages/clock/src/*"],
       "@unlease/wallet/*": ["./packages/wallet/src/*"],
-      "@unlease/radar/*": ["./packages/radar/src/*"]
+      "@unlease/radar/*": ["./packages/radar/src/*"],
+      "@unlease/tasks/*": ["./packages/tasks/src/*"]
     }
   },
   "include": ["packages/*/src", "vitest.config.ts", "vitest.setup.ts"]

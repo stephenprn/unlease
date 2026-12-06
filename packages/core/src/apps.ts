@@ -41,6 +41,7 @@ export const APPS = {
   clock: { name: 'Clock', slug: 'clock', scheme: 'unlease-clock', status: 'ready', reads: ['calendar'] },
   wallet: { name: 'Wallet', slug: 'wallet', scheme: 'unlease-wallet', status: 'ready', reads: ['contacts', 'calendar'] },
   radar: { name: 'Radar', slug: 'radar', scheme: 'unlease-radar', status: 'ready', reads: [] },
+  tasks: { name: 'Tasks', slug: 'tasks', scheme: 'unlease-tasks', status: 'soon', reads: [] },
 } as const satisfies Readonly<Record<string, AppInfo>>;
 
 export type AppId = keyof typeof APPS;

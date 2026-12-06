@@ -18,6 +18,7 @@ export const FR_SHARED: Dictionary = {
   'Events, and links that give a date': 'Les événements, et les liens qui donnent une date',
   'About {cost} per event': 'Environ {cost} par événement',
   'Event deleted': 'Événement supprimé',
+  'Task deleted': 'Tâche supprimée',
   'No date found in this link.': 'Aucune date trouvée dans ce lien.',
   'In the calendar': 'Dans l’agenda',
   'Events': 'Événements',

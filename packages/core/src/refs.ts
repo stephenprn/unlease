@@ -25,6 +25,8 @@ export const REF_TYPES = {
   contact: { app: 'contacts', record: 'contact' },
   /** An event of the calendar (a repeating one as a whole). */
   event: { app: 'calendar', record: 'calendarEvent' },
+  /** A task of a list. */
+  task: { app: 'tasks', record: 'task' },
 } as const satisfies Readonly<Record<string, RefTypeInfo>>;
 
 export type RefType = keyof typeof REF_TYPES;

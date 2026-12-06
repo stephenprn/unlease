@@ -52,6 +52,12 @@ export const alarmForEventPlace = (event: AlarmForEvent): SuitePlace => ({ phone
 /** A new event in Agenda, its form filled from a draft (`unlease-agenda://new?…`, on the web `/agenda/new?…`). */
 export const newEventPlace = (query: string): SuitePlace => ({ phone: `new?${query}`, web: `/agenda/new?${query}` });
 
+/** A task in Tasks (`unlease-tasks://task/<id>`, on the web `/tasks/task/<id>`); its day without one. */
+export const taskPlace = (id?: string | null): SuitePlace => (id ? { phone: `task/${id}`, web: `/tasks/task/${id}` } : { phone: '', web: '/tasks' });
+
+/** A new task in Tasks, its form filled in (Carnet's « Ajouter à Tasks »: `unlease-tasks://new?…`, on the web `/tasks/new?…`); `query` from `prefillQuery`. */
+export const newTaskPlace = (query: string): SuitePlace => ({ phone: `new?${query}`, web: `/tasks/new?${query}` });
+
 /** Whether it opened (in the app, or on the web); a slip says why not otherwise. */
 export async function openInApp(app: AppId, place: SuitePlace): Promise<boolean> {
   try {
