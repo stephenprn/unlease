@@ -7,7 +7,7 @@
 import { APPS } from '@unlease/core/apps';
 import { APP_WORDS } from '@unlease/core/appWords';
 import { MARK_COLORS, ROLES } from '@unlease/design/palette';
-import { MARK_CALENDAR, MARK_CARD, MARK_CLOCK, MARK_CONTACT, MARK_PAGE, MARK_PEBBLE, MARK_RADAR, MARK_WALLET } from '@unlease/design/mark';
+import { MARK_CALENDAR, MARK_CARD, MARK_CLOCK, MARK_CONTACT, MARK_PAGE, MARK_PEBBLE, MARK_RADAR, MARK_TASKS, MARK_WALLET } from '@unlease/design/mark';
 
 import { webPath, type WebApp } from './paths.ts';
 
@@ -24,7 +24,7 @@ export function webAppTagline(app: WebApp): string {
 }
 
 /** Each app's shape on its pebble. */
-const SHAPES: Readonly<Record<WebApp, string>> = { notes: MARK_CARD, pages: MARK_PAGE, contacts: MARK_CONTACT, calendar: MARK_CALENDAR, clock: MARK_CLOCK, wallet: MARK_WALLET, radar: MARK_RADAR };
+const SHAPES: Readonly<Record<WebApp, string>> = { notes: MARK_CARD, pages: MARK_PAGE, contacts: MARK_CONTACT, calendar: MARK_CALENDAR, clock: MARK_CLOCK, wallet: MARK_WALLET, radar: MARK_RADAR, tasks: MARK_TASKS };
 
 /** The app's shape, what it holds cut out, on the 100 grid of the visible tile, placed by `transform`. */
 function drawing(app: WebApp, transform: string): string {
@@ -77,6 +77,8 @@ const EXTRAS: Readonly<Record<WebApp, Record<string, unknown>>> = {
   wallet: { shortcuts: [{ name: 'Cartes', url: '.' }] },
   // A new subject from the installed app's shortcut (`/radar/new`).
   radar: { shortcuts: [{ name: 'Suivre un sujet', url: 'new' }] },
+  // A new task, and the day's plan, from the installed app's shortcuts (`/tasks/new`, `/tasks/plan`).
+  tasks: { shortcuts: [{ name: 'Nouvelle tâche', url: 'new' }, { name: 'Planifier ma journée', url: 'plan' }] },
 };
 
 /**

@@ -29,6 +29,7 @@
       "@unlease/clock/*": ["../packages/clock/src/*"],
       "@unlease/wallet/*": ["../packages/wallet/src/*"],
       "@unlease/radar/*": ["../packages/radar/src/*"],
+      "@unlease/tasks/*": ["../packages/tasks/src/*"],
       "@shared/*": ["./shared/src/*"],
       "@notes/*": ["./notes/src/*"],
       "@pages/*": ["./pages/src/*"],
@@ -37,9 +38,10 @@
       "@clock/*": ["./clock/src/*"],
       "@wallet/*": ["./wallet/src/*"],
       "@radar/*": ["./radar/src/*"],
+      "@tasks/*": ["./tasks/src/*"],
       "@demo/*": ["./demo/*"],
       "@test/*": ["./shared/test/*"]
     }
   },
-  "include": ["shared", "notes/src", "pages/src", "contacts/src", "calendar/src", "clock/src", "wallet/src", "radar/src", "demo"]
+  "include": ["shared", "notes/src", "pages/src", "contacts/src", "calendar/src", "clock/src", "wallet/src", "radar/src", "tasks/src", "demo"]
 }

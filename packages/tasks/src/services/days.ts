@@ -58,3 +58,22 @@ export function momentOf(day: Day, time: string): number {
   const [hours, minutes] = time.split(':').map(Number);
   return new Date(year, month - 1, date, hours ?? 0, minutes ?? 0, 0, 0).getTime();
 }
+
+/** The times a task's time picks from: every half hour. */
+export const HALF_HOURS: readonly string[] = Array.from({ length: 48 }, (_, index) => `${pad(Math.floor(index / 2))}:${index % 2 === 0 ? '00' : '30'}`);
+
+/** A typed day (`19/07/2026`, month first where the region writes it so) as `2026-07-19`; null when it is no such day. */
+export function readTypedDay(typed: string, monthFirst: boolean): Day | null {
+  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(typed.trim());
+  if (!match) return null;
+  const [date, month] = monthFirst ? [Number(match[2]), Number(match[1])] : [Number(match[1]), Number(match[2])];
+  const year = Number(match[3]);
+  const day = `${year}-${pad(month)}-${pad(date)}`;
+  return fromUtc(Date.UTC(year, month - 1, date)) === day ? day : null;
+}
+
+/** A stored day (`2026-07-19`) as a typed field shows it. */
+export function typedDayOf(day: Day, monthFirst: boolean): string {
+  const [year, month, date] = day.split('-');
+  return monthFirst ? `${month}/${date}/${year}` : `${date}/${month}/${year}`;
+}

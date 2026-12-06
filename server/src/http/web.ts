@@ -54,15 +54,15 @@ const TYPES: Readonly<Record<string, string>> = {
 };
 
 /** The apps with a web app of their own, in the suite's order (their ids, as `appsOn` names them). */
-export const WEB_APPS = ['notes', 'pages', 'contacts', 'calendar', 'clock', 'wallet', 'radar'] as const;
+export const WEB_APPS = ['notes', 'pages', 'contacts', 'calendar', 'clock', 'wallet', 'radar', 'tasks'] as const;
 
 type WebApp = (typeof WEB_APPS)[number];
 
 /** Each one's folder in the build and path on the server: its id, but Agenda's `agenda` (as the web build's `WEB_PATHS`). */
-const PATHS: Readonly<Record<WebApp, string>> = { notes: 'notes', pages: 'pages', contacts: 'contacts', calendar: 'agenda', clock: 'clock', wallet: 'wallet', radar: 'radar' };
+const PATHS: Readonly<Record<WebApp, string>> = { notes: 'notes', pages: 'pages', contacts: 'contacts', calendar: 'agenda', clock: 'clock', wallet: 'wallet', radar: 'radar', tasks: 'tasks' };
 
 /** Their names change with their content (Vite's hashes, the fonts' versions). */
-const IMMUTABLE = /^\/(?:notes|pages|contacts|agenda|clock|wallet|radar)\/(?:assets|fonts)\//;
+const IMMUTABLE = /^\/(?:notes|pages|contacts|agenda|clock|wallet|radar|tasks)\/(?:assets|fonts)\//;
 
 /** The site's root holds one file: the worker that retires the single app's (`web/root/sw.js`). */
 const ROOT_FILES: ReadonlySet<string> = new Set(['/sw.js']);

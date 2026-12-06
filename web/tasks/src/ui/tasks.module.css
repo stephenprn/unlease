@@ -1,0 +1,1231 @@
+/*
+ * Tasks' web app: a list of tasks read and ticked many times a day. Calm and dense, as Google Tasks
+ * is: its places as chips across the top (from 1100px the docked navigation), a list on one sheet of
+ * paper with its rows tinted under the pointer, the done ones folded under it; the day's head and its
+ * panel; the planner and the review beside the page; the history by week.
+ */
+
+.screen {
+  max-width: var(--page-narrow);
+  padding: var(--screen-top) var(--screen-side) var(--screen-foot);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lead {
+  margin: -8px 0 0;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+
+/* ── the places across the top ──────────────────────────────────────────── */
+
+.tabsRow {
+  margin: 0 calc(-1 * var(--screen-side));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabsRow::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  .tabsRow {
+    display: none;
+  }
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  width: max-content;
+  margin: 0;
+  padding: 2px var(--screen-side) 4px;
+  list-style: none;
+}
+
+.tab,
+.tabNew {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  max-width: 230px;
+  padding: 0 16px;
+  border-radius: var(--cut-chip);
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+.tab {
+  border: 1px solid var(--hairline);
+  background: color-mix(in srgb, var(--paper) 84%, transparent);
+  box-shadow: var(--lift-card);
+}
+
+.tab[aria-current='page'] {
+  border-color: transparent;
+  background: var(--action-container);
+  color: var(--on-action-container);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .tab:not([aria-current='page']):hover {
+    background: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  }
+}
+
+.tab:active {
+  background: color-mix(in srgb, var(--ink) 10%, var(--paper));
+}
+
+.tab:focus-visible,
+.tabNew:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.tabName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tabCount {
+  color: var(--ink-muted);
+}
+
+.tab[aria-current='page'] .tabCount {
+  color: inherit;
+}
+
+.tabNew {
+  gap: 6px;
+  padding: 0 14px;
+  border: 1px dashed var(--dashed);
+  background: transparent;
+  color: var(--link);
+  font: inherit;
+}
+
+@media (hover: hover) {
+  .tabNew:hover {
+    background: color-mix(in srgb, var(--link) 8%, transparent);
+  }
+}
+
+.tabNew:active {
+  background: color-mix(in srgb, var(--link) 12%, transparent);
+}
+
+/* ── heads ──────────────────────────────────────────────────────────────── */
+
+.dayHead,
+.listHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+}
+
+.listHead {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.dayTitles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dayTitle,
+.listTitle {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.dayMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+/* More than a full day: said in the second ink, never in red. */
+.full {
+  color: var(--ink-muted);
+}
+
+.full::before {
+  content: '·';
+  margin-inline-end: 12px;
+}
+
+.dayMeta > .full:first-child::before {
+  content: none;
+}
+
+.dayActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.closedLine,
+.allDone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.allDone {
+  padding: 16px 4px;
+  color: var(--ink);
+}
+
+/* What was left over: one line on a panel, its decision at its end. */
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 16px;
+}
+
+.notice > svg {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.noticeText {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+/* ── the quick line ─────────────────────────────────────────────────────── */
+
+.quick {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* A field: frosted, the field's veil, its edge, the search strip's corner. */
+.quickField {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--outline);
+  border-radius: var(--cut-field);
+  background: var(--field-veil);
+  backdrop-filter: var(--field-frost);
+  color: var(--ink-muted);
+  cursor: text;
+  transition: border-color var(--duration-short) var(--ease-standard);
+}
+
+.quickField:focus-within {
+  border-color: var(--focus);
+  outline: 1px solid var(--focus);
+}
+
+.quickInput {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  outline: none;
+}
+
+.quickInput::placeholder {
+  color: var(--ink-muted);
+}
+
+.quickFound {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 4px;
+  color: var(--ink-muted);
+  animation: settle var(--duration-short) var(--ease-decelerate);
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ── a list on its sheet ────────────────────────────────────────────────── */
+
+.sheet {
+  padding: 6px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rowItem {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 52px;
+  padding: 4px 4px 4px 2px;
+  border-radius: var(--row-outer, var(--cut-tab));
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+  }
+}
+
+.rowItem[data-sub] .row {
+  padding-inline-start: 36px;
+  min-height: 44px;
+}
+
+.rowMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  align-self: stretch;
+  padding: 9px 4px;
+  border-radius: var(--cut-small);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.rowMain:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.rowTitle {
+  overflow-wrap: anywhere;
+}
+
+/* Done: the words step back with the box (the second ink), struck through once. */
+.rowItem[data-done] .rowTitle {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--ink-muted) 70%, transparent);
+}
+
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 0;
+  color: var(--ink-muted);
+}
+
+.metaSlot {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.metaDot {
+  width: 3px;
+  height: 3px;
+  margin: 0 8px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.metaPart {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.notesHint {
+  max-width: 28ch;
+  display: inline-block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Its day: a small outlined chip; today's on the well, a late one in the accent's ink. */
+.due {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--outline);
+  border-radius: var(--cut-detail);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.due[data-today] {
+  border-color: transparent;
+  background: var(--paper-high);
+}
+
+.due[data-late] {
+  color: var(--link);
+  border-color: color-mix(in srgb, var(--link) 45%, transparent);
+}
+
+/* A task that comes back, when it is due again: the primary's ink; late, Safran. */
+.metaPart[data-gauge='due'] {
+  color: var(--focus);
+}
+
+.metaPart[data-gauge='late'] {
+  color: color-mix(in srgb, var(--waiting) 70%, var(--ink));
+}
+
+.star {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.star[aria-pressed='true'] {
+  color: var(--ink);
+}
+
+/* Put off often: a calm line under the row, its three ways out. */
+.stale {
+  margin: 0 8px 6px 46px;
+  padding: 8px 4px 2px 12px;
+  border-left: 1px solid var(--hairline);
+}
+
+.stale > p {
+  margin: 0;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+
+.staleActions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin-inline-start: -10px;
+}
+
+.anchor {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+}
+
+/* ── folded sections ────────────────────────────────────────────────────── */
+
+.fold {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.foldHead {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px 0 6px;
+  border: 0;
+  border-radius: var(--cut-tab);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .foldHead:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.foldChevron {
+  transform: rotate(-90deg);
+  transition: transform var(--duration-short) var(--ease-standard);
+}
+
+.foldHead[aria-expanded='true'] .foldChevron {
+  transform: none;
+}
+
+/* ── tasks that come back ───────────────────────────────────────────────── */
+
+.routine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 6px 4px 8px;
+  border-radius: var(--row-outer, var(--cut-tab));
+}
+
+@media (hover: hover) {
+  .routine:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+  }
+}
+
+.routine > .rowMain {
+  flex: 1 1 260px;
+}
+
+.routineActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+
+/* The gauge: a thin track on the well, filling toward the rhythm. */
+.gauge {
+  display: block;
+  width: min(220px, 100%);
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--paper-high);
+  overflow: hidden;
+}
+
+.gaugeFill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--ink-faint);
+  transition: inline-size var(--duration-medium) var(--ease-standard);
+}
+
+.gauge[data-step='due'] .gaugeFill {
+  background: var(--focus);
+}
+
+.gauge[data-step='late'] .gaugeFill {
+  background: var(--waiting);
+}
+
+/* ── the history ────────────────────────────────────────────────────────── */
+
+.week {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.weekHead {
+  margin: 8px 4px 0;
+  color: var(--ink-muted);
+}
+
+.historyRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--row-outer, var(--cut-tab));
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+a.historyRow,
+button.historyRow {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  a.historyRow:hover,
+  button.historyRow:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+  }
+}
+
+.historyText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.historyText > :global(.t-meta) {
+  color: var(--ink-muted);
+}
+
+.historyNote {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: italic;
+}
+
+/* A dot per task planned, filled once done: the day at a glance. */
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 96px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  corner-shape: round;
+  border: 1.5px solid var(--ink-faint);
+}
+
+.dot[data-done] {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.historyClosed {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.outcome {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--cut-small);
+  background: var(--paper-high);
+  color: var(--ink-muted);
+}
+
+.outcome[data-outcome='done'] {
+  background: var(--action-container);
+  color: var(--on-action-container);
+}
+
+.outcome[data-outcome='dropped'] {
+  background: transparent;
+}
+
+.dayNote {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--cut-panel);
+  background: var(--paper-high);
+}
+
+.dayNote > svg {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.dayNote > p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* ── the bin ────────────────────────────────────────────────────────────── */
+
+.binList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.binRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px 10px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--cut-panel);
+  box-shadow: var(--lift-card);
+}
+
+.binText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+/* ── the navigation ─────────────────────────────────────────────────────── */
+
+.navCount {
+  color: var(--ink-muted);
+}
+
+.navLists {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hairline);
+}
+
+/* ── the form ───────────────────────────────────────────────────────────── */
+
+.footStart {
+  margin-inline-end: auto;
+}
+
+.toggles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  margin: 0 -12px;
+}
+
+.toggle,
+.refRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--cut-tab);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+.toggle > svg,
+.refRow > svg {
+  flex: none;
+}
+
+@media (hover: hover) {
+  .toggle:hover,
+  .refRow:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.toggle:active,
+.refRow:active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.toggle:focus-visible,
+.refRow:focus-visible {
+  outline-offset: -2px;
+}
+
+.toggleText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggleText > :global(.t-meta) {
+  color: var(--ink-muted);
+}
+
+.refRow {
+  border: 1px solid var(--hairline);
+  margin: 0;
+}
+
+.parentLink {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--cut-small);
+  background: var(--paper-high);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.whenRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.whenField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 200px;
+}
+
+.whenField > :global(.t-meta-strong) {
+  color: var(--ink-muted);
+}
+
+/* The day: drawn as a field, pressed whole. */
+.dayButton {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--outline);
+  border-radius: var(--cut-field);
+  background: var(--field-veil);
+  backdrop-filter: var(--field-frost);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dayButton > svg {
+  color: var(--ink-muted);
+}
+
+.dayButton:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+  border-color: var(--focus);
+}
+
+.timeField {
+  flex: 0 1 180px;
+}
+
+.fieldHelp {
+  margin: -8px 0 0;
+  color: var(--ink-muted);
+}
+
+.repeatDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--cut-panel);
+  background: var(--paper-high);
+}
+
+.everyRow {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.everyField {
+  flex: 0 0 96px;
+}
+
+.everyRow > :last-child {
+  flex: 1;
+}
+
+.subtasks,
+.doneLog {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.subtasks > :global(.t-meta-strong),
+.doneLog > :global(.t-meta-strong) {
+  color: var(--ink-muted);
+}
+
+.doneLog > :global(.t-meta) {
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+
+.subtaskList {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.subtask {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.subtaskTitle {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--cut-small);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .subtaskTitle:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.subtask[data-done] .subtaskTitle {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.subtaskAdd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--cut-field);
+  color: var(--link);
+}
+
+.subtaskAdd > input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  outline: none;
+}
+
+.subtaskAdd:focus-within {
+  background: var(--field-veil);
+  outline: 1px solid var(--focus);
+}
+
+/* ── the day picker ─────────────────────────────────────────────────────── */
+
+.dayChoices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dayChoice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--row-outer, var(--cut-tab));
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dayChoice > svg {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.dayChoice[aria-selected='true'] {
+  background: var(--action-container);
+  color: var(--on-action-container);
+}
+
+.dayChoice[aria-selected='true'] > svg {
+  color: inherit;
+}
+
+@media (hover: hover) {
+  .dayChoice:not([aria-selected='true']):hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.dayChoiceName {
+  flex: 1;
+}
+
+.dayChoiceName::first-letter {
+  text-transform: uppercase;
+}
+
+.dayTyped {
+  padding: 10px 6px 4px;
+  border-top: 1px solid var(--hairline);
+  margin-top: 6px;
+}
+
+/* ── the planner ────────────────────────────────────────────────────────── */
+
+.plannerTop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+
+.plannerCount {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.planGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.planGroupHead {
+  margin: 8px 4px 0;
+  color: var(--ink-muted);
+}
+
+.planRows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 8px 6px 12px;
+  border: 0;
+  border-radius: var(--cut-tab);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .planRow:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.planRow:active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.planRow:focus-visible {
+  outline-offset: -2px;
+}
+
+.planText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.planText > :global(.t-meta) {
+  color: var(--ink-muted);
+}
+
+/* In or out: a plus in the link's ink, or the leaf's tick pebble once in today. */
+.planMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  color: var(--link);
+  transition: background-color var(--duration-short) var(--ease-standard), color var(--duration-short) var(--ease-standard);
+}
+
+.planRow[aria-pressed='true'] .planMark {
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+/* ── the review ─────────────────────────────────────────────────────────── */
+
+.reviewSummary {
+  margin: 0;
+}
+
+.reviewRows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reviewRow {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--cut-panel);
+  background: var(--paper);
+}
+
+.reviewTask {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.reviewTask > :global(.t-meta) {
+  color: var(--ink-muted);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--outline);
+  border-radius: var(--cut-small);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .choice:not([aria-pressed='true']):hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.choice[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--action-container);
+  color: var(--on-action-container);
+  font-weight: 600;
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ── Réglages ───────────────────────────────────────────────────────────── */
+
+.promptDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 12px 8px 52px;
+}
+
+@media (max-width: 719px) {
+  .promptDetails {
+    padding-inline-start: 12px;
+  }
+
+  .stale {
+    margin-inline-start: 24px;
+  }
+
+  .dayActions {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quickFound {
+    animation: none;
+  }
+}
+
+/* The forms beside the page: as wide and as tall as the side sheet (Agenda's « Demander à Claude »). */
+.form {
+  --frame-width: 100%;
+  height: 100%;
+}
