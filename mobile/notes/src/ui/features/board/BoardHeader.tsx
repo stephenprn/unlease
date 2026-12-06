@@ -3,7 +3,7 @@
  * head of the wall and scrolling away with it, the sync line, then the one row Réglages chose
  * (`BoardRow`): a chip per collection (its emblem, name and count) ending in a dashed
  * "+ Collection", a chip per label (its tag, name and count), or the board's filters (« Toutes »,
- * « Cette semaine », « À faire », « Listes », each with its count). While notes are picked the
+ * « Cette semaine », « Listes », each with its count). While notes are picked the
  * selection bar lies over the strip and the chips rest: nothing moves.
  */
 import React, { memo } from 'react';

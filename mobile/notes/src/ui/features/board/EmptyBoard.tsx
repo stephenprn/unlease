@@ -28,7 +28,6 @@ const COPY: Record<Kind, { title: string; body: string }> = {
 /** A filter that keeps nothing of a board that holds notes: what it would show, and the way back to all of them. */
 const FILTER_COPY: Record<Exclude<BoardFilter, 'all'>, { title: string; body: string; scene: CollageScene }> = {
   week: { title: tx('Nothing written this week'), body: tx('The notes and lists you write or change show here for seven days.'), scene: 'notes' },
-  todo: { title: tx('Nothing left to do'), body: tx('Lists with items left to tick, and notes with a reminder coming up or missed this week, show here.'), scene: 'reminders' },
   lists: { title: tx('No lists'), body: tx('The lists you make show here.'), scene: 'notes' },
 };
 
