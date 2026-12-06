@@ -33,8 +33,8 @@ export function itemTitle(item: AgendaItem): string {
       return item.occurrence.event.title.trim() || t('Untitled');
     case 'birthday':
       return birthdayTitle(item.birthday.name, item.birthday.age);
-    case 'reminder':
-      return item.reminder.title || t('Untitled');
+    case 'task':
+      return item.task.title || t('Untitled');
     case 'page':
       return item.page.title || t('Untitled');
   }
@@ -56,8 +56,8 @@ export function itemTime(item: AgendaItem, day: string, twelveHours: boolean): s
       if (occurrence.lastDay > day) return t('From {clock}', { clock: clockWords(formatClock(occurrence.startAt), twelveHours) });
       return timeRange(occurrence, twelveHours);
     }
-    case 'reminder':
-      return clockWords(formatClock(item.reminder.at), twelveHours);
+    case 'task':
+      return item.task.time ? clockWords(item.task.time, twelveHours) : t('All day');
     case 'page':
       return item.page.time ? clockWords(item.page.time, twelveHours) : t('All day');
     case 'birthday':

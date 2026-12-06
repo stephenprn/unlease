@@ -1,6 +1,6 @@
 /**
  * What the app does beside its screens: the reminders it arms (and cancels), the layers of the other
- * apps it shows (Carnet's reminders, Pages' days), the gift ideas it finds, an `.ics` planned for import.
+ * apps it shows (Tasks' dated tasks, Pages' days), the gift ideas it finds, an `.ics` planned for import.
  */
 import { CALENDAR_PREFS_DEFAULTS } from '@unlease/calendar/models/prefs';
 import { blankDraft } from '@unlease/calendar/services/editing';
@@ -16,6 +16,8 @@ import { resetReminders } from '@shared/platform/reminders';
 import { agendaIn, itemsOn } from '../agenda';
 import { giftIdeas } from '../gifts';
 import { pressed } from '@platform/notifications';
+import { TASK_FIELD_DEFAULTS } from '@unlease/tasks/models/task';
+import { taskFields } from '@unlease/tasks/sync/entities';
 import { keepAlarmsFresh, reconcileAlarms, REFRESH_MINUTES } from '../reminders';
 import { addEvent, deleteLabel, createLabel, removeImported, undoImport, writeImport } from '../store/actions';
 import { loadLibrary, resetLibrary, useLibraryStore, writeLocal } from '../store/libraryStore';
@@ -107,18 +109,17 @@ describe('reminders', () => {
 });
 
 describe('the layers', () => {
-  it('shows Carnet’s reminders and Pages’ days beside the events', () => {
-    const at = dayToInstant(addDays(day, 1)) + 18 * 3_600_000;
+  it('shows Tasks’ dated tasks and Pages’ days beside the events', () => {
     writeLocal([
-      { type: 'note', id: 'n1', patch: { kind: 'text', title: 'Appeler le plombier', body: '', rich: false, reminderAt: at, labelIds: [], position: 'a0', pinned: false, archived: false, trashedAt: null, createdAt: 1, deletedAt: null } },
+      { type: 'task', id: 't1', patch: taskFields({ ...TASK_FIELD_DEFAULTS, doneDays: [], listId: 'my-tasks', position: 'a0', createdAt: 1, deletedAt: null, title: 'Appeler le plombier', due: addDays(day, 1), time: '18:00' }) },
       { type: 'block', id: 'p1', patch: { kind: 'page', parentId: null, position: 'a0', text: 'Voyage', createdAt: 1, deletedAt: null } },
       { type: 'block', id: 'b1', patch: { kind: 'text', parentId: 'p1', position: 'a0', text: `Départ {@date=${addDays(day, 1)}}`, createdAt: 1, deletedAt: null } },
     ]);
     const state = useLibraryStore.getState();
     const agenda = agendaIn(state, { ...CALENDAR_PREFS_DEFAULTS, pageDates: true }, day, addDays(day, 3));
     const kinds = itemsOn(state, agenda, addDays(day, 1)).map(item => item.kind);
-    expect(kinds).toEqual(['page', 'reminder']);
-    expect(itemsOn(state, agendaIn(state, { ...CALENDAR_PREFS_DEFAULTS, noteReminders: false, pageDates: false }, day, addDays(day, 3)), addDays(day, 1))).toHaveLength(0);
+    expect(kinds).toEqual(['page', 'task']);
+    expect(itemsOn(state, agendaIn(state, { ...CALENDAR_PREFS_DEFAULTS, tasks: false, pageDates: false }, day, addDays(day, 3)), addDays(day, 1))).toHaveLength(0);
   });
 
   it('finds the gift ideas kept for someone in « Cadeaux »: by the people a link names, or by an older client’s comment', () => {

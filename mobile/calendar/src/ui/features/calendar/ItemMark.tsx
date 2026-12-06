@@ -15,7 +15,7 @@ import type { AgendaItem } from '@app/agenda';
 import { AppText, Icon, Organic } from '@shared/ui/components';
 import { useTheme } from '@shared/ui/theme/ThemeProvider';
 
-const LAYER_GLYPHS: Readonly<Record<Exclude<DayItem['kind'], 'event'>, GlyphName>> = { birthday: 'cake', reminder: 'bell', page: 'page' };
+const LAYER_GLYPHS: Readonly<Record<Exclude<DayItem['kind'], 'event'>, GlyphName>> = { birthday: 'cake', task: 'boxChecked', page: 'page' };
 
 function ItemMarkComponent({ item }: { readonly item: AgendaItem | DayItem }) {
   const theme = useTheme();

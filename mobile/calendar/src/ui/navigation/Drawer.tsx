@@ -53,8 +53,8 @@ export interface DrawerProps {
 export const VIEW_GLYPHS: Readonly<Record<CalendarView, GlyphName>> = { today: 'today', schedule: 'list', day: 'rows', threeDays: 'columns', week: 'grid', month: 'calendar', year: 'apps' };
 
 /** What the other apps lay on the calendar, each a chip shown or not on this phone. */
-type Layer = 'birthdays' | 'noteReminders' | 'pageDates' | 'weather';
-const LAYER_GLYPHS: Readonly<Record<Layer, GlyphName>> = { birthdays: 'cake', noteReminders: 'bell', pageDates: 'page', weather: 'sun' };
+type Layer = 'birthdays' | 'tasks' | 'pageDates' | 'weather';
+const LAYER_GLYPHS: Readonly<Record<Layer, GlyphName>> = { birthdays: 'cake', tasks: 'boxChecked', pageDates: 'page', weather: 'sun' };
 
 /** The views, a grid of six tiles (three by two): the chosen one on the primary's wash, as a chosen row. */
 const ViewTiles = memo(function ViewTiles({ chosen, onView }: { chosen: CalendarView | null; onView: (view: CalendarView) => void }) {
@@ -188,7 +188,7 @@ function DrawerComponent({ open, view, label, onClose, onPlace }: DrawerProps) {
   const layers: { readonly key: Layer; readonly title: string; readonly app: string | null }[] = [
     // Each named for what it lays, the app it comes from under it.
     { key: 'birthdays', title: t('Birthdays'), app: APPS.contacts.name },
-    { key: 'noteReminders', title: t('Reminders'), app: APPS.notes.name },
+    { key: 'tasks', title: t('Tasks [layer]'), app: APPS.tasks.name },
     { key: 'pageDates', title: t('Dates in pages'), app: APPS.pages.name },
     { key: 'weather', title: t('Weather'), app: null },
   ];

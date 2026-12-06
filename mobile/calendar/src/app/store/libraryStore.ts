@@ -1,15 +1,17 @@
 /**
  * Agenda's library: the suite's library engine (`@shared/app/store/library`: every record in memory,
  * written through to SQLite, merged with the server's) over Agenda's projection (`calendarProjection`)
- * and those of the apps it shows, borrowed as leaves: Carnet's (`carnet`: its notes' reminders, the
+ * and those of the apps it shows, borrowed as leaves: Carnet's (`carnet`: the
  * gift ideas of « Cadeaux », the names of the notes and links mentioned), Contacts' (`people`: the
- * birthdays, the guests) and Pages' (`blocks`: the days written in pages, the pages mentioned).
+ * birthdays, the guests), Pages' (`blocks`: the days written in pages, the pages mentioned) and,
+ * Agenda's own, Tasks' (`todo`: the tasks with a day).
  */
 import type { SyncRecord } from '@unlease/core/sync/record';
 // Every app's record types, declared before the first sync names what it pulls (`syncedTypes`).
 import '@unlease/notes/sync/types';
 import '@unlease/contacts/sync/types';
 import '@unlease/pages/sync/types';
+import '@unlease/tasks/sync/types';
 import '@unlease/calendar/sync/types';
 import { combineProjections, createLibrary, type LocalChange } from '@shared/app/store/library';
 import { notesProjection, type NotesState } from '@carnet/app/store/notesProjection';
@@ -18,14 +20,15 @@ import { blocksProjection, type BlocksState } from '@pages-app/app/store/blocksP
 
 import { calendarProjection, type CalendarState } from './calendarProjection';
 import { nested } from './nested';
+import { tasksProjection, type TasksState } from './tasksProjection';
 
 export type { LocalChange } from '@shared/app/store/library';
 
-export type LibraryState = CalendarState & BlocksState & { readonly carnet: NotesState; readonly people: ContactsState };
+export type LibraryState = CalendarState & BlocksState & { readonly carnet: NotesState; readonly people: ContactsState; readonly todo: TasksState };
 
 const library = createLibrary<LibraryState>(
   'calendar',
-  combineProjections(combineProjections(combineProjections(calendarProjection(), blocksProjection()), nested('carnet', notesProjection())), nested('people', contactsProjection())) as never,
+  combineProjections(combineProjections(combineProjections(combineProjections(calendarProjection(), blocksProjection()), nested('carnet', notesProjection())), nested('people', contactsProjection())), nested('todo', tasksProjection())) as never,
 );
 
 export const useLibraryStore = library.useStore;

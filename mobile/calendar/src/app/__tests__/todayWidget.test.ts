@@ -1,8 +1,9 @@
-/** What « Aujourd'hui »'s widget is handed: today and the day after in reading order, Carnet's missed reminders, tomorrow and its count, the weather when known. */
+/** What « Aujourd'hui »'s widget is handed: today and the day after in reading order, Tasks' tasks gone by, tomorrow and its count, the weather when known. */
 import { CALENDAR_PREFS_DEFAULTS } from '@unlease/calendar/models/prefs';
 import { blankDraft } from '@unlease/calendar/services/editing';
 import { addDays, today, wallToInstant } from '@unlease/calendar/services/time';
-import { noteFields } from '@unlease/notes/sync/entities';
+import { TASK_FIELD_DEFAULTS } from '@unlease/tasks/models/task';
+import { taskFields } from '@unlease/tasks/sync/entities';
 import { closeDatabase, openDatabase } from '@shared/data/db/database';
 
 import { addEvent } from '../store/actions';
@@ -27,11 +28,7 @@ describe('« Aujourd’hui »’s widget', () => {
     addEvent({ ...blankDraft(`${tomorrow}T09:00`, `${tomorrow}T10:00`, ''), title: 'Standup' });
     for (const hour of [11, 12, 13, 14]) addEvent({ ...blankDraft(`${tomorrow}T${hour}:00`, `${tomorrow}T${hour}:30`, ''), title: `Réunion ${hour}` });
     writeLocal([
-      {
-        type: 'note',
-        id: 'missed',
-        patch: noteFields({ kind: 'text', title: 'Payer la facture', body: '', color: null, pinned: false, archived: false, trashedAt: null, labelIds: [], position: 'a0', reminderAt: at(`${addDays(day, -1)}T18:00`), code: '', hint: '', createdAt: 1, deletedAt: null }),
-      },
+      { type: 'task', id: 'missed', patch: taskFields({ ...TASK_FIELD_DEFAULTS, doneDays: [], listId: 'my-tasks', position: 'a0', createdAt: 1, deletedAt: null, title: 'Payer la facture', due: addDays(day, -1), time: '18:00' }) },
     ]);
     const payload = todayPayload(useLibraryStore.getState(), CALENDAR_PREFS_DEFAULTS, at(`${day}T08:00`), { day, code: 3, max: 14, min: 7, rain: 0 });
 
@@ -48,20 +45,16 @@ describe('« Aujourd’hui »’s widget', () => {
     expect(payload.days[1]!.weather).toBe('');
 
     expect(payload.overdueTitle).toBe('En retard');
-    expect(payload.overdue).toEqual([expect.objectContaining({ title: 'Payer la facture', time: 'Hier · 18:00', open: 'carnet://note/missed', moment: true })]);
+    expect(payload.overdue).toEqual([expect.objectContaining({ title: 'Payer la facture', time: 'Hier · 18:00', open: 'unlease-tasks://task/missed', moment: true })]);
     expect(payload.words.now).toBe('En cours');
   });
 
-  it('leaves Carnet’s reminders out with their layer, and asks the weather at the day’s placed events, then home', () => {
+  it('leaves Tasks’ tasks out with their layer, and asks the weather at the day’s placed events, then home', () => {
     addEvent({ ...blankDraft(`${day}T12:30`, `${day}T13:30`, ''), title: 'Déjeuner', place: 'Lyon' });
     writeLocal([
-      {
-        type: 'note',
-        id: 'missed',
-        patch: noteFields({ kind: 'text', title: 'Payer', body: '', color: null, pinned: false, archived: false, trashedAt: null, labelIds: [], position: 'a0', reminderAt: at(`${addDays(day, -2)}T09:00`), code: '', hint: '', createdAt: 1, deletedAt: null }),
-      },
+      { type: 'task', id: 'missed', patch: taskFields({ ...TASK_FIELD_DEFAULTS, doneDays: [], listId: 'my-tasks', position: 'a0', createdAt: 1, deletedAt: null, title: 'Payer', due: addDays(day, -2), time: '09:00' }) },
     ]);
-    const prefs = { ...CALENDAR_PREFS_DEFAULTS, noteReminders: false, homePlace: 'Paris' };
+    const prefs = { ...CALENDAR_PREFS_DEFAULTS, tasks: false, homePlace: 'Paris' };
     expect(todayPayload(useLibraryStore.getState(), prefs, at(`${day}T08:00`)).overdue).toEqual([]);
     expect(todayWeatherPlaces(useLibraryStore.getState(), prefs, at(`${day}T08:00`))).toEqual(['Lyon', 'Paris']);
   });

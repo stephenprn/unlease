@@ -79,8 +79,8 @@ function titleOf(item: DayItem): string {
       return item.occurrence.event.title.trim() || t('Untitled');
     case 'birthday':
       return birthdayTitle(item.birthday.name, item.birthday.age);
-    case 'reminder':
-      return item.reminder.title || t('Untitled');
+    case 'task':
+      return item.task.title || t('Untitled');
     case 'page':
       return item.page.title || t('Untitled');
   }
@@ -92,8 +92,8 @@ function openOf(item: DayItem): string {
       return `event/${encodeURIComponent(item.occurrence.seriesId)}?at=${encodeURIComponent(item.occurrence.occurrence)}`;
     case 'birthday':
       return `birthday/${encodeURIComponent(item.birthday.contactId)}`;
-    case 'reminder':
-      return `${appScheme('notes')}://note/${encodeURIComponent(item.reminder.noteId)}`;
+    case 'task':
+      return `${appScheme('tasks')}://task/${encodeURIComponent(item.task.taskId)}`;
     case 'page':
       return `${appScheme('pages')}://page/${encodeURIComponent(item.page.pageId)}`;
   }
@@ -109,7 +109,7 @@ function asRow(row: DayRow, day: string, twelve: boolean): TodayWidgetRow {
     color: item.kind === 'event' ? (item.color ?? '') : LAYER_COLORS[item.kind],
     open: openOf(item),
     allDay: row.allDay,
-    moment: item.kind === 'reminder',
+    moment: item.kind === 'task' && item.task.at !== null,
     startAt: row.startAt,
     endAt: row.endAt,
   };
@@ -141,17 +141,17 @@ export function todayPayload(state: LibraryState, prefs: CalendarPrefs, now: num
     id: 'today',
     days,
     overdueTitle: t('Overdue'),
-    overdue: gathered.overdue.map(reminder => ({
-      key: reminder.key,
-      title: reminder.title || t('Untitled'),
-      time: overdueWords(reminder, first, prefs.twelveHours),
+    overdue: gathered.overdue.map(task => ({
+      key: task.key,
+      title: task.title || t('Untitled'),
+      time: overdueWords(task, first, prefs.twelveHours),
       place: '',
-      color: LAYER_COLORS.reminder,
-      open: `${appScheme('notes')}://note/${encodeURIComponent(reminder.noteId)}`,
-      allDay: false,
-      moment: true,
-      startAt: reminder.at,
-      endAt: reminder.at,
+      color: LAYER_COLORS.task,
+      open: `${appScheme('tasks')}://task/${encodeURIComponent(task.taskId)}`,
+      allDay: task.at === null,
+      moment: task.at !== null,
+      startAt: task.at ?? 0,
+      endAt: task.at ?? 0,
     })),
     words: { now: t('Happening now'), nowLine: t('Now'), empty: t('Nothing planned today'), done: t('Nothing else today'), more: t('+{count}') },
   };

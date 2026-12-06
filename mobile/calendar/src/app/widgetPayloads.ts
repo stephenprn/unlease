@@ -119,8 +119,8 @@ function widgetItemWords(item: AgendaItem, day: string, twelve: boolean): Omit<W
     }
     case 'birthday':
       return { key: item.key, title: birthdayTitle(item.birthday.name, item.birthday.age), time: t('All day'), place: '', color: LAYER_COLORS.birthday, open: `birthday/${encodeURIComponent(item.birthday.contactId)}`, endAt: end };
-    case 'reminder':
-      return { key: item.key, title: item.reminder.title || t('Untitled'), time: clockWords(formatClock(item.reminder.at), twelve), place: '', color: LAYER_COLORS.reminder, open: `${appScheme('notes')}://note/${encodeURIComponent(item.reminder.noteId)}`, endAt: item.reminder.at + 30 * 60_000 };
+    case 'task':
+      return { key: item.key, title: item.task.title || t('Untitled'), time: item.task.time ? clockWords(item.task.time, twelve) : t('All day'), place: '', color: LAYER_COLORS.task, open: `${appScheme('tasks')}://task/${encodeURIComponent(item.task.taskId)}`, endAt: item.task.at !== null ? item.task.at + 30 * 60_000 : end };
     case 'page':
       return { key: item.key, title: item.page.title || t('Untitled'), time: item.page.time ? clockWords(item.page.time, twelve) : t('All day'), place: '', color: LAYER_COLORS.page, open: `${appScheme('pages')}://page/${encodeURIComponent(item.page.pageId)}`, endAt: end };
   }
@@ -160,15 +160,15 @@ export function monthPayload(state: LibraryState, prefs: CalendarPrefs, now: num
   return { id: 'month', weekdays: Array.from({ length: 7 }, (_, index) => narrowWeekday((prefs.weekStart + index) % 7)), months };
 }
 
-/** Whether an item takes its whole day (an all-day event, a day inside a longer one, a birthday, a page's day without a time). */
+/** Whether an item takes its whole day (an all-day event, a day inside a longer one, a birthday, a task's or a page's day without a time). */
 function wholeDay(item: AgendaItem, day: string): boolean {
   switch (item.kind) {
     case 'event':
       return item.occurrence.allDay || (item.occurrence.firstDay < day && item.occurrence.lastDay > day);
     case 'birthday':
       return true;
-    case 'reminder':
-      return false;
+    case 'task':
+      return item.task.time === null;
     case 'page':
       return item.page.time === null;
   }

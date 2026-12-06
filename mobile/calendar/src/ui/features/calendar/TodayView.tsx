@@ -19,7 +19,7 @@ import { t } from '@unlease/core/i18n';
 import { formatClock, plural } from '@unlease/core/services/format';
 import { LAYER_COLORS } from '@unlease/calendar/services/colors';
 import { birthdayTitle, clockWords, weekdayDay } from '@unlease/calendar/services/eventText';
-import type { ReminderItem } from '@unlease/calendar/services/layers';
+import type { TaskItem } from '@unlease/calendar/services/layers';
 import { overdueWords, rowStateWords, rowTimeWords, weatherPlaces, weatherWords, type DayItem, type DayRow } from '@unlease/calendar/services/today';
 import { weatherKind } from '@unlease/calendar/services/weather';
 import { GEOMETRY } from '@unlease/design/palette';
@@ -27,7 +27,7 @@ import { SHAPES } from '@unlease/design/shapes';
 import { useTodayPlan } from '@app/hooks/useTodayPlan';
 import { useWeather } from '@app/hooks/useWeather';
 
-import { AppText, Button, EdgeScrollView, EmptyLine, EmptyState, FAB_CLEARANCE, Icon, Tappable, useArrivals } from '@shared/ui/components';
+import { AppText, Button, EdgeScrollView, EmptyLine, EmptyState, FAB_CLEARANCE, Icon, IconButton, Tappable, useArrivals } from '@shared/ui/components';
 import { useAgendaPull } from './useAgendaPull';
 import { listIn, listPressDelay } from '@shared/ui/theme/motion';
 import { corners } from '@shared/ui/theme/shape';
@@ -44,8 +44,10 @@ export interface TodayViewProps {
   /** Whether « Note du jour » can be offered: a server, running Pages. */
   readonly journal: boolean;
   readonly onOpen: (item: DayItem, day: string) => void;
-  /** A note of Carnet's, by its id: a reminder missed. */
-  readonly onOpenNote: (noteId: string) => void;
+  /** A task of Tasks', by its id: one whose day went by. */
+  readonly onOpenTask: (taskId: string) => void;
+  /** « Fait » on a task: ticked here, as Tasks ticks it. */
+  readonly onDone: (task: TaskItem) => void;
   /** « Note du jour »: its page, opened (`pageId`) or made first. */
   readonly onJournal: (pageId: string | null) => void;
   readonly onCreate: () => void;
@@ -59,8 +61,8 @@ function titleOf(item: DayItem): string {
       return item.occurrence.event.title.trim() || t('Untitled');
     case 'birthday':
       return birthdayTitle(item.birthday.name, item.birthday.age);
-    case 'reminder':
-      return item.reminder.title || t('Untitled');
+    case 'task':
+      return item.task.title || t('Untitled');
     case 'page':
       return item.page.title || t('Untitled');
   }
@@ -77,6 +79,7 @@ const Row = memo(function ListLine({
   over,
   label,
   directions = '',
+  done,
   onPress,
 }: {
   lead: React.ReactNode;
@@ -89,6 +92,8 @@ const Row = memo(function ListLine({
   label: string;
   /** Where its « Y aller » leads ('' none). */
   directions?: string;
+  /** « Fait » at its end (a task), its words for TalkBack. */
+  done?: { readonly label: string; readonly onPress: () => void };
   onPress: () => void;
 }) {
   const styles = useThemedStyles(makeStyles);
@@ -110,18 +115,19 @@ const Row = memo(function ListLine({
         </AppText>
       ) : null}
       {directions ? <DirectionsButton place={directions} /> : null}
+      {done ? <IconButton icon="check" label={done.label} tone="ink" onPress={done.onPress} /> : null}
     </Tappable>
   );
 });
 
-function ItemRow({ row, day, now, today, twelveHours, onOpen }: { row: DayRow; day: string; now: number; today: string; twelveHours: boolean; onOpen: (item: DayItem, day: string) => void }) {
+function ItemRow({ row, day, now, today, twelveHours, onOpen, onDone }: { row: DayRow; day: string; now: number; today: string; twelveHours: boolean; onOpen: (item: DayItem, day: string) => void; onDone?: (task: TaskItem) => void }) {
   const theme = useTheme();
   const item = row.item;
   const place = item.kind === 'event' ? item.occurrence.event.place.trim() : '';
   const time = rowTimeWords(row, day, twelveHours);
   const end = day === today ? rowStateWords(row, now, today) : '';
-  // A reminder's moment come is still to do (« Fait » in Carnet clears it): its time says so in danger ink.
-  const due = item.kind === 'reminder' && row.state === 'past';
+  // A task's moment come is still to do (« Fait » ticks it): its time says so in danger ink.
+  const due = item.kind === 'task' && row.state === 'past';
   const title = titleOf(item);
   const over = row.state === 'past' && !due;
   return (
@@ -141,6 +147,7 @@ function ItemRow({ row, day, now, today, twelveHours, onOpen }: { row: DayRow; d
       over={over}
       label={[title, time, place, end].filter(Boolean).join(', ')}
       directions={rowDirections(item, over)}
+      done={item.kind === 'task' && onDone ? { label: t('Done: {task}', { task: title }), onPress: () => onDone(item.task) } : undefined}
       onPress={() => onOpen(item, day)}
     />
   );
@@ -168,7 +175,7 @@ function SectionHead({ title, meta }: { title: string; meta?: string }) {
   );
 }
 
-function TodayViewComponent({ today, now, twelveHours, homePlace, journal, onOpen, onOpenNote, onJournal, onCreate, onDay }: TodayViewProps) {
+function TodayViewComponent({ today, now, twelveHours, homePlace, journal, onOpen, onOpenTask, onDone, onJournal, onCreate, onDay }: TodayViewProps) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -211,14 +218,14 @@ function TodayViewComponent({ today, now, twelveHours, homePlace, journal, onOpe
         <View accessibilityLabel={t('Today')}>
           {plan.allDay.map(row => (
             <Animated.View key={row.item.key} entering={enter(row.item.key)}>
-              <ItemRow row={row} day={today} now={now} today={today} twelveHours={twelveHours} onOpen={onOpen} />
+              <ItemRow row={row} day={today} now={now} today={today} twelveHours={twelveHours} onOpen={onOpen} onDone={onDone} />
             </Animated.View>
           ))}
           {plan.timed.map((row, index) => (
             <React.Fragment key={row.item.key}>
               {index === plan.nowAt ? <NowLine label={t('Now, {clock}', { clock })} /> : null}
               <Animated.View entering={enter(row.item.key)}>
-                <ItemRow row={row} day={today} now={now} today={today} twelveHours={twelveHours} onOpen={onOpen} />
+                <ItemRow row={row} day={today} now={now} today={today} twelveHours={twelveHours} onOpen={onOpen} onDone={onDone} />
               </Animated.View>
             </React.Fragment>
           ))}
@@ -239,18 +246,19 @@ function TodayViewComponent({ today, now, twelveHours, homePlace, journal, onOpe
       {plan.overdue.length > 0 ? (
         <View style={styles.section}>
           <SectionHead title={t('Overdue')} />
-          {plan.overdue.map((reminder: ReminderItem) => {
-            const when = overdueWords(reminder, today, twelveHours);
-            const title = reminder.title || t('Untitled');
+          {plan.overdue.map((task: TaskItem) => {
+            const when = overdueWords(task, today, twelveHours);
+            const title = task.title || t('Untitled');
             return (
               <Row
-                key={reminder.key}
-                lead={<Icon name="bell" size={20} color={theme.line[LAYER_COLORS.reminder].text} />}
+                key={task.key}
+                lead={<Icon name="boxChecked" size={20} color={theme.line[LAYER_COLORS.task].text} />}
                 title={title}
                 line={when}
                 lineColor={theme.color.danger}
                 label={`${title}, ${t('Overdue')}, ${when}`}
-                onPress={() => onOpenNote(reminder.noteId)}
+                done={{ label: t('Done: {task}', { task: title }), onPress: () => onDone(task) }}
+                onPress={() => onOpenTask(task.taskId)}
               />
             );
           })}

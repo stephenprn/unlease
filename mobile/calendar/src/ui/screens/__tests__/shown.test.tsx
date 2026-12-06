@@ -29,7 +29,7 @@ const feed = (name: string, position: string) => feedFields({ kind: 'ics', name,
 function shownState(): string {
   const { feeds } = useLibraryStore.getState();
   const prefs = useCalendarUiStore.getState().prefs;
-  return [`cinema=${!feeds.cinema!.hidden}`, `holidays=${!feeds.holidays!.hidden}`, `birthdays=${prefs.birthdays}`, `noteReminders=${prefs.noteReminders}`, `pageDates=${prefs.pageDates}`, `weather=${prefs.weather}`].join(' ');
+  return [`cinema=${!feeds.cinema!.hidden}`, `holidays=${!feeds.holidays!.hidden}`, `birthdays=${prefs.birthdays}`, `tasks=${prefs.tasks}`, `pageDates=${prefs.pageDates}`, `weather=${prefs.weather}`].join(' ');
 }
 
 describe('Agenda, its calendars', () => {
@@ -80,7 +80,7 @@ describe('Agenda, its calendars', () => {
     await settle();
     const before = shownState();
     // The pages' days are off by default: « Tout afficher » must leave them so.
-    expect(before).toBe('cinema=true holidays=true birthdays=true noteReminders=true pageDates=false weather=true');
+    expect(before).toBe('cinema=true holidays=true birthdays=true tasks=true pageDates=false weather=true');
 
     const row = pressables(tree, 'Cinéma du quartier')[0]!;
     expect(row.props.accessibilityActions.map((action: { label: string }) => action.label)).toEqual(['Afficher uniquement celui-ci']);
@@ -89,7 +89,7 @@ describe('Agenda, its calendars', () => {
     expect(textOf(tree)).not.toContain('Tout afficher');
     await act(async () => pressableWithText(tree, 'Afficher uniquement celui-ci').props.onPress());
     await settle();
-    expect(shownState()).toBe('cinema=true holidays=false birthdays=false noteReminders=false pageDates=false weather=false');
+    expect(shownState()).toBe('cinema=true holidays=false birthdays=false tasks=false pageDates=false weather=false');
     const snack = useUiStore.getState().snack;
     expect(snack?.message).toBe('Les autres agendas sont masqués');
     await act(async () => snack!.action!.run());
@@ -104,7 +104,7 @@ describe('Agenda, its calendars', () => {
     await settle();
     await act(async () => pressableWithText(tree, 'Afficher uniquement celui-ci').props.onPress());
     await settle();
-    expect(shownState()).toBe('cinema=false holidays=false birthdays=false noteReminders=false pageDates=false weather=true');
+    expect(shownState()).toBe('cinema=false holidays=false birthdays=false tasks=false pageDates=false weather=true');
     await act(async () => pressables(tree, 'Météo')[0]!.props.onLongPress());
     await settle();
     await act(async () => pressableWithText(tree, 'Tout afficher').props.onPress());

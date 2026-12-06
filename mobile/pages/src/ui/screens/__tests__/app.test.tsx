@@ -146,7 +146,7 @@ describe('Pages, its root', () => {
     suite.siblings = [{ packageName: 'com.stephenprn.carnet', server: 'https://carnet.test', token: 'jeton', appearance: '', grain: '', locale: '' }];
     const tree = await boot({ onboarded: false });
     expect(navigationRef.getCurrentRoute()?.name).toBe('Setup');
-    expect(suite.asked[0]).toEqual(['com.stephenprn.carnet', 'com.stephenprn.agenda', 'com.stephenprn.contacts', 'com.stephenprn.clock', 'com.stephenprn.wallet', 'com.stephenprn.radar']);
+    expect(suite.asked[0]).toEqual(['com.stephenprn.carnet', 'com.stephenprn.agenda', 'com.stephenprn.contacts', 'com.stephenprn.clock', 'com.stephenprn.wallet', 'com.stephenprn.radar', 'com.stephenprn.tasks']);
     expect(textOf(tree)).toContain('Pages');
     expect(textOf(tree)).toContain('Carnet est déjà configuré sur ce téléphone, relié à carnet.test');
     await act(async () => {

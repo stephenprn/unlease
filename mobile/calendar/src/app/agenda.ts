@@ -1,13 +1,13 @@
 /**
  * What the views show for a range of days, from everything this phone holds: the events (their
  * occurrences, the calendars hidden left out), and the layers of the other apps the person keeps on
- * (`CalendarPrefs`): the contacts' birthdays, the notes' reminders, the days written in pages. Pure,
+ * (`CalendarPrefs`): the contacts' birthdays, Tasks' dated tasks, the days written in pages. Pure,
  * so the views, the widgets and the tests read it the same way.
  */
 import type { LineColor } from '@unlease/design/colors';
 import type { CalendarPrefs } from '@unlease/calendar/models/prefs';
 import { eventColor } from '@unlease/calendar/services/colors';
-import { birthdaysIn, remindersIn, type BirthdayItem, type ReminderItem } from '@unlease/calendar/services/layers';
+import { birthdaysIn, tasksIn, type BirthdayItem, type TaskItem } from '@unlease/calendar/services/layers';
 import { hiddenFeedIds, occurrencesIn, type Occurrence } from '@unlease/calendar/services/occurrences';
 import { dayToInstant } from '@unlease/calendar/services/time';
 import { pageDatesIn, type PageDate } from '@unlease/pages/services/pageDates';
@@ -19,15 +19,15 @@ import type { LibraryState } from './store/libraryStore';
 export type AgendaItem =
   | { readonly kind: 'event'; readonly key: string; readonly occurrence: Occurrence; readonly color: LineColor | null }
   | { readonly kind: 'birthday'; readonly key: string; readonly birthday: BirthdayItem }
-  | { readonly kind: 'reminder'; readonly key: string; readonly reminder: ReminderItem }
+  | { readonly kind: 'task'; readonly key: string; readonly task: TaskItem }
   | { readonly kind: 'page'; readonly key: string; readonly page: PageDate };
 
-/** The layers' colours: a birthday's, a note's reminder's, a page's (the web's too). */
+/** The layers' colours: a birthday's, a task's, a page's (the web's too). */
 export { LAYER_COLORS } from '@unlease/calendar/services/colors';
 
 export interface Agenda {
   readonly occurrences: readonly Occurrence[];
-  /** The layers' items, all of a day (birthdays, pages) or at a time (reminders). */
+  /** The layers' items, all of a day (birthdays, pages, a task without a time) or at a time (a task's, a page's). */
   readonly extras: readonly AgendaItem[];
 }
 
@@ -37,7 +37,7 @@ export function agendaIn(state: LibraryState, prefs: CalendarPrefs, from: string
   const extras: AgendaItem[] = [];
   if (labelId) return { occurrences, extras };
   if (prefs.birthdays) for (const birthday of birthdaysIn(Object.values(state.people.contacts), from, to)) extras.push({ kind: 'birthday', key: birthday.key, birthday });
-  if (prefs.noteReminders) for (const reminder of remindersIn(Object.values(state.carnet.notes), dayToInstant(from), dayToInstant(to))) extras.push({ kind: 'reminder', key: reminder.key, reminder });
+  if (prefs.tasks) for (const task of tasksIn(Object.values(state.todo.tasks), from, to)) extras.push({ kind: 'task', key: task.key, task });
   if (prefs.pageDates) for (const page of pageDatesIn(state.blocks, from, to)) extras.push({ kind: 'page', key: page.key, page });
   return { occurrences, extras };
 }
@@ -54,8 +54,8 @@ export function itemDay(item: AgendaItem): string {
       return item.occurrence.firstDay;
     case 'birthday':
       return item.birthday.day;
-    case 'reminder':
-      return item.reminder.day;
+    case 'task':
+      return item.task.day;
     case 'page':
       return item.page.day;
   }
@@ -69,15 +69,15 @@ export function itemOn(item: AgendaItem, day: string): boolean {
 /** Where an item stands in a day's list: birthdays, a page's day, what takes the day or goes on from before, then what has a time (3). */
 function rankOn(item: AgendaItem, day: string): number {
   if (item.kind === 'birthday') return 0;
-  if (item.kind === 'page' && item.page.time === null) return 1;
+  if ((item.kind === 'page' && item.page.time === null) || (item.kind === 'task' && item.task.time === null)) return 1;
   if (item.kind === 'event' && (item.occurrence.allDay || item.occurrence.firstDay < day)) return 2;
   return 3;
 }
 
-/** When an item starts on a day (ms): its start, a reminder's moment, a page's time; 0 for what takes the day. */
+/** When an item starts on a day (ms): its start, a task's or a page's time; 0 for what takes the day. */
 function startOn(item: AgendaItem, day: string): number {
   if (item.kind === 'event') return item.occurrence.startAt;
-  if (item.kind === 'reminder') return item.reminder.at;
+  if (item.kind === 'task') return item.task.at ?? 0;
   if (item.kind === 'page' && item.page.time) return dayToInstant(day) + (Number(item.page.time.slice(0, 2)) * 60 + Number(item.page.time.slice(3, 5))) * 60_000;
   return 0;
 }

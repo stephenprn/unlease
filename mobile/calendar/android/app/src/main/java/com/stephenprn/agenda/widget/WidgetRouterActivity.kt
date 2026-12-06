@@ -39,6 +39,6 @@ class WidgetRouterActivity : Activity() {
 
   private companion object {
     /** The other apps of the suite a row may open (`APPS`' schemes, `-dev` in a dev build): a note's reminder, a page's day. */
-    val SUITE_SCHEMES = setOf("carnet", "unlease-pages", "unlease-contacts").map { it + BuildConfig.SCHEME_SUFFIX }.toSet()
+    val SUITE_SCHEMES = setOf("carnet", "unlease-pages", "unlease-contacts", "unlease-tasks").map { it + BuildConfig.SCHEME_SUFFIX }.toSet()
   }
 }

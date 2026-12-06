@@ -187,7 +187,7 @@ function TimeGridViewComponent({ days, today, labelId, twelveHours, weekNumbers,
                 <Animated.View key={key} entering={arrived.has(key) ? listIn : undefined} style={[styles.barSlot, { left: GUTTER + index * column + 2, width: column - 4, top: (barLanes + row) * LANE + 2 }]}>
                   <Tappable onPress={() => onOpen(item, days[index]!)} style={[styles.bar, { backgroundColor: paint.tint }]} accessibilityRole="button" accessibilityLabel={itemTitle(item)}>
                     <AppText variant="labelSmall" color={paint.text} numberOfLines={1}>
-                      {item.kind === 'reminder' ? `${clockWords(formatClock(item.reminder.at), twelveHours)} ${itemTitle(item)}` : itemTitle(item)}
+                      {item.kind === 'task' && item.task.time ? `${clockWords(item.task.time, twelveHours)} ${itemTitle(item)}` : itemTitle(item)}
                     </AppText>
                   </Tappable>
                 </Animated.View>

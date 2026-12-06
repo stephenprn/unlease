@@ -1,6 +1,6 @@
 /**
  * « Ma journée » on the phone: the drawer's place over the calendar's tiles; the day in reading order
- * with what runs and what comes next counting; Carnet's reminders missed; tomorrow; a row opening
+ * with what runs and what comes next counting; Tasks' tasks gone by, ticked « Fait »; tomorrow; a row opening
  * its event; an empty day offering one at the next hour.
  */
 import { Linking } from 'react-native';
@@ -8,12 +8,13 @@ import { act } from 'react-test-renderer';
 
 import { blankDraft } from '@unlease/calendar/services/editing';
 import { addDays, today, wallToInstant } from '@unlease/calendar/services/time';
-import { noteFields } from '@unlease/notes/sync/entities';
+import { TASK_FIELD_DEFAULTS } from '@unlease/tasks/models/task';
+import { taskFields } from '@unlease/tasks/sync/entities';
 import { setServer } from '@shared/app/store/settingsStore';
 import { setDrawerOpen } from '@shared/app/store/uiStore';
 import { addEvent } from '@app/store/actions';
 import { showView, useCalendarUiStore } from '@app/store/calendarUi';
-import { writeLocal } from '@app/store/libraryStore';
+import { useLibraryStore, writeLocal } from '@app/store/libraryStore';
 import { navigationRef } from '@ui/navigation/navigationRef';
 
 import { __reset as resetSuite } from '../../../../../shared/__mocks__/NativeSuiteLink';
@@ -62,11 +63,7 @@ describe('« Ma journée »', () => {
       addEvent({ ...blankDraft(`${day}T16:00`, `${day}T16:30`, ''), title: 'Dentiste' });
       addEvent({ ...blankDraft(`${addDays(day, 1)}T09:00`, `${addDays(day, 1)}T10:00`, ''), title: 'Standup' });
       writeLocal([
-        {
-          type: 'note',
-          id: 'n-mutuelle',
-          patch: noteFields({ kind: 'text', title: 'Renvoyer le formulaire', body: '', color: null, pinned: false, archived: false, trashedAt: null, labelIds: [], position: 'a0', reminderAt: wallToInstant(`${addDays(day, -1)}T18:00`, ''), code: '', hint: '', createdAt: 1, deletedAt: null }),
-        },
+        { type: 'task', id: 't-mutuelle', patch: taskFields({ ...TASK_FIELD_DEFAULTS, doneDays: [], listId: 'my-tasks', position: 'a0', createdAt: 1, deletedAt: null, title: 'Renvoyer le formulaire', due: addDays(day, -1), time: '18:00' }) },
       ]);
     });
     await settle();
@@ -81,6 +78,14 @@ describe('« Ma journée »', () => {
     expect(text.indexOf('Demain')).toBeLessThan(text.indexOf('Standup'));
     // The now line, between what has started and what has not, says the time to TalkBack.
     expect(tree.root.findAll(node => node.props.accessibilityLabel === 'Maintenant, 14:10', { deep: false })).toHaveLength(1);
+
+    // « Fait » ticks the task as Tasks would: it leaves the day.
+    await act(async () => {
+      tree.root.findAll(node => node.props.label === 'Fait : Renvoyer le formulaire' && typeof node.props.onPress === 'function')[0]!.props.onPress();
+    });
+    await settle();
+    expect(useLibraryStore.getState().todo.tasks['t-mutuelle']!.done).toBe(true);
+    expect(textOf(tree)).not.toContain('Renvoyer le formulaire');
 
     await act(async () => {
       pressables(tree, 'Atelier, 13:30 – 15:00, Salle B, Encore 50 min')[0]!.props.onPress();

@@ -9,7 +9,7 @@ export function useAgenda(from: string, to: string, labelId: string | null = nul
   const events = useLibraryStore(s => s.events);
   const feeds = useLibraryStore(s => s.feeds);
   const people = useLibraryStore(s => s.people);
-  const carnet = useLibraryStore(s => s.carnet);
+  const todo = useLibraryStore(s => s.todo);
   const blocks = useLibraryStore(s => s.blocks);
   const labels = useLibraryStore(s => s.calendarLabels);
   const prefs = useCalendarUiStore(selectPrefs);
@@ -17,6 +17,6 @@ export function useAgenda(from: string, to: string, labelId: string | null = nul
     () => agendaIn(useLibraryStore.getState(), prefs, from, to, labelId),
     // The pieces of the state the agenda reads: a change elsewhere (a link's reading) draws nothing again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [events, feeds, people, carnet, blocks, labels, prefs, from, to, labelId],
+    [events, feeds, people, todo, blocks, labels, prefs, from, to, labelId],
   );
 }

@@ -23,8 +23,8 @@ export function useEventAlarms(open: (event: PressedEvent) => void): void {
   const events = useLibraryStore(s => s.events);
   const feeds = useLibraryStore(s => s.feeds);
   // The morning digest reads the other apps' layers and the prefs too: its words are armed again when they change.
-  const digest = useCalendarUiStore(s => (s.prefs.digest ? JSON.stringify([s.prefs.digestAt, s.prefs.digestEmpty, s.prefs.twelveHours, s.prefs.birthdays, s.prefs.noteReminders, s.prefs.pageDates]) : ''));
-  const notes = useLibraryStore(s => (digest ? s.carnet.notes : null));
+  const digest = useCalendarUiStore(s => (s.prefs.digest ? JSON.stringify([s.prefs.digestAt, s.prefs.digestEmpty, s.prefs.twelveHours, s.prefs.birthdays, s.prefs.tasks, s.prefs.pageDates]) : ''));
+  const tasks = useLibraryStore(s => (digest ? s.todo.tasks : null));
   const contacts = useLibraryStore(s => (digest ? s.people.contacts : null));
   const blocks = useLibraryStore(s => (digest ? s.blocks : null));
   const locale = useSettingsStore(selectLocale);
@@ -47,7 +47,7 @@ export function useEventAlarms(open: (event: PressedEvent) => void): void {
       later(reconcileAlarms());
     }, RECONCILE_AFTER_MS);
     return () => clearTimeout(timer.current);
-  }, [events, feeds, locale, onboarded, digest, notes, contacts, blocks]);
+  }, [events, feeds, locale, onboarded, digest, tasks, contacts, blocks]);
 
   useEffect(() => {
     if (!onboarded) return undefined;

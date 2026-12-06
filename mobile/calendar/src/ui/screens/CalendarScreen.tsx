@@ -25,7 +25,8 @@ import { selectDay, selectPrefs, selectView, showDay, showView, useCalendarUiSto
 import { useLibraryStore } from '@app/store/libraryStore';
 import { useShownWeekdays } from '@app/hooks/useShownWeekdays';
 import { useMinute } from '@shared/app/hooks/useMinute';
-import { notesPlace, openInApp, pagePlace } from '@shared/app/openApp';
+import { openInApp, pagePlace, taskPlace } from '@shared/app/openApp';
+import { completeTask } from '@app/store/tasks';
 import { selectDrawerOpen, setDrawerOpen, showSnack, useUiStore } from '@shared/app/store/uiStore';
 import { later } from '@app/later';
 import { dailyPage, SyncError } from '@app/sync/transport';
@@ -52,7 +53,7 @@ import type { RootStackParamList, ScreenProps } from '../navigation/types';
 /** The period's name fades in as its period arrives (the one it replaces just goes). */
 const TITLE_IN = new Keyframe({ 0: { opacity: 0 }, 100: { opacity: 1, easing: decelerate } }).duration(duration.medium);
 
-/** Where an item opens: its event, the birthday, or another app's note or page. */
+/** Where an item opens: its event, the birthday, or another app's task or page. */
 export function openItem(go: { readonly event: (params: RootStackParamList['Event']) => void; readonly birthday: (params: RootStackParamList['Birthday']) => void }, item: AgendaItem | DayItem, day: string): void {
   switch (item.kind) {
     case 'event':
@@ -61,8 +62,8 @@ export function openItem(go: { readonly event: (params: RootStackParamList['Even
     case 'birthday':
       go.birthday({ id: item.birthday.contactId, day });
       break;
-    case 'reminder':
-      later(openInApp('notes', notesPlace('note', item.reminder.noteId)));
+    case 'task':
+      later(openInApp('tasks', taskPlace(item.task.taskId)));
       break;
     case 'page':
       later(openInApp('pages', pagePlace(item.page.pageId)));
@@ -277,7 +278,11 @@ export function CalendarScreen({ navigation, route }: ScreenProps<'Calendar'>) {
           homePlace={prefs.homePlace}
           journal={!!server && (!apps || apps.includes('pages'))}
           onOpen={open}
-          onOpenNote={noteId => later(openInApp('notes', notesPlace('note', noteId)))}
+          onOpenTask={taskId => later(openInApp('tasks', taskPlace(taskId)))}
+          onDone={task => {
+            const undo = completeTask(task.taskId);
+            if (undo) showSnack(t('Task done'), { label: t('Undo'), run: undo }, { tone: 'success' });
+          }}
           onJournal={pageId => (pageId ? later(openInApp('pages', pagePlace(pageId))) : later(openDaily(today)))}
           onCreate={createToday}
           onDay={goDay}

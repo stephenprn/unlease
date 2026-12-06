@@ -11,7 +11,7 @@ export function useTodayPlan(today: string, now: number): { readonly plan: Today
   const events = useLibraryStore(s => s.events);
   const feeds = useLibraryStore(s => s.feeds);
   const people = useLibraryStore(s => s.people);
-  const carnet = useLibraryStore(s => s.carnet);
+  const todo = useLibraryStore(s => s.todo);
   const blocks = useLibraryStore(s => s.blocks);
   const labels = useLibraryStore(s => s.calendarLabels);
   const prefs = useCalendarUiStore(selectPrefs);
@@ -19,7 +19,7 @@ export function useTodayPlan(today: string, now: number): { readonly plan: Today
     () => gatherToday(useLibraryStore.getState(), prefs, today),
     // The pieces of the state it reads: a change elsewhere (a link's reading) gathers nothing again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [events, feeds, people, carnet, blocks, labels, prefs, today],
+    [events, feeds, people, todo, blocks, labels, prefs, today],
   );
   const plan = useMemo(() => todayPlan(gathered, today, now), [gathered, today, now]);
   return { plan, dailyPageId: gathered.dailyPageId };
