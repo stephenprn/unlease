@@ -89,7 +89,7 @@ export function TaskScreen({ navigation, route }: ScreenProps<'Task'>) {
         <Ground />
         <TopBar title={t('Task not found')} onBack={close} closes />
         <AppText variant="body" style={styles.gone}>
-          {t('It was deleted, or has not reached this phone yet.')}
+          {t('This task was deleted, or has not reached this device yet.')}
         </AppText>
       </View>
     );

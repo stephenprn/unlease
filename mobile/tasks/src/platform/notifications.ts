@@ -67,7 +67,7 @@ function notification(notice: TaskNotification): Notification {
       ...(notice.kind === 'task'
         ? {
             actions: [
-              { title: tc('ticked', 'Done'), pressAction: { id: ACTION_DONE } },
+              { title: tc('task', 'Done'), pressAction: { id: ACTION_DONE } },
               { title: t('Tomorrow'), pressAction: { id: ACTION_TOMORROW } },
             ],
           }

@@ -8,7 +8,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { t } from '@unlease/core/i18n';
+import { t, tc } from '@unlease/core/i18n';
 import type { GlyphName } from '@unlease/design/glyphs';
 import type { DayEntry } from '@unlease/tasks/models/day';
 import { todayOf } from '@unlease/tasks/services/days';
@@ -72,7 +72,7 @@ const OUTCOME_GLYPHS: Readonly<Record<DayEntry['outcome'], GlyphName>> = { done:
 function outcomeWords(entry: DayEntry, now: number): string {
   switch (entry.outcome) {
     case 'done':
-      return t('Done');
+      return tc('task', 'Done');
     case 'tomorrow':
     case 'moved':
       return entry.to ? t('Put off to {day}', { day: dayName(entry.to, now).toLowerCase() }) : t('Put off');

@@ -37,12 +37,10 @@ export const FR_PHONE: Dictionary = {
   'Give it a day': 'Lui donner une date',
   'Out of today, until its day': 'Retirée d’aujourd’hui, jusqu’à sa date',
   // Rows
-  'Done [task]': 'Faite',
-  'Done': 'Faite',
   'Done for today': 'Faite pour aujourd’hui',
   'Mark as done: {task}': 'Marquer comme faite : {task}',
   'Mark as not done: {task}': 'Marquer comme non faite : {task}',
-  'Star': 'Suivre',
+  'Star [task]': 'Suivre',
   'Unstar': 'Ne plus suivre',
   'Details': 'Détails',
   'Task moved to the bin': 'Tâche mise à la corbeille',
@@ -71,7 +69,6 @@ export const FR_PHONE: Dictionary = {
   'Star what matters most, from any list: it gathers here.': 'Suivez ce qui compte le plus, dans n’importe quelle liste : tout se retrouve ici.',
   // The task's form
   'Task not found': 'Tâche introuvable',
-  'It was deleted, or has not reached this phone yet.': 'Elle a été supprimée, ou n’est pas encore arrivée sur ce téléphone.',
   'Give the task a title.': 'Donnez un titre à la tâche.',
   'In my day': 'Dans ma journée',
   'Planned for today, beside what falls on it.': 'Prévue pour aujourd’hui, à côté de ce qui tombe ce jour-là.',
@@ -110,7 +107,6 @@ export const FR_PHONE: Dictionary = {
   'Added for today': 'Ajoutée pour aujourd’hui',
   'Left from before': 'Restées d’avant',
   'Due again': 'À refaire',
-  'Coming up': 'Bientôt',
   'In your lists': 'Dans vos listes',
   'Planned {day}': 'Prévue {day}',
   'Your lists are empty: write today’s tasks above.': 'Vos listes sont vides : écrivez les tâches du jour ci-dessus.',
@@ -150,7 +146,7 @@ export const FR_PHONE: Dictionary = {
   // The bin
   'Tasks in the bin are deleted after {days} days.': 'Les tâches de la corbeille sont supprimées au bout de {days} jours.',
   'Tasks you bin stay here {days} days, time to change your mind.': 'Les tâches supprimées y restent {days} jours, le temps de changer d’avis.',
-  'Binned {when}': 'Supprimée {when}',
+  'Binned {when} [task]': 'Mise à la corbeille {when}',
   'Task restored': 'Tâche restaurée',
   'Delete for good?': 'Supprimer définitivement ?',
   'The tasks in the bin go for good, on every device.': 'Les tâches de la corbeille disparaissent pour de bon, sur tous les appareils.',
@@ -177,9 +173,15 @@ export const FR_PHONE: Dictionary = {
   'A task’s time, and the prompts of the morning and the evening.': 'L’heure d’une tâche, et les invitations du matin et du soir.',
   '{app} · your lists and your days, on your server': '{app} · vos listes et vos journées, sur votre serveur',
   // Notifications
-  '{app}’s notifications are turned off: they are allowed in Android’s settings.': 'Les notifications de {app} sont désactivées : elles s’autorisent dans les réglages d’Android.',
+  '{app}’s notifications are turned off: they are allowed in Android’s settings.': 'Les notifications de {app} sont refusées : elles se donnent dans les réglages d’Android.',
   'Task reminders': 'Rappels des tâches',
   'A task at the time you gave it': 'Une tâche à l’heure que vous lui avez donnée',
   'Each morning you chose, to pick what the day is for': 'Les matins choisis, pour décider à quoi servira la journée',
   'Each evening you chose, to decide what becomes of what is left': 'Les soirs choisis, pour décider de ce qui reste',
+  // The quick window over the home screen
+  'Add to {list}': 'Ajouter à {list}',
+  '{count} added. Another, or close.': 'Ajoutées : {count}. Une autre, ou fermez.',
+  'A day and a time at the end are read: “Call the garage tomorrow 9am”.': 'Un jour et une heure en fin de phrase sont compris : « Appeler le garage demain 9h ».',
+  'Which list to show?': 'Quelle liste afficher ?',
+  'Show another list': 'Afficher une autre liste',
 };

@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { t } from '@unlease/core/i18n';
+import { t, tc } from '@unlease/core/i18n';
 import { formatRelative, plural } from '@unlease/core/services/format';
 import { binnedTasks, listTitle } from '@unlease/tasks/services/lists';
 import { deleteTaskForGood, emptyBin, restore } from '@app/store/actions';
@@ -42,7 +42,7 @@ export function BinScreen({ navigation }: ScreenProps<'Bin'>) {
           return (
             <BinRow
               title={task.title || t('Untitled task')}
-              meta={[list ? listTitle(list) : null, t('Binned {when}', { when: formatRelative(task.trashedAt ?? now, now) })].filter(Boolean).join(' · ')}
+              meta={[list ? listTitle(list) : null, tc('task', 'Binned {when}', { when: formatRelative(task.trashedAt ?? now, now) })].filter(Boolean).join(' · ')}
               leading={<Icon name="checklist" size={24} color={theme.color.inkMuted} />}
               onRestore={() => showUndo(t('Task restored'), restore(id))}
               onDelete={() => setAsking(id)}

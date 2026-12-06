@@ -77,7 +77,7 @@ function TaskRowComponent({ task, done, today, now, listName = null, subtasks = 
           ) : null}
         </View>
         {trailing}
-        <IconButton icon="star" label={task.starred ? t('Unstar') : t('Star')} selected={task.starred} onPress={() => setStarred(task.id, !task.starred)} />
+        <IconButton icon="star" label={task.starred ? t('Unstar') : tc('task', 'Star')} selected={task.starred} onPress={() => setStarred(task.id, !task.starred)} />
       </Tappable>
       {stale ? (
         <View style={styles.stale}>

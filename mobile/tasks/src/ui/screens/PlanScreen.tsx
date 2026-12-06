@@ -32,7 +32,7 @@ const GROUP_NAMES: Readonly<Record<SuggestionGroup, string>> = {
   leftover: tx('Left from before'),
   routine: tx('Due again'),
   starred: tx('Starred'),
-  soon: tx('Coming up'),
+  soon: tx('Coming up [tasks]'),
   list: tx('In your lists'),
 };
 const GROUPS: readonly SuggestionGroup[] = ['leftover', 'routine', 'starred', 'soon', 'list'];
