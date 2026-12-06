@@ -16,7 +16,7 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { APP_WORDS } from '@unlease/core/appWords';
 import { t, tx } from '@unlease/core/i18n';
-import { formatIsoDay, weekdayNames } from '@unlease/core/services/format';
+import { monthNames, weekdayNames } from '@unlease/core/services/format';
 import { searchSummary } from '@unlease/core/services/searchWords';
 import { DEFAULT_LIST_ID, TASK_LIMITS, TASK_SORTS, type TaskSort } from '@unlease/tasks/models/task';
 import { APP_NAME } from '@unlease/tasks/brand';
@@ -49,11 +49,10 @@ export const SORT_NAMES: Readonly<Record<TaskSort, string>> = { mine: tx('My ord
 
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** « Lundi 7 décembre ». */
+/** « Lundi 7 décembre » (English « Monday 7 December »). */
 function longDay(day: string): string {
-  const [, , date] = day.split('-');
-  const month = formatIsoDay(day).split(' ')[1] ?? '';
-  return capitalize(`${weekdayNames()[weekdayOf(day)]} ${Number(date)} ${month}`.replace(/\.$/, ''));
+  const [, month, date] = day.split('-').map(Number);
+  return capitalize(`${weekdayNames()[weekdayOf(day)]} ${date} ${monthNames()[month! - 1] ?? ''}`);
 }
 
 function Tabs({ shown, onShow, onNewList }: { shown: HomePlace; onShow: (place: HomePlace) => void; onNewList: () => void }) {
