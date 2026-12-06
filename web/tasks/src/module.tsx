@@ -18,6 +18,7 @@ import { dayList, listList, taskList, useTasksStore } from './app/store/library'
 import { tasksData } from './data';
 import { openNewTask, openPlanner, openReview, openTask } from './ui/features/open';
 import { TASKS_SETTINGS } from './ui/features/settings/TasksSettings';
+import { TasksImport } from './ui/features/importing/TasksImport';
 import { isTasksPlace, TasksBottomBar, TasksHeaderActions, TasksNav, TasksNavFoot, TasksOverlays, tasksPageUnder, tasksPathOf, TasksScreen, tasksStillThere, useTasksTitle } from './ui/TasksShell';
 import { HOME, parseTasksRoute, paths, TASKS_ROUTES } from './ui/routes';
 
@@ -66,6 +67,11 @@ export const tasksModule: AppModule = {
   ],
 
   settingsSections: TASKS_SETTINGS,
+  importer: {
+    source: () => 'Google Tasks',
+    meta: () => t('Your lists and tasks from Google Takeout'),
+    Wizard: TasksImport,
+  },
   emptyBin: () => emptyBin(),
   binCount: () => binnedTasks(taskList(useTasksStore.getState())).length,
   erase: {

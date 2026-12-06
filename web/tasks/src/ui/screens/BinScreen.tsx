@@ -5,7 +5,7 @@
  */
 import { useMemo, useState } from 'react';
 
-import { t } from '@unlease/core/i18n';
+import { t, tc } from '@unlease/core/i18n';
 import { formatRelative, plural } from '@unlease/core/services/format';
 import { binnedTasks } from '@unlease/tasks/services/lists';
 
@@ -50,7 +50,7 @@ export function BinScreen() {
                 <Icon name={task.repeat ? 'refresh' : 'checklist'} size={24} />
                 <span className={styles.binText}>
                   <span className="t-body-strong">{task.title || t('Untitled task')}</span>
-                  <span className="t-meta">{t('Binned {when}', { when: formatRelative(task.trashedAt ?? now, now) })}</span>
+                  <span className="t-meta">{tc('task', 'Binned {when}', { when: formatRelative(task.trashedAt ?? now, now) })}</span>
                 </span>
                 <Button kind="tonal" small icon="restore" onClick={() => showUndo(t('Task restored'), restore(task.id))}>
                   {t('Restore')}

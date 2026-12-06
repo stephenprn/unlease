@@ -228,3 +228,38 @@ describe('edits and the day’s view', () => {
     expect(view).toMatchObject({ planned: true, closed: false, total: 3, full: true });
   });
 });
+
+describe('Google Tasks’ export', () => {
+  it('reads Takeout’s Tasks.json and plans each list into the one of the same name, subtasks under their parent', async () => {
+    const { readGoogleTasks, planGoogleImport } = await import('../importing');
+    const read = readGoogleTasks({
+      kind: 'tasks#taskLists',
+      items: [
+        {
+          kind: 'tasks#taskList',
+          id: 'g1',
+          title: 'My Tasks',
+          items: [
+            { kind: 'tasks#task', id: 'a', title: 'Pay the rent', status: 'needsAction', due: '2026-12-01T00:00:00.000Z', position: '00000000000000000001' },
+            { kind: 'tasks#task', id: 'b', title: 'Old thing', status: 'completed', completed: '2026-11-01T10:00:00.000Z', position: '00000000000000000002' },
+            { kind: 'tasks#task', id: 'c', title: 'Sub', status: 'needsAction', parent: 'a', position: '00000000000000000000' },
+            { kind: 'tasks#task', id: 'd', title: 'Gone', deleted: true },
+          ],
+        },
+        { kind: 'tasks#taskList', id: 'g2', title: 'Groceries', items: [{ kind: 'tasks#task', id: 'e', title: 'Milk', status: 'needsAction', position: '0' }] },
+      ],
+    })!;
+    expect(read.map(list => list.tasks.length)).toEqual([3, 1]);
+    let n = 0;
+    const plan = planGoogleImport(read, [], [task({ title: 'Pay the rent', due: '2026-12-01' })], { done: false }, NOW, () => `id${(n += 1)}`);
+    expect(plan.counts).toEqual({ tasks: 1, lists: 1, same: 1, doneLeft: 1 });
+    const fate = Object.fromEntries(plan.entries.map(entry => [entry.title, entry.fate]));
+    expect(fate).toEqual({ 'Pay the rent': 'same', 'Old thing': 'skip', Sub: 'skip', Milk: 'new' });
+    const all = planGoogleImport(read, [], [], { done: true }, NOW, () => `id${(n += 1)}`);
+    const sub = all.changes.find(change => change.patch.title === 'Sub')!;
+    const parent = all.changes.find(change => change.patch.title === 'Pay the rent')!;
+    expect(sub.patch.parentId).toBe(parent.id);
+    expect(all.changes.find(change => change.patch.title === 'Old thing')!.patch).toMatchObject({ done: true, doneAt: Date.parse('2026-11-01T10:00:00.000Z') });
+    expect(parent.patch.listId).toBe(DEFAULT_LIST_ID);
+  });
+});

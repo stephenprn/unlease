@@ -13,6 +13,7 @@ import { DEFAULT_LIST_ID, type Day, type TaskSort } from '@unlease/tasks/models/
 import { addDays, todayOf } from '@unlease/tasks/services/days';
 import { clearCompleted, createList, createTask, deleteForGood, deleteList, editTask, moveToList, renameList, restoreTask, sortList, starTask, trashTask, type TaskDraft } from '@unlease/tasks/services/edits';
 import { eraseChanges } from '@unlease/tasks/services/erase';
+import { undoImportChanges, type TasksImportPlan } from '@unlease/tasks/services/importing';
 import { daysToKeep } from '@unlease/tasks/services/history';
 import { backToList, complete, giveDay, planFor, putOff, reopen, settleLeftovers } from '@unlease/tasks/services/plan';
 import { readQuickTask } from '@unlease/tasks/services/quickAdd';
@@ -229,4 +230,10 @@ export function eraseTasks(chosen: ReadonlySet<string>, now: number = Date.now()
     now,
   );
   return erasedCount(changes);
+}
+
+/** An import taken back (its slip's « Annuler »): its tasks and its new lists go. */
+export function undoImport(plan: Pick<TasksImportPlan, 'taskIds' | 'listIds'>, now: number = Date.now()): void {
+  const changes = undoImportChanges(plan, now);
+  if (changes.length > 0) writeLocal(changes, now);
 }

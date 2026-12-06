@@ -16,6 +16,7 @@ import { todayView } from '@unlease/tasks/services/today';
 import { dayProgress } from '@unlease/tasks/services/words';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
+import { useQuery } from '@shared/app/store/search';
 import { Button } from '@shared/ui/components/Button';
 import { EmptyState } from '@shared/ui/components/EmptyState';
 import { Icon } from '@shared/ui/components/Icon';
@@ -26,6 +27,7 @@ import { dayList, taskList, useTasksStore } from '../../app/store/library';
 import { ListTabs } from '../features/ListTabs';
 import { openPlanner, openReview } from '../features/open';
 import { QuickAdd } from '../features/QuickAdd';
+import { Results } from '../features/Results';
 import { TaskRow } from '../features/TaskRow';
 import { DoneFold } from './ListScreen';
 import styles from '../tasks.module.css';
@@ -49,8 +51,18 @@ export function TodayScreen({ route }: { route: Route }) {
   const names = useMemo(() => new Map(listsInOrder(Object.values(state.lists)).map(list => [list.id, listTitle(list)])), [state.lists]);
   const [showDone, setShowDone] = useState(false);
 
+  const query = useQuery().trim();
+
   // A later day looked at: the days before are written down, what was left over settles.
   useEffect(() => settleDays(), [today]);
+
+  if (query) {
+    return (
+      <div className={styles.screen}>
+        <Results query={query} />
+      </div>
+    );
+  }
 
   const open = view.open;
   const doneCount = view.done.length;

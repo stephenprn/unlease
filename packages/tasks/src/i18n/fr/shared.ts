@@ -53,6 +53,17 @@ export const FR_SHARED: Dictionary = {
   'Tasks left over': 'Tâches restées en plan',
   'A full day': 'Une journée pleine',
   'Ring on this phone': 'Sonner sur ce téléphone',
+  // Importing Google Tasks
+  'A task without a title': 'Une tâche sans titre',
+  'Due {day}': 'Pour le {day}',
+  'Done already: left out by your choice': 'Déjà faite : laissée de côté selon votre choix',
+  'Its parent task is not imported': 'Sa tâche parente n’est pas importée',
+  '{tasks} to bring': '{tasks} à importer',
+  '{lists} made': '{lists} créées',
+  'new list': 'nouvelle liste',
+  'new lists': 'nouvelles listes',
+  '{tasks} here already': '{tasks} déjà là',
+  '{tasks} done left out': '{tasks} faites laissées de côté',
   // Erasing
   'Tasks and lists': 'Tâches et listes',
   'No tasks': 'Aucune tâche',
