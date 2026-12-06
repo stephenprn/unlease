@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Unlease (stop leasing your data to Google, and unleash yourself) is a self-hosted suite that replaces Google's apps one at a time, their data linked. Open source (MIT, github.com/stephenprn/unlease), meant to run on anyone's infrastructure: one server and one Docker image run the suite, and the person installing it picks which apps it runs (setup, then Administration). The apps share one setup, one look, the server's settings (Claude, S3, Seafile) and data that points from one into another. French or English UI. Seven apps are ready:
+Unlease (stop leasing your data to Google, and unleash yourself) is a self-hosted suite that replaces Google's apps one at a time, their data linked. Open source (MIT, github.com/stephenprn/unlease), meant to run on anyone's infrastructure: one server and one Docker image run the suite, and the person installing it picks which apps it runs (setup, then Administration). The apps share one setup, one look, the server's settings (Claude, S3, Seafile) and data that points from one into another. French or English UI. Eight apps are ready:
 
 | App | id | Replaces | Shows of the others |
 | --- | --- | --- | --- |
@@ -11,6 +11,7 @@ Unlease (stop leasing your data to Google, and unleash yourself) is a self-hoste
 | **Clock** | `clock` | Google's Clock (alarms, timers, stopwatch, world clocks) | the weather and Agenda's day as it rings |
 | **Wallet** | `wallet` | Google Wallet (cards, identity papers, documents, sealed on the devices) | names contacts, writes Agenda's days |
 | **Radar** | `radar` | Google Alerts and News (subjects followed, Claude's summaries with their sources) | opens Agenda's form for a date to come |
+| **Tasks** | `tasks` | Google Tasks (to-do lists, the day planned and looked back on, tasks that come back, a history) | its tasks with a day show in Agenda; Carnet's « Ajouter à Tasks » opens its form; Carnet's reminders became tasks |
 
 One repository holds everything:
 
@@ -18,14 +19,14 @@ One repository holds everything:
 | --- | --- |
 | `packages/core` | The platform every app shares: sync (records, clocks, merge, protocol), ids, references, rich text, i18n, formatting, search, the apps' registry |
 | `packages/design` | The design system's data: palette, appearance, shapes, pebbles, outlines, glyphs, emblems, marks, Signika's widths |
-| `packages/notes`, `contacts`, `calendar`, `pages`, `clock`, `wallet`, `radar` | Each app's domain: its record types, models, services, its server routes' contracts, its French |
-| `web` | A web app per app on the shell they share: `shared` (`@shared/*`), `notes`, `pages`, `contacts`, `calendar`, `clock`, `wallet`, `radar` (`@<app>/*`), `demo` (the demo and its fake server). Vite, React, zustand, IndexedDB; one install, one lint, two builds |
+| `packages/notes`, `contacts`, `calendar`, `pages`, `clock`, `wallet`, `radar`, `tasks` | Each app's domain: its record types, models, services, its server routes' contracts, its French |
+| `web` | A web app per app on the shell they share: `shared` (`@shared/*`), `notes`, `pages`, `contacts`, `calendar`, `clock`, `wallet`, `radar`, `tasks` (`@<app>/*`), `demo` (the demo and its fake server). Vite, React, zustand, IndexedDB; one install, one lint, two builds |
 | `mobile/shared` | What every Android app shares (`@shared/*`, no install of its own): storage, sync, setup, Administration, components, theme, native specs and Kotlin, fonts, textures. React Native 0.88 bare CLI, op-sqlite, zustand, React Navigation, Reanimated |
-| `mobile/notes`, `pages`, `contacts`, `calendar`, `clock`, `wallet`, `radar` | An APK each (`com.stephenprn.carnet`, `.pages`, `.contacts`, `.agenda`, `.clock`, `.wallet`, `.radar`); Notifee in all but Pages; Clock's alarm engine in Kotlin |
+| `mobile/notes`, `pages`, `contacts`, `calendar`, `clock`, `wallet`, `radar`, `tasks` | An APK each (`com.stephenprn.carnet`, `.pages`, `.contacts`, `.agenda`, `.clock`, `.wallet`, `.radar`, `.tasks`); Notifee in all but Pages; Clock's alarm engine in Kotlin |
 | `server` | Node 24, Hono, node:sqlite, sharp, Anthropic SDK: the platform (`src/`, with `src/claude` and `src/reading` shared by every app) and each app's module (`src/apps/<app>`, listed in `src/apps/registry.ts`) |
 | `tools` | Generators (icons, fonts, textures, widgets, emoji), the dictionaries' check, the release's version script |
 
-Below, `core/x`, `design/x`, `notes/x`, `contacts/x`, `calendar/x`, `pages/x`, `clock/x`, `wallet/x` and `radar/x` are `packages/<name>/src/x`, imported as `@unlease/<name>/x` (a path alias in every program's tsconfig, bundler and test runner). The root is an npm workspace for `web` and `server` (one lockfile, installed at the root); each phone app is its own install (React Native pins its React, ESLint, Jest and Babel).
+Below, `core/x`, `design/x`, `notes/x`, `contacts/x`, `calendar/x`, `pages/x`, `clock/x`, `wallet/x`, `radar/x` and `tasks/x` are `packages/<name>/src/x`, imported as `@unlease/<name>/x` (a path alias in every program's tsconfig, bundler and test runner). The root is an npm workspace for `web` and `server` (one lockfile, installed at the root); each phone app is its own install (React Native pins its React, ESLint, Jest and Babel).
 
 Docs: `docs/ARCHITECTURE.md` (what the suite shares and what each app owns, adding an app, data across apps, the sync, Carnet's link reading, the phone's specifics), `docs/SELF-HOSTING.md`, `docs/RELEASING.md`, `mobile/README.md` (dev builds, adb recipes), `DESIGN.md` (the design system: read it before any interface work).
 
@@ -59,7 +60,7 @@ Java 17 for Gradle (`JAVA_HOME` pointing at a JDK 17). Generators run from the r
 
 ## The suite
 
-- **Dependencies point down:** `core <- design <- notes, contacts <- calendar <- pages, clock, wallet, radar <- the programs`, enforced by the root ESLint. Core and design know no app; an app's package sits after the apps whose data it shows and never imports one above it (Carnet imports only the types of `pages/sync/copies`; Carnet's and Contacts' packages never import each other nor Agenda's: a note names the contacts and events it mentions through `notes/services/noteMentions`, which the program feeds). The packages import no third-party module, platform or framework (no React, React Native, zustand, SQLite driver, Node or DOM API): they compile into Hermes, the browser and Node.
+- **Dependencies point down:** `core <- design <- notes, contacts, tasks <- calendar <- pages, clock, wallet, radar <- the programs`, enforced by the root ESLint. Core and design know no app; an app's package sits after the apps whose data it shows and never imports one above it (Carnet imports only the types of `pages/sync/copies`; Carnet's and Contacts' packages never import each other nor Agenda's: a note names the contacts and events it mentions through `notes/services/noteMentions`, which the program feeds). The packages import no third-party module, platform or framework (no React, React Native, zustand, SQLite driver, Node or DOM API): they compile into Hermes, the browser and Node.
 - **The shell never imports an app** (`web/shared`, `mobile/shared`, the server's platform outside `src/apps/`): an app brings its routes, screens, navigation, spotlight documents and Administration sections to it.
 - **Every app of the suite is in `core/apps.ts`** (`APPS`: id, name, slug, scheme, status, the apps it reads; `APP_WORDS` in `core/appWords.ts`), ready or announced, on or off. The names are written out there only (`SUITE_NAME`; each app's `APP_NAME` in `<app>/brand`): the literals are a lint error elsewhere. "Carnet" is also an ordinary French word: where content means a notebook, disable the rule on that line with the reason.
 - **An app is added in five places** (`docs/ARCHITECTURE.md#adding-an-app`): `core/apps.ts` (with `status: 'soon'` first), its package, its `ServerApp` in `server/src/apps/registry.ts`, its web app in `web/<app>` (its entry, `installApp`, its build in `web/scripts/build.mjs`, `web/build/brand.ts`, the server's `WEB_APPS`), its APK in `mobile/<app>` (and the release's matrix, `tools/release/version.mjs`).
@@ -173,6 +174,15 @@ Java 17 for Gradle (`JAVA_HOME` pointing at a JDK 17). Generators run from the r
 - **A subject is searched by the server, never by a client** (`server/src/apps/radar`): its schedule is `radar/services/schedule.ts` (slots laid before its hour, in `radarSettings.timeZone`), the same on every side; a refresh is the field `refreshAsked`, written like any change (offline too), never a route. Briefings are the server's alone: clients only read them and tombstone them (the bin, erasing).
 - **A briefing's sources are what the searches returned:** the server keeps a source only when its address came back from a search or a fetch, and a point only when it rests on one kept; a new kind of thing a briefing holds goes in `models/briefing.ts`, `sync/entities.ts` (read leniently) and the prompt.
 - **What rings is planned once, in the package** (`planNotices`): the phone arms it through its alarm book (`mobile/radar/src/app/notices.ts`), read on any device (`readAt`) it goes from every phone; the web rings nothing.
+
+### Tasks
+
+- **A task's day is floating** (`tasks/services/days.ts`): `due` is the person's calendar day and `time` a wall time, wherever they are, as Google Tasks keeps them; count days with its helpers (`addDays`, `daysBetween`), never with `Date` arithmetic; only « today » (`todayOf`) and the moment a time rings (`momentOf`) are the device's.
+- **Every change goes through the package's builders** (`tasks/services/edits.ts`, `plan.ts`, `review.ts`, `history.ts`), written as one `writeLocal` batch on both clients (`web/tasks/src/app/store/actions.ts`, `mobile/tasks/src/app/store/actions.ts`): never patch `planned`, `deferrals`, `doneDays` or a day's `entries` by hand. A task's details (`notes`) are typed text: `saveTaskNotes`.
+- **A task that comes back is never done for good** (`repeat`): ticking it adds the day to `doneDays` (merged as a set) and, on a calendar's rhythm, moves `due` (`complete`); un-ticking takes today out (`reopen`).
+- **Nothing runs at midnight:** a day gone by is written down (`daysToKeep`) and its leftovers settled (`settleLeftovers`) when a later day is looked at, on any device; the history reads the kept `taskDay` (its id derived from the day, `taskDayId`) laid over what the tasks say.
+- **Carnet holds no reminders any more:** its `reminderAt` field stays in the schema (a synced field is never removed) but no client reads or writes it; Tasks' server module moves any that appear into tasks (`server/src/apps/tasks/reminders.ts`). A note becomes a task through Tasks' form (`newTaskPlace(prefillQuery(...))`), never by writing Tasks' records from Carnet.
+- **Words a task shares with another app take a context** when their French differs (a task is feminine): `tc('task', 'Done')`, `Coming up [tasks]`; grep the other dictionaries before adding a key to Tasks'.
 
 ### Git
 

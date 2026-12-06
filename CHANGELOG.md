@@ -6,6 +6,15 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ### Added
 
+- **Tasks, a new app: your to-do lists, and each day planned from them and looked back on.** On Android and on the web, with or without a server. Update the server before installing the app.
+  - Lists, Google Tasks' way: a task's details, its day and maybe its time (it rings on your phones, with « Fait » and « Demain » on the notification), a star (« Suivies » gathers the starred tasks of every list), subtasks, four ways to sort a list, the done tasks folded under « Terminées ». A typed line reads its day, time, rhythm and star as you type: « Appeler le garage demain 9h », « Poubelles tous les lundis », « Lessive tous les 4 jours après ».
+  - « Ma journée »: plan the day from your lists in a few taps (what was left over first, then what comes back due, the starred tasks, those due soon, every list), or add tasks just for today; a task due today joins it by itself. The day says calmly when it holds more than a full day (six by default, Réglages › Journée).
+  - « Faire le point » in the evening: each unfinished task done after all, to tomorrow, to another day, back to its list, or let go, and a word on the day. What you leave undecided waits to be decided the next morning, moves to the next day by itself, or goes back to its list, as Réglages › Journée says. A task put off three times asks to be split, given a day or let go.
+  - Tasks that come back: on a calendar's rhythm (every Monday, the 1st of the month), some time after the last time (every 4 days, done early or late), or whenever needed. Ticked, they stay, keep each day they were done and say how long ago that was, with a gauge that fills as they come due again (« Récurrentes »).
+  - « Historique »: each day as it went, week by week, its plan and what became of each task, what was done besides, and the word you left.
+  - On Android, a notification in the morning to plan the day and in the evening to look back on it, on the weekdays you choose (Réglages › Journée, off until you turn them on); two widgets, « Ma journée » and « Liste », ticked from the home screen; shortcuts on the icon.
+  - Import from Google Tasks: Google Takeout's archive (« Tasks » ticked) or its `Tasks.json`, in Réglages › Données and at the first run.
+  - On Android, text shared to Tasks or selected in another app (« Créer une tâche ») opens a new task's form filled with it, saved only when you save.
 - **Radar, a new app: the news on the subjects you follow, summed up by Claude with its sources.** On Android and on the web. **Breaking:** update the server before installing the app, and give it a Claude key: Radar searches nothing without one.
   - Follow a subject in your own words (« Pixel 11 GrapheneOS », « Euro 2026 »): Claude searches news sites, blogs, forums and social networks in every language and writes what is new in a few lines, each point followed by the numbers of the sources it rests on; the sources keep their own language, with their site and day.
   - Fresh and short: each search looks only for what came out since the last one and never repeats what you were told; a quiet day says so and rings nothing; big news is marked important.
@@ -21,6 +30,15 @@ All notable changes to Unlease are written here: the server and every app share 
 - « Remplir avec Claude » comes to Wallet on Android (it was on the web only), and reads tickets and coupons too, on both: a ticket's journey, hours, seat, gate and booking reference, a coupon's offer, a loyalty card's points. Only empty fields are filled; check each against the original.
 - Wallet rings its reminders on Android: a card, a paper or a coupon about to end (a passport six months and a month ahead, an identity card three months ahead, a gift card a month and a week ahead, a coupon three days ahead), at 9:00, and a ticket shortly before it leaves (an hour before a train, a coach or a boat, two hours before a flight or an event). Tapping one opens its card. Your papers' reminders are planned once they have been opened on the phone, and stay armed while they are locked. Réglages › « Rappels sur ce téléphone » turns them off.
 - Carnet remembers whether a checklist's ticked items are folded, on Android and on the web: a list opens again with « éléments cochés » folded or open as you left it. Each device keeps its own choice.
+
+### Changed
+
+- **Breaking:** Carnet's reminders move to Tasks. Once the server runs Tasks, each note's reminder still to come (or missed this last week) becomes a task on its day and time, pointing back at its note, and Carnet no longer sets, shows or rings reminders. To keep them ringing, turn Tasks on in the Administration (it is on by default on a new server) and install Tasks' Android app; a reminder missed more than a week ago is left as it was. On a note, « Ajouter à Tasks » opens Tasks' form filled with it; Carnet's Actions rapides widget offers « Tâche » where it offered « Rappel », and the reminders it had armed on a phone are disarmed.
+- Agenda shows your tasks with a day (from Tasks) where it showed Carnet's reminders: on their day, at their time when they have one, late ones in « Aujourd'hui », where « Fait » ticks them; the layer « Tâches » can be hidden as before. Tapping one opens it in Tasks.
+
+### Removed
+
+- Carnet's « À faire » board filter and its « Rappels » place: what is still to do lives in Tasks (« Ma journée », « Suivies », its lists). Carnet's checklists stay as they are.
 
 ### Fixed
 

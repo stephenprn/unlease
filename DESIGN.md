@@ -484,7 +484,7 @@ components:
 
 **Creative North Star: "Galet et feuille: calm sheets resting on pebbles"**
 
-One system for every app of the suite (Carnet, Pages, Contacts, Agenda, Clock, Wallet, Radar), named after the first and drawn after its mark: a beige card on a matcha pebble. The phone (Android) is the primary client, the web its twin; both paint from the same data in `design/` (`packages/design/src`), so they cannot drift. The research behind the corner, the radius scale and keeping organic forms off text is in `docs/DESIGN-RESEARCH.md`.
+One system for every app of the suite (Carnet, Pages, Contacts, Agenda, Clock, Wallet, Radar, Tasks), named after the first and drawn after its mark: a beige card on a matcha pebble. The phone (Android) is the primary client, the web its twin; both paint from the same data in `design/` (`packages/design/src`), so they cannot drift. The research behind the corner, the radius scale and keeping organic forms off text is in `docs/DESIGN-RESEARCH.md`.
 
 **Key Characteristics:**
 - **Sheets:** every container and control has one continuous corner, the same for every item of a role at every size, so a hundred notes read as one quiet wall.
@@ -548,7 +548,7 @@ Per device, never synced (`Appearance`, `design/appearance.ts`), resolved for ea
 - **Charcoal Slip** (slip, slip-high, on-slip, on-slip-muted): the snackbar and the snip panel.
 - **Warm Ink** (ink, ink-muted, ink-faint): text and icons. Muted and faint are the same second ink, also an open checkbox's edge, a done item's filled box and a disabled button's label.
 - **Control Edge** (edge): a control drawn by its edge alone (text fields, the empty swatch, a switch that is off, the web scrollbar thumb, the Keep drop zone). Solid: 3:1 on every ground.
-- **Ink Veil** (veil): the neutral selected fill for a toggle on a note's own colour (the editor's pin, reminder and other pressed controls), where matcha would clash with the wash.
+- **Ink Veil** (veil): the neutral selected fill for a toggle on a note's own colour (the editor's pin and other pressed controls), where matcha would clash with the wash.
 - **Ink Veils** (warm ink at low alpha):
   - hairline: the edge of cards, chips and bars;
   - outline: the firmer edge of menus, dialogs, the drawer's open side, sheet lips, the search, add-link and new-label strips, a link's image frame and footer chips; also the sheet handle and reading dashes;
@@ -604,7 +604,7 @@ Per device, never synced (`Appearance`, `design/appearance.ts`), resolved for ea
 
 **The wall.** A masonry wall with no grid: each card is exactly as tall as its content and goes to the shortest column.
 - Heights are computed, never measured, from each card's anatomy and Signika's advance widths (`layoutCard` in `notes/services/wall.ts`; `design/advances.ts`, `design/textWrap.ts`), so both clients size a card the same way.
-- Gaps 8, card padding 14. A title stops at 3 lines, a checklist at 6 rows, a text body at 16 lines and at a card height of 384 (328 in one column). The 40 footer appears only with labels or a reminder.
+- Gaps 8, card padding 14. A title stops at 3 lines, a checklist at 6 rows, a text body at 16 lines and at a card height of 384 (328 in one column). The 40 footer appears only with labels or people.
 - A collection card (`COLLECTION_CARD`): its emblem (26) on its stone (44 by 40), the name 10 beside it on up to two lines, then its pictures and count (« Déjà faits · n » once every link is done).
 - Two columns on the phone; on the web as many as fit (minimum 160px under 600px wide, 232px above). Cards sit 8 apart on the phone and under 720px, 12 apart wider.
 
@@ -615,7 +615,7 @@ Per device, never synced (`Appearance`, `design/appearance.ts`), resolved for ea
 
 **First viewport (both clients).**
 - A field-coloured search strip (menu, layout toggle, sync dot), 54 high, 8 below the inset: the only chrome pinned at the top. The matcha selection bar replaces it in place.
-- Under it, scrolling with the wall, one row and never two, Réglages' « Sous la barre de recherche » (`BoardRow`, a device's choice; collections by default): the collection chips, ending in a dashed "+ Collection"; or the labels' chips (the collection chip's paper, the label's tag where the stone is, its notes' count; a tap shows the label); or the board's filters (`FilterChip`s, a radio group: « Toutes », « Cette semaine », « À faire », « Listes », each with its count, the chosen on the primary's wash). Then "Épinglées" and "Autres". In Réglages it is a choice among a few as Android lays one out: a field naming the row, the line saying what it holds under it (the maps apps' « Ouvrir les adresses dans »); pressed, its choices (a sheet on the phone, a popover on the web, the sheet under 720px), each a miniature of the board's top with that row (96 by 64 in a frame, the search strip, the chips, two cards' tops, in the theme's colours) beside its name and line, the current one ticked; a press applies and closes. A filter keeps the board's order and sections; one that keeps nothing is the board's `EmptyState` with « Afficher toutes les notes ». The filter lasts while the app runs; on the phone Back puts « Toutes » back first. Only on the notes' own board, never a label, Rappels, the archive or a search.
+- Under it, scrolling with the wall, one row and never two, Réglages' « Sous la barre de recherche » (`BoardRow`, a device's choice; collections by default): the collection chips, ending in a dashed "+ Collection"; or the labels' chips (the collection chip's paper, the label's tag where the stone is, its notes' count; a tap shows the label); or the board's filters (`FilterChip`s, a radio group: « Toutes », « Cette semaine », « Listes », each with its count, the chosen on the primary's wash). Then "Épinglées" and "Autres". In Réglages it is a choice among a few as Android lays one out: a field naming the row, the line saying what it holds under it (the maps apps' « Ouvrir les adresses dans »); pressed, its choices (a sheet on the phone, a popover on the web, the sheet under 720px), each a miniature of the board's top with that row (96 by 64 in a frame, the search strip, the chips, two cards' tops, in the theme's colours) beside its name and line, the current one ticked; a press applies and closes. A filter keeps the board's order and sections; one that keeps nothing is the board's `EmptyState` with « Afficher toutes les notes ». The filter lasts while the app runs; on the phone Back puts « Toutes » back first. Only on the notes' own board, never a label, Rappels, the archive or a search.
 - The phone has no bar at its foot: the capture pebble floats over the wall, and the snackbar clears it.
 - From 720px the web's board opens on a composer strip ("Créer une note…"), a small capture pebble at its left, under the row. From 1100px the docked navigation lists the collections and the labels, so the board shows those chips no more; the filters stay.
 
@@ -628,7 +628,7 @@ Per device, never synced (`Appearance`, `design/appearance.ts`), resolved for ea
 **Web breakpoints.** Header row 64; the search strip caps at 760px (height 50).
 
 **Page widths (web).** Two, in every app (`--page-narrow` 760 and `--page-wide` 1120, `base.css`), so a page's right edge never wanders: narrow for what is read or filled in (Réglages, a contact, a form, Clock's alarms, Agenda's day), wide for what is laid out as many (a collection in every layout, the collections, the contacts, a calendar, Pages' home, Wallet's cards, a collection's facts). A page's head takes its body's width: its actions end where the body ends. Pages' document column (below) is its own, centred.
-- **Under 720px,** the phone layout: the search header heads the homes alone; every other page takes the phone's top bar (the ground, a back button, the title, its one action), pinned while the page scrolls; a page's title fades into the bar (150) only once its own has gone up under it. Carnet's bottom bar shows on the notes, Rappels and a label; it slides away while notes are picked (150, accelerate) and back (250, decelerate). Another page comes in whole with a 24px shift and a fade (250, decelerate), from the left going back.
+- **Under 720px,** the phone layout: the search header heads the homes alone; every other page takes the phone's top bar (the ground, a back button, the title, its one action), pinned while the page scrolls; a page's title fades into the bar (150) only once its own has gone up under it. Carnet's bottom bar shows on the notes and a label; it slides away while notes are picked (150, accelerate) and back (250, decelerate). Another page comes in whole with a 24px shift and a fade (250, decelerate), from the left going back.
 - **Under 900px** the header's action ("Classer un lien", "Nouvelle page") folds to its icon.
 - **From 1100px** a docked navigation column (264px) lists the app's places.
 
@@ -753,7 +753,7 @@ Material 3's curves and one set of durations on both clients (`mobile/shared/src
   - A pigment's ink: Seyès (a Violet rule per line of text, three faint Bleu rules between, squares a line wide), millimetre (5 squares in faint Orange brûlé, every fifth line stronger), isometric dots (Sarcelle, 18 apart, rows offset half a step), flecks (Rouge, Bleu, Ocre, Vert, Violet fibres on tiles of unrelated sizes).
 - **Paper never moves the words:** ruled papers (lines, Seyès: `isRuledPattern`) run the whole editor sheet in step with the text and scroll with it; a text note's title ends on the body's rules and one line is skipped before the text on every paper; a checklist's ticked group sits flush under the others.
 - **Selected:** a 2.5px matcha ring over the sheet and a 26 leaf-matcha tick pebble half outside the top-right corner, ringed 2px in the ground. Ring fades in (150), tick settles from half its size (250, decelerate); a long press clicks.
-- **Footer:** 40, only with labels or a reminder: outlined reminder chips (small radius, 24 high), labels as a pigment tag and their name in meta, the tags alone on a narrow card (`footerShowsLabelNames`).
+- **Footer:** 40, only with labels or people: labels as a pigment tag and their name in meta.
 - **Height:** the content's, computed (see Layout); a checklist shows its written open items only, up to 6, then « N autres éléments » in meta on the items' column when more are written, above « N éléments cochés ».
 - **Collection card:** thumbnails cropped to pebbles, wells until loaded.
 - **Swipe:** sideways to the archive, turning up to 3°, over the other cards, fading as it goes. Threshold 38% of its width, with a click; past it or flung it is thrown off with the hand's speed and the wall closes ranks, else it springs back.
@@ -862,13 +862,13 @@ The same in every app, on both clients.
 
 **Phone drawer** (`NavDrawer`)
 - One per app; Corbeille, Réglages and Administration close each. It lists the app's own places only: no row opens another app of the suite (a reference into one opens it). While searching, the menu button is Back (« Fermer la recherche ») and a full-size × clears.
-- **Carnet:** Notes, Rappels, collections (open-link count at the row's end; « Non classé » last, only while it holds a link), labels, Archives.
+- **Carnet:** Notes, collections (open-link count at the row's end; « Non classé » last, only while it holds a link), labels, Archives.
 - **Pages:** « Toutes les pages », the tree (emoji or page glyph in the mark slot, a sub-page 14 further in, a branch's chevron at the row's end in a 44 target, turning in 150 standard), « Nouvelle page ».
 - **Clock:** Réglages and the Administration only: its four places are the bar at the home's foot (web: the navigation's rows). **Contacts:** people and labels.
 - **Agenda:**
   - six view tiles, three a row, 68 high, glyph over name, the chosen on the primary's wash;
   - labels;
-  - « Autres agendas »: subscribed calendars as switch rows led by a small stone of their pigment (never a tag); other apps' layers (birthdays, Carnet's reminders, pages' days, weather) as toggle chips, two a row, chip radius, 52 high, `edge` outline, glyph 20, name on up to two lines; on: primary's wash, focus edge, solid glyph, no check;
+  - « Autres agendas »: subscribed calendars as switch rows led by a small stone of their pigment (never a tag); other apps' layers (birthdays, Tasks' dated tasks, pages' days, weather) as toggle chips, two a row, chip radius, 52 high, `edge` outline, glyph 20, name on up to two lines; on: primary's wash, focus edge, solid glyph, no check;
   - « Importer un agenda » (`download`), Claude (only when the server offers calendar questions and has a key), then the closing rows;
   - nothing the top bar already does; a group's « Modifier » replaces a row saying the same.
 - **Imports** live in Réglages, never in a drawer, except Agenda's: « Importer un agenda » in its drawer's foot and over the bin in its web navigation; « Autres agendas » also offers « Importer un fichier .ics » beside its address.
@@ -1012,8 +1012,8 @@ Four steps, the same in every app on both clients (`core/services/importFlow.ts`
 
 ### The Note Editor
 The note's own sheet, washed and grained like its card. A note in the bin reads as it is and takes nothing (inert, not faded).
-- **Bars:** under 720px and on the phone, a top bar on the note's paper (back; pin, reminder, archive) and a bottom bar above a hairline (Ajouter, Couleur et papier, Labels, the date in meta, Plus d'actions). From 720px the web keeps Keep's dialog: the pin by the title, one bar at the foot ending in « Fermer ».
-- **Reminder and labels:** at the note's foot, right above its bar. The reminder picker: the quick choices, then the day and time as chips (the chosen one on the primary's wash with a focus edge); from 720px the web keeps a date and a time field.
+- **Bars:** under 720px and on the phone, a top bar on the note's paper (back; pin, archive) and a bottom bar above a hairline (Ajouter, Couleur et papier, Labels, the date in meta, Plus d'actions). From 720px the web keeps Keep's dialog: the pin by the title, one bar at the foot ending in « Fermer ».
+- **Labels:** at the note's foot, right above its bar. A note's day and time are a task's: « Ajouter à Tasks » in its menu opens Tasks' form filled with it.
 - **Undo and redo:** one history per open note, ending when it closes; typing is a step until a 1 s pause or another change, every other change a step. Under 720px and on the phone « Annuler » and « Rétablir » fade into the date's place once something is done; from 720px the foot bar keeps them after Plus d'actions. Disabled at their ends, never hidden. ⌘Z and ⌘⇧Z anywhere in the sheet, never the browser's own per field. A drawing keeps its dock's pair.
 - **Checklists:** rows 48 under a finger, 36 under a mouse (the box and × stay 32); Keep's keys. Ticked, added, removed or dropped, items glide to their place (250, standard).
 - **Formatted words:** a text note stays plain until its first mark.
@@ -1201,7 +1201,7 @@ A knowledge base written in place. The phone's page actions and undo mirror the 
 - **One's own colour:** an event with no colour of its own, its labels' or its calendar's wears « Couleur de vos événements », Réglages' pigment for the device (blue until chosen, `OWN_EVENTS_COLOR`), as « Mes événements »' stone does. Never the accent, nor the primary.
 - **A calendar is a stone, a label a tag.** A calendar (own events, a subscription, the holidays, another app's layer) wears a small stone of its pigment: leading its switch row on the phone's drawer and « Agendas »; as its checkbox in the web's navigation (22 by 20, filled and ticked in on-pigment while shown, its edge alone while hidden). Labels keep their tag (a tag check on the web); the web's labels page is Carnet's.
 - **One alone:** a calendar held in the phone's drawer opens a sheet titled with its name (« Afficher uniquement celui-ci », then « Tout afficher »); on the web a ⋮ at the row's end under hover or focus (always under a finger), the same menu on right-click, Alt-click on the stone.
-- **Layers:** one pigment each (`LAYER_COLORS`: birthdays pink, Carnet's reminders ochre, the pages' days sky), named with their app: a second line in meta on the phone's drawer, the row's end in the second ink on the web.
+- **Layers:** one pigment each (`LAYER_COLORS`: birthdays pink, Tasks' dated tasks ochre (`boxChecked`), the pages' days sky), named with their app: a second line in meta on the phone's drawer, the row's end in the second ink on the web.
 - **Week numbers:** « S45 » (« W45 ») in the gutter of the day views and the month (12 on the web), full words for screen readers.
 
 **The bar**
@@ -1215,7 +1215,7 @@ A knowledge base written in place. The phone's page actions and undo mirror the 
 - A calm list in a 720 reading column, not a dashboard: birthdays and all-day events, then the day in time order, as list rows 56 high (the calendar's stone or the layer's glyph in its pigment in the 24 slot).
 - Past rows: mark at 0.55, words in the second ink. Under way: body strong, « Encore / Dans … » at its end in link ink. The Planning's now line.
 - **« Y aller »:** an event not over whose place a map can find (`directionsTo`: never a web address, nor « Visio », « Teams »…) ends its row with an icon button (`directions`, the road sign's diamond, in the second ink; label « Itinéraire jusqu’à {place} »). Phone: its 40 pebble in the row's 40 of content, 4 past its end padding, the row carrying the same as a TalkBack action; it opens the way in the maps chosen, else the chooser. Web: beside the row's link over its end padding, the row keeping its tint under the pointer; its menu offers « Itinéraire dans Google Maps », « … OpenStreetMap », « Copier l’adresse ».
-- « En retard » (Carnet's reminders missed this week, their time in danger ink) and « Demain » are section heads, the date in meta. An empty day: one kind line and « Créer un événement ».
+- « En retard » (tasks whose day was in the last week, each ending in « Fait ») and « Demain » are section heads, the date in meta. An empty day: one kind line and « Créer un événement ».
 - A row of its own (`today` glyph) over the drawer's six tiles and over « Agenda » in the web's navigation (key O); on it the view track shows none chosen.
 
 **The Planning**
@@ -1339,6 +1339,19 @@ A subject at a time, read as a page; the same anatomy on both clients.
 - **The form:** « Sujet » (help with examples), « Recherche » (how often, with what it costs a month from the Claude budget), « Me prévenir » as a switch row, « À » (the default hour or the subject's own, half-hourly), « Suivre jusqu’au » (a typed date). Réglages' « Actualité »: the default hour as an hour's stepper (half an hour a step), « Notifier sur ce téléphone » on the phone.
 - **Empty:** the `radar` collage (two clippings, a wave, a bird, the sun) with « Suivre un sujet ».
 
+### Tasks
+A list read and ticked many times a day, as calm and dense as Google Tasks; the day above it. The same anatomy on both clients.
+
+- **The mark** (`MARK_TASKS`): the beige card with a tick cut out of it, round at its ends and its elbow, as wide as Clock's ring.
+- **The places:** « Ma journée » (`sun`), « Suivies » (`star`), each list, then « + Liste »: the chips across the top as Google Tasks' tabs (Carnet's chip row without stones; « Suivies » a star alone; a list's open count in label small; the one shown on the primary's wash, its name at 600; « + Liste » dashed, in link ink). From 1100px on the web the docked navigation lists them instead, with « Récurrentes » (`refresh`) and « Historique » (`calendar`), the lists under a hairline, the bin at its foot; the phone's drawer the same.
+- **A list:** one sheet of paper at the panel radius, its rows tinted under the pointer, 4 apart, 6 in. A row: the checkbox (the second ink once done, its words struck through once in the second ink), the title in body, under it what it carries in meta joined by dots (its day as a chip 22 high at the detail radius, outlined, today's on the well, a late one in link ink and « En retard · … »; its list's name out of its list; `refresh` and « Faite il y a 4 jours » for a task that comes back, in the primary's ink once due again and in Safran once late; its subtasks done, `3/5`; « Reportée 2 fois »; its details' first line), the star at its end (an icon button, selected on the primary's wash). A subtask is drawn in 36. « Terminées (n) » folds under the sheet, a chevron turning.
+- **The quick line:** a field strip (frosted, the field's veil, outline edge, 52 high, `plus` in the second ink) at a list's top; what it reads at the end of the words (the day, the time, the rhythm, the star) shows under it in meta beside `sparkle` before Enter adds.
+- **Ma journée:** the day in Display (« Lundi 7 décembre »), « 3 sur 5 faites » in meta, tabular, and past a full day a calm « Une journée pleine : gardez l’essentiel », never red; « Planifier » (filled while nothing is planned, then tonal « Planifier encore ») and « Faire le point » (tonal from 17:00, text before). Left over from before: one line on a panel (`refresh`, the count, « Décider » tonal). Nothing in the day: the `today` collage with « Planifier ma journée ». A task put off three times carries a quiet line under its row, behind a hairline on its left: « Reportée 3 fois : la découper, lui donner une date, ou la laisser ? » with three text actions.
+- **The planner and the review** lie beside the page (the side sheet, the screen under 720px): the planner's quick line, then the day's count, then its groups (« Restées d’avant », « À refaire », « Suivies », « Bientôt », each list) in meta strong, each row pressed whole: `plus` in link ink, or the leaf's tick pebble once in today. The review: « 2 sur 6 faites » in title, then each open task on its own paper at the panel radius, its choices as small chips (outlined at the small radius; the chosen one on the primary's wash, at 600), « Un mot sur la journée », « Clore la journée » filled with `moon`.
+- **Récurrentes:** each task that comes back with its rhythm, when it was last done and next due, and a gauge (4 high on the well, filling toward 1.5 times its rhythm: the second ink, the primary once due, Safran once late), « Pour aujourd’hui » text and « Faite » tonal at its end.
+- **Historique:** the days by week (« Cette semaine », « La semaine dernière », « Semaine du 23 novembre »), each a row: the day in body strong, « 4 sur 6 faites · 1 en plus » in meta, the word's first line in italics, a dot per task planned (8, ringed in the second ink, filled in ink once done), `moon` once looked back on. A day opens its plan, each task with its outcome on a 32 tile at the small radius (`check` on the primary's wash, `arrowRight` put off with its day, `undo` back to its list, `trash` let go, `minus` left open), then « En plus », then the word on the well. No streaks.
+- **Empty:** the `tasks` collage (a list ticked on its sheet, a clover, a leaf, a star), `today` (the sun behind a blank sheet), `history` (sheets under the evening's moon).
+
 ### Settings (Réglages)
 An overview: few groups with plain names, on panels (22, hairline, grained), in the same order in every app on both clients; a large group gets a page of its own.
 
@@ -1388,7 +1401,7 @@ Onde, the suite's own set, in one ink. Drawn as data on a 24 grid in `tools/icon
 - Never coloured, never a face, no shadow. A new icon is drawn in `onde.mjs` with its shapes (`wave`, `pillow`, `breathe`, `soft`, `head`), never imported.
 
 ### Home-screen Widgets
-Carnet's six (Actions rapides, Classer un lien, Collection, Notes d'un label, Listes d'un label, Note), Contacts' two (Appels rapides, Nouveau contact), Agenda's five (Planning, Mois, Ma journée, Prochain événement, Compte à rebours), Clock's five (Prochaine alarme, Minuteurs, Chronomètre, Horloges, Horloge).
+Carnet's six (Actions rapides, Classer un lien, Collection, Notes d'un label, Listes d'un label, Note), Contacts' two (Appels rapides, Nouveau contact), Agenda's five (Planning, Mois, Ma journée, Prochain événement, Compte à rebours), Clock's five (Prochaine alarme, Minuteurs, Chronomètre, Horloges, Horloge), Tasks' two (Ma journée, Liste).
 
 **What a launcher allows**
 - XML only: no path clip, custom view, animation or app font. `tools/widgets/build_widget_resources.mjs` generates what they wear from `design/` (`wgen_*`: colours for day and night, each sheet's continuous corner as four corner vectors and three bands, the pebble's four turns, emblems, the label tag, the glyphs).
@@ -1411,7 +1424,7 @@ Carnet's six (Actions rapides, Classer un lien, Collection, Notes d'un label, Li
 - Checklist rows: 48 high, the whole row ticking its item, the app's checkbox; done items under a hairline, counted in meta strong.
 
 **Carnet**
-- **Actions rapides:** search, list, photo, camera, link, reminder, and the pebble for a note; narrower sizes drop the rarer ones. Each starts in the quick window, the app staying closed; search alone opens the board.
+- **Actions rapides:** search, list, photo, camera, link, task (Tasks' form), and the pebble for a note; narrower sizes drop the rarer ones. Each starts in the quick window, the app staying closed; search alone opens the board.
 - **Collection:** a head with its emblem on its stone (44 by 40), the name and a chevron (the selector), the count, a "+"; link rows with a 4:5 frame (40 by 50, frame radius), opening the link in Carnet, a website icon button at their end; a "Voir la collection" foot.
 - **Note:** the title opens the note, the pen beside it; « + » on a list adds items over the home screen.
 - **Listes d'un label:** the head is the selector (the note's title and a chevron; under it the label's tag, its name and what is left to do), then the pen and « + ».
@@ -1435,10 +1448,13 @@ Carnet's six (Actions rapides, Classer un lien, Collection, Notes d'un label, Li
 - **Horloges:** a head (« Horloges », « + »); a 52 row per city: its name (row title) over « Demain · +8 h » (meta), the sun or the moon (20, second ink), its time a TextClock set to its zone (26, medium, tabular). One or two cells: the first city alone, its time at 30.
 - **Horloge:** the time a TextClock as large as the slab holds (up to 88, system font's medium, tabular), the day under it (meta strong in ink), then the bell and the next alarm (« 07:00 · Travail ») when one rings here; the alarm opens it.
 
+**Tasks**
+- **Ma journée, Liste:** the ground's slab; a head with the mark (26) and the day in Signika (« Lun. 7 déc. »), or, for a list, its glyph, its name and a chevron (the selector, a picker in the quick window), and « + » (22 in its 48 slot, ink) adding a task in the quick window, for today from « Ma journée ». Checklist rows 48 high ticking their task with the app closed, the day under the title in meta (late in link ink); the done ones under a hairline, counted in meta strong. Nothing planned: the sun and « Planifier ma journée », opening the planner.
+
 **Previews and the quick window**
 - **Previews:** each widget has its own layout for the launcher's picker (`widget_*_preview.xml`, or the live layout when it draws without a list): a launcher fills no list there. Samples are short enough to read whole in the picker's narrower frame.
 - **The quick window:** a translucent window over the home screen that is its own scrim (150, decelerate; `SheetScrim` off), the app's own sheet rising in it: "Classer un lien" (`LinkCaptureSheet`), a list's new items, a new note, a picker as list rows. A link added closes it at once; a slip says where it went (1.6s).
-- **A new note there** (`QuickNoteSheet`): « Nouvelle note » or « Nouvelle liste », the editor's fields as the form's (« Titre », then « Note » or the items one after another, the keyboard kept), the photos picked or taken first as a strip of 72-high frames above them, and what it wears at its foot as on its editor (the reminder's chip, the label's); « Rappel » (text) and « Enregistrer » in its foot. « Rappel » from the bar asks when first, in place of the note's sheet, never over it. Saved, the slip says « Note enregistrée », « Liste enregistrée » or the reminder's time; closed on something typed, it asks first.
+- **A new note there** (`QuickNoteSheet`): « Nouvelle note » or « Nouvelle liste », the editor's fields as the form's (« Titre », then « Note » or the items one after another, the keyboard kept), the photos picked or taken first as a strip of 72-high frames above them, and what it wears at its foot as on its editor (the label's); « Enregistrer » in its foot. Saved, the slip says « Note enregistrée » or « Liste enregistrée »; closed on something typed, it asks first.
 
 ## Do's and Don'ts
 

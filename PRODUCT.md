@@ -17,8 +17,9 @@ Unlease replaces Google's apps one at a time, as a suite the owner installs on t
 - **Carnet** replaces Google Keep. Faster to scan and to find things in than Keep, worth opening, and it understands links: every URL saved is read by Claude, which extracts what matters (title, price, category, key facts), and the page's images are kept on the server, so a list stays useful after the page disappears. Links shared from any app land in the right list on their own.
 - **Pages** replaces Notion and Google Docs for the owner's own knowledge: nested pages written in place, citing notes, collections, links, contacts and events.
 - **Contacts** replaces Google Contacts: people, their numbers, addresses and birthdays, imported from Google, mentioned in the other apps.
-- **Agenda** replaces Google Calendar: events, repeats and reminders, subscriptions and holidays, and the birthdays, reminders and dates the other apps hold.
+- **Agenda** replaces Google Calendar: events, repeats and reminders, subscriptions and holidays, and the birthdays, tasks with a day and dates the other apps hold.
 - **Clock** is the alarm clock: its home is the week of mornings, each alarm beside the day's first event; it shows the weather and Agenda's day as it rings.
+- **Tasks** replaces Google Tasks: to-do lists with stars, subtasks and days, the tasks that come back (the laundry, the groceries), each morning the day planned from them, each evening a look back that gives every unfinished task a place, and a history of the days. Carnet's reminders live here.
 
 Success: Google's apps uninstalled; a thought or a link saved in seconds; anything found again later; the URL lists (clothes, films, restaurants…) become lists their owner trusts and uses; someone new runs their own in minutes from the README.
 
@@ -35,7 +36,7 @@ Google's everyday apps, self-hosted and linked. Carnet's lists read, summarize a
 
 ## Capabilities and Constraints
 
-- **Carnet's notes:** text (plain, or formatted from a bar on the selected words), checklist, drawing, and URL list ("collection"); labels, colours and papers, pin, archive, bin, search, reminders, photos, people.
+- **Carnet's notes:** text (plain, or formatted from a bar on the selected words), checklist, drawing, and URL list ("collection"); labels, colours and papers, pin, archive, bin, search, photos, people.
 - **Collections act as categories** (Mode, Films, Restaurants…); "Non classé" always exists. A quick link input, reachable from everywhere, files a link into the best-matching collection, or Non classé when nothing fits.
 - **Link modules, picked per collection:** small tools under a link's title, only on the links they fit and only where the owner switched them on (promo codes, cheaper elsewhere, second-hand, a recipe scaled with its shopping list and cook mode, ratings, a series' recap up to where you stopped, "Y aller", other outlets on a story, a copy kept as a page, a question to Claude). Nothing is written to the link itself unless the owner adds an answer to their note.
 - **Sorting, never behind the owner's back:** renaming a collection moves nothing; deleting one asks where its links go; "Ranger Non classé" files what fits and leaves the links the owner placed by hand. Every sort can be undone.

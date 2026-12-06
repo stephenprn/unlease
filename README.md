@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/images/marks.svg" alt="The marks of Carnet, Pages, Agenda, Contacts, Clock, Wallet and Radar" height="64">
+  <img src="docs/images/marks.svg" alt="The marks of Carnet, Pages, Agenda, Contacts, Clock, Wallet, Radar and Tasks" height="64">
 </p>
 
 <h1 align="center">Unlease</h1>
 
 <p align="center">
   <b>Stop leasing your data to Google, and unleash yourself.</b><br>
-  Notes, documents, a calendar, contacts, an alarm clock, a wallet and the news you follow on your own server, in place of Google Keep, Docs, Calendar, Contacts, Clock, Wallet and Alerts.<br>
+  Notes, documents, a calendar, contacts, an alarm clock, a wallet, the news you follow and your to-do lists on your own server, in place of Google Keep, Docs, Calendar, Contacts, Clock, Wallet, Alerts and Tasks.<br>
   One Docker container, apps for the web and Android, offline first.
 </p>
 
@@ -29,9 +29,9 @@
   <a href="https://demo.unlease.org/?lang=en"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.jpg"><img src="docs/images/banner-light.jpg" alt="The six apps side by side: Carnet's wall of notes, Pages' recent pages, a week in Agenda, the list in Contacts, the alarms in Clock and the cards in Wallet"></picture></a>
 </p>
 
-Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Keep, **Pages** for Docs and Notion, **Agenda** for Calendar, **Contacts** for Contacts, **Clock** for Clock, **Wallet** for Wallet and **Radar** for Alerts and News. Your notes, documents, calendar, address book, alarms, cards, papers and the subjects you follow live in one place you own and on every device you use, and they keep working without a network. Take one app or all seven: each stands on its own, and together they see into each other. A page cites a checklist, your contacts' birthdays show in your calendar, a note's reminder sits beside your meetings, and your alarm shows the day ahead.
+Unlease is eight apps you run yourself, in place of Google's: **Carnet** for Keep, **Pages** for Docs and Notion, **Agenda** for Calendar, **Contacts** for Contacts, **Clock** for Clock, **Wallet** for Wallet, **Radar** for Alerts and News and **Tasks** for Tasks. Your notes, documents, calendar, address book, alarms, cards, papers, the subjects you follow and your to-do lists live in one place you own and on every device you use, and they keep working without a network. Take one app or all eight: each stands on its own, and together they see into each other. A page cites a checklist, your contacts' birthdays show in your calendar, a task's day sits beside your meetings, and your alarm shows the day ahead.
 
-- **Modular.** Run one app or all seven, and turn each on or off later in the Administration (its data is kept). On Android, install only the apps you want: each is its own APK.
+- **Modular.** Run one app or all eight, and turn each on or off later in the Administration (its data is kept). On Android, install only the apps you want: each is its own APK.
 - **One container on your homelab.** One Docker image for amd64 and arm64: a NAS, a Raspberry Pi 4 or 5, a small VPS. 1 GB of memory is comfortable. All your data is one SQLite file plus your photos, copied every day.
 - **Offline first.** The Android apps keep everything on the phone and sync with your server when they reach it. Installed from your server, the web apps keep an offline copy too.
 - **A server is optional.** Without one, an app keeps everything on that phone or in that browser, and you connect it to a server whenever you like.
@@ -47,7 +47,7 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 | A Claude API key | No | Links read and filed, answers about your pages and your week |
 | S3 storage, Seafile | No | Backups away from home; photos and files in your Seafile library |
 
-**Try it first:** [the demo](https://demo.unlease.org/?lang=en) runs the seven web apps in your browser, with made-up notes, pages, people, events, alarms, cards and news, in English or French. Nothing leaves your browser, and every reload starts afresh. The pictures below come from it.
+**Try it first:** [the demo](https://demo.unlease.org/?lang=en) runs the eight web apps in your browser, with made-up notes, pages, people, events, alarms, cards, news and tasks, in English or French. Nothing leaves your browser, and every reload starts afresh. The pictures below come from it.
 
 > [!WARNING]
 > Unlease is young (0.x). Until 1.0, a minor version (0.2 to 0.3) may break things, and the [changelog](CHANGELOG.md) says what to do. The Android apps are APKs from the [releases](https://github.com/stephenprn/unlease/releases/latest), not on a store.
@@ -56,7 +56,7 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 
 ### <img src="docs/images/marks/carnet.svg" width="28" height="28" align="top" alt=""> Carnet
 
-**Replaces Google Keep.** Notes, checklists, drawings and reminders on a wall of cards, and collections of links that Claude reads, summarises and files: each link keeps its picture, its shop and its price, and says when the price drops.
+**Replaces Google Keep.** Notes, checklists and drawings on a wall of cards, and collections of links that Claude reads, summarises and files: each link keeps its picture, its shop and its price, and says when the price drops.
 
 <p align="center">
   <a href="https://demo.unlease.org/notes/?lang=en"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/carnet-dark.jpg"><img src="docs/images/carnet-light.jpg" alt="A collection of links in Carnet, Fashion: each link with its picture, its shop and its price, a price drop, one page still being read and one the shop keeps from robots"></picture></a>
@@ -65,10 +65,10 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 <details>
 <summary><b>Everything Carnet does</b></summary>
 
-- **Notes and checklists**, Keep's way: a wall of cards, pinned and archived, labels, colours and papers, reminders, photos, drawings, undo and a bin. A link written in a note opens from the note's bar while your cursor is on it, without the text jumping. Moves in from a Google Keep export (Takeout).
+- **Notes and checklists**, Keep's way: a wall of cards, pinned and archived, labels, colours and papers, photos, drawings, undo and a bin; « Add to Tasks » makes a note a task, with its day and time. A link written in a note opens from the note's bar while your cursor is on it, without the text jumping. Moves in from a Google Keep export (Takeout).
 - **Collections of links**: share a link from any app, or paste it, and Claude writes what matters (title, price, key facts, its pictures kept) and files it in the right collection, so your lists stay useful after the pages disappear.
 - **Modules on links**, switched on per collection: promo codes, the same item cheaper elsewhere or second-hand, a recipe for N people with its shopping list and a cook mode, ratings, a series' recap up to where you stopped, the way to a place, a copy of an article kept as a page in Pages, a question to Claude.
-- **On Android**: the share sheet, with your collections in its first row; « Note in Carnet » on any selected text; shortcuts on the icon and a Quick Settings tile for a new note; six home-screen widgets, among them a label's lists to tick and add to from the home screen; reminders that ring on time.
+- **On Android**: the share sheet, with your collections in its first row; « Note in Carnet » on any selected text; shortcuts on the icon and a Quick Settings tile for a new note; six home-screen widgets, among them a label's lists to tick and add to from the home screen.
 
 </details>
 
@@ -93,7 +93,7 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 
 ### <img src="docs/images/marks/agenda.svg" width="28" height="28" align="top" alt=""> Agenda
 
-**Replaces Google Calendar.** Every view from the day to the year, repeating events, reminders and subscriptions, with your contacts' birthdays, Carnet's reminders and the public holidays beside your events.
+**Replaces Google Calendar.** Every view from the day to the year, repeating events, reminders and subscriptions, with your contacts' birthdays, your tasks' days and the public holidays beside your events.
 
 <p align="center">
   <a href="https://demo.unlease.org/agenda/?lang=en"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/agenda-dark.jpg"><img src="docs/images/agenda-light.jpg" alt="A week in Agenda: the weather on each day, two birthdays from Contacts and a public holiday at the top, a reminder from Carnet among the team stand-ups, a lunch and the dentist, and the line marking now"></picture></a>
@@ -103,7 +103,7 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 <summary><b>Everything Agenda does</b></summary>
 
 - **Day, three days, week, month, year, a schedule and Today**; repeating events and their exceptions, reminders, time zones, labels, places with their weather, guests from Contacts, files kept with an event.
-- **Beside your events**: your contacts' birthdays (with a message or a gift idea a tap away), Carnet's reminders, the days written in your pages and your country's public holidays.
+- **Beside your events**: your contacts' birthdays (with a message or a gift idea a tap away), the tasks with a day from Tasks (ticked from Agenda's Today), the days written in your pages and your country's public holidays.
 - **Getting there**: an event with a place shows the way there in your maps app (or Google Maps or OpenStreetMap on the web), and its reminder has a « Get there » button.
 - **Calendars in and out**: subscribe to any calendar by its address (Google's secret iCal address included), or with a login over CalDAV (your mailbox's, Nextcloud's, iCloud's), import Google Calendar's export, publish yours at a secret address. Type an event in a few words, or ask Claude about your week; a meeting's notes become a page in one tap.
 - **On Android**: five widgets (the schedule with the line marking now, today, the month, the next event and a countdown); « Add to calendar » in your other apps opens Agenda's form, filled in; `webcal://` links subscribe; selected text becomes an event; a Quick Settings tile and the icon's shortcuts.
@@ -187,18 +187,35 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 
 </details>
 
-| | Carnet | Pages | Agenda | Contacts | Clock | Wallet | Radar |
-| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| On the web | `/notes` | `/pages` | `/agenda` | `/contacts` | `/clock` (alarms ring on the phone) | `/wallet` | `/radar` (news rings on the phone) |
-| On Android | `carnet-vX.Y.Z.apk` | `pages-vX.Y.Z.apk` | `agenda-vX.Y.Z.apk` | `contacts-vX.Y.Z.apk` | `clock-vX.Y.Z.apk` | `wallet-vX.Y.Z.apk` | `radar-vX.Y.Z.apk` |
-| Without a server | ✓ | ✓ | ✓ | ✓ | ✓ (no weather) | ✓ | – |
-| Home-screen widgets | 6 | – | 5 | 2 | 5 | – | – |
-| Moves in from | Google Keep (Takeout) | – | Google Calendar (iCalendar) | Google Contacts (vCard, CSV), the phone | – | – | – |
-| With Claude | reads and files links | answers about your pages | answers about your week | – | – | fills in a paper's fields | searches and sums up the news |
+### <img src="docs/images/marks/tasks.svg" width="28" height="28" align="top" alt=""> Tasks
+
+**Replaces Google Tasks.** Your to-do lists, with their stars, subtasks and days, and each morning the day you plan from them: what is left over from yesterday, the chores that come back due, the starred ones. In the evening you look back on it, every unfinished task gets a place, and each day is kept in a history.
+
+<details>
+<summary><b>Everything Tasks does</b></summary>
+
+- **Lists, Google's way**: a task with its details, its day and maybe its time, a star (« Starred » gathers them from every list), subtasks; sorted your own way, by date, by star or by title; the done ones folded under « Done ». Type « Call the garage tomorrow 9am » or « Bins every Monday » and the day, the time or the rhythm are read as you type. Moves in from Google Tasks (Takeout).
+- **My day**: plan the day from your lists in a few taps (left over from yesterday first, then what comes back due, the starred tasks, those due soon, every list), or add tasks just for today; a task due today joins it by itself. It tells you, calmly, when the day holds more than a full day's worth (six, Ivy Lee's number, or yours).
+- **Every unfinished task gets a place**: in the evening, « Look back » offers each one done after all, tomorrow, another day, back to its list, or let go, and keeps a word on the day. What you leave undecided waits to be decided the next morning, or moves on by itself, as you choose. A task put off three times asks to be split, given a day or let go: no red, no streaks.
+- **Tasks that come back**: on a calendar's rhythm (the bins every Monday, the rent on the 1st), some time after the last time (the laundry every 4 days, done early or late), or whenever needed (the groceries). Ticked, they stay, keep every day they were done and say how long ago it was, with a calm gauge filling as they come due again.
+- **History**: each day as it went, week by week: its plan, what became of each task, what was done besides, and the word you left.
+- **Across the suite**: tasks with a day show in Agenda, and « Add to Tasks » on a note in Carnet makes it a task (Carnet's reminders moved here).
+- **On Android**: a notification each morning to plan the day and each evening to look back on it, on the weekdays you pick; a task's time rings with « Done » and « Tomorrow » on the notification; two widgets (My day, a list to tick and add to); shortcuts on the icon.
+
+</details>
+
+| | Carnet | Pages | Agenda | Contacts | Clock | Wallet | Radar | Tasks |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| On the web | `/notes` | `/pages` | `/agenda` | `/contacts` | `/clock` (alarms ring on the phone) | `/wallet` | `/radar` (news rings on the phone) | `/tasks` (reminders ring on the phone) |
+| On Android | `carnet-vX.Y.Z.apk` | `pages-vX.Y.Z.apk` | `agenda-vX.Y.Z.apk` | `contacts-vX.Y.Z.apk` | `clock-vX.Y.Z.apk` | `wallet-vX.Y.Z.apk` | `radar-vX.Y.Z.apk` | `tasks-vX.Y.Z.apk` |
+| Without a server | ✓ | ✓ | ✓ | ✓ | ✓ (no weather) | ✓ | – | ✓ |
+| Home-screen widgets | 6 | – | 5 | 2 | 5 | – | – | 2 |
+| Moves in from | Google Keep (Takeout) | – | Google Calendar (iCalendar) | Google Contacts (vCard, CSV), the phone | – | – | – | Google Tasks (Takeout) |
+| With Claude | reads and files links | answers about your pages | answers about your week | – | – | fills in a paper's fields | searches and sums up the news | – |
 
 ## How the apps behave
 
-The seven apps are one suite: on the phone and on the web they look, move and answer alike, so what you learn in one works in the others.
+The eight apps are one suite: on the phone and on the web they look, move and answer alike, so what you learn in one works in the others.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/android-dark.jpg"><img src="docs/images/android-light.jpg" alt="The four Android apps side by side: Carnet's wall of notes, a page in Pages, a week in Agenda and the list in Contacts"></picture>
@@ -215,7 +232,7 @@ The full rules live in [DESIGN.md](DESIGN.md).
 
 ## How the apps work together
 
-Each app keeps its own data, all of it on your one server, so each can show what the others hold. Type `@` in a page or a note to mention a person or an event; embed a checklist or a whole collection of links in a page; see birthdays, reminders and the days written in your pages in your calendar; open a contact to find everything that mentions them. A launcher in each app's corner moves between them, and on Android the second app you install reuses the first one's connection.
+Each app keeps its own data, all of it on your one server, so each can show what the others hold. Type `@` in a page or a note to mention a person or an event; embed a checklist or a whole collection of links in a page; see birthdays, your tasks' days and the days written in your pages in your calendar; open a contact to find everything that mentions them. A launcher in each app's corner moves between them, and on Android the second app you install reuses the first one's connection.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/links-dark.jpg">
