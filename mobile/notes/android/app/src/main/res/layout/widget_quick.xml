@@ -55,11 +55,11 @@
             android:src="@drawable/wgen_g_link" />
 
         <ImageView
-            android:id="@+id/quick_reminder"
+            android:id="@+id/quick_task"
             style="@style/WidgetIconButton"
             android:background="@drawable/wgen_press_1"
-            android:contentDescription="@string/widget_reminder"
-            android:src="@drawable/wgen_g_bell_plus" />
+            android:contentDescription="@string/widget_task"
+            android:src="@drawable/wgen_g_box_checked" />
 
         <FrameLayout
             android:layout_width="0dp"

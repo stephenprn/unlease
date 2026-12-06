@@ -9,6 +9,8 @@ import { useLibraryStore } from '../../app/store/library';
 import { formatHlc } from '@unlease/core/sync/hlc';
 import { writeFields } from '@unlease/core/sync/record';
 import { useUiStore } from '@shared/app/store/ui';
+import { setServer, setServerApps } from '@shared/app/store/settings';
+import { otherApp } from '@shared/ui/router';
 import { NoteEditor } from '../features/note/NoteEditor';
 import { selectionOffsets, setSelectionOffsets } from '../features/note/noteDom';
 
@@ -224,10 +226,10 @@ describe('the editor on a phone (under 720px)', () => {
     expect(within(foot).getAllByRole('button').map(button => button.getAttribute('aria-label'))).toEqual(['Ajouter', 'Couleur et papier', 'Labels', 'Plus d’actions']);
     expect(within(foot).getByText(/^Modifiée/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Fermer' })).toBeNull();
-    // Pin, reminder and archive stand in the top bar, once each.
+    // Pin and archive stand in the top bar, once each; reminders are Tasks'.
     await user.click(screen.getByRole('button', { name: 'Épingler' }));
     expect(state().notes[id]!.pinned).toBe(true);
-    expect(screen.getByRole('button', { name: 'Rappel' })).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(screen.queryByRole('button', { name: 'Rappel' })).toBeNull();
     expect(within(foot).queryByRole('button', { name: 'Archiver' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Retour' }));
     expect(onClose).toHaveBeenCalled();
@@ -277,21 +279,25 @@ describe('the editor on a phone (under 720px)', () => {
     expect((state().checksByNote[id] ?? []).map(cid => state().checks[cid]!.text)).toEqual(['pain', 'lait']);
   });
 
-  it('sets a reminder with the phone’s day and time chips', async () => {
+  it('sends a note to Tasks’ form while the server runs Tasks, nothing saved here', async () => {
     const user = userEvent.setup();
     const id = createNote({ kind: 'text', title: 'Garage' });
+    setServer({ url: 'https://unlease.example.org', token: 'jeton' });
+    setServerApps(['notes']);
+    const { unmount } = render(<NoteEditor id={id} onClose={() => {}} />);
+    await user.click(screen.getByRole('button', { name: 'Plus d’actions' }));
+    expect(screen.queryByRole('menuitem', { name: 'Ajouter à Tasks' })).toBeNull();
+    await user.keyboard('{Escape}');
+    unmount();
+    setServerApps(['notes', 'tasks']);
+    const open = vi.spyOn(otherApp, 'open').mockImplementation(() => undefined);
     render(<NoteEditor id={id} onClose={() => {}} />);
-    await user.click(screen.getByRole('button', { name: 'Rappel' }));
-    const picker = await screen.findByRole('dialog', { name: 'Rappel' });
-    await user.click(within(picker).getByRole('button', { name: 'Choisir la date et l’heure' }));
-    await user.click(within(picker).getByRole('radio', { name: /^Demain/ }));
-    await user.click(within(picker).getByRole('radio', { name: '9 h' }));
-    await user.click(within(picker).getByRole('radio', { name: '30 min' }));
-    await user.click(within(picker).getByRole('button', { name: 'Enregistrer' }));
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(9, 30, 0, 0);
-    expect(state().notes[id]!.reminderAt).toBe(tomorrow.getTime());
+    await user.click(screen.getByRole('button', { name: 'Plus d’actions' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Ajouter à Tasks' }));
+    await waitFor(() => expect(open.mock.calls[0]?.[0]).toBe(`/tasks/new?title=Garage&ref=note%3A${id}`));
+    expect(state().notes[id]!.reminderAt).toBeNull();
+    open.mockRestore();
+    setServer(null);
   });
 
   it('opens the address the caret stands on, from its row or with Ctrl+click', async () => {

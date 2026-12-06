@@ -35,7 +35,8 @@ export function parseNotesRoute(path: string): Route | null {
   if (path === HOME) return { name: 'board', view: 'notes' };
   if (!path.startsWith(`${HOME}/`)) return null;
   const rest = path.slice(HOME.length);
-  if (rest === '/reminders') return { name: 'board', view: 'reminders' };
+  // Rappels, before reminders became Tasks': an old address opens the notes.
+  if (rest === '/reminders') return { name: 'board', view: 'notes' };
   if (rest === '/archive') return { name: 'board', view: 'archive' };
   if (rest === '/trash') return { name: 'board', view: 'trash' };
   if (rest === '/protected') return { name: 'board', view: 'protected' };
@@ -64,7 +65,6 @@ export function parseNotesRoute(path: string): Route | null {
 
 export function pathForView(view: BoardView): string {
   if (view === 'notes') return HOME;
-  if (view === 'reminders') return `${HOME}/reminders`;
   if (view === 'archive') return `${HOME}/archive`;
   if (view === 'trash') return `${HOME}/trash`;
   if (view === 'protected') return `${HOME}/protected`;

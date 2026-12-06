@@ -3,11 +3,12 @@
  * you type, on a sheet over the board (the whole screen on a phone). There is
  * no save button and no "discard?" prompt; leaving an empty new note discards
  * it, as Keep does. The note's colour washes the whole sheet, the way the card
- * is washed, so opening a note feels like lifting that card off the wall. A
- * note started from the Rappels view opens on its reminder, as on the phone.
+ * is washed, so opening a note feels like lifting that card off the wall.
+ * Reminders are Tasks' now: « Ajouter à Tasks », in the note's menu, opens its
+ * new task's form filled in with the note, nothing saved before it is there.
  *
  * Under 720px it is the phone's screen (NoteScreen): a top bar (back, pin,
- * reminder, archive) and a bottom bar (Ajouter, Couleur et papier, Labels, the
+ * archive) and a bottom bar (Ajouter, Couleur et papier, Labels, the
  * date, Plus d'actions). Wider, Keep's dialog: the pin by the title, one bar of
  * actions at the foot, the date and "Fermer".
  *
@@ -30,11 +31,13 @@ import type { GlyphName } from '@unlease/design/glyphs';
 import { t, tc } from '@unlease/core/i18n';
 import { isLineColor, isNoteGradient, isRuledPattern } from '@unlease/design/colors';
 import { TEXT_LIMITS } from '@unlease/notes/sync/types';
-import { cutNotice, formatEdited, formatReminder } from '@unlease/core/services/format';
+import { cutNotice, formatEdited } from '@unlease/core/services/format';
 import { bodyText } from '@unlease/notes/services/noteBody';
 import { canBecomeCollection, listConvertedMessage } from '@unlease/notes/services/listToCollection';
 import { isLockedNote } from '@unlease/notes/services/lock';
 import { useLockState } from '@shared/app/lock';
+import { appName, useServerRuns } from '@shared/app/apps';
+import { newTaskPlace } from '@shared/app/suitePlaces';
 
 import { EventsMentioning } from '../events/EventsMentioning';
 import { useMinute } from '@shared/app/hooks/useMinute';
@@ -54,7 +57,6 @@ import {
   setPattern,
   setLabels,
   setPinned,
-  setReminder,
   setPeople,
   trashNotes,
   saveTypedText,
@@ -81,7 +83,7 @@ import { useScrollEdges } from '@shared/ui/components/scrollEdges';
 import { currentPage, openNote } from '../../commands';
 import { paths } from '../../routes';
 import { isApple, isEditable } from '@shared/ui/dom';
-import { navigate, parseRoute } from '@shared/ui/router';
+import { navigate } from '@shared/ui/router';
 import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { NoteFinishPicker } from './NoteFinishPicker';
 import { DrawingSheet } from '../drawing/DrawingSheet';
@@ -92,24 +94,20 @@ import { NotLinksDialog } from './NotLinksDialog';
 import { PeopleChips } from '../people/PeopleChips';
 import { PeoplePicker } from '../people/PeoplePicker';
 import { PhotoGrid } from './PhotoGrid';
-import { ReminderPicker } from './ReminderPicker';
 import { RichBody, type RichBodyHandle } from './RichBody';
 import { useAutoGrow } from './useAutoGrow';
 import { useKeptCaret } from './useKeptCaret';
 
 const SAVE_DELAY_MS = 350;
 
-type Picker = 'reminder' | 'color' | 'labels' | 'people' | 'more' | 'add' | null;
+type Picker = 'color' | 'labels' | 'people' | 'more' | 'add' | null;
 
 
 /** How many editors show each note: StrictMode mounts twice, and a note is discarded only once nothing shows it. */
 const shown = new Map<string, number>();
 
-/** True when the editor opens over the Rappels view. */
-function overReminders(): boolean {
-  const route = parseRoute(new URL(currentPage(), location.origin).pathname);
-  return route.name === 'board' && route.view === 'reminders';
-}
+/** What opens Tasks' form for a note (`@unlease/tasks/services/fromNote`'s `prefillQuery`, which Carnet does not import): its words, and a reference back to it. */
+const taskQuery = (title: string, noteId: string): string => [title ? `title=${encodeURIComponent(title.slice(0, 1000))}` : '', `ref=${encodeURIComponent(`note:${noteId}`)}`].filter(Boolean).join('&');
 
 /** The text of a note, for the clipboard. */
 function noteText(id: string): string {
@@ -174,6 +172,7 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
   const scrollEdges = useScrollEdges(narrow ? { top: true, bottom: drawing ? 'inside' : true } : { fade: 'top', bottom: drawing ? 'inside' : true });
   // People are offered once this browser holds some (Contacts' records, synced as Carnet reads them), or the note names some.
   const hasPeople = useHasPeople();
+  const tasksRuns = useServerRuns('tasks');
   const titleId = useId();
   const [focus] = useState(takeEditorFocus);
   const [picker, setPicker] = useState<Picker>(null);
@@ -201,7 +200,6 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
   // The address the caret stands on, in the title, the body or an item: a row to open it, and Ctrl+click (`useCaretLink`).
   const [sheetElement, setSheetElement] = useState<HTMLDivElement | null>(null);
   const caretHref = useCaretLink(sheetElement);
-  const reminderAnchor = useRef<HTMLButtonElement>(null);
   const colorAnchor = useRef<HTMLButtonElement>(null);
   const labelsAnchor = useRef<HTMLButtonElement>(null);
   const peopleAnchor = useRef<HTMLButtonElement>(null);
@@ -212,13 +210,6 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
   const title = titleDraft ?? note?.title ?? '';
   useAutoGrow(titleRef, title);
   useKeptCaret(titleRef, title);
-
-  // A note just started from Rappels asks when first; opened once the editor's own layer is in, so the picker stacks over it.
-  useEffect(() => {
-    if (focus === null || !overReminders()) return;
-    const timer = setTimeout(() => setPicker('reminder'), 0);
-    return () => clearTimeout(timer);
-  }, [focus]);
 
   /** Write what is typed now, and show the stored text again (the body writes its own). */
   const flush = (field: 'title' | 'body'): void => {
@@ -493,10 +484,19 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
     },
   };
   const protects = locked || lockSection;
+  // Reminders are Tasks': its form, filled in with the note and pointing back at it, saved there or not at all.
+  const toTasks: MenuItem = {
+    label: t('Add to {app}', { app: appName('tasks') }),
+    icon: 'boxChecked',
+    onSelect: () => {
+      const typed = (titleDraft ?? note.title).trim() || bodyText(note).split('\n').find(line => line.trim())?.trim() || '';
+      navigate(newTaskPlace(taskQuery(typed, id)));
+    },
+  };
   // The phone's order everywhere (its « Partager », « Dupliquer », « Transformer en collection », « Supprimer »); a drawing has no
   // words to copy. On a phone-sized window the checkboxes are added with the rest, under "Ajouter"; wider, where nothing else adds
   // them, they come before « Supprimer ».
-  const menuItems: MenuItem[] = [...(note.kind === 'drawing' ? [duplicate] : narrow ? [copyText, duplicate, toCollection] : [copyText, duplicate, checkboxes, toCollection]), ...(protects ? [protect] : []), remove];
+  const menuItems: MenuItem[] = [...(note.kind === 'drawing' ? [duplicate] : narrow ? [copyText, duplicate, toCollection] : [copyText, duplicate, checkboxes, toCollection]), ...(tasksRuns && note.kind !== 'links' ? [toTasks] : []), ...(protects ? [protect] : []), remove];
 
   const pin = (
     <IconButton
@@ -505,19 +505,6 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
       pressed={note.pinned}
       className={narrow ? undefined : styles.pin}
       onClick={() => setPinned(id, !note.pinned)}
-    />
-  );
-  const reminderButton = (
-    <IconButton
-      ref={reminderAnchor}
-      icon={note.reminderAt !== null ? 'bell' : 'bellPlus'}
-      label={t('Reminder')}
-      // Neighbours take different pebbles: the phone's in its top bar, alternating in the wide toolbar.
-      shape={narrow ? 1 : 0}
-      pressed={note.reminderAt !== null}
-      hasPopup="dialog"
-      expanded={picker === 'reminder'}
-      onClick={() => setPicker('reminder')}
     />
   );
   const archiveButton = <IconButton icon={note.archived ? 'unarchive' : 'archive'} label={note.archived ? t('Unarchive') : t('Archive')} shape={narrow ? 2 : 1} shortcut="E" onClick={archive} />;
@@ -540,7 +527,7 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
   );
 
   // What the note wears sits between the words and the bar; a drawing's tools between the strokes and it.
-  const chipped = note.reminderAt !== null || noteLabels.length > 0 || note.contactIds.length > 0;
+  const chipped = noteLabels.length > 0 || note.contactIds.length > 0;
   const docked = note.kind === 'drawing' && editable;
   return (
     <NoteHistoryContext.Provider value={history}>
@@ -590,7 +577,6 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
               {editable ? (
                 <>
                   {pin}
-                  {reminderButton}
                   {archiveButton}
                 </>
               ) : null}
@@ -672,19 +658,6 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
             {/* What the note wears, at its foot above the bar that changes it, as on its card: never lost mid-sheet or after the ticked items. */}
             {chipped ? (
               <div className={styles.chips}>
-                {note.reminderAt !== null ? (
-                  <button
-                    type="button"
-                    className={styles.chip}
-                    data-past={note.reminderAt < now || undefined}
-                    onClick={() => setPicker('reminder')}
-                    aria-label={t('Reminder: {when}. Edit', { when: formatReminder(note.reminderAt, now) })}
-                    disabled={!editable}
-                  >
-                    <Icon name="bell" size={16} />
-                    {formatReminder(note.reminderAt, now)}
-                  </button>
-                ) : null}
                 {noteLabels.map(label => (
                   <button key={label!.id} type="button" className={styles.chip} onClick={() => setPicker('labels')} aria-label={t('Label {name}. Edit', { name: label!.name })} disabled={!editable}>
                     <LabelMark name={label!.name} color={label!.color} />
@@ -714,7 +687,6 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
               <div className={styles.toolbar} role="toolbar" aria-label={t('Note actions')}>
                 {editable ? (
                   <>
-                    {reminderButton}
                     {colorButton}
                     {labelsButton}
                     {peopleButton}
@@ -748,18 +720,6 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
             ) : null}
         </div>
 
-        <ReminderPicker
-          open={picker === 'reminder'}
-          anchor={reminderAnchor}
-          current={note.reminderAt}
-          now={now}
-          onDismiss={() => setPicker(null)}
-          onSet={time => {
-            const undo = setReminder(id, time);
-            if (time) showSnack(t('Reminder: {when}', { when: formatReminder(time, Date.now()) }), undefined, { tone: 'success' });
-            else showUndo(t('Reminder deleted'), undo);
-          }}
-        />
         <Popover open={picker === 'color'} anchor={colorAnchor} onDismiss={() => setPicker(null)} label={t('Colour and paper')} width={344}>
           <div className={styles.picker}>
             {/* A sheet on a phone, away from its button, says what it holds; by its button, its groups do. */}

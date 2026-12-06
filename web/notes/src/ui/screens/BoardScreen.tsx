@@ -1,5 +1,5 @@
 /**
- * The board: every view of the notes (all notes, reminders, a label, the
+ * The board: every view of the notes (all notes, a label, the
  * archive, the bin, the protected section) is the same wall over a different
  * selection, as on the phone; the protected section shows its lock while it is
  * shut. Search replaces the wall with its results, best first, matches marked,
@@ -42,7 +42,6 @@ import { DOCKED, NARROW, useMedia } from '@shared/ui/useMedia';
 import screens from '@shared/ui/screens/screens.module.css';
 
 function viewTitle(view: BoardView, labelName: string | undefined): string {
-  if (view === 'reminders') return t('Reminders');
   if (view === 'archive') return tc('place', 'Archive');
   if (view === 'trash') return t('Bin');
   if (view === 'protected') return t('Protected');
@@ -76,7 +75,7 @@ export function BoardScreen({ view }: { view: BoardView }) {
   const narrow = useMedia(NARROW);
   const shown = useMemo(() => (searching ? [{ key: 'results', title: null, ids: results }] : sections), [searching, results, sections]);
   const title = viewTitle(view, label?.name);
-  const showComposer = !searching && (view === 'notes' || view === 'reminders' || view.startsWith('label:') || (view === 'protected' && lockOpen));
+  const showComposer = !searching && (view === 'notes' || view.startsWith('label:') || (view === 'protected' && lockOpen));
   const summary = searching ? searchSummary(query, found, view === 'notes' ? settingsFound(query) : 0) : '';
 
   const onSelect = useCallback((id: string, event: MouseEvent, order: readonly string[]) => {
@@ -145,7 +144,7 @@ export function BoardScreen({ view }: { view: BoardView }) {
       ) : inBin === 0 && !searching ? (
         <EmptyBoard view={view} filter={filtered ? filter : 'all'} onShowAll={() => setBoardFilter('all')} />
       ) : shown.some(section => section.ids.length > 0) ? (
-        <Wall sections={shown} layout={layout} query={searching ? query : ''} selection={selection} now={now} onOpen={onOpen} onSelect={onSelect} />
+        <Wall sections={shown} layout={layout} query={searching ? query : ''} selection={selection} onOpen={onOpen} onSelect={onSelect} />
       ) : null}
       <Confirm
         open={confirmEmpty}

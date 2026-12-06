@@ -17,16 +17,12 @@ import { Button } from '@shared/ui/components/Button';
 import { EmptyState } from '@shared/ui/components/EmptyState';
 import { NARROW, useMedia } from '@shared/ui/useMedia';
 
-type Kind = 'notes' | 'reminders' | 'archive' | 'trash' | 'protected' | 'label';
+type Kind = 'notes' | 'archive' | 'trash' | 'protected' | 'label';
 
 const COPY: Record<Kind, { title: string; body: string }> = {
   notes: {
     title: tx('The board is empty'),
     body: tx('Write a note with the bar at the top, or press C. For a link, paste it anywhere on the board: {app} keeps it and, with Claude, files it in the right collection.'),
-  },
-  reminders: {
-    title: tx('No reminders'),
-    body: tx('A note created here asks you straight away when to remind you. Your phone will ring at that time.'),
   },
   archive: { title: tx('Nothing in the archive'), body: tx('Archive a note to take it off the board without deleting it.') },
   trash: {
@@ -43,7 +39,6 @@ const NARROW_COPY: Partial<Record<Kind, { title: string; body: string }>> = {
     title: tx('The board is empty'),
     body: tx('Write a note or a list with the bar at the bottom. For a link, tap the link at the bottom: {app} keeps it and, with Claude, files it in the right collection.'),
   },
-  reminders: { title: tx('No reminders'), body: tx('The + button, at the bottom, creates a note and asks you when to remind you.') },
 };
 
 /** A filter that keeps nothing of a board that holds notes: what it would show, and the way back to all of them (the phone's). */
@@ -52,7 +47,7 @@ const FILTER_COPY: Record<Exclude<BoardFilter, 'all'>, { title: string; body: st
   lists: { title: tx('No lists'), body: tx('The lists you make show here.'), scene: 'notes' },
 };
 
-const SCENE: Record<Kind, CollageScene> = { notes: 'notes', reminders: 'reminders', archive: 'archive', trash: 'trash', protected: 'archive', label: 'label' };
+const SCENE: Record<Kind, CollageScene> = { notes: 'notes', archive: 'archive', trash: 'trash', protected: 'archive', label: 'label' };
 
 /** Under a keyboard, the keys that fill the board. */
 const NOTE_KEYS = [

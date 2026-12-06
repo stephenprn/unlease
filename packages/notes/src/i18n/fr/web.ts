@@ -67,8 +67,6 @@ export const FR_WEB: Dictionary = {
   'List': 'Liste',
   'Paper grain': 'Grain du papier',
   'The paper’s grain on notes and sheets, on this device.': 'Le grain du papier sur les notes et les feuilles, sur cet appareil.',
-  'Reminders ring on your phone': 'Les rappels sonnent sur votre téléphone',
-  'Here they are saved and shown; the Android app rings them at the set time.': 'Ici, ils sont enregistrés et affichés ; l’application Android les fait sonner à l’heure dite.',
   'Data': 'Données',
   'link cleaned': 'lien nettoyé',
   'links cleaned': 'liens nettoyés',

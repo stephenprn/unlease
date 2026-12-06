@@ -447,7 +447,7 @@ function carnetGlyphs() {
   const KIND_ICONS = Object.fromEntries([...KIND_SOURCE.matchAll(/^\s+(\w+): '(\w+)',$/gm)].map(([, kind, name]) => [kind, name]));
   if (!KIND_ICONS.other) throw new Error('KIND_ICONS not found in kindIcon.ts');
 
-  for (const name of ['search', 'checklist', 'image', 'camera', 'link', 'bellPlus', 'plus', 'note', 'edit']) glyph(name, 'ink');
+  for (const name of ['search', 'checklist', 'image', 'camera', 'link', 'boxChecked', 'plus', 'note', 'edit']) glyph(name, 'ink');
   for (const name of ['chevronRight', 'external', 'sparkle', 'link']) glyph(name, 'ink_muted');
   // Beside a collection's name, at the end of its line.
   glyph('chevronDown', 'ink_muted', 18);

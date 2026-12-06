@@ -1,6 +1,6 @@
 /**
  * Carnet's part of the Réglages, in DESIGN's order as on the phone: its own section first (« Carnet »:
- * how the board lays out and the row under its search bar, where the reminders ring, the protected section and its password), then
+ * how the board lays out and the row under its search bar, the protected section and its password), then
  * cleaning the links already saved (a row of « Données »). The Keep import is the shell's « Importer »
  * row (`importer`, `KeepWizard`).
  */
@@ -151,20 +151,13 @@ function ProtectedRows() {
   );
 }
 
-/** Réglages' first section, as Agenda's « Agenda » and Contacts' « Contacts »: the board, where the reminders ring, then the protected section. */
+/** Réglages' first section, as Agenda's « Agenda » and Contacts' « Contacts »: the board, then the protected section. */
 function NotesSection() {
   return (
     <Section title={APP_NAME} id={NOTES_SETTINGS_SECTION}>
       <BoardLayout />
       <div className={styles.block}>
         <BoardRowChoice />
-      </div>
-      <div className={styles.row}>
-        <Icon name="bell" size={24} />
-        <span className={styles.rowText}>
-          <span className="t-body">{t('Reminders ring on your phone')}</span>
-          <span className="t-meta">{t('Here they are saved and shown; the Android app rings them at the set time.')}</span>
-        </span>
       </div>
       <ProtectedRows />
     </Section>

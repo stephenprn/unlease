@@ -29,7 +29,7 @@
   transition: background-color var(--duration-medium) var(--ease-standard);
 }
 
-/* On the note's own colour, a toggle that is on (pinned, a reminder set) lies on a pebble of ink veil: matcha would clash with the wash. */
+/* On the note's own colour, a toggle that is on (pinned) lies on a pebble of ink veil: matcha would clash with the wash. */
 .surface button[aria-pressed='true'] {
   --pebble-fill: var(--veil);
   color: var(--ink);
@@ -283,7 +283,7 @@
   }
 }
 
-/* The reminder and the labels a note wears: capsules outlined in pencil. */
+/* The labels a note wears: capsules outlined in pencil. */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -315,11 +315,6 @@
 
 .chip:disabled {
   cursor: default;
-}
-
-/* Its time passed, the words turn danger and the chip stays outlined, as on the phone. */
-.chip[data-past] {
-  color: var(--danger);
 }
 
 .toolbar {

@@ -174,7 +174,6 @@ export const FR_PHONE_FEATURES: Dictionary = {
   'Add to your note': 'Ajouter à votre note',
   'Added to your note': 'Ajouté à votre note',
   'Your note is too long to add this answer to it.': 'Votre note est trop longue pour y ajouter cette réponse.',
-  '{app}’s notifications are off: reminders won’t ring.': 'Les notifications de {app} sont désactivées : les rappels ne sonneront pas.',
 
   // The cook mode and its timers
   'Reading the recipe…': 'Lecture de la recette…',

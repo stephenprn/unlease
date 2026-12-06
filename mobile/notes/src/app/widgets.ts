@@ -68,10 +68,9 @@ export function publishWidgets(): Promise<void> {
 async function publishOnce(): Promise<void> {
   const placed = await placedWidgets();
   const state = useLibraryStore.getState();
-  const now = Date.now();
   for (const widget of placed) {
     if (!widget.target) continue;
-    send(widget.id, JSON.stringify(widgetPayload(widget.kind, widget.target, state, now)));
+    send(widget.id, JSON.stringify(widgetPayload(widget.kind, widget.target, state)));
   }
   const settings = useSettingsStore.getState();
   const shared = JSON.stringify({ reading: selectCanRead(settings), server: settings.server ? { url: settings.server.url, token: settings.server.token } : null, locale: settings.locale });
@@ -98,7 +97,7 @@ export async function applyWidgetTicks(): Promise<number> {
 export function pointWidget(id: number, kind: WidgetKind, target: string): void {
   setWidgetTarget(id, target);
   sent.delete(id);
-  send(id, JSON.stringify(widgetPayload(kind, target, useLibraryStore.getState(), Date.now())));
+  send(id, JSON.stringify(widgetPayload(kind, target, useLibraryStore.getState())));
 }
 
 /** Closes the quick window; `done` completes a widget being placed. Its slip goes with it: the app shares the store, and would show it on opening. */

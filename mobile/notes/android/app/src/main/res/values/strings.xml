@@ -9,7 +9,7 @@
 
     <!-- The widgets, as the launcher's picker lists them. -->
     <string name="widget_capture_label">Quick actions</string>
-    <string name="widget_capture_description">A search, a note, a list, a reminder, a photo (gallery or camera) or a link, in one tap.</string>
+    <string name="widget_capture_description">A search, a note, a list, a task, a photo (gallery or camera) or a link, in one tap.</string>
     <string name="widget_link_label">File a link</string>
     <string name="widget_link_description">Paste a link: Claude reads it and files it, without opening the app.</string>
     <string name="widget_collection_label">Collection</string>
@@ -29,13 +29,13 @@
     <string name="widget_photo">New note with a photo</string>
     <string name="widget_camera">Take a photo</string>
     <string name="widget_link">File a link</string>
-    <string name="widget_reminder">New reminder</string>
+    <string name="widget_task">New task</string>
     <string name="widget_short_note">Note</string>
     <string name="widget_short_checklist">List</string>
     <string name="widget_short_photo">Photo</string>
     <string name="widget_short_camera">Camera</string>
     <string name="widget_short_link">Link</string>
-    <string name="widget_short_reminder">Reminder</string>
+    <string name="widget_short_task">Task</string>
 
     <!-- Collection. -->
     <string name="widget_collection_pick">Change collection</string>

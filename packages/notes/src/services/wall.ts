@@ -19,7 +19,7 @@ export interface WallMetrics {
   readonly checkRow: number;
   /** A collection card's count ("12 liens · 412 €"). */
   readonly metaLine: number;
-  /** Labels or a reminder: a 24 chip with 4 above and 12 below. */
+  /** Labels or people: a 24 chip with 4 above and 12 below. */
   readonly footer: number;
   /** Where a text note's body stops; checklists and collections are bounded by their rows. */
   readonly maxHeight: number;
@@ -45,7 +45,7 @@ export interface CardShape {
   readonly hasCheckedSummary: boolean;
   readonly hasPhoto: boolean;
   readonly hasThumbs: boolean;
-  /** Labels, a reminder or people (their faces): a footer row. */
+  /** Labels or people (their faces): a footer row. */
   readonly hasFooter: boolean;
 }
 
@@ -68,8 +68,6 @@ export const MAX_DRAWING_RATIO = 1.25;
 export const THUMBS_PER_STRIP = 4;
 /** A collection card's pictures stop growing here: on a wide card (the list layout) they stay thumbnails. */
 export const MAX_THUMB = 64;
-/** Under this text width a footer holding a reminder shows its labels as tags alone, their names in their tooltip. */
-export const FOOTER_NAMES_MIN_WIDTH = 200;
 
 /** A collection card: its emblem on its stone (the brand's pebble in its wash), the name beside it, then pictures and count under them. */
 export const COLLECTION_CARD = {
@@ -121,11 +119,6 @@ export function cutFadeHeight(metrics: WallMetrics, lines: number): number {
 
 export function thumbSize(metrics: WallMetrics): number {
   return Math.min(MAX_THUMB, Math.floor((cardInnerWidth(metrics) - (THUMBS_PER_STRIP - 1) * COLLECTION_CARD.thumbGap) / THUMBS_PER_STRIP));
-}
-
-/** Whether a card's footer has room for its labels' names beside a reminder chip (a narrow card shows the tags alone). */
-export function footerShowsLabelNames(metrics: WallMetrics, hasReminder: boolean): boolean {
-  return !hasReminder || cardInnerWidth(metrics) >= FOOTER_NAMES_MIN_WIDTH;
 }
 
 /** A card's height and the lines its title and body are cut to. */

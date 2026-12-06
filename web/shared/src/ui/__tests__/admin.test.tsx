@@ -352,10 +352,10 @@ describe('the settings', () => {
     const page = screen.getByRole('heading', { level: 1, name: 'Réglages' }).parentElement!.parentElement!;
     const names = [...page.querySelectorAll(':scope > section')].map(section => document.getElementById(section.getAttribute('aria-labelledby') ?? '')?.textContent);
     expect(names).toEqual(['Carnet', 'Apparence', 'Langue', 'Raccourcis clavier', 'Données', 'Administration']);
-    // The board's layout is Carnet's own now, beside its reminders; the look is on its own page.
+    // The board's layout is Carnet's own now (reminders are Tasks'); the look is on its own page.
     const own = screen.getByRole('region', { name: 'Carnet' });
     expect(within(own).getByRole('radiogroup', { name: 'Disposition du tableau' })).toBeInTheDocument();
-    expect(within(own).getByText('Les rappels sonnent sur votre téléphone')).toBeInTheDocument();
+    expect(within(own).queryByText('Les rappels sonnent sur votre téléphone')).not.toBeInTheDocument();
     expect(screen.queryByRole('radiogroup', { name: 'Thème' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Couleurs' })).not.toBeInTheDocument();
   });

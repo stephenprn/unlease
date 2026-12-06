@@ -30,7 +30,7 @@ internal object WidgetIntents {
   /**
    * The quick window over the home screen, for `mode` (`link`, `item`, `new`, `collection`, `label`,
    * `note`, `lists`): the app never opens. `new` writes a note there, `target` saying what
-   * (`note`, `checklist`, `reminder`, `photo`, `camera`) and the label it wears (`note/<label>`).
+   * (`note`, `checklist`, `photo`, `camera`) and the label it wears (`note/<label>`).
    */
   fun quick(context: Context, mode: String, widgetId: Int, target: String = ""): PendingIntent {
     val intent =

@@ -1,5 +1,5 @@
 /**
- * Carnet's drawer, in the suite's frame (`NavDrawer`): every place in the app (the board, reminders,
+ * Carnet's drawer, in the suite's frame (`NavDrawer`): every place in the app (the board,
  * collections and labels each by name as on the web's navigation (`navOrder`), the archive, the protected section while it is on), the bin, the settings and the Administration at the foot, and
  * the suite's other apps under them (`NavDrawer`).
  */
@@ -63,7 +63,6 @@ function DrawerComponent({ open, current, onClose, onView, onLine, onLines, onNe
   return (
     <NavDrawer open={open} app="notes" onClose={onClose}>
       <DrawerItem label={t('Notes')} icon="note" selected={current === 'notes'} onPress={() => onView('notes')} />
-      <DrawerItem label={t('Reminders')} icon="bell" selected={current === 'reminders'} onPress={() => onView('reminders')} />
       <DrawerDivider />
       <DrawerHeading title={t('Collections')} action={{ label: t('See all'), accessibilityLabel: t('All collections'), onPress: onLines }} />
       {lines.map(line => (

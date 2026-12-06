@@ -22,11 +22,11 @@ import { pebbleTurn } from '@unlease/design/pebbles';
 import { t } from '@unlease/core/i18n';
 import { asLineColor, isLineColor, isNoteGradient, isRuledPattern, type NotePattern } from '@unlease/design/colors';
 import { INBOX_ID, shownTitle } from '@unlease/notes/models/entities';
-import { cardBody, COLLECTION_CARD, cutFadeHeight, drawingCardHeight, drawingCut, footerShowsLabelNames, layoutCard, MAX_CHECK_ROWS, photoHeight, THUMBS_PER_STRIP, thumbSize, type WallMetrics } from '@unlease/notes/services/wall';
+import { cardBody, COLLECTION_CARD, cutFadeHeight, drawingCardHeight, drawingCut, layoutCard, MAX_CHECK_ROWS, photoHeight, THUMBS_PER_STRIP, thumbSize, type WallMetrics } from '@unlease/notes/services/wall';
 import { noteDrawingRatio } from '@unlease/notes/services/drawing';
 import { bodyText, linesText, noteCardLines } from '@unlease/notes/services/noteBody';
 import { matchRanges } from '@unlease/core/services/search';
-import { formatPrice, formatReminder, plural, totalPrice } from '@unlease/core/services/format';
+import { formatPrice, plural, totalPrice } from '@unlease/core/services/format';
 
 import { useBlobUrl } from '@shared/app/media/images';
 import { useLibraryStore, type LibraryState } from '../../../app/store/library';
@@ -34,7 +34,7 @@ import { EmblemStone } from '@shared/ui/components/Emblem';
 import { Highlight } from '@shared/ui/components/Highlight';
 import { CheckMark } from '@shared/ui/components/Checkbox';
 import { Icon } from '@shared/ui/components/Icon';
-import { LabelMark, LabelTag } from '@shared/ui/components/LabelMark';
+import { LabelMark } from '@shared/ui/components/LabelMark';
 import { OutlineEdge, OutlineRing, PebbleEdge, outlineD, outlineVars } from '@shared/ui/components/Outline';
 import { browserPath, isPlainClick } from '@shared/ui/router';
 import { paths } from '../../routes';
@@ -57,7 +57,6 @@ export interface NoteCardProps {
   readonly metrics: WallMetrics;
   readonly query: string;
   readonly selected: boolean;
-  readonly now: number;
   readonly onOpen: (id: string) => void;
   readonly onSelect: (id: string, event: MouseEvent) => void;
   /** The wall lets cards swipe (nothing picked, no search); "Non classé" and the bin never do. */
@@ -67,7 +66,7 @@ export interface NoteCardProps {
   readonly leaving?: boolean;
 }
 
-function NoteCardComponent({ id, left, top, width, height, metrics, query, selected, now, onOpen, onSelect, swipe, onSwiped, leaving = false }: NoteCardProps) {
+function NoteCardComponent({ id, left, top, width, height, metrics, query, selected, onOpen, onSelect, swipe, onSwiped, leaving = false }: NoteCardProps) {
   const note = useLibraryStore(s => s.notes[id]);
   const hasPhoto = useLibraryStore(s => (s.attachmentsByNote[id]?.length ?? 0) > 0);
   // The lines the wall counted when it sized this card: the text is cut to exactly those.
@@ -160,7 +159,7 @@ function NoteCardComponent({ id, left, top, width, height, metrics, query, selec
           {note.kind === 'checklist' ? <CardChecklist noteId={id} query={query} /> : null}
           {isLine ? <LineSummary noteId={id} metrics={metrics} /> : null}
         </div>
-        {lines.footer ? <CardFooter labelIds={note.labelIds} reminderAt={note.reminderAt} contactIds={note.contactIds} now={now} names={footerShowsLabelNames(metrics, note.reminderAt !== null)} /> : null}
+        {lines.footer ? <CardFooter labelIds={note.labelIds} contactIds={note.contactIds} /> : null}
         {/* The hairline edge, and the selection ring, drawn above the photo, so a photo card shows them too. */}
         <OutlineEdge d={d} />
       </div>
@@ -309,27 +308,15 @@ const Thumb = memo(function Thumb({ blobId, size, index }: { blobId: string; siz
   );
 });
 
-/** A reminder, the labels and the people's faces; on a narrow card beside a reminder, the labels are their tags alone (named in the tooltip). */
-const CardFooter = memo(function CardFooter({ labelIds, reminderAt, contactIds, now, names }: { labelIds: readonly string[]; reminderAt: number | null; contactIds: readonly string[]; now: number; names: boolean }) {
+/** The labels and the people's faces. */
+const CardFooter = memo(function CardFooter({ labelIds, contactIds }: { labelIds: readonly string[]; contactIds: readonly string[] }) {
   const labels = useLibraryStore(useShallow(s => labelIds.map(lid => s.labels[lid]).filter(label => !!label && label.deletedAt === null)));
   return (
     <div className={styles.footer}>
-      {reminderAt !== null ? (
-        <span className={`${styles.chip} t-meta`}>
-          <Icon name="bell" size={13} />
-          {formatReminder(reminderAt, now)}
-        </span>
-      ) : null}
-      {labels.slice(0, 3).map(label =>
-        names ? (
-          <LabelMark key={label!.id} name={label!.name} color={label!.color} className={styles.footerLabel} />
-        ) : (
-          <span key={label!.id} className={styles.footerTag} data-tip={label!.name} role="img" aria-label={label!.name}>
-            <LabelTag color={label!.color} />
-          </span>
-        ),
-      )}
-      <CardFaces ids={contactIds} named={reminderAt === null && labels.length === 0} />
+      {labels.slice(0, 3).map(label => (
+        <LabelMark key={label!.id} name={label!.name} color={label!.color} className={styles.footerLabel} />
+      ))}
+      <CardFaces ids={contactIds} named={labels.length === 0} />
     </div>
   );
 });

@@ -20,7 +20,7 @@ import { isLockedNote, shownNow } from '@unlease/notes/services/lock';
 import { mentionsVersion } from '@unlease/notes/services/noteMentions';
 
 /** `protected`: the protected section (`notes/services/lock`), its notes shown only there and only with the lock open. */
-export type BoardView = 'notes' | 'reminders' | 'archive' | 'trash' | 'protected' | `label:${string}`;
+export type BoardView = 'notes' | 'archive' | 'trash' | 'protected' | `label:${string}`;
 
 export interface BoardSection {
   readonly key: string;
@@ -40,7 +40,7 @@ const selectOrder = (s: LibraryState) => s.noteOrder;
 const isLive = (note: Note | undefined): note is Note => !!note && note.deletedAt === null;
 
 /** `open`: the lock is open, so the bin shows the protected notes binned too. */
-export function sectionsFor(view: BoardView, order: readonly string[], notes: LibraryState['notes'], now: number, open = false, kept: ReadonlySet<string> | null = null): BoardSections {
+export function sectionsFor(view: BoardView, order: readonly string[], notes: LibraryState['notes'], open = false, kept: ReadonlySet<string> | null = null): BoardSections {
   const all = order.map(id => notes[id]).filter(isLive);
   const result = (groups: { key: string; title: string | null; ids: string[] }[]): BoardSections => {
     const sections = groups.filter(group => group.ids.length > 0);
@@ -66,13 +66,6 @@ export function sectionsFor(view: BoardView, order: readonly string[], notes: Li
   const notTrashed = all.filter(note => note.trashedAt === null && !isLockedNote(note));
   if (view === 'archive') {
     return result([{ key: 'archive', title: null, ids: notTrashed.filter(n => n.archived).map(n => n.id) }]);
-  }
-  if (view === 'reminders') {
-    const withReminder = notTrashed.filter(n => n.reminderAt !== null).sort((a, b) => (a.reminderAt ?? 0) - (b.reminderAt ?? 0));
-    return result([
-      { key: 'upcoming', title: t('Upcoming'), ids: withReminder.filter(n => (n.reminderAt ?? 0) >= now).map(n => n.id) },
-      { key: 'past', title: t('Past'), ids: withReminder.filter(n => (n.reminderAt ?? 0) < now).reverse().map(n => n.id) },
-    ]);
   }
   const active = notTrashed.filter(n => !n.archived);
   const onBoard = view.startsWith('label:')
@@ -115,10 +108,10 @@ export function useBoardSections(view: BoardView, now: number, filter: BoardFilt
   const open = useLockOpen();
   const filtering = view === 'notes';
   const keys = useLibraryStore(s => (filtering ? keptKey(s, now) : ''));
-  // `now` is floored to the minute by the caller, so the reminders split and the week move at most
+  // `now` is floored to the minute by the caller, so the week moves at most
   // once a minute instead of on every render.
   return useMemo(() => {
-    const board = sectionsFor(view, order, notes, now, open);
+    const board = sectionsFor(view, order, notes, open);
     if (!filtering) return { ...board, counts: null };
     const sets = new Map<string, ReadonlySet<string>>(
       keys.split('|').map(part => {
@@ -128,9 +121,9 @@ export function useBoardSections(view: BoardView, now: number, filter: BoardFilt
     );
     const shown = board.sections.flatMap(section => section.ids);
     const counts = Object.fromEntries(BOARD_FILTERS.map(each => [each, each === 'all' ? board.total : shown.filter(id => sets.get(each)?.has(id)).length])) as Record<BoardFilter, number>;
-    const narrowed = filter === 'all' ? board : sectionsFor(view, order, notes, now, open, sets.get(filter) ?? new Set());
+    const narrowed = filter === 'all' ? board : sectionsFor(view, order, notes, open, sets.get(filter) ?? new Set());
     return { ...narrowed, counts };
-  }, [view, order, notes, now, open, filtering, keys, filter]);
+  }, [view, order, notes, open, filtering, keys, filter]);
 }
 
 /** Where a search looks: the live notes, the bin, or the protected section (its own search, the lock open). */

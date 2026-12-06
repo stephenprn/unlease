@@ -59,6 +59,8 @@ class CaptureWidgetProvider : CarnetWidgetProvider() {
       val press =
           when (action) {
             "search" -> WidgetIntents.open(context, "${BuildConfig.APP_SCHEME}://capture/search")
+            // Reminders are Tasks': its new task's form, opened by the app (Tasks' app, else its web app).
+            "task" -> WidgetIntents.open(context, "${BuildConfig.APP_SCHEME}://capture/task")
             "link" -> WidgetIntents.quick(context, "link", id)
             else -> WidgetIntents.quick(context, "new", id, action)
           }
@@ -74,7 +76,7 @@ class CaptureWidgetProvider : CarnetWidgetProvider() {
             R.id.quick_photo to "photo",
             R.id.quick_camera to "camera",
             R.id.quick_link to "link",
-            R.id.quick_reminder to "reminder",
+            R.id.quick_task to "task",
             R.id.quick_note to "note",
         )
     val FULL = ACTIONS.map { it.first }.toSet()

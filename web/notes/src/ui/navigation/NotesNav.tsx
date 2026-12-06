@@ -1,5 +1,5 @@
 /**
- * Carnet's navigation (Keep's side): the notes and the reminders, the collections by their
+ * Carnet's navigation (Keep's side): the notes, the collections by their
  * cut-outs, the labels by their tags, each section folding shut on its title, each by name
  * (`navOrder`: « Non classé » last); at the foot, the archive, the protected section (while it is on)
  * and the bin. Drawn in the shell's
@@ -71,7 +71,6 @@ export function NotesNav({ route, onNavigate }: NavProps) {
   return (
     <>
       <NavRow to={paths.board} label={t('Notes')} leading={<NavGlyph name="note" />} current={isCurrent(route, paths.board)} onNavigate={go} />
-      <NavRow to={pathForView('reminders')} label={t('Reminders')} leading={<NavGlyph name="bell" />} current={isCurrent(route, pathForView('reminders'))} onNavigate={go} />
       <NavFold
         id="collections"
         title={t('Collections')}

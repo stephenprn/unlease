@@ -181,12 +181,12 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/quick_reminder"
+                android:id="@+id/quick_task"
                 android:layout_width="0dp"
                 android:layout_height="68dp"
                 android:layout_weight="1"
                 android:background="@drawable/wgen_row_press"
-                android:contentDescription="@string/widget_reminder"
+                android:contentDescription="@string/widget_task"
                 android:gravity="center"
                 android:orientation="vertical">
 
@@ -194,17 +194,17 @@
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/wgen_g_bell_plus" />
+                    android:src="@drawable/wgen_g_box_checked" />
 
                 <TextView
-                    android:id="@+id/w_short_reminder"
+                    android:id="@+id/w_short_task"
                     style="@style/WidgetText.LabelSmall"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:importantForAccessibility="no"
                     android:maxLines="1"
-                    android:text="@string/widget_short_reminder" />
+                    android:text="@string/widget_short_task" />
             </LinearLayout>
 
             <LinearLayout

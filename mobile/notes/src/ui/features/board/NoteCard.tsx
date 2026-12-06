@@ -12,22 +12,20 @@ import { useShallow } from 'zustand/react/shallow';
 import { noteBackdrop, type PaperRule } from '@unlease/design/backgrounds';
 import { collectionEmblem } from '@unlease/notes/models/collections';
 import { pebbleTurn } from '@unlease/design/pebbles';
-import { SHAPES } from '@unlease/design/shapes';
 import { t } from '@unlease/core/i18n';
 import { asLineColor } from '@unlease/design/colors';
 import { shownTitle } from '@unlease/notes/models/entities';
-import { cardBody, cardInnerWidth, COLLECTION_CARD, cutFadeHeight, drawingCardHeight, drawingCut, footerShowsLabelNames, MAX_CHECK_ROWS, photoHeight, THUMBS_PER_STRIP, thumbSize, type WallMetrics } from '@unlease/notes/services/wall';
+import { cardBody, cardInnerWidth, COLLECTION_CARD, cutFadeHeight, drawingCardHeight, drawingCut, MAX_CHECK_ROWS, photoHeight, THUMBS_PER_STRIP, thumbSize, type WallMetrics } from '@unlease/notes/services/wall';
 import { noteDrawingRatio } from '@unlease/notes/services/drawing';
 import { bodyText, noteCardLines } from '@unlease/notes/services/noteBody';
 import { mentionsVersion } from '@unlease/notes/services/noteMentions';
-import { formatPrice, formatReminder, plural, totalPrice } from '@unlease/core/services/format';
+import { formatPrice, plural, totalPrice } from '@unlease/core/services/format';
 import { matchRanges } from '@unlease/core/services/search';
 import { useBlobSource } from '@shared/app/hooks/useImageSource';
 import { useLibraryStore, type LibraryState } from '@app/store/libraryStore';
 
-import { AnimatedOrganic, AppText, CheckMark, CutFade, EmblemStone, Grain, Icon, LabelMark, LabelTag, Organic, Tappable } from '../../components';
+import { AnimatedOrganic, AppText, CheckMark, CutFade, EmblemStone, Grain, Icon, LabelMark, Organic, Tappable } from '../../components';
 import { accelerate, decelerate, duration, listPressDelay, standard } from '@shared/ui/theme/motion';
-import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 import { DrawingPreview } from '../drawing/DrawingPreview';
@@ -157,7 +155,7 @@ function NoteCardComponent({ id, width, height, metrics, query, selected, onPres
             {collection ? <LineSummary noteId={id} metrics={metrics} /> : null}
           </View>
           {lines.footer ? (
-            <CardFooter labelIds={note.labelIds} reminderAt={note.reminderAt} contactIds={note.contactIds} height={metrics.footer} names={footerShowsLabelNames(metrics, note.reminderAt !== null)} />
+            <CardFooter labelIds={note.labelIds} contactIds={note.contactIds} height={metrics.footer} />
           ) : null}
         </Tappable>
       </Organic>
@@ -300,24 +298,15 @@ const Thumb = memo(function ThumbView({ blobId, size, index }: { blobId: string;
   );
 });
 
-/** `names`: false on a narrow card with a reminder, where a name would be cut to a letter: the tags stand alone. */
-const CardFooter = memo(function CardFooterView({ labelIds, reminderAt, contactIds, height, names }: { labelIds: readonly string[]; reminderAt: number | null; contactIds: readonly string[]; height: number; names: boolean }) {
-  const theme = useTheme();
+/** The labels and the people's faces. */
+const CardFooter = memo(function CardFooterView({ labelIds, contactIds, height }: { labelIds: readonly string[]; contactIds: readonly string[]; height: number }) {
   const labels = useLibraryStore(useShallow(s => labelIds.map(lid => s.labels[lid]).filter(l => !!l && l.deletedAt === null)));
   return (
     <View style={[footerStyles.footer, { height }]}>
-      {reminderAt !== null ? (
-        <Organic style={[footerStyles.chip, { borderColor: theme.color.outline }]}>
-          <Icon name="bell" size={13} color={theme.color.inkMuted} />
-          <AppText variant="meta" numberOfLines={1}>
-            {formatReminder(reminderAt, Date.now())}
-          </AppText>
-        </Organic>
-      ) : null}
-      {labels.slice(0, 3).map(label =>
-        names ? <LabelMark key={label!.id} name={label!.name} color={label!.color} /> : <LabelTag key={label!.id} color={label!.color} />,
-      )}
-      <CardFaces ids={contactIds} named={reminderAt === null && labels.length === 0} />
+      {labels.slice(0, 3).map(label => (
+        <LabelMark key={label!.id} name={label!.name} color={label!.color} />
+      ))}
+      <CardFaces ids={contactIds} named={labels.length === 0} />
     </View>
   );
 });
@@ -357,7 +346,6 @@ const lineStyles = StyleSheet.create({
 const footerStyles = StyleSheet.create({
   // As much paper under the tags as beside them: they sit inside the sheet, never on its edge.
   footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 12, overflow: 'hidden' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, ...corners(SHAPES.small), paddingHorizontal: 9, minHeight: 24 },
 });
 
 export const NoteCard = memo(NoteCardComponent);

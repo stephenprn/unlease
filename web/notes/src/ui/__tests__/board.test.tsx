@@ -156,17 +156,11 @@ describe('the board', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('opens a note started from Rappels on its reminder, as the phone does', async () => {
-    const user = userEvent.setup();
+  it('opens the notes at Rappels’ old address: reminders are Tasks’ now', async () => {
     history.replaceState({ index: 0 }, '', '/notes/reminders');
     render(<App />);
-    await user.click(screen.getByRole('button', { name: /^Créer une note/ }));
-    const picker = await screen.findByRole('dialog', { name: 'Rappel' });
-    await user.click(within(picker).getByRole('button', { name: /^Demain matin/ }));
-    const created = Object.values(useLibraryStore.getState().notes).filter(note => note.kind === 'text');
-    expect(created).toHaveLength(1);
-    expect(created[0]!.reminderAt).not.toBeNull();
-    expect(screen.queryByRole('dialog', { name: 'Rappel' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Créer une note/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Rappels' })).not.toBeInTheDocument();
   });
 
   describe('under a finger', () => {

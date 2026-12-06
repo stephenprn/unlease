@@ -10,7 +10,7 @@ import { StackActions } from '@react-navigation/native';
 
 import { APPS } from '@unlease/core/apps';
 import { t, tc } from '@unlease/core/i18n';
-import { cutNotice, formatEdited, formatReminder } from '@unlease/core/services/format';
+import { cutNotice, formatEdited } from '@unlease/core/services/format';
 import { TEXT_LIMITS } from '@unlease/notes/sync/types';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { pickInto } from '@app/media';
@@ -31,7 +31,6 @@ import {
   setPeople,
   setLocked,
   setPinned,
-  setReminder,
   trashNotes,
 } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
@@ -41,7 +40,8 @@ import { LockedNote } from '../features/lock/LockedNote';
 import { noteEditedAt } from '@unlease/notes/sync/entities';
 import { showSnack } from '@shared/app/store/uiStore';
 import { onBeforePause } from '@shared/app/sync/syncManager';
-import { contactPlace, eventPlace, openInApp } from '@shared/app/openApp';
+import { contactPlace, eventPlace, newTaskPlace, openInApp } from '@shared/app/openApp';
+import { selectServerRuns, useSettingsStore } from '@shared/app/store/settingsStore';
 import { mentionName } from '@unlease/notes/services/noteMentions';
 import { canBecomeCollection, listConvertedMessage, notLinksWords } from '@unlease/notes/services/listToCollection';
 
@@ -49,7 +49,7 @@ import { noteBackdrop, patternBackdrop } from '@unlease/design/backgrounds';
 import { isRuledPattern } from '@unlease/design/colors';
 import { SHAPES } from '@unlease/design/shapes';
 
-import { AppText, Button, Dialog, EdgeScrollView, EmptyState, footEdge, Grain, Ground, IconButton, LabelMark, ListRow, Menu, MentionSuggestions, Sheet, Tappable, TopBar, Icon } from '../components';
+import { AppText, Button, Dialog, EdgeScrollView, EmptyState, footEdge, Grain, Ground, IconButton, LabelMark, ListRow, Menu, MentionSuggestions, Sheet, Tappable, TopBar } from '../components';
 import { useGrowingInput } from '@shared/ui/components/useGrowingInput';
 import { useKeyboardVisible } from '@shared/ui/components/useKeyboardVisible';
 import { CaretChip, CaretLink } from '../features/note/CaretLink';
@@ -62,7 +62,6 @@ import { PeopleSheet } from '../features/people/PeopleSheet';
 import { useHasPeople } from '@app/hooks/useNotePeople';
 import { NoteHistoryContext, useNoteHistory } from '@app/hooks/useNoteHistory';
 import { PhotoGrid } from '../features/note/PhotoGrid';
-import { ReminderSheet } from '../features/note/ReminderSheet';
 import { RichBody } from '../features/note/RichBody';
 import { useNoteBody } from '../features/note/useNoteBody';
 import { useMentionRows } from '../features/mentions/mentionRows';
@@ -76,7 +75,7 @@ import type { Theme } from '@shared/ui/theme/theme';
 import { variantStyle } from '@shared/ui/theme/typography';
 import { DrawingSheet } from '../features/drawing/DrawingSheet';
 
-type Sheets = 'reminder' | 'color' | 'labels' | 'people' | 'add' | null;
+type Sheets = 'color' | 'labels' | 'people' | 'add' | null;
 
 /** Ruled lines on the editor's own lines: 26dp apart, under the baseline of each (8dp of padding above). */
 const BODY_RULE = { pitch: 26, offset: 30 };
@@ -94,8 +93,11 @@ const hasPeople = (): boolean => {
   return state.people.liveContacts.length > 0 || Object.values(state.agenda.events).some(event => event.deletedAt === null && event.trashedAt === null);
 };
 
+/** What opens Tasks' form for a note (`@unlease/tasks/services/fromNote`'s `prefillQuery`, which Carnet does not import): its words, and a reference back to it. */
+const taskQuery = (words: string, noteId: string): string => [words ? `title=${encodeURIComponent(words.slice(0, 1000))}` : '', `ref=${encodeURIComponent(`note:${noteId}`)}`].filter(Boolean).join('&');
+
 export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
-  const { id, focus, reminder } = route.params;
+  const { id, focus } = route.params;
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -111,7 +113,9 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
     return noteEditedAt(current, (s.checksByNote[id] ?? []).flatMap(cid => s.checks[cid] ?? []), (s.attachmentsByNote[id] ?? []).flatMap(aid => s.attachments[aid] ?? []));
   });
   const now = useMinute();
-  const [sheet, setSheet] = useState<Sheets>(reminder ? 'reminder' : null);
+  const [sheet, setSheet] = useState<Sheets>(null);
+  // Reminders are Tasks': « Ajouter à Tasks » opens its form with the note, while the server runs it.
+  const tasksRuns = useSettingsStore(selectServerRuns('tasks'));
   const [menu, setMenu] = useState(false);
   const [confirmForever, setConfirmForever] = useState(false);
   /** « Transformer en collection » refused: which items are not links. */
@@ -228,7 +232,7 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
   };
   const back = () => navigation.goBack();
   const noteLabels = note.labelIds.map(lid => labels[lid]).filter(l => !!l && l.deletedAt === null);
-  const chipsShown = !keyboard && (note.reminderAt !== null || noteLabels.length > 0 || note.contactIds.length > 0);
+  const chipsShown = !keyboard && (noteLabels.length > 0 || note.contactIds.length > 0);
   const caretLink = note.kind === 'text' ? body.linkAtCaret : note.kind === 'checklist' ? itemLink : null;
   const caretMention = note.kind === 'text' ? body.mentionAtCaret : null;
   const formatting = note.kind === 'text' && editable ? body.range : null;
@@ -322,6 +326,12 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
     Share.share({ message: parts.filter(Boolean).join('\n'), title: note.title || undefined }).catch(() => {});
   };
 
+  // Tasks' form, filled in with the note's words and pointing back at it: its app, else its web app.
+  const toTasks = () => {
+    const words = title.trim() || (note.kind === 'text' ? (body.text.split('\n').find(line => line.trim())?.trim() ?? '') : '');
+    openInApp('tasks', newTaskPlace(taskQuery(words, id))).catch(() => undefined);
+  };
+
   return (
     <NoteHistoryContext.Provider value={history}>
       <View style={[styles.screen, backdrop]}>
@@ -339,8 +349,7 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
                   shape={0}
                   onPress={() => setPinned(id, !note.pinned)}
                 />
-                <IconButton icon={note.reminderAt ? 'bell' : 'bellPlus'} label={t('Reminder')} selected={note.reminderAt !== null} tone="ink" shape={1} onPress={() => openSheet('reminder')} />
-                <IconButton icon={note.archived ? 'unarchive' : 'archive'} shape={2} label={note.archived ? t('Unarchive') : t('Archive')} onPress={archive} />
+                <IconButton icon={note.archived ? 'unarchive' : 'archive'} shape={1} label={note.archived ? t('Unarchive') : t('Archive')} onPress={archive} />
               </>
             ) : null
           }
@@ -395,14 +404,6 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
           {/* What the note wears, at its foot above the bar that changes it, as on its card (aside while typing): the two are one footer, its edge on top. */}
           {chipsShown ? (
             <View style={styles.chips}>
-              {note.reminderAt !== null ? (
-                <Tappable onPress={() => openSheet('reminder')} disabled={!editable} ownDisabled hitSlop={CHIP_SLOP} style={[styles.chip, CHIP, { borderColor: theme.color.outline }]} accessibilityLabel={t('Edit the reminder')}>
-                  <Icon name="bell" size={16} color={note.reminderAt < now ? theme.color.danger : theme.color.inkMuted} />
-                  <AppText variant="label" color={note.reminderAt < now ? theme.color.danger : undefined}>
-                    {formatReminder(note.reminderAt, now)}
-                  </AppText>
-                </Tappable>
-              ) : null}
               {noteLabels.map(label => (
                 <Tappable key={label!.id} onPress={() => openSheet('labels')} disabled={!editable} ownDisabled hitSlop={CHIP_SLOP} style={[styles.chip, CHIP, { borderColor: theme.color.outline }]} accessibilityLabel={t('Label {name}', { name: label!.name })}>
                   <LabelMark name={label!.name} color={label!.color} />
@@ -509,20 +510,12 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
             ...(note.kind === 'text' || note.kind === 'checklist'
               ? [{ label: t('Turn into a collection'), icon: 'collections' as const, disabled: !(convertible || (note.kind === 'text' && body.text.trim().length > 0)), onPress: toCollection }]
               : []),
+            // Reminders are Tasks': its form, filled in with the note and pointing back at it, saved there or not at all.
+            ...(editable && tasksRuns && note.kind !== 'links' ? [{ label: t('Add to {app}', { app: APPS.tasks.name }), icon: 'boxChecked' as const, onPress: toTasks }] : []),
             // The protected section, while Réglages has it on; « Non classé » never leaves the board.
             ...(editable && (section || guarded) ? [guarded ? { label: t('Stop protecting'), icon: 'unlock' as const, onPress: protect } : { label: t('Protect'), icon: 'lock' as const, onPress: protect }] : []),
             { label: t('Delete'), icon: 'trash', onPress: trash, danger: true },
           ]}
-        />
-        <ReminderSheet
-          visible={sheet === 'reminder'}
-          current={note.reminderAt}
-          onDismiss={() => setSheet(null)}
-          onSet={time => {
-            const undo = setReminder(id, time);
-            if (time) showSnack(t('Reminder: {when}', { when: formatReminder(time, Date.now()) }), undefined, { tone: 'success' });
-            else showSnack(t('Reminder deleted'), { label: t('Undo'), run: undo }, { tone: 'success' });
-          }}
         />
         <NoteColorSheet
           visible={sheet === 'color'}

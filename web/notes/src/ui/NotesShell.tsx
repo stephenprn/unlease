@@ -83,7 +83,6 @@ function titleFor(state: LibraryState, route: Route, overlay: Route): string | n
   }
   switch (route.name) {
     case 'board':
-      if (route.view === 'reminders') return t('Reminders');
       if (route.view === 'archive') return tc('place', 'Archive');
       if (route.view === 'trash') return t('Bin');
       if (route.view === 'protected') return t('Protected');

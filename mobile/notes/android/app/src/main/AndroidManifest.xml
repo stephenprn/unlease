@@ -7,7 +7,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- RECEIVE_BOOT_COMPLETED lets Notifee re-arm triggers after a restart, and the reminders'
-         refresh run (RefreshReceiver). A reminder and a kitchen timer ring on the minute: exact alarms.
+         refresh run (RefreshReceiver: reminders are Tasks' now, it takes back what an older build armed).
+         A kitchen timer rings on the minute: exact alarms.
          From Android 13, USE_EXACT_ALARM, granted at install and never taken back (since Android 14
          SCHEDULE_EXACT_ALARM is refused by default, and an inexact alarm may come up to an hour late);
          Android 12 asks for SCHEDULE_EXACT_ALARM. Sideloaded, never on Play, so the store's exact-alarm

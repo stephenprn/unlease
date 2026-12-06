@@ -88,9 +88,9 @@ describe('the settings a search finds', () => {
     expect(found('seerr', 'pages')).not.toContain('notes-seerr');
     expect(first('tableau', 'notes')).toBe('notes-layout');
     expect(found('tableau', 'contacts')).toEqual([]);
-    // Carnet's reminders are a row of the web's Réglages: the phone rings them, and says nothing there.
-    expect(first('rappels', 'notes', 'web')).toBe('notes-reminders');
-    expect(found('rappels', 'notes', 'phone')).not.toContain('notes-reminders');
+    // Reminders are Tasks': Carnet's Réglages say nothing of them any more.
+    expect(found('rappels', 'notes', 'web')).not.toContain('notes-reminders');
+    expect(first('rappels', 'tasks', 'phone')).toBe('tasks-phone');
     // The Keep import: its wizard, its own page on the web and its own screen on the phone.
     expect(findSettings(placesFor('notes', 'web', NOTES_SETTINGS_PLACES), 'keep')[0]).toMatchObject({ section: 'import', within: null });
     expect(findSettings(placesFor('notes', 'phone', NOTES_SETTINGS_PLACES), 'keep')[0]).toMatchObject({ section: 'import', within: null });

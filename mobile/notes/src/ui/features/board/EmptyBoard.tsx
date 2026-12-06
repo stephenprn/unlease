@@ -11,14 +11,13 @@ import type { BoardView } from '@app/hooks/useBoard';
 
 import { Button, EdgeScrollView, EmptyState } from '../../components';
 
-type Kind = 'notes' | 'reminders' | 'archive' | 'trash' | 'protected' | 'label';
+type Kind = 'notes' | 'archive' | 'trash' | 'protected' | 'label';
 
 const COPY: Record<Kind, { title: string; body: string }> = {
   notes: {
     title: tx('The board is empty'),
     body: tx('The + button, at the bottom, makes a note, a list or a drawing. For a link, share it from any app: {app} keeps it and, with Claude, files it in the right collection.'),
   },
-  reminders: { title: tx('No reminders'), body: tx('The + button, at the bottom, creates a note and asks you when to remind you.') },
   archive: { title: tx('Nothing in the archive'), body: tx('Archive a note to take it off the board without deleting it.') },
   trash: { title: tx('The bin is empty'), body: tx('Deleted notes stay here for {days} days, in case you change your mind.') },
   protected: { title: tx('No protected notes'), body: tx('Protect a note from its menu: it then shows only here, behind the password.') },
@@ -31,7 +30,7 @@ const FILTER_COPY: Record<Exclude<BoardFilter, 'all'>, { title: string; body: st
   lists: { title: tx('No lists'), body: tx('The lists you make show here.'), scene: 'notes' },
 };
 
-const SCENE: Record<Kind, CollageScene> = { notes: 'notes', reminders: 'reminders', archive: 'archive', trash: 'trash', protected: 'archive', label: 'label' };
+const SCENE: Record<Kind, CollageScene> = { notes: 'notes', archive: 'archive', trash: 'trash', protected: 'archive', label: 'label' };
 
 /** `refreshControl`: the wall's pull to sync (`usePullToSync`), here too. */
 function EmptyBoardComponent({

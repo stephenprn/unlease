@@ -1,11 +1,11 @@
-/** App-wide overlays and what feeds them: shares, reminder notifications, the sync lifecycle, the kitchen timers' rings, the lock's fingerprint offer. */
+/** App-wide overlays and what feeds them: shares, the sync lifecycle, the kitchen timers' rings, the lock's fingerprint offer. */
 import React, { useCallback, useEffect, useRef } from 'react';
 
 import { INBOX_ID } from '@unlease/notes/models/entities';
 import { addedMessage, addedTone, cappedMessage } from '@unlease/notes/services/savedLinks';
 import { receiveShare } from '@app/intake';
 import { useAppLifecycle } from '@shared/app/hooks/useAppLifecycle';
-import { useReminders } from '@app/hooks/useReminders';
+import { retireReminders } from '@app/retireReminders';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { showSnack } from '@shared/app/store/uiStore';
 import { startTransfer } from '@app/store/captureStore';
@@ -57,7 +57,10 @@ export function Overlays(): React.ReactElement {
   }, [handle, pickUpShare]);
 
   useAppLifecycle(pickUpShare);
-  useReminders(noteId => navigate('Note', { id: noteId }));
+  // Reminders are Tasks': what this phone armed for notes before is taken back, once the app is in.
+  useEffect(() => {
+    void retireReminders().catch(() => undefined);
+  }, []);
 
   return (
     <>

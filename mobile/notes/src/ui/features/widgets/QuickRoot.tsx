@@ -1,7 +1,7 @@
 /**
  * The quick window over the home screen (android/.../widget/QuickActivity): one sheet, then the home
  * screen again. The link field, filled from the clipboard when it holds a link; the field a list's
- * widget adds items with (`item`); a new note, list, reminder or photo note (`new`: the widgets'
+ * widget adds items with (`item`); a new note, list or photo note (`new`: the widgets'
  * shortcuts, which never open the app); or the picker a widget is pointed with, as it is placed or
  * later from the widget itself (a lists widget's head: which of its label's notes). The window is its own scrim.
  */
@@ -12,10 +12,8 @@ import { t, tx } from '@unlease/core/i18n';
 import { shownTitle } from '@unlease/notes/models/entities';
 import { addedMessage, addedTone } from '@unlease/notes/services/savedLinks';
 import { extractUrls } from '@unlease/core/services/url';
-import { formatReminder } from '@unlease/core/services/format';
 import type { MediaFile } from '@shared/platform/media';
 import { captureNoteWith, pickPhotos } from '@app/media';
-import { reconcileReminders } from '@app/hooks/useReminders';
 import type { CapturedNote } from '@app/store/actions';
 import { useAppLifecycle } from '@shared/app/hooks/useAppLifecycle';
 import { useLibraryStore } from '@app/store/libraryStore';
@@ -142,8 +140,9 @@ function QuickItem({ target }: { target: string }) {
 }
 
 /** What a widget's shortcut starts over the home screen. */
-type NewKind = 'note' | 'checklist' | 'reminder' | 'photo' | 'camera';
-const NEW_KINDS: readonly NewKind[] = ['note', 'checklist', 'reminder', 'photo', 'camera'];
+type NewKind = 'note' | 'checklist' | 'photo' | 'camera';
+/** An older widget's « Rappel » (`reminder`), before reminders were Tasks', starts a plain note. */
+const NEW_KINDS: readonly NewKind[] = ['note', 'checklist', 'photo', 'camera'];
 
 /**
  * A widget's shortcut (Actions rapides, a label's « + »): the note written in a sheet over the home
@@ -192,16 +191,8 @@ function QuickNew({ target }: { target: string }) {
       setOpen(false);
       setSaved(true);
       clearQuickScrim();
-      let armed: Promise<void> = Promise.resolve();
-      if (note.reminderAt !== null) {
-        // Armed before the window goes: the app may not open before it rings, and the first reminder
-        // asks Android for notifications, whose answer comes back to this window.
-        armed = reconcileReminders(useLibraryStore.getState().notes).catch(() => undefined);
-        showSnack(t('Reminder: {when}', { when: formatReminder(note.reminderAt, Date.now()) }), undefined, { tone: 'success' });
-      } else {
-        showSnack(note.kind === 'checklist' ? t('List saved') : t('Note saved'), undefined, { tone: 'success' });
-      }
-      Promise.all([armed, new Promise(done => setTimeout(done, CONFIRM_MS))]).then(() => leaveQuick(false));
+      showSnack(note.kind === 'checklist' ? t('List saved') : t('Note saved'), undefined, { tone: 'success' });
+      setTimeout(() => leaveQuick(false), CONFIRM_MS);
     },
     [photos],
   );
@@ -214,7 +205,6 @@ function QuickNew({ target }: { target: string }) {
         kind={kind === 'checklist' ? 'checklist' : 'text'}
         labelId={labelId}
         photos={photos}
-        askReminder={kind === 'reminder'}
         onDismiss={dismiss}
         onSave={save}
       />

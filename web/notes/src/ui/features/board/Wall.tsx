@@ -41,7 +41,6 @@ export interface WallProps {
   readonly layout: 'wall' | 'list';
   readonly query: string;
   readonly selection: ReadonlySet<string>;
-  readonly now: number;
   readonly onOpen: (id: string) => void;
   readonly onSelect: (id: string, event: MouseEvent, order: readonly string[]) => void;
 }
@@ -71,7 +70,7 @@ function archiveSwiped(id: string): void {
   showUndo(archiving ? t('Note archived') : t('Note unarchived'), setArchived(id, archiving));
 }
 
-function WallComponent({ sections, layout, query, selection, now, onOpen, onSelect }: WallProps) {
+function WallComponent({ sections, layout, query, selection, onOpen, onSelect }: WallProps) {
   const frame = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   const width = useWidth(frame);
@@ -182,7 +181,6 @@ function WallComponent({ sections, layout, query, selection, now, onOpen, onSele
       metrics={geometry.metrics}
       query={query}
       selected={selection.has(item.id)}
-      now={now}
       onOpen={onOpen}
       onSelect={select}
       swipe={swipe && !gone}

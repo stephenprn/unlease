@@ -12,7 +12,7 @@ import { closeDatabase } from '@shared/data/db/database';
 import { writePreference } from '@shared/data/repositories/stateRepository';
 import { openDatabase } from '@shared/data/db/database';
 import { resetBootstrap } from '@app/bootstrap';
-import { addCheck, addLink, createLabel, createLine, createNote, deleteLink, setLabels, setReminder, toggleCheck, trashNotes, updateLink } from '@app/store/actions';
+import { addCheck, addLink, createLabel, createLine, createNote, deleteLink, setLabels, toggleCheck, trashNotes, updateLink } from '@app/store/actions';
 import { acknowledge, getRecord, mergeRemote, resetLibrary, useLibraryStore } from '@app/store/libraryStore';
 import { setSyncState } from '@shared/app/store/syncStore';
 import { useUiStore } from '@shared/app/store/uiStore';
@@ -90,7 +90,6 @@ function seedLibrary(): void {
   const label = createLabel('Perso');
   const text = createNote({ kind: 'text', title: 'Code du portail', body: 'Portail : 4512B', color: 'yellow' });
   setLabels(text, [label]);
-  setReminder(text, Date.now() + 86_400_000);
   const list = createNote({ kind: 'checklist', title: 'Courses samedi', pinned: true });
   addCheck(list, 'Lait');
   toggleCheck(addCheck(list, 'Pain'));
@@ -133,7 +132,7 @@ describe.each([
     } else {
       expect(textOf(tree)).toContain('Le tableau est vide');
     }
-    for (const view of ['reminders', 'archive', 'trash'] as const) {
+    for (const view of ['archive', 'trash'] as const) {
       await go('Board', { view });
     }
     expect(textOf(tree)).toContain('Corbeille');
@@ -446,7 +445,6 @@ describe('a note in the bin', () => {
       gone = createNote({ kind: 'checklist', title: 'Vieille liste' });
       addCheck(gone, 'à faire');
       toggleCheck(addCheck(gone, 'fait'));
-      setReminder(gone, Date.now() + 86_400_000);
       trashNotes([gone]);
     });
     await go('Note', { id: gone });
@@ -454,7 +452,6 @@ describe('a note in the bin', () => {
     const boxes = outermost(tree, props => props.accessibilityRole === 'checkbox');
     expect(boxes).toHaveLength(2);
     expect(boxes.every(box => box.props.disabled === true)).toBe(true);
-    expect(outermost(tree, props => props.accessibilityLabel === 'Modifier le rappel')[0]!.props.disabled).toBe(true);
 
     await act(async () => {
       outermost(tree, props => props.label === 'Supprimer définitivement' && props.onPress !== undefined)[0]!.props.onPress();
@@ -564,9 +561,9 @@ describe('the board and the note as on the web', () => {
     });
     const menuItems = () => outermost(tree, props => Array.isArray(props.items) && (props.items as { label: string }[]).some(item => item.label === 'Dupliquer'))[0]!.props.items as { label: string; onPress: () => void }[];
     await go('Note', { id: drawing });
-    expect(menuItems().map(item => item.label)).toEqual(['Dupliquer', 'Supprimer']);
+    expect(menuItems().map(item => item.label)).toEqual(['Dupliquer', 'Ajouter à Tasks', 'Supprimer']);
     await go('Note', { id: note });
-    expect(menuItems().map(item => item.label)).toEqual(['Partager', 'Dupliquer', 'Transformer en collection', 'Supprimer']);
+    expect(menuItems().map(item => item.label)).toEqual(['Partager', 'Dupliquer', 'Transformer en collection', 'Ajouter à Tasks', 'Supprimer']);
     await act(async () => {
       menuItems().find(item => item.label === 'Dupliquer')!.onPress();
     });
@@ -632,26 +629,24 @@ describe('the board and the note as on the web', () => {
     expect(navigationRef.getCurrentRoute()).toMatchObject({ name: 'Note', params: { id: list } });
   });
 
-  it('says a reminder’s moment is gone when « Enregistrer » is pressed on it, never by a button that cannot be pressed', async () => {
-    jest.setSystemTime(new Date(2026, 10, 6, 15, 0));
+  it('sends a note to Tasks’ form from its menu, its words and itself in the link, nothing saved here', async () => {
     let note = '';
     const tree = await boot(true, () => {
       note = createNote({ kind: 'text', title: 'Garage' });
     });
-    await go('Note', { id: note, reminder: true });
+    await go('Note', { id: note });
+    // No reminder on a note any more: they are Tasks'.
+    expect(outermost(tree, props => props.label === 'Rappel')).toHaveLength(0);
     await act(async () => {
-      outermost(tree, props => props.title === 'Choisir la date et l’heure' && typeof props.onPress === 'function')[0]!.props.onPress();
+      outermost(tree, props => props.label === 'Plus d’actions' && typeof props.onPress === 'function')[0]!.props.onPress();
     });
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await act(async () => {
-      pressableWith(tree, '6 h').props.onPress();
+      pressableWith(tree, 'Ajouter à Tasks').props.onPress();
     });
-    const save = outermost(tree, props => props.label === 'Enregistrer' && typeof props.onPress === 'function')[0]!;
-    expect(save.props.disabled).toBeFalsy();
-    await act(async () => {
-      save.props.onPress();
-    });
-    expect(textOf(tree)).toContain('Ce moment est passé : choisissez un moment à venir.');
+    expect(open).toHaveBeenCalledWith(`unlease-tasks://new?title=Garage&ref=${encodeURIComponent(`note:${note}`)}`);
     expect(useLibraryStore.getState().notes[note]!.reminderAt).toBeNull();
+    open.mockRestore();
   });
 
   it('counts each label’s notes, and keeps a name another label wears as typed, saying why under its row', async () => {

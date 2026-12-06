@@ -10,7 +10,6 @@ import { t } from '@unlease/core/i18n';
 import { createNote } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { listsOf } from '@app/widgetPayloads';
-import { useMinute } from '@shared/app/hooks/useMinute';
 
 import { EmptyLine, ListRow, NewItemField, Sheet, SHEET_INSET, SheetScroll } from '../../components';
 import { NoteRow } from './NotePickerSheet';
@@ -28,12 +27,11 @@ export interface ListPickerSheetProps {
 }
 
 export function ListPickerSheet({ visible, label, current, title, onDismiss, onPick, onOtherLabel }: ListPickerSheetProps) {
-  const now = useMinute();
   const notes = useLibraryStore(s => s.notes);
   const order = useLibraryStore(s => s.noteOrder);
   // `notes` and `order` stand for what the label's view reads: read again when they change.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const ids = useMemo(() => listsOf(useLibraryStore.getState(), label, now), [label, notes, order, now]);
+  const ids = useMemo(() => listsOf(useLibraryStore.getState(), label), [label, notes, order]);
   const [name, setName] = useState('');
 
   const pick = (id: string) => {

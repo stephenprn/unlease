@@ -58,6 +58,7 @@ export const FR_SHARED: Dictionary = {
   'This note is protected: it opens with the password.': 'Cette note est protégée : elle s’ouvre avec le mot de passe.',
   'Protect': 'Protéger',
   'Stop protecting': 'Ne plus protéger',
+  'Add to {app}': 'Ajouter à {app}',
   'Note protected': 'Note protégée',
   'Notes protected': 'Notes protégées',
   'Note back among your notes': 'Note revenue parmi vos notes',

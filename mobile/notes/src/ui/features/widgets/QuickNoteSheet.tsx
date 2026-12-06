@@ -1,24 +1,22 @@
 /**
  * A note written over the home screen (Actions rapides, a label's widget): the editor's title and
- * words, or its items for a list, the photos picked for it above them, and what it wears (its
- * reminder, its label) at its foot as on its card. Nothing is written before « Enregistrer », then all
+ * words, or its items for a list, the photos picked for it above them, and the label it wears at
+ * its foot as on its card. Nothing is written before « Enregistrer », then all
  * of it at once; closing on something typed asks first, as the link field does.
  */
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Image, Keyboard, StyleSheet, View } from 'react-native';
 
 import { SHAPES } from '@unlease/design/shapes';
 import { t } from '@unlease/core/i18n';
-import { formatReminder } from '@unlease/core/services/format';
 import { TEXT_LIMITS } from '@unlease/notes/sync/types';
 import type { MediaFile } from '@shared/platform/media';
 import { useLibraryStore } from '@app/store/libraryStore';
 import type { CapturedNote } from '@app/store/actions';
 
-import { AppText, Button, CheckMark, EdgeScrollView, FormFoot, Icon, LabelMark, NewItemField, Organic, Sheet, SHEET_INSET, SheetScroll, Tappable, TextField, useUnsaved } from '../../components';
+import { AppText, Button, CheckMark, EdgeScrollView, FormFoot, LabelMark, NewItemField, Organic, Sheet, SHEET_INSET, SheetScroll, TextField, useUnsaved } from '../../components';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme } from '@shared/ui/theme/ThemeProvider';
-import { ReminderSheet } from '../note/ReminderSheet';
 
 export interface QuickNoteSheetProps {
   readonly visible: boolean;
@@ -27,8 +25,6 @@ export interface QuickNoteSheetProps {
   readonly labelId: string;
   /** Picked or taken before the sheet opened. */
   readonly photos: readonly MediaFile[];
-  /** Opens on the reminder's choice first (« Rappel » in Actions rapides). */
-  readonly askReminder: boolean;
   readonly onDismiss: () => void;
   readonly onSave: (note: Omit<CapturedNote, 'photos'>) => void;
 }
@@ -38,7 +34,7 @@ const FRAME = corners(SHAPES.frame);
 /** A photo's frame in the strip: the height of two lines of words, as wide as the photo makes it (3:4 to 4:3). */
 const PHOTO_HEIGHT = 72;
 
-export function QuickNoteSheet({ visible, kind, labelId, photos, askReminder, onDismiss, onSave }: QuickNoteSheetProps) {
+export function QuickNoteSheet({ visible, kind, labelId, photos, onDismiss, onSave }: QuickNoteSheetProps) {
   const theme = useTheme();
   const label = useLibraryStore(s => (labelId ? s.labels[labelId] : undefined));
   const shownLabel = label && label.deletedAt === null ? label : undefined;
@@ -46,24 +42,17 @@ export function QuickNoteSheet({ visible, kind, labelId, photos, askReminder, on
   const [body, setBody] = useState('');
   const [item, setItem] = useState('');
   const [items, setItems] = useState<readonly string[]>([]);
-  const [reminderAt, setReminderAt] = useState<number | null>(null);
-  // The reminder's choice shows in place of the note, never over it: one sheet at a time in the window. The
-  // note's sheet draws its fields the first time it shows, so they take the caret then, the reminder chosen.
-  const [choosing, setChoosing] = useState(askReminder);
-  // The reminder sheet closes itself right after a pick, in the same press: what was picked is known here first.
-  const picked = useRef(false);
-  const [now] = useState(Date.now);
 
   const list = kind === 'checklist';
   const typedItems = item.trim() ? [...items, item.trim()] : items;
-  const holds = !!title.trim() || (list ? typedItems.length > 0 : !!body.trim()) || photos.length > 0 || reminderAt !== null;
+  const holds = !!title.trim() || (list ? typedItems.length > 0 : !!body.trim()) || photos.length > 0;
   const unsaved = useUnsaved(visible && holds);
   const dismiss = unsaved.guard(onDismiss);
 
   const save = () => {
     Keyboard.dismiss();
     unsaved.saved();
-    onSave({ kind, title: title.trim(), body: body.replace(/\s+$/, ''), items: typedItems, labelIds: shownLabel ? [shownLabel.id] : [], reminderAt });
+    onSave({ kind, title: title.trim(), body: body.replace(/\s+$/, ''), items: typedItems, labelIds: shownLabel ? [shownLabel.id] : [] });
   };
   const addItem = () => {
     setItems(current => [...current, item.trim()]);
@@ -75,7 +64,7 @@ export function QuickNoteSheet({ visible, kind, labelId, photos, askReminder, on
 
   return (
     <>
-      <Sheet visible={visible && !choosing} onDismiss={dismiss} title={heading} keepsKeyboard={list}>
+      <Sheet visible={visible} onDismiss={dismiss} title={heading} keepsKeyboard={list}>
         <SheetScroll contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {photos.length > 0 ? (
             <EdgeScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photos} style={styles.photoStrip}>
@@ -114,41 +103,18 @@ export function QuickNoteSheet({ visible, kind, labelId, photos, askReminder, on
             <TextField kind="prose" multiline value={body} onChangeText={setBody} placeholder={t('Note')} accessibilityLabel={t('Note')} maxLength={TEXT_LIMITS.note.body} autoFocus={photos.length === 0} />
           )}
           {/* What it wears, as at the foot of its editor. */}
-          {reminderAt !== null || shownLabel ? (
+          {shownLabel ? (
             <View style={styles.chips}>
-              {reminderAt !== null ? (
-                <Tappable onPress={() => setChoosing(true)} style={[styles.chip, CHIP, { borderColor: theme.color.outline }]} accessibilityLabel={t('Edit the reminder')}>
-                  <Icon name="bell" size={16} color={theme.color.inkMuted} />
-                  <AppText variant="label">{formatReminder(reminderAt, now)}</AppText>
-                </Tappable>
-              ) : null}
-              {shownLabel ? (
-                <View style={[styles.chip, CHIP, { borderColor: theme.color.outline }]} accessibilityLabel={t('Label {name}', { name: shownLabel.name })}>
-                  <LabelMark name={shownLabel.name} color={shownLabel.color} />
-                </View>
-              ) : null}
+              <View style={[styles.chip, CHIP, { borderColor: theme.color.outline }]} accessibilityLabel={t('Label {name}', { name: shownLabel.name })}>
+                <LabelMark name={shownLabel.name} color={shownLabel.color} />
+              </View>
             </View>
           ) : null}
         </SheetScroll>
         <FormFoot>
-          {reminderAt === null ? <Button kind="text" label={t('Reminder')} icon="bell" onPress={() => setChoosing(true)} /> : null}
           <Button label={t('Save')} icon="check" disabled={!holds} onPress={save} />
         </FormFoot>
       </Sheet>
-      <ReminderSheet
-        visible={visible && choosing}
-        current={reminderAt}
-        onDismiss={() => {
-          setChoosing(false);
-          // « Rappel » asked first and left without a time: nothing was written, so nothing is left to show.
-          if (askReminder && !picked.current && reminderAt === null && !holds) onDismiss();
-        }}
-        onSet={time => {
-          picked.current = time !== null;
-          setReminderAt(time);
-          setChoosing(false);
-        }}
-      />
       {unsaved.dialog}
     </>
   );

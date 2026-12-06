@@ -25,7 +25,7 @@ describe('Carnet’s web app’s places', () => {
 
   it('reads its places under /notes, the shell’s under /notes too, and none of Pages’', () => {
     expect(parseRoute('/notes')).toEqual({ name: 'board', view: 'notes' });
-    expect(parseRoute('/notes/reminders')).toEqual({ name: 'board', view: 'reminders' });
+    expect(parseRoute('/notes/reminders')).toEqual({ name: 'board', view: 'notes' });
     expect(parseRoute('/notes/trash')).toEqual({ name: 'board', view: 'trash' });
     expect(parseRoute('/notes/label/a%20b')).toEqual({ name: 'board', view: 'label:a b' });
     expect(parseRoute('/notes/note/n1')).toEqual({ name: 'note', id: 'n1' });

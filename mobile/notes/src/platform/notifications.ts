@@ -1,11 +1,9 @@
 /**
- * Reminders through Notifee, armed on the phone itself: they must fire with no network.
- * One trigger per note, keyed by the note id, so re-arming is idempotent. The cook mode's timers
- * ring the same way, on their own channel, keyed by the timer's id.
- * Exact alarms, so a reminder rings on the minute: granted at install from Android 13
- * (USE_EXACT_ALARM, AndroidManifest.xml), asked on Android 12, where without the grant they are
- * inexact (Android may hold one up to an hour). A reminder says it is one (CATEGORY_REMINDER) and a
- * timer an alarm (CATEGORY_ALARM): « Ne pas déranger » lets each through as it is set to.
+ * The cook mode's timers through Notifee, armed on the phone itself, keyed by the timer's id: an
+ * alarm (CATEGORY_ALARM), which « Ne pas déranger » lets through as it is set to. Exact alarms, so a
+ * timer rings on the minute: granted at install from Android 13 (USE_EXACT_ALARM, AndroidManifest.xml),
+ * asked on Android 12. Notes held reminders before they became Tasks' (dated tasks): `disarm` takes
+ * back one this phone armed then (`retireReminders`).
  */
 import notifee, {
   AlarmType,
@@ -13,31 +11,12 @@ import notifee, {
   AndroidImportance,
   AndroidNotificationSetting,
   AuthorizationStatus,
-  EventType,
   TriggerType,
-  type Event,
   type Notification,
 } from '@notifee/react-native';
 
-import { t, tc } from '@unlease/core/i18n';
+import { t } from '@unlease/core/i18n';
 import { launchActivity } from '@shared/platform/launcherIcon';
-
-const CHANNEL = 'reminders';
-export const ACTION_DONE = 'done';
-export const ACTION_SNOOZE = 'snooze';
-
-let channelReady: Promise<string> | null = null;
-
-function ensureChannel(): Promise<string> {
-  channelReady ??= notifee.createChannel({
-    id: CHANNEL,
-    name: t('Reminders'),
-    description: t('The reminders set on your notes'),
-    importance: AndroidImportance.HIGH,
-    vibration: true,
-  });
-  return channelReady;
-}
 
 export async function ensurePermission(): Promise<boolean> {
   const settings = await notifee.requestPermission();
@@ -59,51 +38,12 @@ export async function makerBatterySettings(): Promise<(() => void) | null> {
   return info.activity ? () => void notifee.openPowerManagerSettings().catch(() => undefined) : null;
 }
 
-export interface ReminderNotification {
-  readonly noteId: string;
-  readonly at: number;
-  readonly title: string;
-  readonly body: string;
+/** The channel notes' reminders rang on, before they were Tasks': out of Android's settings, once nothing rings on it. */
+export async function forgetReminderChannel(): Promise<void> {
+  await notifee.deleteChannel('reminders');
 }
 
-function reminderNotification(reminder: ReminderNotification, channelId: string): Notification {
-  return {
-    id: reminder.noteId,
-    title: reminder.title,
-    body: reminder.body,
-    data: { noteId: reminder.noteId },
-    android: {
-      channelId,
-      category: AndroidCategory.REMINDER,
-      // Android 7's heads-up (from 8, the channel's importance says it).
-      importance: AndroidImportance.HIGH,
-      smallIcon: 'ic_stat_carnet',
-      pressAction: { id: 'default', launchActivity: launchActivity() },
-      actions: [
-        { title: tc('ticked', 'Done'), pressAction: { id: ACTION_DONE } },
-        { title: t('In 1 hour'), pressAction: { id: ACTION_SNOOZE } },
-      ],
-    },
-  };
-}
-
-/** Armed for its moment, exactly when Android allows it; `exact` is what `canScheduleExact` answered. */
-export async function arm(reminder: ReminderNotification, exact: boolean): Promise<void> {
-  const channelId = await ensureChannel();
-  await notifee.createTriggerNotification(reminderNotification(reminder, channelId), {
-    type: TriggerType.TIMESTAMP,
-    timestamp: reminder.at,
-    alarmManager: { type: exact ? AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE : AlarmType.SET_AND_ALLOW_WHILE_IDLE },
-  });
-}
-
-/** Rung at once: its moment went by unarmed (set on another device and synced after it, the phone off). */
-export async function ringNow(reminder: ReminderNotification): Promise<void> {
-  const channelId = await ensureChannel();
-  await notifee.cancelTriggerNotification(reminder.noteId).catch(() => undefined);
-  await notifee.displayNotification(reminderNotification(reminder, channelId));
-}
-
+/** A note's reminder this phone armed before reminders were Tasks': taken back, shown or still to come. */
 export async function disarm(noteId: string): Promise<void> {
   await notifee.cancelTriggerNotification(noteId);
   await notifee.cancelDisplayedNotification(noteId);
@@ -178,38 +118,4 @@ export async function ringTimerNow(alarm: TimerAlarm): Promise<void> {
 export async function cancelTimerAlarm(id: string): Promise<void> {
   await notifee.cancelTriggerNotification(id);
   await notifee.cancelDisplayedNotification(id);
-}
-
-export interface ReminderEvent {
-  readonly kind: 'open' | 'done' | 'snooze';
-  readonly noteId: string;
-}
-
-export function readEvent(event: Event): ReminderEvent | null {
-  const noteId = event.detail.notification?.data?.noteId;
-  if (typeof noteId !== 'string') return null;
-  if (event.type === EventType.PRESS) return { kind: 'open', noteId };
-  if (event.type === EventType.ACTION_PRESS) {
-    const action = event.detail.pressAction?.id;
-    if (action === ACTION_DONE) return { kind: 'done', noteId };
-    if (action === ACTION_SNOOZE) return { kind: 'snooze', noteId };
-  }
-  return null;
-}
-
-export function onForegroundEvent(listener: (event: ReminderEvent) => void): () => void {
-  return notifee.onForegroundEvent(event => {
-    const reminder = readEvent(event);
-    if (reminder) listener(reminder);
-  });
-}
-
-/** The notification that launched the app from cold, if any. */
-export async function initialEvent(): Promise<ReminderEvent | null> {
-  const initial = await notifee.getInitialNotification();
-  const noteId = initial?.notification.data?.noteId;
-  if (typeof noteId !== 'string') return null;
-  if (initial?.pressAction.id === ACTION_DONE) return { kind: 'done', noteId };
-  if (initial?.pressAction.id === ACTION_SNOOZE) return { kind: 'snooze', noteId };
-  return { kind: 'open', noteId };
 }

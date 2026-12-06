@@ -22,6 +22,7 @@ import { pickInto } from '@app/media';
 import { createNote, deleteForever, emptyTrash, restoreNotes, setArchived, setLocked, setPinned, trashLines, trashNotes, addCheck } from '@app/store/actions';
 import { closeLock, useFingerprintOn, useLockOpen, useLockState, useSecureWhile } from '@shared/app/lock';
 import { LockPanel } from '@shared/ui/features/lock';
+import { newTaskPlace, openInApp } from '@shared/app/openApp';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { selectBoardRow, selectLayout, setLayout, useLayoutStore } from '@app/store/layoutStore';
 import { selectDrawerOpen, setDrawerOpen, showSnack, useUiStore } from '@shared/app/store/uiStore';
@@ -54,7 +55,6 @@ const EMPTY_SELECTION: ReadonlySet<string> = new Set();
 const canSwipe = (id: string) => id !== INBOX_ID;
 
 function viewTitle(view: BoardView, labelName: string | undefined): string | null {
-  if (view === 'reminders') return t('Reminders');
   if (view === 'archive') return tc('place', 'Archive');
   if (view === 'trash') return t('Bin');
   if (view === 'protected') return t('Protected');
@@ -123,7 +123,7 @@ export function BoardScreen({ navigation, route }: ScreenProps<'Board'>) {
       return () => subscription.remove();
     }, [searching, narrowed, navigation, view]),
   );
-  const showCapture = view === 'notes' || view === 'reminders' || view.startsWith('label:') || (view === 'protected' && lockOpen);
+  const showCapture = view === 'notes' || view.startsWith('label:') || (view === 'protected' && lockOpen);
 
   const shown = useMemo(
     () => (searching ? [{ key: 'results', title: null, ids: results }] : sections),
@@ -162,9 +162,7 @@ export function BoardScreen({ navigation, route }: ScreenProps<'Board'>) {
   const labelIds = view.startsWith('label:') ? [view.slice(6)] : [];
   // What a new note is born with here: the label shown, or the protected section's lock.
   const born = { labelIds, ...(view === 'protected' ? { locked: true } : {}) };
-  // From Rappels, a new note opens on its reminder sheet, keyboard closed so it stays in view.
-  const open = (id: string, focus: 'body' | 'check') =>
-    navigation.navigate('Note', view === 'reminders' ? { id, reminder: true } : { id, focus });
+  const open = (id: string, focus: 'body' | 'check') => navigation.navigate('Note', { id, focus });
   const newNote = () => open(createNote({ kind: 'text', ...born }), 'body');
   const newChecklist = () => {
     const id = createNote({ kind: 'checklist', ...born });
@@ -201,8 +199,8 @@ export function BoardScreen({ navigation, route }: ScreenProps<'Board'>) {
     if (capture === 'camera') newPhotoNote('camera');
     if (capture === 'link') newLink();
     if (capture === 'search') setSearchFocus(n => n + 1);
-    // As from Rappels: the note opens on its reminder sheet.
-    if (capture === 'reminder') navigation.navigate('Note', { id: createNote({ kind: 'text', ...born }), reminder: true });
+    // Actions rapides' « Tâche »: reminders are Tasks', its form opens (its app, else its web app). An older widget's « Rappel » too.
+    if (capture === 'task' || capture === 'reminder') void openInApp('tasks', newTaskPlace(''));
     // The actions are recreated each render; only the param should trigger this.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [capture]);

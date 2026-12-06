@@ -2,7 +2,6 @@
 import type { Dictionary } from '@unlease/core/i18n';
 
 export const FR_PHONE: Dictionary = {
-  'Upcoming': 'À venir',
   'Past': 'Passés',
   'Pinned': 'Épinglées',
   'Others': 'Autres',
@@ -156,8 +155,6 @@ export const FR_PHONE: Dictionary = {
   'Colour and paper': 'Couleur et papier',
   'Duplicate': 'Dupliquer',
   'Note duplicated': 'Note dupliquée',
-  'Reminder: {when}': 'Rappel : {when}',
-  'Reminder deleted': 'Rappel supprimé',
   'Take a photo': 'Prendre une photo',
   'Add an image': 'Ajouter une image',
   'Checkboxes': 'Cases à cocher',
@@ -223,8 +220,6 @@ export const FR_PHONE: Dictionary = {
   'Visited': 'Visité',
   'Cooked': 'Cuisiné',
   '{stamp} on {date}': '{stamp} le {date}',
-  'The reminders set on your notes': 'Les rappels posés sur vos notes',
-  'In 1 hour': 'Dans 1 h',
   'No active window': 'Aucune fenêtre active',
   'No app can open this': 'Aucune application ne peut ouvrir ceci',
   'Unreadable image': 'Image illisible',

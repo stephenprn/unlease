@@ -27,7 +27,7 @@ export const HISTORY_STEPS = 100;
 
 /** What the editor changes of each record it shows: the note, its items, its photos. */
 const TRACKED: Readonly<Record<string, readonly string[]>> = {
-  note: ['title', 'body', 'rich', 'kind', 'color', 'pattern', 'labelIds', 'reminderAt', 'contactIds', 'pinned', 'archived'],
+  note: ['title', 'body', 'rich', 'kind', 'color', 'pattern', 'labelIds', 'contactIds', 'pinned', 'archived'],
   check: ['text', 'checked', 'position', 'indent', 'deletedAt'],
   attachment: ['deletedAt'],
 };

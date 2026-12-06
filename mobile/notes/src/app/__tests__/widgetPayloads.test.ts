@@ -23,7 +23,6 @@ import { useSettingsStore } from '@shared/app/store/settingsStore';
 import { collectionPayload, labelPayload, listsPayload, listsTarget, notePayload, WIDGET_LIMITS, type CollectionPayload, type LabelPayload, type ListsPayload, type NotePayload } from '../widgetPayloads';
 
 const state = () => useLibraryStore.getState();
-const NOW = 2_000_000;
 
 beforeEach(() => {
   closeDatabase();
@@ -84,7 +83,7 @@ describe('label widget', () => {
     const binned = createNote({ kind: 'text', title: 'Jetée', labelIds: [label] });
     trashNotes([binned]);
     createNote({ kind: 'text', title: 'Sans label' });
-    const payload = labelPayload(state(), label, NOW) as LabelPayload;
+    const payload = labelPayload(state(), label) as LabelPayload;
     expect(payload.name).toBe('Courses');
     expect(payload.notes.map(note => note.id)).toEqual([pinned, older]);
     expect(payload.notes[1]?.body).toBe('Tomates\n\nBasilic');
@@ -95,7 +94,7 @@ describe('label widget', () => {
     const list = createNote({ kind: 'checklist', title: 'À acheter', labelIds: [label], color: 'yellow' });
     const ids = ['Lait', 'Pain', 'Œufs', 'Café', 'Thé', 'Riz'].map(text => addCheck(list, text));
     toggleCheck(ids[0]!);
-    const card = (labelPayload(state(), label, NOW) as LabelPayload).notes[0]!;
+    const card = (labelPayload(state(), label) as LabelPayload).notes[0]!;
     expect(card.wash).toBe('yellow');
     expect(card.items.map(item => item.text)).toEqual(['Pain', 'Œufs', 'Café', 'Thé']);
     expect(card.more).toBe('+ 1\u00A0élément · 1\u00A0élément coché');
@@ -104,15 +103,15 @@ describe('label widget', () => {
   it('is gone once the label is deleted', () => {
     const label = createLabel('Éphémère');
     useLibraryStore.setState(s => ({ labels: { ...s.labels, [label]: { ...s.labels[label]!, deletedAt: 5 } } }));
-    expect(labelPayload(state(), label, NOW).gone).toBe(true);
+    expect(labelPayload(state(), label).gone).toBe(true);
   });
 
   it('follows a label put on a note', () => {
     const label = createLabel('Travail');
     const note = createNote({ kind: 'text', title: 'Réunion' });
-    expect((labelPayload(state(), label, NOW) as LabelPayload).notes).toHaveLength(0);
+    expect((labelPayload(state(), label) as LabelPayload).notes).toHaveLength(0);
     setLabels(note, [label]);
-    expect((labelPayload(state(), label, NOW) as LabelPayload).notes.map(card => card.id)).toEqual([note]);
+    expect((labelPayload(state(), label) as LabelPayload).notes.map(card => card.id)).toEqual([note]);
   });
 });
 
@@ -163,7 +162,7 @@ describe('lists widget', () => {
     addCheck(home, 'Linge');
     toggleCheck(dishes);
     // The label's view: pinned first.
-    const first = listsPayload(state(), label, NOW) as ListsPayload;
+    const first = listsPayload(state(), label) as ListsPayload;
     expect(first.gone).toBe(false);
     expect(first.id).toBe(label);
     expect(first.name).toBe('Tâches');
@@ -171,9 +170,9 @@ describe('lists widget', () => {
     // Its list holds nothing yet: nothing is said of what is left; once all of it is ticked, it says so.
     expect(first.meta).toBe('Tâches');
     toggleCheck(addCheck(work, 'Rapport'));
-    expect((listsPayload(state(), label, NOW) as ListsPayload).meta).toBe('Tâches · Tout est coché');
+    expect((listsPayload(state(), label) as ListsPayload).meta).toBe('Tâches · Tout est coché');
     // Picked: the whole list, its wash, what is left.
-    const picked = listsPayload(state(), `${label}/${home}`, NOW) as ListsPayload;
+    const picked = listsPayload(state(), `${label}/${home}`) as ListsPayload;
     expect(picked.id).toBe(`${label}/${home}`);
     expect(picked.note).toMatchObject({ id: home, title: 'Maison', list: true, wash: 'sky' });
     expect(picked.note?.items.map(item => [item.text, item.checked])).toEqual([
@@ -183,7 +182,7 @@ describe('lists widget', () => {
     expect(picked.meta).toBe('Tâches · 1\u00A0à faire');
     // A list still empty says nothing of what is left.
     const empty = createNote({ kind: 'checklist', title: 'Vide', labelIds: [label] });
-    expect((listsPayload(state(), `${label}/${empty}`, NOW) as ListsPayload).meta).toBe('Tâches');
+    expect((listsPayload(state(), `${label}/${empty}`) as ListsPayload).meta).toBe('Tâches');
   });
 
   it('falls back to the label’s first note once the one picked leaves it, and to none', () => {
@@ -191,9 +190,9 @@ describe('lists widget', () => {
     const kept = createNote({ kind: 'checklist', title: 'Gardée', labelIds: [label] });
     const left = createNote({ kind: 'text', title: 'Partie', labelIds: [label] });
     setLabels(left, []);
-    expect((listsPayload(state(), `${label}/${left}`, NOW) as ListsPayload).note?.id).toBe(kept);
+    expect((listsPayload(state(), `${label}/${left}`) as ListsPayload).note?.id).toBe(kept);
     trashNotes([kept]);
-    const none = listsPayload(state(), `${label}/${left}`, NOW) as ListsPayload;
+    const none = listsPayload(state(), `${label}/${left}`) as ListsPayload;
     expect(none.note).toBeNull();
     // The head then shows the label's name alone.
     expect(none.meta).toBe('');
@@ -203,7 +202,7 @@ describe('lists widget', () => {
   it('is gone once its label is deleted', () => {
     const label = createLabel('Éphémère');
     useLibraryStore.setState(s => ({ labels: { ...s.labels, [label]: { ...s.labels[label]!, deletedAt: 5 } } }));
-    expect(listsPayload(state(), `${label}/x`, NOW)).toEqual({ v: 1, kind: 'lists', id: `${label}/x`, gone: true });
+    expect(listsPayload(state(), `${label}/x`)).toEqual({ v: 1, kind: 'lists', id: `${label}/x`, gone: true });
   });
 });
 

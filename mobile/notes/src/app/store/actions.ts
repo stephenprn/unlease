@@ -103,8 +103,6 @@ export interface NewNote {
   readonly templateId?: string;
   /** Made in the protected section: protected from birth. */
   readonly locked?: boolean;
-  /** Born with its reminder (a note written over the home screen). */
-  readonly reminderAt?: number | null;
 }
 
 /** A new note's record, first on the board. */
@@ -122,7 +120,7 @@ function newNote(init: NewNote, now: number): LocalChange {
       trashedAt: null,
       labelIds: init.labelIds ?? [],
       position: topPosition(),
-      reminderAt: init.reminderAt ?? null,
+      reminderAt: null,
       code: init.code ?? '',
       ...(init.emblem !== undefined ? { emblem: init.emblem } : {}),
       ...(init.templateId !== undefined ? { templateId: init.templateId } : {}),
@@ -158,13 +156,12 @@ export interface CapturedNote {
   /** A checklist's items, in the order typed. */
   readonly items: readonly string[];
   readonly labelIds: readonly string[];
-  readonly reminderAt: number | null;
   readonly photos: readonly KeptPhoto[];
 }
 
-/** A whole note at once, its items, photos and reminder with it: one change, first on the board. */
+/** A whole note at once, its items and photos with it: one change, first on the board. */
 export function captureNote(init: CapturedNote, now: number = Date.now()): string {
-  const note = newNote({ kind: init.kind, title: init.title, body: init.kind === 'text' ? bodyFromText(init.body, false) : '', labelIds: init.labelIds, reminderAt: init.reminderAt }, now);
+  const note = newNote({ kind: init.kind, title: init.title, body: init.kind === 'text' ? bodyFromText(init.body, false) : '', labelIds: init.labelIds }, now);
   const changes: LocalChange[] = [note];
   const items = init.kind === 'checklist' ? init.items.map(text => text.trim()).filter(text => text.length > 0) : [];
   const itemPositions = positionsBetween(null, null, items.length);
@@ -289,10 +286,6 @@ export function setLabelOn(ids: readonly string[], labelId: string, on: boolean)
   return changes.length > 0 ? writeWithUndo(changes) : () => {};
 }
 
-export function setReminder(id: string, at: number | null): Undo {
-  return writeWithUndo([{ type: 'note', id, patch: { reminderAt: at } }]);
-}
-
 /** The people of Contacts a note or a link names (`contactIds`), each once, as picked: one batch, one undo. */
 export function setPeople(type: 'note' | 'link', id: string, contactIds: readonly string[]): Undo {
   return writeWithUndo([{ type, id, patch: { contactIds: [...new Set(contactIds)].slice(0, PEOPLE_MAX) } }]);
@@ -355,7 +348,7 @@ export function duplicateNote(id: string, now: number = Date.now()): string | nu
     {
       type: 'note',
       id: copy,
-      patch: noteFields({ ...note, title: note.title, pinned: false, trashedAt: null, position: positions[0]!, createdAt: now, deletedAt: null }),
+      patch: noteFields({ ...note, title: note.title, pinned: false, trashedAt: null, position: positions[0]!, reminderAt: null, createdAt: now, deletedAt: null }),
     },
     ...movedPositions('note', moved),
   ];
@@ -368,12 +361,12 @@ export function duplicateNote(id: string, now: number = Date.now()): string | nu
   return copy;
 }
 
-/** Whether a copy would hold anything: a title, text, a reminder, a written item or a drawing (photos stay with the original). `typed`: what the editor holds that is not saved yet, as plain words. */
+/** Whether a copy would hold anything: a title, text, a written item or a drawing (photos stay with the original). `typed`: what the editor holds that is not saved yet, as plain words. */
 export function canDuplicate(noteId: string, typed: { readonly title?: string; readonly body?: string } = {}): boolean {
   const { notes, checks, checksByNote } = state();
   const note = notes[noteId];
   if (!note || note.deletedAt !== null || note.kind === 'links') return false;
-  if ((typed.title ?? note.title).trim() || (typed.body ?? bodyText(note)).trim() || note.reminderAt !== null) return true;
+  if ((typed.title ?? note.title).trim() || (typed.body ?? bodyText(note)).trim()) return true;
   if (note.kind === 'drawing') return noteDrawingRatio(note) !== null;
   return (checksByNote[noteId] ?? []).some(id => checks[id]?.text.trim());
 }
@@ -934,7 +927,7 @@ export function isEmptyNote(noteId: string): boolean {
   const note = notes[noteId];
   // A note deleted for good is already gone: nothing left to discard.
   if (!note || note.deletedAt !== null || note.kind === 'links') return false;
-  if (note.title.trim() || bodyText(note).trim() || note.reminderAt !== null || (note.kind === 'drawing' && !isDrawingEmpty(note.drawing))) return false;
+  if (note.title.trim() || bodyText(note).trim() || (note.kind === 'drawing' && !isDrawingEmpty(note.drawing))) return false;
   if ((attachmentsByNote[noteId]?.length ?? 0) > 0) return false;
   return !(checksByNote[noteId] ?? []).some(id => checks[id]?.text.trim());
 }

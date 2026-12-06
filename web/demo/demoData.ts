@@ -46,7 +46,6 @@ interface NoteSeed {
   readonly pinned?: boolean;
   readonly archived?: boolean;
   readonly trashedAgo?: number;
-  readonly reminder?: (now: number) => number;
   readonly ago: number;
   readonly checks?: readonly (readonly [string, boolean])[];
   readonly photo?: string;
@@ -119,12 +118,6 @@ const LABELS = [
   { id: 'demo-label-maison', name: 'Home', color: 'green' as const },
   { id: 'demo-label-idees', name: 'Ideas', color: 'lilac' as const },
 ];
-
-const at = (now: number, days: number, hour: number, minute = 0): number => {
-  const date = new Date(now + days * DAY);
-  date.setHours(hour, minute, 0, 0);
-  return date.getTime();
-};
 
 /** A hand's wobble, the same on every run. */
 function wobble(seed: number): () => number {
@@ -216,9 +209,9 @@ const NOTES: readonly NoteSeed[] = [
     ],
   },
   { id: 'line-films', kind: 'links', title: 'Films & series', code: 'F', color: 'violet', hint: 'Films and series to watch, at the cinema or streaming.', pinned: true, ago: 35 * DAY },
-  { id: 'demo-resto', kind: 'text', title: 'Léa’s birthday', rich: true, body: 'Book a table for six on Saturday evening, around Oberkampf. Ask {@contact=demo-contact-lea} whether she’d like Italian or Lebanese.', color: 'orange', people: ['demo-contact-lea'], reminder: now => at(now, 1, 18), ago: 40 * MINUTE },
-  { id: 'demo-garage', kind: 'text', title: 'Call the garage', body: 'Car inspection before the 30th. Ask whether they change the oil too.', reminder: now => at(now, 1, 9), ago: 5 * HOUR },
-  { id: 'demo-mutuelle', kind: 'text', title: 'Send back the health insurance form', body: 'Signed, with the bank details. The envelope is in the hall.', reminder: now => at(now, -1, 18), ago: 4 * DAY },
+  { id: 'demo-resto', kind: 'text', title: 'Léa’s birthday', rich: true, body: 'Book a table for six on Saturday evening, around Oberkampf. Ask {@contact=demo-contact-lea} whether she’d like Italian or Lebanese.', color: 'orange', people: ['demo-contact-lea'], ago: 40 * MINUTE },
+  { id: 'demo-garage', kind: 'text', title: 'Call the garage', body: 'Car inspection before the 30th. Ask whether they change the oil too.', ago: 5 * HOUR },
+  { id: 'demo-mutuelle', kind: 'text', title: 'Send back the health insurance form', body: 'Signed, with the bank details. The envelope is in the hall.', ago: 4 * DAY },
   {
     id: 'demo-lyon',
     kind: 'text',
@@ -249,7 +242,6 @@ const NOTES: readonly NoteSeed[] = [
     title: 'Rive project meeting',
     body: 'To cover:\n- last quarter’s budget\n- the delivery schedule\n- who takes over the client file in January?',
     labels: ['demo-label-travail'],
-    reminder: now => at(now, 2, 9, 30),
     ago: 6 * DAY,
   },
   { id: 'demo-potager', kind: 'drawing', title: 'Vegetable garden plan', drawing: GARDEN, pattern: 'grid', labels: ['demo-label-maison'], ago: 7 * HOUR },
@@ -962,7 +954,7 @@ export function buildDemoRecords(now: number = Date.now()): SyncRecord[] {
           trashedAt: seed.trashedAgo !== undefined ? now - seed.trashedAgo : null,
           labelIds: [...(seed.labels ?? [])],
           position: noteKeys[index]!,
-          reminderAt: seed.reminder ? seed.reminder(now) : null,
+          reminderAt: null,
           code: seed.code ?? '',
           hint: seed.hint ?? '',
           contactIds: seed.people ?? [],

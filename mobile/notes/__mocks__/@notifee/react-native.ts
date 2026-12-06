@@ -27,6 +27,7 @@ export enum AndroidNotificationSetting { NOT_SUPPORTED = -1, DISABLED = 0, ENABL
 
 const notifee = {
   createChannel: async (channel: { id: string }) => channel.id,
+  deleteChannel: async (_id: string) => undefined,
   requestPermission: async () => ({ authorizationStatus: AuthorizationStatus.AUTHORIZED }),
   getNotificationSettings: async () => ({ android: { alarm: AndroidNotificationSetting.ENABLED } }),
   openAlarmPermissionSettings: async () => {},

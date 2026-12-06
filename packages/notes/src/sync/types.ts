@@ -77,6 +77,7 @@ export const NOTES_RECORD_TYPES = defineRecordTypes({
       trashedAt: nullableTime,
       labelIds: ids(100),
       position,
+      /** No longer written: reminders are Tasks' (the server moves one an older client sets into a task). Never removed: a synced field. */
       reminderAt: nullableTime,
       code: str(3),
       emblem: styleKey,

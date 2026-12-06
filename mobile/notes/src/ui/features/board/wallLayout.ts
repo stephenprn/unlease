@@ -59,8 +59,8 @@ export function shapeOf(state: LibraryState, id: string): CardShape | null {
     hasCheckedSummary: checks.length > open,
     hasPhoto: note.kind !== 'links' && (state.attachmentsByNote[id]?.length ?? 0) > 0,
     hasThumbs: note.kind === 'links' && links.some(lid => (state.links[lid]?.imageIds.length ?? 0) > 0 && !state.links[lid]?.done),
-    // The people it names are faces at its foot, beside its reminder and labels: those this device can name.
-    hasFooter: note.labelIds.length > 0 || note.reminderAt !== null || peopleNames(note.contactIds).length > 0,
+    // The people it names are faces at its foot, beside its labels: those this device can name.
+    hasFooter: note.labelIds.length > 0 || peopleNames(note.contactIds).length > 0,
   };
 }
 

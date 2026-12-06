@@ -29,6 +29,10 @@ export interface Note {
   readonly labelIds: readonly string[];
   /** Fractional index (see `core/services/fractionalIndex`); smaller sorts first. */
   readonly position: string;
+  /**
+   * A reminder, before reminders became Tasks' (dated tasks): no client sets or shows it any more, and
+   * the server moves one an older Carnet still writes into a task. Kept, as every synced field is.
+   */
   readonly reminderAt: number | null;
   /** A collection's initials (one or two characters), kept for search and older clients. */
   readonly code: string;

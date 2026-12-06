@@ -1,4 +1,4 @@
-/** Device-local, never synced: the reminders this phone has armed, to compare with those synced from elsewhere. */
+/** Device-local, never synced: the reminders this phone armed for notes, before reminders were Tasks' (`retireReminders` takes them back). */
 import { run, selectAll } from '@shared/data/db/database';
 
 export function loadScheduledReminders(): Map<string, number> {
@@ -7,13 +7,6 @@ export function loadScheduledReminders(): Map<string, number> {
       row.note_id,
       Number(row.at),
     ]),
-  );
-}
-
-export function saveScheduledReminder(noteId: string, at: number): void {
-  run(
-    'INSERT INTO scheduled_reminders (note_id, at) VALUES (?, ?) ON CONFLICT (note_id) DO UPDATE SET at = excluded.at',
-    [noteId, at],
   );
 }
 

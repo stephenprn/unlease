@@ -10,9 +10,8 @@ export type RootStackParamList = {
    * From the home-screen widgets: `capture` starts that action at once; `label` shows that label's
    * notes (`carnet://label/<id>`), and what is captured there wears it.
    */
-  Board: { view?: BoardView; capture?: 'note' | 'checklist' | 'photo' | 'camera' | 'link' | 'search' | 'reminder'; label?: string } | undefined;
-  /** `reminder`: open the reminder sheet at once (a note started from the Rappels view). */
-  Note: { id: string; focus?: 'title' | 'body' | 'check'; reminder?: boolean };
+  Board: { view?: BoardView; capture?: 'note' | 'checklist' | 'photo' | 'camera' | 'link' | 'search' | 'task' | 'reminder'; label?: string } | undefined;
+  Note: { id: string; focus?: 'title' | 'body' | 'check' };
   Line: { id: string };
   Link: { id: string };
   /** A recipe link's cook mode ("En cuisine"). */

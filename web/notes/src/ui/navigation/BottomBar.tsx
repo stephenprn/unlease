@@ -23,7 +23,7 @@ const BAR_EXIT_MS = 200;
 
 /** The board views the phone gives its capture bar (its `showCapture`): the protected section's once its lock is open. */
 function showsCapture(route: Route, lockOpen: boolean): boolean {
-  return route.name === 'board' && (route.view === 'notes' || route.view === 'reminders' || route.view.startsWith('label:') || (route.view === 'protected' && lockOpen));
+  return route.name === 'board' && (route.view === 'notes' || route.view.startsWith('label:') || (route.view === 'protected' && lockOpen));
 }
 
 /** Mounted with its page (keyed by it): `enter` is how that page came. */

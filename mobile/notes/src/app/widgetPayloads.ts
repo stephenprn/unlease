@@ -217,11 +217,11 @@ function card(state: LibraryState, note: Note): WidgetCard {
   return { ...base, body: body || fallback, items: [], more: body && photos > 0 ? plural(photos, 'photo') : '' };
 }
 
-export function labelPayload(state: LibraryState, id: string, now: number): LabelPayload | GonePayload {
+export function labelPayload(state: LibraryState, id: string): LabelPayload | GonePayload {
   const label = state.labels[id];
   if (!label || label.deletedAt !== null) return gone('label', id);
   // The label's view on the board: pinned first, the archive and the bin left out.
-  const ids = sectionsFor(`label:${id}`, state.noteOrder, state.notes, now).sections.flatMap(section => section.ids);
+  const ids = sectionsFor(`label:${id}`, state.noteOrder, state.notes).sections.flatMap(section => section.ids);
   return {
     v: 1,
     kind: 'label',
@@ -268,8 +268,8 @@ export function listsTarget(target: string): { readonly label: string; readonly 
 }
 
 /** The notes a lists widget offers for a label: those its view on the board shows (pinned first, the archive and the bin left out), collections aside. */
-export function listsOf(state: LibraryState, labelId: string, now: number): string[] {
-  return sectionsFor(`label:${labelId}`, state.noteOrder, state.notes, now)
+export function listsOf(state: LibraryState, labelId: string): string[] {
+  return sectionsFor(`label:${labelId}`, state.noteOrder, state.notes)
     .sections.flatMap(section => section.ids)
     .filter(id => {
       const note = state.notes[id];
@@ -277,11 +277,11 @@ export function listsOf(state: LibraryState, labelId: string, now: number): stri
     });
 }
 
-export function listsPayload(state: LibraryState, target: string, now: number): ListsPayload | GonePayload {
+export function listsPayload(state: LibraryState, target: string): ListsPayload | GonePayload {
   const { label: labelId, note: picked } = listsTarget(target);
   const label = state.labels[labelId];
   if (!label || label.deletedAt !== null) return gone('lists', target);
-  const ids = listsOf(state, labelId, now);
+  const ids = listsOf(state, labelId);
   // The note picked while it still wears the label, else the label's first.
   const shown = ids.includes(picked) ? picked : ids[0];
   const note = shown ? state.notes[shown] : undefined;
@@ -305,9 +305,9 @@ export function listsPayload(state: LibraryState, target: string, now: number): 
   };
 }
 
-export function widgetPayload(kind: 'collection' | 'label' | 'note' | 'lists', target: string, state: LibraryState, now: number): WidgetPayload {
+export function widgetPayload(kind: 'collection' | 'label' | 'note' | 'lists', target: string, state: LibraryState): WidgetPayload {
   if (kind === 'collection') return collectionPayload(state, target);
-  if (kind === 'label') return labelPayload(state, target, now);
-  if (kind === 'lists') return listsPayload(state, target, now);
+  if (kind === 'label') return labelPayload(state, target);
+  if (kind === 'lists') return listsPayload(state, target);
   return notePayload(state, target);
 }

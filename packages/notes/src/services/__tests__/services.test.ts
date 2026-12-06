@@ -4,7 +4,7 @@ import { cleanSiteName, linkRowText } from '../linkRow';
 import { formatDay, formatEdited, formatPrice, formatRelative, formatReminder, plural, totalPrice } from '@unlease/core/services/format';
 import { foldText, matchRanges, searchDocuments } from '@unlease/core/services/search';
 import { textWidth, wrapLines } from '@unlease/design/textWrap';
-import { cutFadeHeight, footerShowsLabelNames, layoutCard, MAX_THUMB, packWall, thumbSize, type CardShape, type WallMetrics } from '../wall';
+import { cutFadeHeight, layoutCard, MAX_THUMB, packWall, thumbSize, type CardShape, type WallMetrics } from '../wall';
 import { createId } from '@unlease/core/services/ids';
 import type { Note } from '../../models/entities';
 import { nextLineColor } from '@unlease/design/colors';
@@ -275,13 +275,9 @@ describe('the wall', () => {
     expect(layoutCard(shape({ kind: 'checklist', title: 'Courses', openChecks: 6, hasMoreChecks: true, hasCheckedSummary: true }), metrics).height).toBe(full + 48);
   });
 
-  it('keeps a wide collection card’s pictures as thumbnails, and a narrow footer’s labels as tags', () => {
+  it('keeps a wide collection card’s pictures as thumbnails', () => {
     expect(thumbSize({ ...metrics, columnWidth: 640 })).toBe(MAX_THUMB);
     expect(thumbSize(metrics)).toBeLessThan(MAX_THUMB);
-    // A phone column (186): a reminder leaves no room for a label's name; alone, the label keeps it.
-    expect(footerShowsLabelNames(metrics, true)).toBe(false);
-    expect(footerShowsLabelNames(metrics, false)).toBe(true);
-    expect(footerShowsLabelNames({ ...metrics, columnWidth: 270 }, true)).toBe(true);
   });
 
   it('packs into the shortest column', () => {

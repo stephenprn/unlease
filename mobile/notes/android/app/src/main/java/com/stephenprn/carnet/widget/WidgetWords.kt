@@ -25,7 +25,7 @@ internal object WidgetWords {
     said(R.id.quick_photo, R.string.widget_photo),
     said(R.id.quick_camera, R.string.widget_camera),
     said(R.id.quick_link, R.string.widget_link),
-    said(R.id.quick_reminder, R.string.widget_reminder),
+    said(R.id.quick_task, R.string.widget_task),
     said(R.id.quick_note, R.string.widget_note),
   )
 
@@ -37,7 +37,7 @@ internal object WidgetWords {
       text(R.id.w_short_photo, R.string.widget_short_photo),
       text(R.id.w_short_camera, R.string.widget_short_camera),
       text(R.id.w_short_link, R.string.widget_short_link),
-      text(R.id.w_short_reminder, R.string.widget_short_reminder),
+      text(R.id.w_short_task, R.string.widget_short_task),
       text(R.id.w_short_note, R.string.widget_short_note),
     ),
     R.layout.widget_link to listOf(

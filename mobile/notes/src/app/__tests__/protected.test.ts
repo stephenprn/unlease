@@ -13,7 +13,7 @@ import { notePayload } from '../widgetPayloads';
 
 const state = () => useLibraryStore.getState();
 const ids = (view: Parameters<typeof sectionsFor>[0], open = false) =>
-  sectionsFor(view, state().noteOrder, state().notes, 1_000, open).sections.flatMap(section => section.ids);
+  sectionsFor(view, state().noteOrder, state().notes, open).sections.flatMap(section => section.ids);
 
 beforeEach(() => {
   closeDatabase();

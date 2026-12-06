@@ -4,7 +4,7 @@
 
     <!-- The widgets, as the launcher's picker lists them. -->
     <string name="widget_capture_label">Actions rapides</string>
-    <string name="widget_capture_description">Une recherche, une note, une liste, un rappel, une photo (galerie ou appareil) ou un lien, en un geste.</string>
+    <string name="widget_capture_description">Une recherche, une note, une liste, une tâche, une photo (galerie ou appareil) ou un lien, en un geste.</string>
     <string name="widget_link_label">Classer un lien</string>
     <string name="widget_link_description">Collez un lien : Claude le lit et le range, sans ouvrir l’application.</string>
     <string name="widget_collection_label">Collection</string>
@@ -24,13 +24,13 @@
     <string name="widget_photo">Nouvelle note avec photo</string>
     <string name="widget_camera">Prendre une photo</string>
     <string name="widget_link">Classer un lien</string>
-    <string name="widget_reminder">Nouveau rappel</string>
+    <string name="widget_task">Nouvelle tâche</string>
     <string name="widget_short_note">Note</string>
     <string name="widget_short_checklist">Liste</string>
     <string name="widget_short_photo">Photo</string>
     <string name="widget_short_camera">Caméra</string>
     <string name="widget_short_link">Lien</string>
-    <string name="widget_short_reminder">Rappel</string>
+    <string name="widget_short_task">Tâche</string>
 
     <!-- Collection. -->
     <string name="widget_collection_pick">Changer de collection</string>
