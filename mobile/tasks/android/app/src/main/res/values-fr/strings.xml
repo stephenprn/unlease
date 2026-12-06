@@ -1,0 +1,10 @@
+<resources>
+    <!-- French, for a phone or an app in French (English is values/). -->
+    <string name="app_name">Tasks</string>
+
+    <!-- The launcher's shortcuts, a long press on the app's icon (res/xml/shortcuts.xml): short, then whole. -->
+    <string name="shortcut_new_short">Nouvelle tâche</string>
+    <string name="shortcut_new_long">Nouvelle tâche</string>
+    <string name="shortcut_plan_short">Ma journée</string>
+    <string name="shortcut_plan_long">Planifier ma journée</string>
+</resources>
