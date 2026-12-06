@@ -192,3 +192,39 @@ describe('records', () => {
     expect(taskFromRecord({ ...record, fields: { ...record.fields, due: null } }).time).toBeNull();
   });
 });
+
+describe('edits and the day’s view', () => {
+  it('adds on top, a subtask last, and moves a task with its subtasks', async () => {
+    const { createTask, moveToList, restoreTask, trashTask, deleteList, editTask } = await import('../edits');
+    const top = task({ position: 'a5' });
+    const made = createTask({ title: '  Acheter du pain\n', listId: DEFAULT_LIST_ID, planned: TODAY }, [top], NOW, 'new');
+    expect(made.change.patch).toMatchObject({ title: 'Acheter du pain', planned: TODAY, plannedFirst: TODAY });
+    expect((made.change.patch.position as string) < 'a5').toBe(true);
+    const child = task({ parentId: top.id });
+    const moved = moveToList(top, 'other', [top, child]);
+    expect(moved.map(change => [change.id, change.patch.listId])).toEqual([
+      [top.id, 'other'],
+      [child.id, 'other'],
+    ]);
+    const binned = trashTask(top, [top, child], NOW);
+    expect(binned).toHaveLength(2);
+    const gone = { ...top, listId: 'gone', trashedAt: NOW };
+    expect(restoreTask(gone, [gone], [])[0]!.patch).toMatchObject({ trashedAt: null, listId: DEFAULT_LIST_ID });
+    expect(deleteList({ id: DEFAULT_LIST_ID, title: '', position: 'a0', sort: 'mine', createdAt: 0, deletedAt: null, editedAt: 0 }, [], NOW)).toEqual([]);
+    expect(editTask(top, { title: top.title, repeat: { mode: 'schedule', every: 1, unit: 'day', days: [] } }, NOW, TODAY)!.patch).toMatchObject({ due: TODAY });
+  });
+
+  it('lays out today: late first, done apart, leftovers counted, full past the cap', async () => {
+    const { todayView } = await import('../today');
+    const late = task({ due: '2026-12-01', title: 'Late' });
+    const planned = task({ planned: TODAY, position: 'a0' });
+    const done = task({ planned: TODAY, done: true, doneAt: NOW });
+    const left = task({ planned: '2026-12-05' });
+    const view = todayView([planned, late, done, left], [], { dayCap: 2 }, TODAY, dayOf);
+    expect(view.open.map(row => row.task.id)).toEqual([late.id, planned.id]);
+    expect(view.open[0]).toMatchObject({ late: true, falling: true });
+    expect(view.done.map(row => row.task.id)).toEqual([done.id]);
+    expect(view.leftovers.map(each => each.id)).toEqual([left.id]);
+    expect(view).toMatchObject({ planned: true, closed: false, total: 3, full: true });
+  });
+});
