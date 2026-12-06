@@ -328,3 +328,5 @@ launcherPalettes(TASKS_RES, writeTasks, tasks);
   writeTasks('drawable/ic_stat_tasks.xml', vector(24, 24, tasks(scale.toFixed(4), tx.toFixed(2), ty.toFixed(2), '  ', '#FFFFFFFF')));
 }
 shortcutIcons(writeTasks, { new: 'plus', plan: 'sun' });
+// The mark at the head of its widgets, static as every widget's.
+writeTasks('drawable/ic_widget_mark.xml', vector(32, 100, `  <path android:pathData="${PEBBLE}" android:fillColor="${TILE}"/>\n${tasks(1, 0, 0, '  ')}`));

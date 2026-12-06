@@ -7,4 +7,38 @@
     <string name="shortcut_new_long">Nouvelle tâche</string>
     <string name="shortcut_plan_short">Ma journée</string>
     <string name="shortcut_plan_long">Planifier ma journée</string>
+
+    <!-- Les widgets de l’écran d’accueil. -->
+    <string name="widget_today_label">Ma journée</string>
+    <string name="widget_today_description">Les tâches du jour, cochées depuis l’écran d’accueil</string>
+    <string name="widget_list_label">Liste</string>
+    <string name="widget_list_description">Une liste ou vos tâches suivies, cochées depuis l’écran d’accueil</string>
+    <string name="widget_today_open">Ouvrir ma journée</string>
+    <string name="widget_add_today">Ajouter une tâche pour aujourd’hui</string>
+    <string name="widget_add">Ajouter une tâche</string>
+    <string name="widget_today_empty">Plus rien pour aujourd’hui</string>
+    <string name="widget_today_unplanned">Rien de prévu pour l’instant</string>
+    <string name="widget_plan">Planifier ma journée</string>
+    <string name="widget_list_pick">Afficher une autre liste</string>
+    <string name="widget_list_empty">Rien à faire ici</string>
+    <string name="widget_choose_list">Choisir la liste à afficher</string>
+    <string name="widget_gone_list">Cette liste a été supprimée</string>
+    <string name="widget_choose_other">En choisir une autre</string>
+    <string name="widget_waiting">Touchez pour afficher vos tâches ici.</string>
+    <string name="widget_tick">Marquer comme faite : %1$s</string>
+    <string name="widget_untick">Marquer comme non faite : %1$s</string>
+    <plurals name="widget_done">
+        <item quantity="one">%d faite</item>
+        <item quantity="many">%d faites</item>
+        <item quantity="other">%d faites</item>
+    </plurals>
+
+    <string name="widget_preview_day">Lun. 7 déc.</string>
+    <string name="widget_preview_list">Courses</string>
+    <string name="widget_sample_one">Appeler le garage</string>
+    <string name="widget_sample_two">Lessive</string>
+    <string name="widget_sample_three">Payer le loyer</string>
+    <string name="widget_sample_four">Pain</string>
+    <string name="widget_sample_five">Café</string>
+    <string name="widget_sample_six">Pommes</string>
 </resources>

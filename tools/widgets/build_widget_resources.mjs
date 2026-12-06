@@ -501,6 +501,18 @@ function clockExtras() {
   glyph('alert', 'waiting');
 }
 
+/**
+ * Tasks' own: the checkbox (a task open, a task done), « + » in a head and on the leaf, the day's sun,
+ * a list's and the starred's marks, the chevron beside a list widget's name.
+ */
+function tasksExtras() {
+  carnetChecks();
+  for (const name of ['plus', 'sun', 'star', 'list']) glyph(name, 'ink');
+  for (const name of ['sun', 'list', 'star']) glyph(name, 'ink_muted');
+  glyph('chevronDown', 'ink_muted', 18);
+  glyph('plus', 'on_leaf');
+}
+
 // ---------------------------------------------------------------------------------------------
 // WidgetRes.kt: what the widgets' data names (an emblem, a pigment, a link's kind), as resources.
 
@@ -583,6 +595,19 @@ const clockKotlin = () => `// ${NOTE}
 package com.stephenprn.clock.widget
 
 import com.stephenprn.clock.R
+
+/** The resources a widget's data names by key. */
+internal object WidgetRes {
+  /** The pebble's four turns, white, for a stone. */
+  val stones: IntArray = intArrayOf(${[...Array(PEBBLE_TURNS).keys()].map(t => `R.drawable.${PREFIX}pebble_${t}`).join(', ')})
+}
+`;
+
+/** Tasks' WidgetRes.kt: its widgets name nothing by key; the pebble's turns, as every app's. */
+const tasksKotlin = () => `// ${NOTE}
+package com.stephenprn.tasks.widget
+
+import com.stephenprn.tasks.R
 
 /** The resources a widget's data names by key. */
 internal object WidgetRes {
@@ -709,4 +734,11 @@ generate({
   extraColors: mode => [['waiting', ROLES[mode].waiting]],
   extras: clockExtras,
   kotlin: clockKotlin,
+});
+
+generate({
+  dir: 'mobile/tasks',
+  kotlinPath: 'com/stephenprn/tasks/widget/WidgetRes.kt',
+  extras: tasksExtras,
+  kotlin: tasksKotlin,
 });

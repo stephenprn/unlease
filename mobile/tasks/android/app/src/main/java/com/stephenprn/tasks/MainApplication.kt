@@ -17,6 +17,7 @@ import com.stephenprn.unlease.overlays.OverlaysPackage
 import com.stephenprn.unlease.reminders.RemindersPackage
 import com.stephenprn.unlease.suitelink.SuiteLinkPackage
 import com.stephenprn.unlease.textfields.TextFieldsPackage
+import com.stephenprn.tasks.widget.WidgetsPackage
 
 class MainApplication : Application(), ReactApplication {
 
@@ -39,6 +40,8 @@ class MainApplication : Application(), ReactApplication {
           add(LauncherIconPackage())
           // The notifications kept on time with the app closed (src/reminders), as every app that rings.
           add(RemindersPackage())
+          // Its home-screen widgets: JavaScript hands them what to draw and writes what they tick.
+          add(WidgetsPackage())
         },
     )
   }

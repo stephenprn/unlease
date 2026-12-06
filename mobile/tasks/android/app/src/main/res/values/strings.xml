@@ -7,4 +7,38 @@
     <string name="shortcut_new_long">New task</string>
     <string name="shortcut_plan_short">Plan my day</string>
     <string name="shortcut_plan_long">Plan my day</string>
+
+    <!-- The home-screen widgets (android/.../widget): their names in the launcher's picker, their words. -->
+    <string name="widget_today_label">My day</string>
+    <string name="widget_today_description">Today’s tasks, ticked from the home screen</string>
+    <string name="widget_list_label">List</string>
+    <string name="widget_list_description">A list or your starred tasks, ticked from the home screen</string>
+    <string name="widget_today_open">Open my day</string>
+    <string name="widget_add_today">Add a task for today</string>
+    <string name="widget_add">Add a task</string>
+    <string name="widget_today_empty">Nothing left for today</string>
+    <string name="widget_today_unplanned">Nothing planned yet</string>
+    <string name="widget_plan">Plan my day</string>
+    <string name="widget_list_pick">Show another list</string>
+    <string name="widget_list_empty">Nothing to do here</string>
+    <string name="widget_choose_list">Choose the list to show</string>
+    <string name="widget_gone_list">This list was deleted</string>
+    <string name="widget_choose_other">Choose another</string>
+    <string name="widget_waiting">Tap to show your tasks here.</string>
+    <string name="widget_tick">Mark as done: %1$s</string>
+    <string name="widget_untick">Mark as not done: %1$s</string>
+    <plurals name="widget_done">
+        <item quantity="one">%d done</item>
+        <item quantity="other">%d done</item>
+    </plurals>
+
+    <!-- The picker's previews: samples short enough to read whole. -->
+    <string name="widget_preview_day">Mon 7 Dec</string>
+    <string name="widget_preview_list">Groceries</string>
+    <string name="widget_sample_one">Call the garage</string>
+    <string name="widget_sample_two">Laundry</string>
+    <string name="widget_sample_three">Pay the rent</string>
+    <string name="widget_sample_four">Bread</string>
+    <string name="widget_sample_five">Coffee</string>
+    <string name="widget_sample_six">Apples</string>
 </resources>

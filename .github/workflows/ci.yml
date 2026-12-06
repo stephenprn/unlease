@@ -66,6 +66,7 @@ jobs:
           - { app: clock, name: Clock }
           - { app: wallet, name: Wallet }
           - { app: radar, name: Radar }
+          - { app: tasks, name: Tasks }
     defaults:
       run:
         working-directory: mobile/${{ matrix.app }}

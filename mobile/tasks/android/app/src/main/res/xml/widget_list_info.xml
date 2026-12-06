@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Liste: its list is chosen as it is placed, and again from its head or the launcher (reconfigurable): the quick window's picker. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="80dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:configure="com.stephenprn.tasks.widget.QuickActivity"
+    android:widgetFeatures="reconfigurable"
+    android:initialLayout="@layout/widget_message"
+    android:previewLayout="@layout/widget_list_preview"
+    android:description="@string/widget_list_description"
+    android:widgetCategory="home_screen" />

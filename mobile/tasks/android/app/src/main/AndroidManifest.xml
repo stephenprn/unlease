@@ -248,6 +248,59 @@
         android:exported="false"
         tools:replace="android:exported" />
 
+      <!-- The home-screen widgets (android/.../widget, DESIGN.md › Home-screen Widgets). The providers are
+           exported for the launcher, which sends only APPWIDGET_UPDATE. -->
+      <receiver
+        android:name=".widget.TodayWidgetProvider"
+        android:exported="true"
+        android:label="@string/widget_today_label">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data
+          android:name="android.appwidget.provider"
+          android:resource="@xml/widget_today_info" />
+      </receiver>
+      <receiver
+        android:name=".widget.ListWidgetProvider"
+        android:exported="true"
+        android:label="@string/widget_list_label">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data
+          android:name="android.appwidget.provider"
+          android:resource="@xml/widget_list_info" />
+      </receiver>
+
+      <!-- A tick on a widget: only our own PendingIntents reach it. -->
+      <receiver android:name=".widget.WidgetTickReceiver" android:exported="false" />
+
+      <!-- The quick window over the home screen: a task added from a widget's « + », a list widget's picker.
+           Exported for the launcher's configuration step; its own task, never in Recents, gone once left. -->
+      <activity
+        android:name=".widget.QuickActivity"
+        android:theme="@style/QuickTheme"
+        android:exported="true"
+        android:label="@string/app_name"
+        android:taskAffinity="${applicationId}.quick"
+        android:excludeFromRecents="true"
+        android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|locale|layoutDirection"
+        android:windowSoftInputMode="adjustResize">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+        </intent-filter>
+      </activity>
+
+      <!-- Sends a widget list's tap on to the app; it never shows. -->
+      <activity
+        android:name=".widget.WidgetRouterActivity"
+        android:theme="@android:style/Theme.NoDisplay"
+        android:exported="false"
+        android:taskAffinity=""
+        android:excludeFromRecents="true"
+        android:noHistory="true" />
+
       <!-- Sync with the app closed (mobile/shared/android, backgroundsync): a network coming up, the
            watch's own intent only this app sends, and a restart or an update, protected broadcasts
            only Android sends, so not exported. -->

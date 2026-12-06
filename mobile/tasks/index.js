@@ -14,7 +14,8 @@ import { name as appName } from './app.json';
 import { handleBackgroundEvent } from './src/app/backgroundEvents';
 import { runSyncTask } from './src/app/syncTask';
 import { runRemindersTask } from './src/app/notices';
-import { runWidgetTask, WIDGET_TASK } from './src/app/widgets';
+import { QuickProviders } from './src/app/providers/QuickProviders';
+import { QUICK_WINDOW, runWidgetTask, WIDGET_TASK } from './src/app/widgets';
 
 // The design system's and Tasks' English, for every root below.
 addTasksFrench();
@@ -23,6 +24,8 @@ addTasksFrench();
 notifee.onBackgroundEvent(handleBackgroundEvent);
 
 AppRegistry.registerComponent(appName, () => App);
+// The quick window over the home screen (android/.../widget/QuickActivity): a widget's « + », a list widget's picker.
+AppRegistry.registerComponent(QUICK_WINDOW, () => QuickProviders);
 // A widget's box ticked, or a widget asking for what it draws, with the app closed (android/.../widget).
 AppRegistry.registerHeadlessTask(WIDGET_TASK, () => runWidgetTask);
 // The notices seen to with the app closed: every hour while something rings, and after a restart, an
