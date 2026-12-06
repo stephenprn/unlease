@@ -3,14 +3,13 @@
  * day and the day after « Souhaiter » (`WishButton`), the ways to reach them in Contacts' order and
  * glyphs: call `phoneCall`, WhatsApp `phone`, e-mail `email`, the way there `mapPin`; Contacts to
  * open them, Carnet's gift ideas for them and « Ajouter une idée »; nothing of notifications, which
- * only Contacts' phone app gives), a note's reminder (opening the note in Carnet), a day written in a page (opening the page
- * in Pages).
+ * only Contacts' phone app gives), a task with this day (« Fait », or open it in Tasks), a day written
+ * in a page (opening the page in Pages).
  */
 import { useId, useMemo, useRef, useState } from 'react';
 
 import { APPS } from '@unlease/core/apps';
 import { getLocale, t } from '@unlease/core/i18n';
-import { formatClock } from '@unlease/core/services/format';
 import { birthdayTitle, clockWords, dayDistance, longDay } from '@unlease/calendar/services/eventText';
 import { daysBetween, instantToDay } from '@unlease/calendar/services/time';
 import { readBirthday } from '@unlease/contacts/services/birthdays';
@@ -25,7 +24,7 @@ import { wishDueAfter } from '@unlease/contacts/services/wishes';
 import { useContactsStore } from '@contacts/app/store/library';
 import { useLibraryStore } from '@notes/app/store/library';
 import { selectServer, selectServerApps, useSettingsStore } from '@shared/app/store/settings';
-import { showSnack } from '@shared/app/store/ui';
+import { showSnack, showUndo } from '@shared/app/store/ui';
 import { suitePlace } from '@shared/app/suitePlaces';
 import { Button } from '@shared/ui/components/Button';
 import { DialogFrame } from '@shared/ui/components/Dialog';
@@ -38,6 +37,7 @@ import { useForm } from '@shared/ui/components/useForm';
 import { useUnsaved } from '@shared/ui/components/useUnsaved';
 import { browserPath, Link, navigate } from '@shared/ui/router';
 import { addGiftIdea } from '../../app/api';
+import { completeTask, useTasksLayerStore } from '../../app/store/tasksLayer';
 import { pageTitle, usePageBlocksStore } from '../../app/store/pageBlocks';
 import { usePrefsStore } from '../../app/store/prefs';
 import { useMinute } from '@shared/app/hooks/useMinute';
@@ -236,19 +236,33 @@ export function BirthdayDetails({ contactId, day }: { contactId: string; day: st
 }
 
 /** A note of Carnet's with its reminder. */
-export function ReminderDetails({ noteId }: { noteId: string }) {
-  const note = useLibraryStore(s => s.notes[noteId]);
+/** A task with this day, in Tasks: its day and time, « Fait », and the way to it. */
+export function TaskDetails({ taskId }: { taskId: string }) {
+  const task = useTasksLayerStore(s => s.tasks[taskId]);
   const twelve = usePrefsStore(s => s.twelveHours);
-  if (!note || note.reminderAt === null) return <p className="t-body">{t('This reminder no longer exists')}</p>;
+  if (!task || task.deletedAt !== null || task.trashedAt !== null || task.due === null) return <p className="t-body">{t('This task no longer exists')}</p>;
   return (
     <>
-      <Detail icon="bell">
-        <span className="t-body">{`${longDay(instantToDay(note.reminderAt))} · ${clockWords(formatClock(note.reminderAt), twelve)}`}</span>
-        <span className="t-meta">{t('Reminder of a note in {app}', { app: APPS.notes.name })}</span>
+      <Detail icon="boxChecked">
+        <span className="t-body">{task.time ? `${longDay(task.due)} · ${clockWords(task.time, twelve)}` : longDay(task.due)}</span>
+        <span className="t-meta">{task.done ? t('Done in {app}', { app: APPS.tasks.name }) : t('A task of {app}', { app: APPS.tasks.name })}</span>
       </Detail>
       <div className={styles.detailActions}>
-        <Button kind="tonal" icon="note" small onClick={() => navigate(suitePlace('note', noteId)!)}>
-          {t('Open in {app}', { app: APPS.notes.name })}
+        {task.done ? null : (
+          <Button
+            kind="tonal"
+            icon="check"
+            small
+            onClick={() => {
+              const undo = completeTask(taskId);
+              if (undo) showUndo(t('Task done'), undo);
+            }}
+          >
+            {t('Done [task]')}
+          </Button>
+        )}
+        <Button kind="text" icon="external" small onClick={() => navigate(suitePlace('task', taskId)!)}>
+          {t('Open in {app}', { app: APPS.tasks.name })}
         </Button>
       </div>
     </>

@@ -1,16 +1,15 @@
 /**
  * What the calendar shows of the other apps, each a layer one can hide (`CalendarPrefs`): the
- * contacts' birthdays (Contacts), the notes' reminders (Carnet). Pages' dates come from Pages'
- * package (`pages/services/pageDates`), which sits above this one.
+ * contacts' birthdays (Contacts), the tasks with a day (Tasks, as Google Calendar shows Google
+ * Tasks'). Pages' dates come from Pages' package (`pages/services/pageDates`), which sits above
+ * this one.
  */
 import type { Contact } from '@unlease/contacts/models/contacts';
 import { readBirthday } from '@unlease/contacts/services/birthdays';
 import { contactName } from '@unlease/contacts/services/names';
-import type { Note } from '@unlease/notes/models/entities';
-import { isLockedNote } from '@unlease/notes/services/lock';
-import { bodyText } from '@unlease/notes/services/noteBody';
+import { isOpen, type Task } from '@unlease/tasks/models/task';
 import type { Day } from '../models/events';
-import { daysInMonth, dayKey, instantToDay } from './time';
+import { daysInMonth, dayKey, wallToInstant } from './time';
 
 export interface BirthdayItem {
   /** `birthday:<contact>:<day>`. */
@@ -41,25 +40,30 @@ export function birthdaysIn(contacts: Iterable<Contact>, from: Day, to: Day): Bi
   return out.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.name.localeCompare(b.name)));
 }
 
-export interface ReminderItem {
-  /** `reminder:<note>`. */
+export interface TaskItem {
+  /** `task:<task>`. */
   readonly key: string;
-  readonly noteId: string;
-  /** Its title, or its text's first line. */
+  readonly taskId: string;
   readonly title: string;
-  readonly at: number;
   readonly day: Day;
-  readonly kind: Note['kind'];
+  /** `14:30`: its time that day, a moment; null for the day. */
+  readonly time: string | null;
+  /** That moment, on this device (a task's day and time float with the person); null for the day. */
+  readonly at: number | null;
+  readonly starred: boolean;
 }
 
-/** Carnet's notes with a reminder in [fromAt, toAt): neither in the bin, gone, nor behind the lock (its protected section shows nowhere else). */
-export function remindersIn(notes: Iterable<Note>, fromAt: number, toAt: number): ReminderItem[] {
-  const out: ReminderItem[] = [];
-  for (const note of notes) {
-    if (note.reminderAt === null || note.deletedAt !== null || note.trashedAt !== null || isLockedNote(note)) continue;
-    if (note.reminderAt < fromAt || note.reminderAt >= toAt) continue;
-    const title = note.title.trim() || bodyText(note).split('\n').find(line => line.trim())?.trim() || '';
-    out.push({ key: `reminder:${note.id}`, noteId: note.id, title, at: note.reminderAt, day: instantToDay(note.reminderAt), kind: note.kind });
+/**
+ * Tasks' open tasks whose own day is in [from, to) (their next day for one that comes back on a
+ * calendar's rhythm): neither done, in the bin, gone, nor a subtask (its parent stands for it).
+ */
+export function tasksIn(tasks: Iterable<Task>, from: Day, to: Day): TaskItem[] {
+  const out: TaskItem[] = [];
+  for (const task of tasks) {
+    if (!isOpen(task) || task.parentId !== null || task.due === null || task.due < from || task.due >= to) continue;
+    if (task.repeat && task.repeat.mode !== 'schedule') continue;
+    const at = task.time ? wallToInstant(`${task.due}T${task.time}`, '') : null;
+    out.push({ key: `task:${task.id}`, taskId: task.id, title: task.title.trim(), day: task.due, time: task.time, at, starred: task.starred });
   }
-  return out.sort((a, b) => a.at - b.at);
+  return out.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : (a.at ?? 0) - (b.at ?? 0) || a.title.localeCompare(b.title)));
 }

@@ -357,7 +357,7 @@ export function CalendarNav({ route, onNavigate }: { route: Route; onNavigate: (
         ))}
         {/* What the other apps lay, each named for what it is, its app at the row's end (as the phone's chips). */}
         <ToggleRow label={t('Birthdays')} app={APPS.contacts.name} color={LAYER_COLORS.birthday} stone="birthday" checked={prefs.birthdays} onToggle={() => savePrefs({ birthdays: !prefs.birthdays })} only={{ key: layerKey('birthdays'), shown: listed }} />
-        <ToggleRow label={t('Reminders')} app={APPS.notes.name} color={LAYER_COLORS.reminder} stone="reminder" checked={prefs.noteReminders} onToggle={() => savePrefs({ noteReminders: !prefs.noteReminders })} only={{ key: layerKey('noteReminders'), shown: listed }} />
+        <ToggleRow label={t('Tasks [layer]')} app={APPS.tasks.name} color={LAYER_COLORS.task} stone="task" checked={prefs.tasks} onToggle={() => savePrefs({ tasks: !prefs.tasks })} only={{ key: layerKey('tasks'), shown: listed }} />
         <ToggleRow label={t('Dates in pages')} app={APPS.pages.name} color={LAYER_COLORS.page} stone="page" checked={prefs.pageDates} onToggle={() => savePrefs({ pageDates: !prefs.pageDates })} only={{ key: layerKey('pageDates'), shown: listed }} />
         <ToggleRow label={t('Weather')} color="sky" stone="weather" checked={prefs.weather} onToggle={() => savePrefs({ weather: !prefs.weather })} only={{ key: layerKey('weather'), shown: listed }} />
       </NavFold>

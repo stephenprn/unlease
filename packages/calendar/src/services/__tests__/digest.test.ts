@@ -1,7 +1,7 @@
 /** The morning digest: its words in both languages, the day gathered in another zone, its moment across a change of the clocks. */
 import { setLocale } from '@unlease/core/i18n';
 import type { Contact } from '@unlease/contacts/models/contacts';
-import type { Note } from '@unlease/notes/models/entities';
+import { TASK_FIELD_DEFAULTS, type Task } from '@unlease/tasks/models/task';
 import type { CalendarEvent } from '../../models/events';
 import { CALENDAR_PREFS_DEFAULTS, readCalendarPrefs } from '../../models/prefs';
 import { DIGEST_LATE_MS, DIGEST_LINES, digestEntries, digestMoment, digestWorthRinging, nextDigest, writeDigest, zonedDigest, type DigestEntry } from '../digest';
@@ -44,32 +44,8 @@ function event(id: string, start: string, end: string, extra: Partial<CalendarEv
   };
 }
 
-function note(id: string, reminderAt: number | null, extra: Partial<Note> = {}): Note {
-  return {
-    id,
-    kind: 'text',
-    title: id,
-    body: '',
-    rich: false,
-    drawing: '',
-    color: null,
-    pattern: null,
-    pinned: false,
-    archived: false,
-    trashedAt: null,
-    labelIds: [],
-    position: 'a0',
-    reminderAt,
-    code: '',
-    emblem: null,
-    hint: '',
-    modules: null,
-    contactIds: [],
-    createdAt: 1,
-    deletedAt: null,
-    editedAt: 1,
-    ...extra,
-  };
+function task(title: string, due: string | null, time: string | null = null, extra: Partial<Task> = {}): Task {
+  return { ...TASK_FIELD_DEFAULTS, doneDays: [], id: title, listId: 'my-tasks', title, position: 'a0', due, time, createdAt: 1, deletedAt: null, editedAt: 1, ...extra };
 }
 
 function contact(id: string, firstName: string, birthday: string): Contact {
@@ -103,15 +79,15 @@ describe('the morning digest’s words', () => {
   beforeEach(() => setLocale('fr'));
 
   it('counts the day in its title and lists it, whole days first', () => {
-    const digest = writeDigest([entry('birthday', 'Anniversaire de Léa (30 ans)'), entry('event', 'Dentiste', '09:00 – 09:30'), entry('reminder', 'Appeler la banque', '12:00'), entry('event', 'Dîner', '20:00 – 22:00')], 0)!;
-    expect(plain(digest.title)).toBe('Aujourd’hui : 2 événements, Anniversaire de Léa (30 ans), 1 rappel');
+    const digest = writeDigest([entry('birthday', 'Anniversaire de Léa (30 ans)'), entry('event', 'Dentiste', '09:00 – 09:30'), entry('task', 'Appeler la banque', '12:00'), entry('event', 'Dîner', '20:00 – 22:00')], 0)!;
+    expect(plain(digest.title)).toBe('Aujourd’hui : 2 événements, Anniversaire de Léa (30 ans), 1 tâche');
     expect(digest.body.split('\n')).toEqual(['Anniversaire de Léa (30 ans)', '09:00 – 09:30 · Dentiste', '12:00 · Appeler la banque', '20:00 – 22:00 · Dîner']);
   });
 
-  it('counts several birthdays, pages and the reminders missed', () => {
+  it('counts several birthdays, pages and the tasks overdue', () => {
     const digest = writeDigest([entry('birthday', 'A'), entry('birthday', 'B'), entry('page', 'Voyage')], 2)!;
-    expect(plain(digest.title)).toBe('Aujourd’hui : 2 anniversaires, 1 page, 2 rappels en retard');
-    expect(plain(digest.body).split('\n').at(-1)).toBe('2 rappels en retard');
+    expect(plain(digest.title)).toBe('Aujourd’hui : 2 anniversaires, 1 page, 2 tâches en retard');
+    expect(plain(digest.body).split('\n').at(-1)).toBe('2 tâches en retard');
   });
 
   it('keeps to a few lines, and says how many more', () => {
@@ -125,14 +101,14 @@ describe('the morning digest’s words', () => {
   it('rings on a day with nothing only when asked', () => {
     expect(writeDigest([], 0)).toBeNull();
     expect(writeDigest([], 0, { empty: true })).toEqual({ title: 'Rien de prévu aujourd’hui', body: 'La journée est à vous.' });
-    // Reminders missed alone are worth the morning.
-    expect(plain(writeDigest([], 1)!.title)).toBe('Aujourd’hui : 1 rappel en retard');
+    // Tasks overdue alone are worth the morning.
+    expect(plain(writeDigest([], 1)!.title)).toBe('Aujourd’hui : 1 tâche en retard');
   });
 
   it('speaks English', () => {
     setLocale('en');
     const digest = writeDigest([entry('event', 'Dentist', '9:00'), entry('event', 'Lunch', '12:30')], 1)!;
-    expect(plain(digest.title)).toBe('Today: 2 events, 1 reminder overdue');
+    expect(plain(digest.title)).toBe('Today: 2 events, 1 task overdue');
   });
 });
 
@@ -163,12 +139,13 @@ describe('the day a digest reads', () => {
       event('Holiday', DAY, addDays(DAY, 1)),
       event('Hidden', `${DAY}T12:00`, `${DAY}T13:00`, { timeZone: zone, feedId: 'f' }),
     ];
-    const notes = [note('Call back', wallToInstant(`${DAY}T08:15`, zone)), note('Missed', wallToInstant(`${addDays(DAY, -2)}T08:00`, zone)), note('Archived', wallToInstant(`${addDays(DAY, -1)}T08:00`, zone), { archived: true })];
+    // A task's day and time float with the person: 08:15 on the browser's wall clock.
+    const tasks = [task('Call back', DAY, '08:15'), task('Shop', DAY), task('Missed', addDays(DAY, -2)), task('Done', addDays(DAY, -1), null, { done: true, doneAt: 1 })];
     const { entries, overdue } = zonedDigest({
       events,
       filter: { hiddenFeeds: new Set(['f']) },
       contacts: [contact('c', 'Léa', '--11-09')],
-      notes,
+      tasks,
       pages: [{ key: 'p', pageId: 'p', title: 'Plan', icon: null, day: DAY, time: '18:00' }, { key: 'q', pageId: 'q', title: 'Other day', icon: null, day: addDays(DAY, 1), time: null }],
       day: DAY,
       zone,
@@ -177,14 +154,15 @@ describe('the day a digest reads', () => {
     expect(entries.map(each => [each.kind, plain(each.title), each.time])).toEqual([
       ['birthday', 'Anniversaire de Léa', ''],
       ['event', 'Holiday', ''],
-      ['reminder', 'Call back', '08:15'],
+      ['task', 'Shop', ''],
+      ['task', 'Call back', '08:15'],
       ['page', 'Plan', '18:00'],
       ['event', 'Call', '19:00 – 20:00'],
       ['event', 'Late', 'À partir de 23:30'],
     ]);
     expect(overdue).toBe(1);
     // The layers left off read nothing.
-    expect(zonedDigest({ events: [], contacts: null, notes: null, pages: [], day: DAY, zone, twelveHours: false })).toEqual({ entries: [], overdue: 0 });
+    expect(zonedDigest({ events: [], contacts: null, tasks: null, pages: [], day: DAY, zone, twelveHours: false })).toEqual({ entries: [], overdue: 0 });
   });
 });
 

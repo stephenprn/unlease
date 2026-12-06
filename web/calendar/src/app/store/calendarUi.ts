@@ -17,7 +17,7 @@ export interface Anchor {
 }
 
 export interface PeekTarget {
-  /** An occurrence's key (`<series>@<occurrence>`), or a layer's item (`birthday:…`, `reminder:…`, `page-date:…`). */
+  /** An occurrence's key (`<series>@<occurrence>`), or a layer's item (`birthday:…`, `task:…`, `page-date:…`). */
   readonly key: string;
   readonly anchor: Anchor;
 }

@@ -44,7 +44,8 @@ import { ChoiceRows } from './ChoiceRows';
 import { DescriptionField } from './DescriptionField';
 import { duplicateOccurrence, EventDetails, PeekTools } from './EventDetails';
 import { DateField, FormRow, TimeField, useKnownPlaces } from './Fields';
-import { BirthdayDetails, PageDateDetails, ReminderDetails } from './LayerDetails';
+import { BirthdayDetails, PageDateDetails, TaskDetails } from './LayerDetails';
+import { taskTitle } from '../../app/store/tasksLayer';
 import { PeoplePicker } from './People';
 
 /** A rectangle on screen as an element a popover can stand by. */
@@ -54,13 +55,13 @@ function AnchorBox({ anchor, anchorRef }: { anchor: Anchor; anchorRef: React.Ref
 }
 
 /** What a peeked key is: an occurrence of an event, or a layer's item and what it names. */
-function usePeeked(key: string): { readonly kind: 'event'; readonly item: Occurrence } | { readonly kind: 'birthday'; readonly contactId: string; readonly day: string } | { readonly kind: 'reminder'; readonly noteId: string } | { readonly kind: 'page'; readonly pageId: string; readonly day: string } | null {
+function usePeeked(key: string): { readonly kind: 'event'; readonly item: Occurrence } | { readonly kind: 'birthday'; readonly contactId: string; readonly day: string } | { readonly kind: 'task'; readonly taskId: string } | { readonly kind: 'page'; readonly pageId: string; readonly day: string } | null {
   const events = useCalendarStore(s => s.events);
   return useMemo(() => {
     const kind = kindOf(key);
     const parts = key.split(':');
     if (kind === 'birthday') return { kind, contactId: parts[1]!, day: parts[2]! };
-    if (kind === 'reminder') return { kind, noteId: parts[1]! };
+    if (kind === 'task') return { kind, taskId: parts[1]! };
     if (kind === 'page') return { kind, pageId: parts[1]!, day: parts[2]! };
     const at = key.indexOf('@');
     const item = at > 0 ? findOccurrence(events, key.slice(0, at), key.slice(at + 1)) : null;
@@ -68,15 +69,15 @@ function usePeeked(key: string): { readonly kind: 'event'; readonly item: Occurr
   }, [events, key]);
 }
 
-/** A peeked item's title: an event's, the person's, the note's, the page's. */
+/** A peeked item's title: an event's, the person's, the task's, the page's. */
 function peekTitle(peeked: NonNullable<ReturnType<typeof usePeeked>>): string {
   switch (peeked.kind) {
     case 'event':
       return peeked.item.event.title.trim() || t('Untitled');
     case 'birthday':
       return mentionWords({ type: 'contact', id: peeked.contactId });
-    case 'reminder':
-      return mentionWords({ type: 'note', id: peeked.noteId });
+    case 'task':
+      return taskTitle(peeked.taskId) || t('Untitled');
     case 'page':
       return mentionWords({ type: 'page', id: peeked.pageId });
   }
@@ -148,7 +149,7 @@ function Peek({ peekKey, anchor }: { peekKey: string; anchor: Anchor }) {
             />
           ) : null}
           {peeked.kind === 'birthday' ? <BirthdayDetails contactId={peeked.contactId} day={peeked.day} /> : null}
-          {peeked.kind === 'reminder' ? <ReminderDetails noteId={peeked.noteId} /> : null}
+          {peeked.kind === 'task' ? <TaskDetails taskId={peeked.taskId} /> : null}
           {peeked.kind === 'page' ? <PageDateDetails pageId={peeked.pageId} day={peeked.day} time={null} /> : null}
         </div>
       </Popover>

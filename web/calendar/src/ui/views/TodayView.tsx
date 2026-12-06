@@ -3,9 +3,10 @@
  * weather when its layer is on; what takes the whole day (birthdays, all-day events, a page's day);
  * then what has a time, in time order, what is over in muted ink, what is under way (its title a
  * weight up) and what comes next saying how long (« Encore 25 min », « Dans 20 min »), the now line between them; an empty day
- * says so and offers to add an event (the view's empty state when nothing follows either, else a line); « Note du jour »; Carnet's reminders missed and still set;
+ * says so and offers to add an event (the view's empty state when nothing follows either, else a line); « Note du jour »; Tasks' tasks whose day went by, still open;
  * tomorrow's birthdays, all-day events and first events. Each row opens what it is: the event, the
- * birthday, the note in Carnet, the page in Pages (`suitePlace`). Read again each minute.
+ * birthday, the task in Tasks, the page in Pages (`suitePlace`); a task's « Fait » ticks it here. Read
+ * again each minute.
  */
 import { Fragment, memo, useId, useMemo } from 'react';
 
@@ -15,30 +16,33 @@ import { formatClock, plural } from '@unlease/core/services/format';
 import { LAYER_COLORS } from '@unlease/calendar/services/colors';
 import { birthdayTitle, clockWords, weekdayDay } from '@unlease/calendar/services/eventText';
 import { directionsTo } from '@unlease/calendar/services/links';
-import type { ReminderItem } from '@unlease/calendar/services/layers';
+import type { TaskItem } from '@unlease/calendar/services/layers';
 import type { Occurrence } from '@unlease/calendar/services/occurrences';
 import { weatherKind } from '@unlease/calendar/services/weather';
 import { overdueWords, rowStateWords, rowTimeWords, weatherWords, type DayItem, type DayRow } from '@unlease/calendar/services/today';
 import type { GlyphName } from '@unlease/design/glyphs';
 import { pebbleTurnOf } from '@unlease/design/pebbles';
 
+import { showUndo } from '@shared/app/store/ui';
 import { suitePlace } from '@shared/app/suitePlaces';
 import { Button } from '@shared/ui/components/Button';
 import { EmptyLine } from '@shared/ui/components/EmptyLine';
 import { EmptyState } from '@shared/ui/components/EmptyState';
 import { Icon } from '@shared/ui/components/Icon';
+import { IconButton } from '@shared/ui/components/IconButton';
 import { useScrollEdges } from '@shared/ui/components/scrollEdges';
 import { Link, navigate } from '@shared/ui/router';
 import { useTodayPlan } from '../../app/hooks/useTodayPlan';
 import { useWeather } from '../../app/hooks/useWeather';
 import { usePrefsStore } from '../../app/store/prefs';
+import { completeTask } from '../../app/store/tasksLayer';
 import calendar from '../calendar.module.css';
 import { openDailyNote, useDailyNoteOffered } from '../features/dailyNote';
 import { DirectionsButton } from '../features/PlaceAndLink';
 import { paths } from '../routes';
 import styles from './today.module.css';
 
-const LAYER_GLYPHS: Readonly<Record<Exclude<DayItem['kind'], 'event'>, GlyphName>> = { birthday: 'cake', reminder: 'bell', page: 'page' };
+const LAYER_GLYPHS: Readonly<Record<Exclude<DayItem['kind'], 'event'>, GlyphName>> = { birthday: 'cake', task: 'boxChecked', page: 'page' };
 
 /** What a row is called. */
 function titleOf(item: DayItem): string {
@@ -47,22 +51,22 @@ function titleOf(item: DayItem): string {
       return item.occurrence.event.title.trim() || t('Untitled');
     case 'birthday':
       return birthdayTitle(item.birthday.name, item.birthday.age);
-    case 'reminder':
-      return item.reminder.title || t('Untitled');
+    case 'task':
+      return item.task.title || t('Untitled');
     case 'page':
       return item.page.title || t('Untitled');
   }
 }
 
-/** Where a row leads: its event, the birthday, the note in Carnet, the page in Pages. */
+/** Where a row leads: its event, the birthday, the task in Tasks, the page in Pages. */
 function placeOf(item: DayItem): string {
   switch (item.kind) {
     case 'event':
       return paths.event(item.occurrence.seriesId, item.occurrence.repeats ? item.occurrence.occurrence : null);
     case 'birthday':
       return paths.birthday(item.birthday.contactId);
-    case 'reminder':
-      return suitePlace('note', item.reminder.noteId) ?? paths.home;
+    case 'task':
+      return suitePlace('task', item.task.taskId) ?? paths.home;
     case 'page':
       return suitePlace('page', item.page.pageId) ?? paths.home;
   }
@@ -93,12 +97,12 @@ const Row = memo(function Row({ row, day, now, today, twelveHours }: { row: DayR
   const place = item.kind === 'event' ? item.occurrence.event.place.trim() : '';
   const time = rowTimeWords(row, day, twelveHours);
   const state = day === today ? rowStateWords(row, now, today) : '';
-  // A reminder's moment come is still to do (« Fait » in Carnet clears it): its time says so in danger ink.
-  const due = item.kind === 'reminder' && row.state === 'past';
+  // A task's moment come is still to do (« Fait » ticks it): its time says so in danger ink.
+  const due = item.kind === 'task' && row.state === 'past';
   const over = row.state === 'past' && !due;
   const directions = item.kind === 'event' && !over ? directionsTo(item.occurrence.event.place) : '';
   return (
-    <li className={directions ? styles.withEnd : undefined}>
+    <li className={directions || item.kind === 'task' ? styles.withEnd : undefined}>
       <Link to={placeOf(item)} className={styles.row}>
         <span className={styles.slot} data-over={over || undefined}>
           <Lead item={item} />
@@ -117,29 +121,46 @@ const Row = memo(function Row({ row, day, now, today, twelveHours }: { row: DayR
         {state ? <span className={`${styles.state} t-meta-strong`}>{state}</span> : null}
       </Link>
       {directions ? <DirectionsButton place={directions} className={styles.rowEnd} /> : null}
+      {item.kind === 'task' ? <DoneButton task={item.task} /> : null}
     </li>
   );
 });
 
-/** A reminder missed and still set: the note's title over when it was due, in danger ink. */
-function OverdueRow({ reminder, today, twelveHours }: { reminder: ReminderItem; today: string; twelveHours: boolean }) {
+/** « Fait » at a task's end: ticked as Tasks ticks it, with « Annuler ». */
+function DoneButton({ task }: { task: TaskItem }) {
   return (
-    <li>
-      <Link to={suitePlace('note', reminder.noteId) ?? paths.home} className={styles.row}>
+    <IconButton
+      icon="check"
+      label={t('Done: {task}', { task: task.title || t('Untitled') })}
+      className={styles.rowEnd}
+      onClick={() => {
+        const undo = completeTask(task.taskId);
+        if (undo) showUndo(t('Task done'), undo);
+      }}
+    />
+  );
+}
+
+/** A task whose day went by, still open: its title over its day, in danger ink, and « Fait » at its end. */
+function OverdueRow({ task, today, twelveHours }: { task: TaskItem; today: string; twelveHours: boolean }) {
+  return (
+    <li className={styles.withEnd}>
+      <Link to={suitePlace('task', task.taskId) ?? paths.home} className={styles.row}>
         <span className={styles.slot}>
-          <span className={styles.glyph} data-line={LAYER_COLORS.reminder} aria-hidden="true">
-            <Icon name="bell" size={20} />
+          <span className={styles.glyph} data-line={LAYER_COLORS.task} aria-hidden="true">
+            <Icon name="boxChecked" size={20} />
           </span>
         </span>
         <span className={styles.words}>
-          <span className={`${styles.title} t-body`}>{reminder.title || t('Untitled')}</span>
+          <span className={`${styles.title} t-body`}>{task.title || t('Untitled')}</span>
           <span className={`${styles.meta} t-meta`}>
             <span className={styles.time} data-due>
-              {overdueWords(reminder, today, twelveHours)}
+              {overdueWords(task, today, twelveHours)}
             </span>
           </span>
         </span>
       </Link>
+      <DoneButton task={task} />
     </li>
   );
 }
@@ -233,8 +254,8 @@ export function TodayView({ today, now }: { today: string; now: number }) {
                 {t('Overdue')}
               </h2>
               <ul className={styles.list}>
-                {plan.overdue.map(reminder => (
-                  <OverdueRow key={reminder.key} reminder={reminder} today={today} twelveHours={twelveHours} />
+                {plan.overdue.map(task => (
+                  <OverdueRow key={task.key} task={task} today={today} twelveHours={twelveHours} />
                 ))}
               </ul>
             </section>

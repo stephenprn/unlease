@@ -1,8 +1,8 @@
 /**
  * What the views draw for a range of days: the occurrences of the events shown (one's own but the
  * labels unticked here, the calendars shown), and the layers of the other apps this browser shows
- * (contacts' birthdays, Carnet's reminders, the days written in pages), each as an occurrence of an
- * event made up for the view (its key says what it is: `birthday:…`, `reminder:…`, `page-date:…`),
+ * (contacts' birthdays, Tasks' dated tasks, the days written in pages), each as an occurrence of an
+ * event made up for the view (its key says what it is: `birthday:…`, `task:…`, `page-date:…`),
  * so every view lays them out the same way.
  */
 import { useMemo } from 'react';
@@ -12,23 +12,23 @@ import type { LineColor } from '@unlease/design/colors';
 import { isOwn, type CalendarEvent } from '@unlease/calendar/models/events';
 import { eventColor, LAYER_COLORS as LAYERS } from '@unlease/calendar/services/colors';
 import { birthdayTitle } from '@unlease/calendar/services/eventText';
-import { birthdaysIn, remindersIn } from '@unlease/calendar/services/layers';
+import { birthdaysIn, tasksIn } from '@unlease/calendar/services/layers';
 import { compareOccurrences, hiddenFeedIds, occurrencesIn, type Occurrence } from '@unlease/calendar/services/occurrences';
-import { addDays, addMinutes, dayToInstant, instantToWall, isDay } from '@unlease/calendar/services/time';
+import { addDays, addMinutes, dayToInstant, isDay } from '@unlease/calendar/services/time';
 import { pageDatesIn } from '@unlease/pages/services/pageDates';
 
 import { useContactsStore } from '@contacts/app/store/library';
-import { useLibraryStore } from '@notes/app/store/library';
 import { useCalendarStore } from '../store/library';
 import { usePageBlocksStore } from '../store/pageBlocks';
+import { useTasksLayerStore } from '../store/tasksLayer';
 import { usePrefsStore, type AgendaPrefs } from '../store/prefs';
 
-export type ItemKind = 'event' | 'birthday' | 'reminder' | 'page';
+export type ItemKind = 'event' | 'birthday' | 'task' | 'page';
 
 /** What an occurrence's key says it is. */
 export function kindOf(key: string): ItemKind {
   if (key.startsWith('birthday:')) return 'birthday';
-  if (key.startsWith('reminder:')) return 'reminder';
+  if (key.startsWith('task:')) return 'task';
   if (key.startsWith('page-date:')) return 'page';
   return 'event';
 }
@@ -93,10 +93,10 @@ function useItemsIn(): ItemsIn {
   const hideOwn = usePrefsStore(s => s.hideOwn);
   const hiddenLabels = usePrefsStore(s => s.hiddenLabels);
   const birthdays = usePrefsStore(s => s.birthdays);
-  const noteReminders = usePrefsStore(s => s.noteReminders);
+  const showTasks = usePrefsStore(s => s.tasks);
   const pageDates = usePrefsStore(s => s.pageDates);
   const contacts = useContactsStore(s => s.contacts);
-  const notes = useLibraryStore(s => s.notes);
+  const tasks = useTasksLayerStore(s => s.tasks);
   const blocks = usePageBlocksStore(s => s.blocks);
   return useMemo(() => {
     const hiddenFeeds = hiddenFeedIds(Object.values(feeds));
@@ -107,10 +107,11 @@ function useItemsIn(): ItemsIn {
       if (birthdays) {
         for (const birthday of birthdaysIn(Object.values(contacts), from, to)) out.push(layerOccurrence(birthday.key, birthdayTitle(birthday.name, birthday.age), birthday.day, addDays(birthday.day, 1)));
       }
-      if (noteReminders) {
-        for (const reminder of remindersIn(Object.values(notes), dayToInstant(from), dayToInstant(to))) {
-          const start = instantToWall(reminder.at, '');
-          out.push(layerOccurrence(reminder.key, reminder.title || t('Reminder'), start, addMinutes(start, 30)));
+      if (showTasks) {
+        // A task without a time lies on its whole day; one with a time at its moment, as Google Calendar lays tasks.
+        for (const task of tasksIn(Object.values(tasks), from, to)) {
+          const start = task.time ? `${task.day}T${task.time}` : task.day;
+          out.push(layerOccurrence(task.key, task.title || t('Untitled task'), start, task.time ? addMinutes(start, 30) : addDays(task.day, 1)));
         }
       }
       if (pageDates) {
@@ -121,7 +122,7 @@ function useItemsIn(): ItemsIn {
       }
       return out.sort(compareOccurrences);
     };
-  }, [events, labels, feeds, hideOwn, hiddenLabels, birthdays, noteReminders, pageDates, contacts, notes, blocks]);
+  }, [events, labels, feeds, hideOwn, hiddenLabels, birthdays, showTasks, pageDates, contacts, tasks, blocks]);
 }
 
 /** The occurrences (and layers' items) touching the days [from, to). */

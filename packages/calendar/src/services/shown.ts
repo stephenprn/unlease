@@ -11,7 +11,7 @@ import type { CalendarFeed, CalendarLabel } from '../models/events';
 import type { CalendarPrefs } from '../models/prefs';
 
 /** What the other apps lay on the calendar (and the weather), each shown or not on this device. */
-export const CALENDAR_LAYERS = ['birthdays', 'noteReminders', 'pageDates', 'weather'] as const satisfies readonly (keyof CalendarPrefs)[];
+export const CALENDAR_LAYERS = ['birthdays', 'tasks', 'pageDates', 'weather'] as const satisfies readonly (keyof CalendarPrefs)[];
 export type CalendarLayer = (typeof CALENDAR_LAYERS)[number];
 
 /** One's own events (those without a label, or those wearing one), a calendar subscribed to, or a layer. */

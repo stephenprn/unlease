@@ -27,8 +27,8 @@ export interface CalendarPrefs {
   readonly allDayReminders: readonly number[];
   /** Contacts' birthdays. */
   readonly birthdays: boolean;
-  /** Carnet's notes with a reminder. */
-  readonly noteReminders: boolean;
+  /** Tasks' tasks with a day (Carnet's notes held reminders before; that layer's choice is not carried over). */
+  readonly tasks: boolean;
   /** Pages' dates (a day written in a page). */
   readonly pageDates: boolean;
   /** The weather on the days ahead, where an event has a place. */
@@ -66,7 +66,7 @@ export const CALENDAR_PREFS_DEFAULTS: CalendarPrefs = {
   reminders: [30],
   allDayReminders: [-540],
   birthdays: true,
-  noteReminders: true,
+  tasks: true,
   pageDates: false,
   weather: true,
   homePlace: '',
@@ -95,7 +95,7 @@ export function readCalendarPrefs(value: unknown): CalendarPrefs {
     reminders: olderDefault(raw.version, raw.reminders) ? d.reminders : minutes(raw.reminders, d.reminders),
     allDayReminders: minutes(raw.allDayReminders, d.allDayReminders),
     birthdays: flag('birthdays', d.birthdays),
-    noteReminders: flag('noteReminders', d.noteReminders),
+    tasks: flag('tasks', d.tasks),
     pageDates: flag('pageDates', d.pageDates),
     weather: flag('weather', d.weather),
     homePlace: typeof raw.homePlace === 'string' ? raw.homePlace.slice(0, 200) : d.homePlace,

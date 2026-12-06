@@ -29,8 +29,14 @@ addTasksFrench();
 // The app loads once the test file has set its mocks (`vi.mock`), so it takes the mocked modules too.
 beforeAll(async () => {
   if (import.meta.env.UNLEASE_TEST_APP === 'calendar') {
-    const [{ calendarModule }, { contactsData }, { notesData }, { pageBlocksData }] = await Promise.all([import('@calendar/module'), import('@contacts/data'), import('@notes/data'), import('@calendar/app/store/pageBlocks')]);
-    installApp(calendarModule, [contactsData, notesData, pageBlocksData]);
+    const [{ calendarModule }, { contactsData }, { notesData }, { pageBlocksData }, { tasksLayerData }] = await Promise.all([
+      import('@calendar/module'),
+      import('@contacts/data'),
+      import('@notes/data'),
+      import('@calendar/app/store/pageBlocks'),
+      import('@calendar/app/store/tasksLayer'),
+    ]);
+    installApp(calendarModule, [contactsData, notesData, pageBlocksData, tasksLayerData]);
   } else if (import.meta.env.UNLEASE_TEST_APP === 'clock') {
     const [{ clockModule }, { agendaData }] = await Promise.all([import('@clock/module'), import('@clock/app/store/agenda')]);
     installApp(clockModule, [agendaData]);

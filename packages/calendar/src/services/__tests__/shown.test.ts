@@ -27,7 +27,7 @@ describe('the calendars shown', () => {
       'feed:cinema': true,
       'feed:holidays': true,
       'layer:birthdays': true,
-      'layer:noteReminders': true,
+      'layer:tasks': true,
       'layer:pageDates': false,
       'layer:weather': true,
     });
@@ -42,7 +42,7 @@ describe('the calendars shown', () => {
     expect(shownPatch(listed, shown)).toEqual({
       feeds: [{ id: 'holidays', hidden: true }],
       labels: [],
-      layers: { birthdays: false, noteReminders: false, weather: false },
+      layers: { birthdays: false, tasks: false, weather: false },
       own: false,
     });
   });
@@ -54,7 +54,7 @@ describe('the calendars shown', () => {
     expect(shownPatch(only.shown, back)).toEqual({
       feeds: [{ id: 'cinema', hidden: false }, { id: 'holidays', hidden: false }],
       labels: [],
-      layers: { noteReminders: true, weather: true },
+      layers: { tasks: true, weather: true },
       own: true,
     });
   });

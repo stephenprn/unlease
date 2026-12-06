@@ -263,7 +263,8 @@ export interface PushDigest {
   /** Pushed on a day with nothing too. */
   readonly empty: boolean;
   readonly birthdays: boolean;
-  readonly noteReminders: boolean;
+  /** Tasks' dated tasks. */
+  readonly tasks: boolean;
   readonly pageDates: boolean;
   readonly twelveHours: boolean;
 }
@@ -284,7 +285,7 @@ export interface PushSubscriptionRequest {
 function parsePushDigest(value: unknown): PushDigest | null {
   if (!isObject(value) || !isDigestTime(value.at)) return null;
   const flag = (key: string, fallback: boolean): boolean => (typeof value[key] === 'boolean' ? (value[key] as boolean) : fallback);
-  return { at: value.at, empty: flag('empty', false), birthdays: flag('birthdays', true), noteReminders: flag('noteReminders', true), pageDates: flag('pageDates', false), twelveHours: flag('twelveHours', false) };
+  return { at: value.at, empty: flag('empty', false), birthdays: flag('birthdays', true), tasks: flag('tasks', true), pageDates: flag('pageDates', false), twelveHours: flag('twelveHours', false) };
 }
 
 export function parsePushSubscription(value: unknown): PushSubscriptionRequest | null {

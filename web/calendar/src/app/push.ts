@@ -55,7 +55,7 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
 function pushWanted(prefs: AgendaPrefs): Pick<PushSubscriptionRequest, 'reminders' | 'digest'> {
   return {
     reminders: prefs.notify,
-    digest: prefs.digest ? { at: prefs.digestAt, empty: prefs.digestEmpty, birthdays: prefs.birthdays, noteReminders: prefs.noteReminders, pageDates: prefs.pageDates, twelveHours: prefs.twelveHours } : null,
+    digest: prefs.digest ? { at: prefs.digestAt, empty: prefs.digestEmpty, birthdays: prefs.birthdays, tasks: prefs.tasks, pageDates: prefs.pageDates, twelveHours: prefs.twelveHours } : null,
   };
 }
 

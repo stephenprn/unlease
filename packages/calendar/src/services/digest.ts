@@ -9,17 +9,17 @@
  *   day in the browser's zone (`zonedDigest`), since the server's own clock may stand elsewhere.
  *
  * A title that counts (« Aujourd’hui : 3 événements, Anniversaire de Léa »), then a line per thing in
- * the day's order (`DIGEST_LINES`, then « Et 2 autres éléments »), and Carnet's reminders missed and
- * still set. A day with nothing says so only when asked (« Même les jours sans rien »). Weather is
+ * the day's order (`DIGEST_LINES`, then « Et 2 autres éléments »), and Tasks' tasks whose day went
+ * by, still open. A day with nothing says so only when asked (« Même les jours sans rien »). Weather is
  * left out: arming happens offline, and a forecast asked at night may be wrong by morning.
  */
 import { t } from '@unlease/core/i18n';
 import { formatClock, plural } from '@unlease/core/services/format';
 import type { Contact } from '@unlease/contacts/models/contacts';
-import type { Note } from '@unlease/notes/models/entities';
+import type { Task } from '@unlease/tasks/models/task';
 import type { CalendarEvent, Day } from '../models/events';
 import { birthdayTitle, clockWords } from './eventText';
-import { birthdaysIn, remindersIn } from './layers';
+import { birthdaysIn, tasksIn } from './layers';
 import { occurrencesIn, type OccurrenceFilter } from './occurrences';
 import { addDays, dayToInstant, instantToDay, instantToWall, wallToInstant } from './time';
 import { OVERDUE_DAYS, rowTimeWords, type DayPage, type DayRow, type TodayPlan } from './today';
@@ -36,8 +36,8 @@ export const isDigestTime = (value: unknown): value is string => typeof value ==
 
 /** One thing of the day, as the digest words it. */
 export interface DigestEntry {
-  readonly kind: 'event' | 'birthday' | 'reminder' | 'page';
-  /** Its words: an event's title, « Anniversaire de Léa (30 ans) », a note's or a page's title. */
+  readonly kind: 'event' | 'birthday' | 'task' | 'page';
+  /** Its words: an event's title, « Anniversaire de Léa (30 ans) », a task's or a page's title. */
   readonly title: string;
   /** « 14:30 – 15:30 », « 09:00 », « Jusqu’à 10:00 »; '' for the whole day. */
   readonly time: string;
@@ -75,8 +75,8 @@ function entryTitle(row: DayRow): string {
       return item.occurrence.event.title.trim() || t('Untitled');
     case 'birthday':
       return birthdayTitle(item.birthday.name, item.birthday.age);
-    case 'reminder':
-      return item.reminder.title || t('Untitled');
+    case 'task':
+      return item.task.title || t('Untitled');
     case 'page':
       return item.page.title || t('Untitled');
   }
@@ -96,14 +96,14 @@ export function writeDigest(entries: readonly DigestEntry[], overdue: number, { 
   const birthdays = entries.filter(entry => entry.kind === 'birthday');
   if (birthdays.length === 1) parts.push(birthdays[0]!.title);
   else if (birthdays.length > 1) parts.push(plural(birthdays.length, 'birthday'));
-  if (count('reminder') > 0) parts.push(plural(count('reminder'), 'reminder'));
+  if (count('task') > 0) parts.push(plural(count('task'), 'task'));
   if (count('page') > 0) parts.push(plural(count('page'), 'page'));
-  const late = overdue > 0 ? t('{reminders} overdue', { reminders: plural(overdue, 'reminder') }) : '';
+  const late = overdue > 0 ? t('{tasks} overdue', { tasks: plural(overdue, 'task') }) : '';
   if (late) parts.push(late);
   const lines = entries.slice(0, DIGEST_LINES).map(entry => (entry.time ? `${entry.time} · ${entry.title}` : entry.title));
   const rest = entries.length - lines.length;
   if (rest > 0) lines.push(t('And {items}', { items: plural(rest, 'more item', 'more items') }));
-  // The reminders missed close the body, after the day (the title counts them already when they are all there is).
+  // The tasks overdue close the body, after the day (the title counts them already when they are all there is).
   if (late && entries.length > 0) lines.push(late);
   return { title: t('Today: {summary}', { summary: parts.join(', ') }), body: lines.join('\n') };
 }
@@ -115,8 +115,8 @@ export interface ZonedDayInput {
   readonly filter?: OccurrenceFilter;
   /** Contacts' people, for their birthdays; null with that layer off. */
   readonly contacts: Iterable<Contact> | null;
-  /** Carnet's notes, for their reminders; null with that layer off. */
-  readonly notes: Iterable<Note> | null;
+  /** Tasks' tasks, for those with a day; null with that layer off. */
+  readonly tasks: Iterable<Task> | null;
   /** The pages naming the day (Pages' `pageDatesIn`, handed over: Agenda's package sits under Pages'); none with that layer off. */
   readonly pages: readonly DayPage[];
   readonly day: Day;
@@ -128,13 +128,13 @@ export interface ZonedDayInput {
 /** A clock in `zone`, as the person reads it. */
 const clockIn = (instant: number, zone: string, twelve: boolean): string => clockWords(zone ? instantToWall(instant, zone).slice(11, 16) : formatClock(instant), twelve);
 
-/** Whole days: birthdays, then events, then pages. Timed things at one moment: events, then reminders, then pages. */
-const RANK: Readonly<Record<DigestEntry['kind'], number>> = { birthday: 0, event: 1, reminder: 2, page: 3 };
+/** Whole days: birthdays, then events, then tasks, then pages. Timed things at one moment: events, then tasks, then pages. */
+const RANK: Readonly<Record<DigestEntry['kind'], number>> = { birthday: 0, event: 1, task: 2, page: 3 };
 
 /**
  * A day in a zone other than the device's, as the server gathers it for a browser: the same entries
- * as `digestEntries` of that browser's « Aujourd'hui » (its layers as it said), and the reminders
- * missed in the week before and still set.
+ * as `digestEntries` of that browser's « Aujourd'hui » (its layers as it said), and the tasks whose
+ * day went by in the week before, still open.
  */
 export function zonedDigest(input: ZonedDayInput): { readonly entries: DigestEntry[]; readonly overdue: number } {
   const { day, zone, twelveHours: twelve } = input;
@@ -170,14 +170,18 @@ export function zonedDigest(input: ZonedDayInput): { readonly entries: DigestEnt
     for (const birthday of birthdaysIn(input.contacts, day, addDays(day, 1))) rows.push({ kind: 'birthday', title: birthdayTitle(birthday.name, birthday.age), time: '', allDay: true, at: start, until: end });
   }
   let overdue = 0;
-  if (input.notes) {
-    const notes = [...input.notes];
-    for (const reminder of remindersIn(notes, start, end)) rows.push({ kind: 'reminder', title: reminder.title || t('Untitled'), time: clockIn(reminder.at, zone, twelve), allDay: false, at: reminder.at, until: reminder.at });
-    overdue = remindersIn(
-      notes.filter(note => !note.archived),
-      dayToInstant(addDays(day, -OVERDUE_DAYS), zone),
-      start,
-    ).length;
+  if (input.tasks) {
+    const tasks = [...input.tasks];
+    // A task's day and time float with the person: its time is the browser's wall clock that day.
+    for (const task of tasksIn(tasks, day, addDays(day, 1))) {
+      const title = task.title || t('Untitled');
+      if (!task.time) rows.push({ kind: 'task', title, time: '', allDay: true, at: start, until: end });
+      else {
+        const at = wallToInstant(`${day}T${task.time}`, zone);
+        rows.push({ kind: 'task', title, time: clockWords(task.time, twelve), allDay: false, at, until: at });
+      }
+    }
+    overdue = tasksIn(tasks, addDays(day, -OVERDUE_DAYS), day).length;
   }
   for (const page of input.pages) {
     if (page.day !== day) continue;

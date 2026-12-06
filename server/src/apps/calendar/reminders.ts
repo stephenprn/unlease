@@ -28,7 +28,7 @@ import { addCalendarFrench } from '@unlease/calendar/i18n';
 import type { PushReminder, PushSubscriptionRequest } from '@unlease/calendar/sync/routes';
 import { eventFromRecord, feedFromRecord } from '@unlease/calendar/sync/entities';
 import { contactFromRecord } from '@unlease/contacts/sync/entities';
-import { noteFromRecord } from '@unlease/notes/sync/entities';
+import { taskFromRecord } from '@unlease/tasks/sync/entities';
 import { pageDatesIn } from '@unlease/pages/services/pageDates';
 import { blockFromRecord } from '@unlease/pages/sync/entities';
 import type { Block } from '@unlease/pages/models/blocks';
@@ -190,7 +190,7 @@ export class PushReminders {
       const { entries, overdue } = zonedDigest({
         events,
         contacts: wanted.birthdays ? records.ofType('contact').map(contactFromRecord) : null,
-        notes: wanted.noteReminders ? records.ofType('note').map(noteFromRecord) : null,
+        tasks: wanted.tasks ? records.ofType('task').map(taskFromRecord) : null,
         pages,
         day,
         zone: subscription.timeZone,

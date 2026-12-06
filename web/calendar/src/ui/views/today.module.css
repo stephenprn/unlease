@@ -115,7 +115,7 @@
   background: var(--fill, var(--action));
 }
 
-/* A layer's glyph in its pigment's ink (a birthday's, a reminder's, a page's day). */
+/* A layer's glyph in its pigment's ink (a birthday's, a task's, a page's day). */
 .glyph {
   display: inline-flex;
   color: var(--text, var(--ink-muted));
@@ -155,7 +155,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A reminder come and still set: still to do. */
+/* A task's moment come and still open: still to do. */
 .time[data-due] {
   color: var(--danger);
 }

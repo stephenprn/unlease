@@ -1,11 +1,11 @@
-/** « Aujourd'hui »: the day gathered in reading order, now and next, the countdown's words, Carnet's missed reminders, tomorrow. */
+/** « Aujourd'hui »: the day gathered in reading order, now and next, the countdown's words, Tasks' tasks gone by, tomorrow. */
 import { setLocale } from '@unlease/core/i18n';
-import type { Note } from '@unlease/notes/models/entities';
+import { TASK_FIELD_DEFAULTS, type Task } from '@unlease/tasks/models/task';
 import type { CalendarEvent } from '../../models/events';
-import { remindersIn } from '../layers';
+import { tasksIn } from '../layers';
 import { occurrencesIn } from '../occurrences';
-import { addDays, dayToInstant, wallToInstant } from '../time';
-import { overdueReminders, planToday, rowStateWords, rowTimeWords, spanWords, TOMORROW_EVENTS, weatherPlaces, weatherWords, overdueWords, type DayItem } from '../today';
+import { addDays, wallToInstant } from '../time';
+import { overdueTasks, planToday, rowStateWords, rowTimeWords, spanWords, TOMORROW_EVENTS, weatherPlaces, weatherWords, overdueWords, type DayItem } from '../today';
 
 const TODAY = '2026-11-09';
 const TOMORROW = addDays(TODAY, 1);
@@ -41,32 +41,8 @@ function event(id: string, start: string, end: string, extra: Partial<CalendarEv
   };
 }
 
-function note(id: string, reminderAt: number | null, extra: Partial<Note> = {}): Note {
-  return {
-    id,
-    kind: 'text',
-    title: id,
-    body: '',
-    rich: false,
-    drawing: '',
-    color: null,
-    pattern: null,
-    pinned: false,
-    archived: false,
-    trashedAt: null,
-    labelIds: [],
-    position: 'a0',
-    reminderAt,
-    code: '',
-    emblem: null,
-    hint: '',
-    modules: null,
-    contactIds: [],
-    createdAt: 1,
-    deletedAt: null,
-    editedAt: 1,
-    ...extra,
-  };
+function task(title: string, due: string | null, time: string | null = null, extra: Partial<Task> = {}): Task {
+  return { ...TASK_FIELD_DEFAULTS, doneDays: [], id: title, listId: 'my-tasks', title, position: 'a0', due, time, createdAt: 1, deletedAt: null, editedAt: 1, ...extra };
 }
 
 /** What a client hands over: its events' occurrences, as items. */
@@ -74,7 +50,7 @@ const items = (events: CalendarEvent[], from = TODAY, to = addDays(TODAY, 2)): D
   occurrencesIn(events, from, to).map(occurrence => ({ kind: 'event', key: occurrence.key, occurrence, color: null }));
 
 const titles = (rows: readonly { item: DayItem }[]): string[] =>
-  rows.map(row => (row.item.kind === 'event' ? row.item.occurrence.event.title : row.item.kind === 'birthday' ? row.item.birthday.name : row.item.kind === 'reminder' ? row.item.reminder.title : row.item.page.title));
+  rows.map(row => (row.item.kind === 'event' ? row.item.occurrence.event.title : row.item.kind === 'birthday' ? row.item.birthday.name : row.item.kind === 'task' ? row.item.task.title : row.item.page.title));
 
 describe('« Aujourd’hui »', () => {
   beforeEach(() => setLocale('fr'));
@@ -90,12 +66,12 @@ describe('« Aujourd’hui »', () => {
     ];
     const birthdays = [{ key: `birthday:lea:${TODAY}`, contactId: 'lea', name: 'Léa Martin', day: TODAY, age: 35 }];
     const page: DayItem = { kind: 'page', key: `page-date:p:${TODAY}`, page: { key: `page-date:p:${TODAY}`, pageId: 'p', title: 'Compte rendu', day: TODAY, time: null } };
-    const reminder = remindersIn([note('Appeler le garage', at(`${TODAY}T11:00`))], dayToInstant(TODAY), dayToInstant(TOMORROW))[0]!;
+    const due = tasksIn([task('Appeler le garage', TODAY, '11:00')], TODAY, TOMORROW)[0]!;
     const now = at(`${TODAY}T14:10`);
     const plan = planToday({
       today: TODAY,
       now,
-      items: [page, ...items(events), ...birthdays.map((birthday): DayItem => ({ kind: 'birthday', key: birthday.key, birthday })), { kind: 'reminder', key: reminder.key, reminder }],
+      items: [page, ...items(events), ...birthdays.map((birthday): DayItem => ({ kind: 'birthday', key: birthday.key, birthday })), { kind: 'task', key: due.key, task: due }],
     });
 
     expect(plan.allDay.map(row => row.item.kind)).toEqual(['birthday', 'event', 'page']);
@@ -162,22 +138,30 @@ describe('« Aujourd’hui »', () => {
     expect(planToday({ today: TODAY, now: 0, items: [daily], dailyPageId: 'daily' }).empty).toBe(true);
   });
 
-  it('keeps Carnet’s reminders missed this week and still set, the most recent first', () => {
-    const notes = [
-      note('Hier', at(`${addDays(TODAY, -1)}T18:00`)),
-      note('Samedi', at(`${addDays(TODAY, -2)}T09:00`)),
-      note('Il y a longtemps', at(`${addDays(TODAY, -30)}T09:00`)),
-      note('Rangée', at(`${addDays(TODAY, -1)}T09:00`), { archived: true }),
-      note('Jetée', at(`${addDays(TODAY, -1)}T09:00`), { trashedAt: 5 }),
-      // Behind the lock: Carnet's protected section shows nowhere else.
-      note('Protégée', at(`${addDays(TODAY, -1)}T10:00`), { locked: true }),
-      note('Faite', null),
-      note('Ce matin', at(`${TODAY}T08:00`)),
+  it('keeps Tasks’ tasks whose day went by this week, still open, the most recent first', () => {
+    const tasks = [
+      task('Hier', addDays(TODAY, -1), '18:00'),
+      task('Samedi', addDays(TODAY, -2)),
+      task('Il y a longtemps', addDays(TODAY, -30)),
+      task('Faite', addDays(TODAY, -1), null, { done: true, doneAt: 5 }),
+      task('Jetée', addDays(TODAY, -1), null, { trashedAt: 5 }),
+      // Its parent stands for it.
+      task('Sous-tâche', addDays(TODAY, -1), null, { parentId: 'Hier' }),
+      task('Sans jour', null),
+      task('Ce matin', TODAY, '08:00'),
     ];
-    const overdue = overdueReminders(notes, TODAY);
+    const overdue = overdueTasks(tasks, TODAY);
     expect(overdue.map(each => each.title)).toEqual(['Hier', 'Samedi']);
     expect(overdueWords(overdue[0]!, TODAY)).toBe('Hier · 18:00');
-    expect(overdueWords(overdue[1]!, TODAY)).toMatch(/^sam\. 7\snov\. · 09:00$/);
+    expect(overdueWords(overdue[1]!, TODAY)).toMatch(/^sam\. 7\snov\.$/);
+  });
+
+  it('lays a task without a time on its whole day, one with a time at its moment', () => {
+    const [whole, timed] = tasksIn([task('Courses', TODAY), task('Banque', TODAY, '12:00')], TODAY, TOMORROW);
+    const plan = planToday({ today: TODAY, now: at(`${TODAY}T08:00`), items: [whole!, timed!].map((item): DayItem => ({ kind: 'task', key: item.key, task: item })) });
+    expect(titles(plan.allDay)).toEqual(['Courses']);
+    expect(titles(plan.timed)).toEqual(['Banque']);
+    expect(rowTimeWords(plan.timed[0]!, TODAY)).toBe('12:00');
   });
 
   it('asks the weather at the day’s placed events in order, then at home', () => {

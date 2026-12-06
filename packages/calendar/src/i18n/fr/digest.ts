@@ -4,14 +4,12 @@ import type { Dictionary } from '@unlease/core/i18n';
 export const FR_DIGEST: Dictionary = {
   // The notification
   'Today: {summary}': 'Aujourd’hui : {summary}',
-  '{reminders} overdue': '{reminders} en retard',
+  '{tasks} overdue': '{tasks} en retard',
   'And {items}': 'Et {items}',
   'more item': 'autre élément',
   'more items': 'autres éléments',
   'birthday': 'anniversaire',
   'birthdays': 'anniversaires',
-  'reminder': 'rappel',
-  'reminders': 'rappels',
   'Morning summary': 'Résumé du matin',
   'Your day summed up each morning, at the time you choose': 'Votre journée résumée chaque matin, à l’heure choisie',
   // Réglages

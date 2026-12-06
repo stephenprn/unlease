@@ -1,15 +1,15 @@
 /**
  * « Aujourd'hui »: the day at a glance, the same on the web, the phone and the phone's widget. Each
  * client gathers what the day holds from what its views already read (the occurrences of the events
- * shown, and the layers kept on: the contacts' birthdays, Carnet's reminders, the days written in
+ * shown, and the layers kept on: the contacts' birthdays, Tasks' dated tasks, the days written in
  * pages); here it is put in the order a day is read:
  *
  * - what takes the whole day: birthdays, then all-day events (and a day inside a longer one), then
  *   the pages naming the day without a time;
  * - what has a time, in time order, each over, under way, next (all that start at that moment) or
  *   later, with the « now » line between what has started and what has not;
- * - Carnet's reminders missed these last days and still set (« Fait » clears one; an archived note
- *   is put away), most recent first;
+ * - Tasks' tasks whose day went by these last days and still open (« Fait » ticks one), most
+ *   recent first;
  * - a short look at tomorrow: its birthdays and all-day events, then its first events.
  *
  * Pure: the clients hand it what they hold and the time it is, each minute, so « Dans 20 min »
@@ -18,11 +18,11 @@
 import { t } from '@unlease/core/i18n';
 import { formatClock } from '@unlease/core/services/format';
 import type { LineColor } from '@unlease/design/colors';
-import type { Note } from '@unlease/notes/models/entities';
+import type { Task } from '@unlease/tasks/models/task';
 import type { Day } from '../models/events';
 import type { WeatherDay } from '../sync/routes';
 import { clockWords, dayDistance, timeRange, weekdayDay } from './eventText';
-import { remindersIn, type BirthdayItem, type ReminderItem } from './layers';
+import { tasksIn, type BirthdayItem, type TaskItem } from './layers';
 import type { Occurrence } from './occurrences';
 import { addDays, dayToInstant, daysBetween } from './time';
 import { temperatures, weatherKind, weatherTries, WEATHER_WORDS } from './weather';
@@ -46,17 +46,17 @@ export interface DayPage {
 export type DayItem =
   | { readonly kind: 'event'; readonly key: string; readonly occurrence: Occurrence; readonly color: LineColor | null }
   | { readonly kind: 'birthday'; readonly key: string; readonly birthday: BirthdayItem }
-  | { readonly kind: 'reminder'; readonly key: string; readonly reminder: ReminderItem }
+  | { readonly kind: 'task'; readonly key: string; readonly task: TaskItem }
   | { readonly kind: 'page'; readonly key: string; readonly page: DayPage };
 
-/** Where a timed row stands against now: over (a reminder's moment passed: due), under way, the next to start, or later. */
+/** Where a timed row stands against now: over (a task's moment passed: due), under way, the next to start, or later. */
 export type RowState = 'past' | 'now' | 'next' | 'later';
 
 export interface DayRow {
   readonly item: DayItem;
   /** It takes its whole day. */
   readonly allDay: boolean;
-  /** Its start and end (ms); a reminder or a page's time is a moment (end = start); a whole-day row, the day's bounds. */
+  /** Its start and end (ms); a task's or a page's time is a moment (end = start); a whole-day row, the day's bounds. */
   readonly startAt: number;
   readonly endAt: number;
   /** Null for a whole-day row, which is neither before nor after now. */
@@ -77,15 +77,15 @@ export interface TodayPlan {
   readonly timed: readonly DayRow[];
   /** Where the now line lies in `timed`: before the row at this index (`timed.length`: after the last). */
   readonly nowAt: number;
-  /** Carnet's reminders missed before today and still set. */
-  readonly overdue: readonly ReminderItem[];
+  /** Tasks whose day went by, still open. */
+  readonly overdue: readonly TaskItem[];
   /** Null when tomorrow holds nothing shown here. */
   readonly tomorrow: TomorrowPlan | null;
   /** Nothing today: the day says so, and offers to add an event. */
   readonly empty: boolean;
 }
 
-/** How far back a reminder missed and still set is shown: a week (an import's years of past reminders stay in Carnet). */
+/** How far back a task whose day went by is shown: a week (older ones stay in Tasks, which keeps them as late). */
 export const OVERDUE_DAYS = 7;
 /** Tomorrow's events with a time shown, after its whole days. */
 export const TOMORROW_EVENTS = 3;
@@ -97,14 +97,14 @@ export function itemTouches(item: DayItem, day: Day): boolean {
       return item.occurrence.firstDay <= day && item.occurrence.lastDay >= day;
     case 'birthday':
       return item.birthday.day === day;
-    case 'reminder':
-      return item.reminder.day === day;
+    case 'task':
+      return item.task.day === day;
     case 'page':
       return item.page.day === day;
   }
 }
 
-/** When an item happens on `day`: the whole day, or its start and end (a moment for a reminder or a page's time). */
+/** When an item happens on `day`: the whole day, or its start and end (a moment for a task's or a page's time). */
 export function itemTiming(item: DayItem, day: Day): { readonly allDay: boolean; readonly startAt: number; readonly endAt: number } {
   const whole = { allDay: true, startAt: dayToInstant(day), endAt: dayToInstant(addDays(day, 1)) };
   switch (item.kind) {
@@ -115,8 +115,8 @@ export function itemTiming(item: DayItem, day: Day): { readonly allDay: boolean;
     }
     case 'birthday':
       return whole;
-    case 'reminder':
-      return { allDay: false, startAt: item.reminder.at, endAt: item.reminder.at };
+    case 'task':
+      return item.task.at === null ? whole : { allDay: false, startAt: item.task.at, endAt: item.task.at };
     case 'page': {
       if (!item.page.time) return whole;
       const at = dayToInstant(day) + (Number(item.page.time.slice(0, 2)) * 60 + Number(item.page.time.slice(3, 5))) * MINUTE;
@@ -132,15 +132,15 @@ function titleOf(item: DayItem): string {
       return item.occurrence.event.title.trim();
     case 'birthday':
       return item.birthday.name;
-    case 'reminder':
-      return item.reminder.title;
+    case 'task':
+      return item.task.title;
     case 'page':
       return item.page.title;
   }
 }
 
-/** Whole days: birthdays, then events, then pages. Timed things at one moment: events, then reminders, then pages. */
-const RANK: Readonly<Record<DayItem['kind'], number>> = { birthday: 0, event: 1, reminder: 2, page: 3 };
+/** Whole days: birthdays, then events, then tasks, then pages. Timed things at one moment: events, then tasks, then pages. */
+const RANK: Readonly<Record<DayItem['kind'], number>> = { birthday: 0, event: 1, task: 2, page: 3 };
 
 const byTitle = (a: DayRow, b: DayRow): number => titleOf(a.item).localeCompare(titleOf(b.item)) || (a.item.key < b.item.key ? -1 : a.item.key > b.item.key ? 1 : 0);
 
@@ -176,10 +176,9 @@ export const nowIndex = (timed: readonly DayRow[], now: number): number => {
   return index < 0 ? timed.length : index;
 };
 
-/** Carnet's reminders missed in the `days` before `today` and still set (« Fait » clears one), on notes neither archived nor in the bin: the most recent first. */
-export function overdueReminders(notes: Iterable<Note>, today: Day, days: number = OVERDUE_DAYS): ReminderItem[] {
-  const open = [...notes].filter(note => !note.archived);
-  return remindersIn(open, dayToInstant(addDays(today, -days)), dayToInstant(today)).reverse();
+/** Tasks whose day is in the `days` before `today`, still open (« Fait » ticks one): the most recent first. */
+export function overdueTasks(tasks: Iterable<Task>, today: Day, days: number = OVERDUE_DAYS): TaskItem[] {
+  return tasksIn(tasks, addDays(today, -days), today).reverse();
 }
 
 export interface TodayInput {
@@ -187,8 +186,8 @@ export interface TodayInput {
   readonly now: number;
   /** What touches today and tomorrow, as the client's views show it. */
   readonly items: readonly DayItem[];
-  /** Carnet's reminders missed and still set (`overdueReminders`); none while its layer is off. */
-  readonly overdue?: readonly ReminderItem[];
+  /** Tasks whose day went by, still open (`overdueTasks`); none while its layer is off. */
+  readonly overdue?: readonly TaskItem[];
   /** The day's page in Pages (« Note du jour »): its row stands apart, so its day is not listed twice. */
   readonly dailyPageId?: string | null;
 }
@@ -243,7 +242,7 @@ export function rowStateWords(row: Pick<DayRow, 'state' | 'startAt' | 'endAt'>, 
 /**
  * A row's time on `day`: « 14:30 – 15:30 », « Toute la journée », « Jour de congé » (as the Planning
  * says it), « Jusqu’à 10:00 » (begun the day before), « À partir de 22:00 » (going on past midnight),
- * a reminder's or a page's moment.
+ * a task's or a page's moment.
  */
 export function rowTimeWords(row: Pick<DayRow, 'item' | 'allDay'>, day: Day, twelveHours = false): string {
   const item = row.item;
@@ -256,8 +255,8 @@ export function rowTimeWords(row: Pick<DayRow, 'item' | 'allDay'>, day: Day, twe
       if (occurrence.lastDay > day) return t('From {clock}', { clock: clockWords(formatClock(occurrence.startAt), twelveHours) });
       return timeRange(occurrence, twelveHours);
     }
-    case 'reminder':
-      return clockWords(formatClock(item.reminder.at), twelveHours);
+    case 'task':
+      return item.task.time ? clockWords(item.task.time, twelveHours) : t('All day');
     case 'page':
       return item.page.time ? clockWords(item.page.time, twelveHours) : t('All day');
     case 'birthday':
@@ -265,14 +264,14 @@ export function rowTimeWords(row: Pick<DayRow, 'item' | 'allDay'>, day: Day, twe
   }
 }
 
-/** When a reminder was missed: « Hier · 18:00 », « sam. 7 nov. · 09:00 ». */
-export function overdueWords(reminder: Pick<ReminderItem, 'at' | 'day'>, today: Day, twelveHours = false): string {
-  const clock = clockWords(formatClock(reminder.at), twelveHours);
-  if (daysBetween(reminder.day, today) === 1) {
-    const yesterday = dayDistance(reminder.day, today);
-    return `${yesterday.charAt(0).toLocaleUpperCase()}${yesterday.slice(1)} · ${clock}`;
+/** When a task's day went by: « Hier », « Hier · 18:00 », « sam. 7 nov. · 09:00 ». */
+export function overdueWords(task: Pick<TaskItem, 'time' | 'day'>, today: Day, twelveHours = false): string {
+  const clock = task.time ? ` · ${clockWords(task.time, twelveHours)}` : '';
+  if (daysBetween(task.day, today) === 1) {
+    const yesterday = dayDistance(task.day, today);
+    return `${yesterday.charAt(0).toLocaleUpperCase()}${yesterday.slice(1)}${clock}`;
   }
-  return `${weekdayDay(reminder.day, Number(today.slice(0, 4)))} · ${clock}`;
+  return `${weekdayDay(task.day, Number(today.slice(0, 4)))}${clock}`;
 }
 
 /** Where the day's weather is asked, in order (`weatherTries`): its events' places (whole days first, as the day view's head), then the person's own. */

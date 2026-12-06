@@ -3,6 +3,8 @@ import { createDecipheriv, createECDH, createHmac } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { digestMoment, DIGEST_LATE_MS } from '@unlease/calendar/services/digest';
 import { AUTH, createTestServer, rec, T0, type TestServer } from './helpers';
+import { TASK_FIELD_DEFAULTS } from '@unlease/tasks/models/task';
+import { taskFields } from '@unlease/tasks/sync/entities';
 
 const DAY = 86_400_000;
 const OLD = T0 - 8 * DAY;
@@ -50,7 +52,7 @@ describe('the web’s morning digest', () => {
         lang: 'fr',
         timeZone: ZONE,
         reminders: false,
-        digest: { at: '07:30', empty: false, birthdays: true, noteReminders: true, pageDates: true, twelveHours: false },
+        digest: { at: '07:30', empty: false, birthdays: true, tasks: true, pageDates: true, twelveHours: false },
       }),
     });
     expect(subscribe.status).toBe(200);
@@ -58,7 +60,7 @@ describe('the web’s morning digest', () => {
       event('Dentiste', { reminders: [10] }),
       event('Congés', { start: '2026-10-19', end: '2026-10-20', timeZone: '' }),
       rec('contact', 'lea', { firstName: 'Léa', birthday: '1996-10-19', createdAt: OLD, deletedAt: null }, OLD),
-      rec('note', 'banque', { kind: 'text', title: 'Appeler la banque', body: '', position: 'a0', reminderAt: Date.UTC(2026, 9, 19, 10), trashedAt: null, deletedAt: null, createdAt: OLD }, OLD),
+      rec('task' as never, 'banque', taskFields({ ...TASK_FIELD_DEFAULTS, doneDays: [], listId: 'my-tasks', title: 'Appeler la banque', position: 'a0', due: '2026-10-19', time: '12:00', createdAt: OLD, deletedAt: null }), OLD),
       rec('block', 'voyage', { kind: 'page', parentId: null, text: 'Voyage', position: 'a0', trashedAt: null, createdAt: OLD, deletedAt: null }, OLD),
       rec('block', 'ligne', { kind: 'text', parentId: 'voyage', text: 'Départ {@date=2026-10-19T1800}', position: 'a0', trashedAt: null, createdAt: OLD, deletedAt: null }, OLD),
     ]);
@@ -69,7 +71,7 @@ describe('the web’s morning digest', () => {
     expect(await server.calendar.reminders.tick()).toBe(1);
     expect(sent[0]!.urgency).toBe('normal');
     const digest = decrypt(sent[0]!.body, browser, auth);
-    expect(digest.title.replace(/\u00a0/g, ' ')).toBe('Aujourd’hui : 2 événements, Anniversaire de Léa (30 ans), 1 rappel, 1 page');
+    expect(digest.title.replace(/\u00a0/g, ' ')).toBe('Aujourd’hui : 2 événements, Anniversaire de Léa (30 ans), 1 tâche, 1 page');
     expect(digest.body.replace(/\u00a0/g, ' ').split('\n')).toEqual(['Anniversaire de Léa (30 ans)', 'Congés', '09:00 – 10:00 · Dentiste', '12:00 · Appeler la banque', '18:00 · Voyage']);
     expect(digest).toMatchObject({ path: '/agenda/today', tag: 'digest:2026-10-19' });
     server.time.value = moment + 60_000;
@@ -89,7 +91,7 @@ describe('the web’s morning digest', () => {
     const browser = createECDH('prime256v1');
     browser.generateKeys();
     const keys = { p256dh: browser.getPublicKey().toString('base64url'), auth: Buffer.from('0011223344556677').toString('base64url') };
-    const digest = { at: '08:00', empty: false, birthdays: false, noteReminders: false, pageDates: false, twelveHours: false };
+    const digest = { at: '08:00', empty: false, birthdays: false, tasks: false, pageDates: false, twelveHours: false };
     server.calendar.reminders.subscribe({ endpoint: 'https://push.example.org/send/quiet', keys, lang: 'fr', timeZone: ZONE, digest });
     server.calendar.reminders.subscribe({ endpoint: 'https://push.example.org/send/empty', keys, lang: 'fr', timeZone: ZONE, digest: { ...digest, empty: true } });
     expect(await server.calendar.reminders.tick()).toBe(0);

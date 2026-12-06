@@ -52,7 +52,7 @@ describe('the words both clients share', () => {
   });
 
   it('paints the other apps’ layers in one pigment each', () => {
-    expect(LAYER_COLORS).toEqual({ birthday: 'pink', reminder: 'ochre', page: 'sky' });
+    expect(LAYER_COLORS).toEqual({ birthday: 'pink', task: 'ochre', page: 'sky' });
   });
 
   it('gives the Administration’s lines', () => {

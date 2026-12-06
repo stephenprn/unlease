@@ -270,4 +270,12 @@ export const FR_SHARED: Dictionary = {
   'Wake me up for this': 'Me réveiller pour cet événement',
   'Default colour': 'Couleur par défaut',
   'Your events’ colour': 'Couleur de vos événements',
+  // Tasks' dated tasks, a layer of the calendar
+  'Tasks [layer]': 'Tâches',
+  'Done: {task}': 'Fait : {task}',
+  'Task done': 'Tâche faite',
+  'This task no longer exists': 'Cette tâche n’existe plus',
+  'Done in {app}': 'Faite dans {app}',
+  'A task of {app}': 'Une tâche de {app}',
+  'Done [task]': 'Fait',
 };
