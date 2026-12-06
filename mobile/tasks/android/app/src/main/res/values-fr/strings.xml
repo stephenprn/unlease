@@ -3,6 +3,7 @@
     <string name="app_name">Tasks</string>
 
     <!-- The launcher's shortcuts, a long press on the app's icon (res/xml/shortcuts.xml): short, then whole. -->
+    <string name="share_task">Créer une tâche</string>
     <string name="shortcut_new_short">Nouvelle tâche</string>
     <string name="shortcut_new_long">Nouvelle tâche</string>
     <string name="shortcut_plan_short">Ma journée</string>

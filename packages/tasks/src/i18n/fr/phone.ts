@@ -184,4 +184,9 @@ export const FR_PHONE: Dictionary = {
   'A day and a time at the end are read: “Call the garage tomorrow 9am”.': 'Un jour et une heure en fin de phrase sont compris : « Appeler le garage demain 9h ».',
   'Which list to show?': 'Quelle liste afficher ?',
   'Show another list': 'Afficher une autre liste',
+  // The import of Google Tasks
+  'Choose the .zip archive or Tasks.json': 'Choisir l’archive .zip ou Tasks.json',
+  'Choose the archive here as it is, or the Tasks.json file inside it.': 'Choisissez ici l’archive telle quelle, ou le fichier Tasks.json qu’elle contient.',
+  'Google Tasks’ export, from Google Takeout': 'L’export de Google Tasks, depuis Google Takeout',
+  'Google Tasks': 'Google Tasks',
 };

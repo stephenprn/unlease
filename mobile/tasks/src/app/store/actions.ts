@@ -12,6 +12,7 @@ import { DEFAULT_LIST_ID, type Day, type Task, type TaskList, type TaskSort } fr
 import { addDays, todayOf } from '@unlease/tasks/services/days';
 import { clearCompleted, createList, createTask, deleteForGood, deleteList, editTask, moveToList, renameList, restoreTask, sortList, starTask, trashTask, type TaskDraft } from '@unlease/tasks/services/edits';
 import { eraseChanges } from '@unlease/tasks/services/erase';
+import { undoImportChanges, type TasksImportPlan } from '@unlease/tasks/services/importing';
 import { daysToKeep } from '@unlease/tasks/services/history';
 import { binnedTasks } from '@unlease/tasks/services/lists';
 import { backToList, complete, giveDay, planFor, putOff, reopen, settleLeftovers } from '@unlease/tasks/services/plan';
@@ -200,6 +201,19 @@ export function clearDone(listId: string, now: number = Date.now()): Undo {
 export function reviewDay(day: Day, choices: readonly ReviewChoice[], options: { readonly close: boolean; readonly note?: string }, now: number = Date.now()): Undo {
   const kept = Object.values(state().days).find(each => each.day === day && each.deletedAt === null);
   return write(reviewChanges(day, dayOf(now), allTasks(), kept, choices, { now, close: options.close, note: options.note, dayOf }), now);
+}
+
+// ── the import ─────────────────────────────────────────────────────────────
+
+/** An import's records, one batch; how many tasks came in. */
+export function writeImport(plan: TasksImportPlan, now: number = Date.now()): number {
+  if (plan.changes.length > 0) writeLocal(plan.changes, now);
+  return plan.counts.tasks;
+}
+
+/** « Annuler » on the import's slip: its tasks and the lists it made, gone. */
+export function undoImport(plan: Pick<TasksImportPlan, 'taskIds' | 'listIds'>, now: number = Date.now()): void {
+  writeLocal(undoImportChanges(plan, now), now);
 }
 
 // ── settings ───────────────────────────────────────────────────────────────

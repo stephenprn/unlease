@@ -20,6 +20,8 @@ export type RootStackParamList = {
   History: undefined;
   HistoryDay: { readonly day: string };
   Bin: undefined;
+  /** Google Tasks' import (Réglages › Données). */
+  Import: undefined;
   Settings: { readonly section?: string } | undefined;
   Appearance: { readonly section?: string } | undefined;
   Erase: undefined;

@@ -17,6 +17,8 @@ import com.stephenprn.unlease.overlays.OverlaysPackage
 import com.stephenprn.unlease.reminders.RemindersPackage
 import com.stephenprn.unlease.suitelink.SuiteLinkPackage
 import com.stephenprn.unlease.textfields.TextFieldsPackage
+import com.stephenprn.tasks.importing.TasksArchivePackage
+import com.stephenprn.tasks.intake.IntakePackage
 import com.stephenprn.tasks.widget.WidgetsPackage
 
 class MainApplication : Application(), ReactApplication {
@@ -42,6 +44,9 @@ class MainApplication : Application(), ReactApplication {
           add(RemindersPackage())
           // Its home-screen widgets: JavaScript hands them what to draw and writes what they tick.
           add(WidgetsPackage())
+          // What other apps hand it (a share, words selected), and Google Tasks' export read for the import.
+          add(IntakePackage())
+          add(TasksArchivePackage())
         },
     )
   }

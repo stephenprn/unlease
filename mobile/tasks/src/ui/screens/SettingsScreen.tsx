@@ -127,6 +127,7 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
         <LanguageSection />
 
         <Section title={t('Data')} anchor={SETTINGS_SECTIONS.data}>
+          <ListRow icon="download" title={t('Import')} supporting={t('Google Tasks’ export, from Google Takeout')} onPress={() => navigation.navigate('Import')} />
           <ListRow icon="trash" title={t('Bin')} onPress={() => navigation.navigate('Bin')} />
           <EraseEntryRow app="tasks" onOpen={() => navigation.navigate('Erase')} />
         </Section>

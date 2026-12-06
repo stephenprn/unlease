@@ -71,6 +71,20 @@
         <!-- Opened from the launcher through its entries below (one per palette's icon), never directly:
              every other way in stays here. -->
 
+        <!-- The share sheet: text or a link becomes a new task's form, filled in (src/app/intake.ts). -->
+        <intent-filter android:label="@string/share_task">
+            <action android:name="android.intent.action.SEND" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="text/plain" />
+        </intent-filter>
+
+        <!-- Words selected in any app, « Créer une tâche » in the selection's menu: the same form. -->
+        <intent-filter android:label="@string/share_task">
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="text/plain" />
+        </intent-filter>
+
         <!-- unlease-tasks://task/<id> (APPS.tasks.scheme): a task, as a notification opens it; `new?…` Carnet's
              « Ajouter à Tasks »; `plan`, `review` the day's prompts and the launcher's shortcuts. -->
         <intent-filter>

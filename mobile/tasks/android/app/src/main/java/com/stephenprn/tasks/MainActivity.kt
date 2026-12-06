@@ -5,20 +5,23 @@ import android.os.Bundle
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultReactActivityDelegate
+import com.stephenprn.tasks.intake.IntakeModule
 import com.stephenprn.unlease.launch.LaunchIntents
 
 class MainActivity : ReactActivity() {
 
   /** Brought back (Recents, or Android recreating it), the link that first opened the task is not followed again. */
   override fun onCreate(savedInstanceState: Bundle?) {
-    LaunchIntents.forgetReplayed(this, savedInstanceState)
+    val replayed = LaunchIntents.forgetReplayed(this, savedInstanceState)
     super.onCreate(savedInstanceState)
+    if (!replayed) IntakeModule.receive(intent)
   }
 
-  /** singleTask: a link (`unlease-tasks://task/<id>`) tapped while the app is open arrives here. */
+  /** singleTask: a link (`unlease-tasks://task/<id>`) tapped, text shared or words selected while the app is open arrive here. */
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
+    IntakeModule.receive(intent)
   }
 
   /** The root `index.js` registers (`app.json`). */

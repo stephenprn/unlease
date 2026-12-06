@@ -11,6 +11,7 @@ import { BinScreen } from '../screens/BinScreen';
 import { EraseScreen } from '../screens/EraseScreen';
 import { HistoryDayScreen, HistoryScreen } from '../screens/HistoryScreen';
 import { HomeScreen } from '../screens/HomeScreen';
+import { ImportScreen } from '../screens/ImportScreen';
 import { PlanScreen } from '../screens/PlanScreen';
 import { ReviewScreen } from '../screens/ReviewScreen';
 import { RoutinesScreen } from '../screens/RoutinesScreen';
@@ -36,6 +37,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       Plan: 'plan',
       Review: { path: 'review/:day?' },
       History: 'history',
+      Import: 'import',
       Settings: 'settings',
       Admin: 'admin/:section?',
     },
@@ -75,6 +77,7 @@ export function RootNavigator(): React.ReactElement {
       <Stack.Screen name="History" component={HistoryScreen} options={DEEPER} />
       <Stack.Screen name="HistoryDay" component={HistoryDayScreen} options={DEEPER} />
       <Stack.Screen name="Bin" component={BinScreen} options={DEEPER} />
+      <Stack.Screen name="Import" component={ImportScreen} options={DEEPER} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={DEEPER} />
       <Stack.Screen name="Appearance" component={AppearanceSettingsScreen} options={DEEPER} />
       <Stack.Screen name="Erase" component={EraseScreen} options={DEEPER} />
