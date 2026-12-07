@@ -14,7 +14,7 @@ import { clearCompleted, createList, createTask, deleteForGood, deleteList, edit
 import { eraseChanges } from '@unlease/tasks/services/erase';
 import { undoImportChanges, type TasksImportPlan } from '@unlease/tasks/services/importing';
 import { daysToKeep } from '@unlease/tasks/services/history';
-import { binnedTasks } from '@unlease/tasks/services/lists';
+import { binnedTasks, findList } from '@unlease/tasks/services/lists';
 import { backToList, complete, giveDay, planFor, putOff, reopen, settleLeftovers } from '@unlease/tasks/services/plan';
 import { readQuickTask } from '@unlease/tasks/services/quickAdd';
 import { reviewChanges, type ReviewChoice } from '@unlease/tasks/services/review';
@@ -88,7 +88,9 @@ export function addTask(draft: TaskDraft, now: number = Date.now()): string {
 export function quickAdd(typed: string, listId: string, planToday: boolean, now: number = Date.now()): string | null {
   const read = readQuickTask(typed, now);
   if (!read.title) return null;
-  return addTask({ title: read.title, listId, due: read.due, time: read.time, repeat: read.repeat, starred: read.starred, planned: planToday ? dayOf(now) : null }, now);
+  // « #courses » files it in that list, when one is so named.
+  const named = read.list ? findList(allLists(), read.list) : null;
+  return addTask({ title: read.title, listId: named?.id ?? listId, due: read.due, time: read.time, repeat: read.repeat, starred: read.starred, planned: planToday ? dayOf(now) : null }, now);
 }
 
 /** A form's « Enregistrer »: what changed (its details apart: `saveNotes`). */

@@ -10,6 +10,8 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { t, tx } from '@unlease/core/i18n';
+import { foldText } from '@unlease/core/services/search';
+import { readQuickTask } from '@unlease/tasks/services/quickAdd';
 import { DEFAULT_LIST_ID, TASK_LIMITS, type Task } from '@unlease/tasks/models/task';
 import { todayOf } from '@unlease/tasks/services/days';
 import { listTitle } from '@unlease/tasks/services/lists';
@@ -83,6 +85,9 @@ export function PlanScreen({ navigation }: ScreenProps<'Plan'>) {
     if (group !== 'leftover' && task.listId !== DEFAULT_LIST_ID) parts.push(listName(task));
     return parts.join(' · ');
   };
+  // What is typed finds a task among the offers; « Ajouter » makes it a new task for today.
+  const terms = foldText(readQuickTask(typed, now).title).split(/\s+/).filter(Boolean);
+  const matches = (task: Task): boolean => terms.every(term => foldText(task.title).includes(term));
   const chosen = (task: Task): boolean => tasks[task.id]?.planned === today;
   const toggle = (task: Task): void => {
     if (chosen(task)) unplanTask(task.id);
@@ -97,15 +102,15 @@ export function PlanScreen({ navigation }: ScreenProps<'Plan'>) {
       <Ground />
       <TopBar title={t('Plan my day')} onBack={() => navigation.goBack()} closes />
       <EdgeScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <AppText variant="meta" color={view.full ? theme.color.waiting : theme.color.inkMuted} style={styles.count} accessibilityLiveRegion="polite">
+        <AppText variant="meta" color={theme.color.inkMuted} style={styles.count} accessibilityLiveRegion="polite">
           {view.full ? t('{count} tasks: a full day. Keep what matters most.', { count: view.total }) : t('{count} tasks today, {cap} make a full day', { count: view.total, cap: settings.dayCap })}
         </AppText>
-        <NewItemField value={typed} onChangeText={setTyped} onSubmit={add} placeholder={t('A new task just for today')} accessibilityLabel={t('A new task just for today')} submitLabel={t('Add')} maxLength={TASK_LIMITS.title} keepKeyboard />
+        <NewItemField value={typed} onChangeText={setTyped} onSubmit={add} placeholder={t('Find a task, or add one for today')} accessibilityLabel={t('Find a task, or add one for today')} submitLabel={t('Add')} maxLength={TASK_LIMITS.title} keepKeyboard />
         {added.map(task => (
           <PickRow key={task.id} task={task} chosen line={t('Added for today')} dueness={null} onToggle={() => toggle(task)} />
         ))}
         {GROUPS.map(group => {
-          const rows = offered.filter(entry => entry.group === group);
+          const rows = offered.filter(entry => entry.group === group && matches(entry.task));
           if (rows.length === 0) return null;
           return (
             <View key={group} style={styles.group}>

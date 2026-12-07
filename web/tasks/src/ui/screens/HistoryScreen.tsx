@@ -118,15 +118,21 @@ export function HistoryScreen() {
   );
 }
 
+/** A day as the calendar names it, whatever today is (« dim. 6 décembre »): what was decided then stays true. */
+function calendarDay(day: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Intl.DateTimeFormat(getLocale() === 'fr' ? 'fr-FR' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'long' }).format(new Date(year!, month! - 1, date!, 12));
+}
+
 const OUTCOME_GLYPHS: Readonly<Record<DayOutcome, GlyphName>> = { done: 'check', tomorrow: 'arrowRight', moved: 'arrowRight', list: 'undo', dropped: 'trash', open: 'minus' };
 
-function outcomeWords(entry: DayEntry, now: number): string {
+function outcomeWords(entry: DayEntry): string {
   switch (entry.outcome) {
     case 'done':
       return entry.routine ? t('Done, it comes back') : tc('task', 'Done');
     case 'tomorrow':
     case 'moved':
-      return entry.to ? t('Put off to {day}', { day: dateShown(dateRun(entry.to)!, now).toLowerCase() }) : t('Put off');
+      return entry.to ? t('Put off to {day}', { day: calendarDay(entry.to) }) : t('Put off');
     case 'list':
       return t('Back to its list');
     case 'dropped':
@@ -136,7 +142,7 @@ function outcomeWords(entry: DayEntry, now: number): string {
   }
 }
 
-function EntryRow({ entry, now, listName }: { entry: DayEntry; now: number; listName: string | null }) {
+function EntryRow({ entry, listName }: { entry: DayEntry; listName: string | null }) {
   const live = useTasksStore(state => {
     const task = state.tasks[entry.task];
     return task !== undefined && task.deletedAt === null;
@@ -148,7 +154,7 @@ function EntryRow({ entry, now, listName }: { entry: DayEntry; now: number; list
       </span>
       <span className={styles.historyText}>
         <span className="t-body">{entry.title || t('Untitled task')}</span>
-        <span className="t-meta">{[outcomeWords(entry, now), listName].filter(Boolean).join(' · ')}</span>
+        <span className="t-meta">{[outcomeWords(entry), listName].filter(Boolean).join(' · ')}</span>
       </span>
     </>
   );
@@ -187,7 +193,7 @@ export function HistoryDayScreen({ day }: { day: string }) {
               <OutlinedBox kind="panel" className={`${styles.sheet} paper`}>
                 <ul className={styles.rows}>
                   {planned.map(entry => (
-                    <EntryRow key={entry.task} entry={entry} now={now} listName={names.get(entry.list) ?? null} />
+                    <EntryRow key={entry.task} entry={entry} listName={names.get(entry.list) ?? null} />
                   ))}
                 </ul>
               </OutlinedBox>
@@ -199,7 +205,7 @@ export function HistoryDayScreen({ day }: { day: string }) {
               <OutlinedBox kind="panel" className={`${styles.sheet} paper`}>
                 <ul className={styles.rows}>
                   {besides.map(entry => (
-                    <EntryRow key={entry.task} entry={entry} now={now} listName={names.get(entry.list) ?? null} />
+                    <EntryRow key={entry.task} entry={entry} listName={names.get(entry.list) ?? null} />
                   ))}
                 </ul>
               </OutlinedBox>

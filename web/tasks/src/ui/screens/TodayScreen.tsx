@@ -8,7 +8,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { getLocale, t } from '@unlease/core/i18n';
-import { plural } from '@unlease/core/services/format';
 import { DEFAULT_LIST_ID } from '@unlease/tasks/models/task';
 import { todayOf } from '@unlease/tasks/services/days';
 import { listsInOrder, listTitle } from '@unlease/tasks/services/lists';
@@ -86,22 +85,24 @@ export function TodayScreen({ route }: { route: Route }) {
             </p>
           ) : null}
         </div>
-        <div className={styles.dayActions}>
-          <Button kind={view.planned || open.length > 0 ? 'tonal' : 'filled'} icon="sun" onClick={openPlanner}>
-            {view.planned ? t('Plan more') : t('Plan')}
-          </Button>
-          {view.total > 0 && !view.closed ? (
-            <Button kind={evening ? 'tonal' : 'text'} icon="moon" onClick={() => openReview(null)}>
-              {t('Look back')}
+        {view.total > 0 ? (
+          <div className={styles.dayActions}>
+            <Button kind="tonal" small icon="sun" onClick={openPlanner}>
+              {t('Plan')}
             </Button>
-          ) : null}
-        </div>
+            {!view.closed ? (
+              <Button kind={evening ? 'tonal' : 'text'} small icon="moon" onClick={() => openReview(null)}>
+                {t('Look back')}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </header>
 
       {leftoverDays.length > 0 ? (
         <OutlinedBox kind="panel" className={`${styles.notice} paper`} role="status">
           <Icon name="refresh" size={22} />
-          <p className={`${styles.noticeText} t-body`}>{t('{tasks} from before wait for a decision.', { tasks: plural(view.leftovers.length, 'task') })}</p>
+          <p className={`${styles.noticeText} t-body`}>{view.leftovers.length === 1 ? t('A task from before waits for a decision.') : t('{count} tasks from before wait for a decision.', { count: view.leftovers.length })}</p>
           <Button kind="tonal" small onClick={() => openReview(leftoverDays[leftoverDays.length - 1])}>
             {t('Decide')}
           </Button>

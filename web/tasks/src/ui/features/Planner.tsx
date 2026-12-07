@@ -6,7 +6,7 @@
  * soon, then every list's (Microsoft To Do's suggestions, Sunsama's yesterday first). Each row puts
  * its task in or out of today at once; « C’est parti » closes.
  */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { t, tx } from '@unlease/core/i18n';
 import { dateShown } from '@unlease/core/services/dates';
@@ -16,7 +16,9 @@ import { DEFAULT_LIST_ID } from '@unlease/tasks/models/task';
 import { todayOf } from '@unlease/tasks/services/days';
 import { listsInOrder, listTitle } from '@unlease/tasks/services/lists';
 import { suggestions, type Suggestion, type SuggestionGroup } from '@unlease/tasks/services/plan';
+import { readQuickTask } from '@unlease/tasks/services/quickAdd';
 import { lastDoneWords } from '@unlease/tasks/services/repeat';
+import { foldText } from '@unlease/core/services/search';
 import { todayView } from '@unlease/tasks/services/today';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
@@ -57,10 +59,15 @@ export function Planner({ closing, onClose }: { closing: boolean; onClose: () =>
   // What was offered stays offered while the planner is open, ticked or not, so the list does not jump;
   // what is done today, or falls on today by its own date, is not offered: it is in the day already.
   const offered = useMemo(() => suggestions(all, today, new Set([...view.done, ...view.open.filter(row => row.falling)].map(row => row.task.id))), [all, today, view]);
+  // What is typed finds a task among the offers; Enter adds it as a new task for today.
+  const [typed, setTyped] = useState('');
+  const terms = useMemo(() => foldText(readQuickTask(typed, now).title).split(/\s+/).filter(Boolean), [typed, now]);
   const groups = useMemo(() => {
     const out: { key: string; title: string; items: Suggestion[] }[] = [];
+    const matches = (item: Suggestion): boolean => terms.every(term => foldText(item.task.title).includes(term));
     const byList = new Map<string, Suggestion[]>();
     for (const item of offered) {
+      if (!matches(item)) continue;
       if (item.group === 'list') {
         const list = byList.get(item.task.listId) ?? [];
         list.push(item);
@@ -76,7 +83,7 @@ export function Planner({ closing, onClose }: { closing: boolean; onClose: () =>
       if (items?.length) out.push({ key: `list-${listId}`, title: names.get(listId) ?? '', items });
     }
     return out;
-  }, [offered, order, names]);
+  }, [offered, order, names, terms]);
 
   const count = view.total;
   return (
@@ -94,14 +101,14 @@ export function Planner({ closing, onClose }: { closing: boolean; onClose: () =>
         }
       >
         <div className={styles.plannerTop}>
-          <QuickAdd listId={DEFAULT_LIST_ID} today placeholder={t('A new task just for today')} />
+          <QuickAdd listId={DEFAULT_LIST_ID} today placeholder={t('Find a task, or add one for today')} onTyped={setTyped} />
           <p className={`${styles.plannerCount} t-meta`} role="status">
             <span className="tabular">{count === 0 ? t('Nothing planned yet') : t('{tasks} today', { tasks: plural(count, 'task') })}</span>
             {view.full ? <span className={styles.full}>{t('More than a full day ({cap}): keep what matters most.', { cap: settings.dayCap })}</span> : null}
           </p>
         </div>
         {groups.length === 0 ? (
-          <EmptyLine glyph="checklist" text={t('Your lists are empty: add what today is for above.')} />
+          <EmptyLine glyph={terms.length > 0 ? 'search' : 'checklist'} text={terms.length > 0 ? t('Nothing in your lists matches: Enter adds it for today.') : t('Your lists are empty: add what today is for above.')} />
         ) : (
           groups.map(group => (
             <section key={group.key} className={styles.planGroup} aria-label={group.title}>

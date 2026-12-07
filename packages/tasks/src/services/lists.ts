@@ -6,6 +6,7 @@
  */
 import { t } from '@unlease/core/i18n';
 import { positionBetween } from '@unlease/core/services/fractionalIndex';
+import { foldText } from '@unlease/core/services/search';
 import { DEFAULT_LIST_ID, isLive, isOpen, type Day, type Task, type TaskList, type TaskSort } from '../models/task';
 
 /** A list's name as shown: the first list's is the interface's until renamed. */
@@ -20,6 +21,14 @@ export const DEFAULT_LIST: TaskList = { id: DEFAULT_LIST_ID, title: '', position
 export function listsInOrder(lists: readonly TaskList[]): TaskList[] {
   const live = lists.filter(list => list.id !== DEFAULT_LIST_ID && list.deletedAt === null).sort(byPosition);
   return [lists.find(list => list.id === DEFAULT_LIST_ID) ?? DEFAULT_LIST, ...live];
+}
+
+/** The list a typed name points at (« #courses »): its name whole, else the first whose name starts so, accents and case aside. */
+export function findList(lists: readonly TaskList[], typed: string): TaskList | null {
+  const name = foldText(typed.trim());
+  if (!name) return null;
+  const live = listsInOrder(lists);
+  return live.find(list => foldText(listTitle(list)) === name) ?? live.find(list => foldText(listTitle(list)).replace(/\s+/g, '').startsWith(name.replace(/\s+/g, ''))) ?? null;
 }
 
 /** The position after every list: a new list goes last. */

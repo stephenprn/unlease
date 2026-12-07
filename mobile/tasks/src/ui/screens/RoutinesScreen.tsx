@@ -1,7 +1,7 @@
 /**
  * « Récurrentes »: every task that comes back, whatever its list (the laundry, the groceries, the
  * bins), each with its rhythm, when it was last done, and for those counted after the last time a
- * calm gauge of how due it is; ticked « Faite » for today, or put in today's plan. Ticked, it stays
+ * calm gauge of how due it is; its box ticked for today, its sun putting it in today's plan or out. Ticked, it stays
  * here and waits for the next time.
  */
 import React, { useMemo } from 'react';
@@ -11,10 +11,10 @@ import { t } from '@unlease/core/i18n';
 import { todayOf } from '@unlease/tasks/services/days';
 import { listTitle, routines } from '@unlease/tasks/services/lists';
 import { doneOn, dueness, lastDoneWords, nextAfter, repeatWords } from '@unlease/tasks/services/repeat';
-import { dayOf, planTask, toggleDone } from '@app/store/actions';
+import { dayOf, planTask, toggleDone, unplanTask } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { useMinute } from '@shared/app/hooks/useMinute';
-import { AppText, Button, Checkbox, EdgeScrollView, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Tappable, TopBar } from '@shared/ui/components';
+import { AppText, Checkbox, IconButton, EdgeScrollView, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Tappable, TopBar } from '@shared/ui/components';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
@@ -67,7 +67,16 @@ export function RoutinesScreen({ navigation }: ScreenProps<'Routines'>) {
                   </AppText>
                   {due !== null ? <Gauge value={due} width={96} /> : null}
                 </View>
-                {!done && !inDay ? <Button kind="text" small label={t('For today')} onPress={() => showUndo(t('Added to your day'), planTask(task.id, today))} /> : null}
+                <IconButton
+                  icon="sun"
+                  label={inDay ? t('Take it out of my day') : t('Add to my day')}
+                  solid={inDay}
+                  color={inDay ? theme.color.ink : theme.color.inkMuted}
+                  onPress={() => {
+                    if (inDay) unplanTask(task.id);
+                    else showUndo(t('Added to your day'), planTask(task.id, today));
+                  }}
+                />
               </Tappable>
             );
           })

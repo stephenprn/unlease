@@ -115,7 +115,6 @@ function TaskRowComponent({ task, today, now, done, listName, subtasks, stale = 
             icon="star"
             label={task.starred ? t('Remove the star') : t('Star it')}
             pressed={task.starred}
-            selected={task.starred}
             className={styles.star}
             onClick={() => setStarred(task.id, !task.starred)}
           />
@@ -123,7 +122,7 @@ function TaskRowComponent({ task, today, now, done, listName, subtasks, stale = 
       </div>
       {stale ? (
         <div className={styles.stale} role="group" aria-label={t('Put off {times}', { times: task.deferrals })}>
-          <p className="t-meta">{t('Put off {count} times: split it, give it a day, or let it go?', { count: task.deferrals })}</p>
+          <p className="t-meta">{t('Split it, give it a day, or let it go?')}</p>
           <div className={styles.staleActions}>
             <Button kind="text" small icon="indent" onClick={() => openTask(task.id)}>
               {t('Split it')}

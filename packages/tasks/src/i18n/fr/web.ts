@@ -3,11 +3,9 @@ import type { Dictionary } from '@unlease/core/i18n';
 
 export const FR_WEB: Dictionary = {
   // The day
-  'Plan more': 'Planifier encore',
   'Look back': 'Faire le point',
   'Look back on today': 'Faire le point sur aujourd’hui',
   'Look back on this day': 'Faire le point sur ce jour',
-  '{tasks} from before wait for a decision.': '{tasks} d’avant attendent une décision.',
   'Day looked back on. What you add now still counts for today.': 'Journée revue. Ce que vous ajoutez maintenant compte encore pour aujourd’hui.',
   'Your day is open': 'Votre journée est libre',
   'Pick a few tasks from your lists, or add what today is for. Tasks with today’s date come here by themselves.': 'Choisissez quelques tâches dans vos listes, ou ajoutez ce qu’aujourd’hui doit voir fait. Les tâches datées d’aujourd’hui arrivent ici d’elles-mêmes.',
@@ -26,7 +24,6 @@ export const FR_WEB: Dictionary = {
   'Mark “{task}” as not done': 'Marquer « {task} » comme à faire',
   'Star it': 'Suivre',
   'Remove the star': 'Ne plus suivre',
-  'Put off {count} times: split it, give it a day, or let it go?': 'Reportée {count} fois : la découper, lui donner une date, ou la laisser ?',
   'Split it': 'La découper',
   'Let it go': 'La laisser',
   '“{title}”, {found}': '« {title} », {found}',
@@ -45,11 +42,9 @@ export const FR_WEB: Dictionary = {
   'Type a task above. “Call the garage tomorrow 9am” sets its day and time as you type.': 'Tapez une tâche ci-dessus. « Appeler le garage demain 9h » fixe son jour et son heure au fil de la frappe.',
   'Star the tasks that matter most: they gather here, from every list.': 'Suivez les tâches qui comptent le plus : elles se rassemblent ici, de toutes les listes.',
   // Recurring
-  'Tasks that come back once done: the laundry, the groceries, the bins. Give a task a rhythm in its form, or type “every 7 days after” at the end of a new one.': 'Les tâches qui reviennent une fois faites : la lessive, les courses, les poubelles. Donnez un rythme à une tâche dans son formulaire, ou tapez « tous les 7 jours après » à la fin d’une nouvelle.',
   'A task with a rhythm stays once ticked: it keeps the days it was done and waits for the next time.': 'Une tâche qui a un rythme reste une fois cochée : elle garde les jours où elle a été faite et attend la prochaine fois.',
   'Not due yet': 'Pas encore à refaire',
   'Overdue': 'En retard',
-  'Not done': 'Pas faite',
   // History
   'Last week': 'La semaine dernière',
   'This week': 'Cette semaine',
@@ -67,7 +62,6 @@ export const FR_WEB: Dictionary = {
   'Planned for today': 'Prévue pour aujourd’hui',
   'Planned for {day}': 'Prévue pour {day}',
   'Not planned for today': 'Pas prévue pour aujourd’hui',
-  'Starred tasks gather in “Starred”, from every list.': 'Les tâches suivies se rassemblent dans « Suivies », de toutes les listes.',
   'Remove the date': 'Retirer la date',
   'Rings on your phones at {time} that day.': 'Sonne sur vos téléphones à {time} ce jour-là.',
   'Some days after it was done': 'Quelques jours après l’avoir faite',
@@ -113,6 +107,18 @@ export const FR_WEB: Dictionary = {
   '{count} tasks': '{count} tâches',
   'Past this many, the day says it is a lot. Never a limit: Ivy Lee kept six.': 'Au-delà, la journée dit que c’est beaucoup. Jamais une limite : Ivy Lee en gardait six.',
   'Notifications ring on the phones with {app} for Android.': 'Les notifications sonnent sur les téléphones qui ont {app} pour Android.',
+  // Polish
+  'Find a task, or add one for today': 'Trouver une tâche, ou en ajouter une',
+  'Nothing in your lists matches: Enter adds it for today.': 'Rien dans vos listes : Entrée l’ajoute pour aujourd’hui.',
+  'in “{list}”': 'dans « {list} »',
+  'In “Starred”, with the other starred tasks': 'Dans « Suivies », avec les autres tâches suivies',
+  'Not starred': 'Pas suivie',
+  'Split it, give it a day, or let it go?': 'La découper, lui donner une date, ou la laisser ?',
+  'Ticked, they stay and keep the day. Give a task a rhythm in its form, or type “every 7 days after” at the end of a new one.': 'Cochées, elles restent et gardent le jour. Donnez un rythme à une tâche dans son formulaire, ou tapez « tous les 7 jours après » à la fin d’une nouvelle.',
+  'Take it out of my day': 'La retirer de ma journée',
+  'Add to my day': 'Ajouter à ma journée',
+  'A task from before waits for a decision.': 'Une tâche d’avant attend une décision.',
+  '{count} tasks from before wait for a decision.': '{count} tâches d’avant attendent une décision.',
   // Importing
   'Your lists and tasks from Google Takeout': 'Vos listes et vos tâches depuis Google Takeout',
   'Drop the archive here as it is, or the Tasks.json file inside it.': 'Déposez l’archive ici telle quelle, ou le fichier Tasks.json qu’elle contient.',

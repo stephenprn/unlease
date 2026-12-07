@@ -288,15 +288,20 @@ export function TaskEditor({ id, closing, under, onClose }: { id: string | null;
               on={draft.today}
               onChange={on => set({ today: on })}
             />
-            <SwitchRow icon="star" title={t('Starred')} meta={t('Starred tasks gather in “Starred”, from every list.')} on={draft.starred} onChange={starred => set({ starred })} />
+            <SwitchRow icon="star" title={t('Starred')} meta={draft.starred ? t('In “Starred”, with the other starred tasks') : t('Not starred')} on={draft.starred} onChange={starred => set({ starred })} />
           </div>
           <div className={styles.whenRow}>
             <div className={styles.whenField}>
-              <span className="t-meta-strong">{t('Date')}</span>
-              <button ref={dayAnchor} type="button" className={`${styles.dayButton} t-body`} aria-haspopup="dialog" aria-expanded={picking} onClick={() => setPicking(true)}>
-                <Icon name="calendar" size={20} />
-                <span>{dayRun ? dateShown(dateRun(draft.due!)!, now) : t('No date')}</span>
-              </button>
+              <span className="t-meta-strong" id={`${titleId}-date`}>
+                {t('Date')}
+              </span>
+              <div className={styles.dayField}>
+                <button ref={dayAnchor} type="button" className={`${styles.dayButton} t-body`} aria-haspopup="dialog" aria-expanded={picking} aria-labelledby={`${titleId}-date ${titleId}-day`} onClick={() => setPicking(true)}>
+                  <Icon name="calendar" size={20} />
+                  <span id={`${titleId}-day`}>{dayRun ? dateShown(dateRun(draft.due!)!, now) : t('No date')}</span>
+                </button>
+                {draft.due ? <IconButton icon="close" label={t('Remove the date')} compact className={styles.dayClear} onClick={() => set({ due: null, time: null })} /> : null}
+              </div>
             </div>
             {draft.due ? (
               <SelectField<string>
@@ -308,7 +313,6 @@ export function TaskEditor({ id, closing, under, onClose }: { id: string | null;
                 className={styles.timeField}
               />
             ) : null}
-            {draft.due ? <IconButton icon="close" label={t('Remove the date')} onClick={() => set({ due: null, time: null })} /> : null}
           </div>
           {draft.due && draft.time ? <p className={`${styles.fieldHelp} t-meta`}>{t('Rings on your phones at {time} that day.', { time: draft.time })}</p> : null}
           <DayPicker open={picking} anchor={dayAnchor} day={draft.due} today={today} now={now} none label={t('Date')} onDismiss={() => setPicking(false)} onPick={day => {

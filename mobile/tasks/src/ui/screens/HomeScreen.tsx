@@ -141,7 +141,7 @@ function TodayView({ now, onOpen, onPlan, onReview, onGiveDay }: { now: number; 
       {!view.planned && !view.closed ? (
         <Organic outline="panel" style={styles.panel}>
           <View style={styles.panelHead}>
-            <Icon name="sun" size={24} color={theme.color.waiting} />
+            <Icon name="sun" size={24} color={theme.color.ink} />
             <AppText variant="title" style={styles.grow}>
               {t('Plan your day')}
             </AppText>
@@ -151,14 +151,14 @@ function TodayView({ now, onOpen, onPlan, onReview, onGiveDay }: { now: number; 
               ? t('{left} left from before and {today} for today: pick what the day is for.', { left: view.leftovers.length, today: view.total })
               : t('Pick a few tasks from your lists, or write new ones just for today.')}
           </AppText>
-          <Button icon="sparkle" label={t('Plan')} onPress={onPlan} />
+          <Button icon="sun" label={t('Plan')} onPress={onPlan} />
         </Organic>
       ) : null}
       {view.leftovers.length > 0 ? (
         <View style={styles.leftover}>
           <Icon name="refresh" size={18} color={theme.color.inkMuted} />
           <AppText variant="meta" color={theme.color.inkMuted} style={styles.grow}>
-            {t('{count} from before wait for a decision', { count: view.leftovers.length })}
+            {view.leftovers.length === 1 ? t('A task from before waits for a decision.') : t('{count} tasks from before wait for a decision.', { count: view.leftovers.length })}
           </AppText>
           <Button kind="text" small label={t('Decide')} onPress={() => onReview(leftoverDays[leftoverDays.length - 1])} />
         </View>

@@ -161,7 +161,8 @@ describe('a list', () => {
 
 describe('quick add', () => {
   it('reads a day, a time, a rhythm and a star at the end', () => {
-    expect(readQuickTask('Appeler le garage demain 9h', NOW)).toEqual({ title: 'Appeler le garage', due: '2026-12-08', time: '09:00', repeat: null, starred: false });
+    expect(readQuickTask('Appeler le garage demain 9h', NOW)).toEqual({ title: 'Appeler le garage', due: '2026-12-08', time: '09:00', repeat: null, starred: false, list: null });
+    expect(readQuickTask('Lait #courses demain', NOW)).toMatchObject({ title: 'Lait', due: '2026-12-08', list: 'courses' });
     expect(readQuickTask('Sortir les poubelles tous les lundis', NOW)).toMatchObject({ title: 'Sortir les poubelles', due: '2026-12-07', repeat: { mode: 'schedule', unit: 'week', days: [1] } });
     expect(readQuickTask('Lessive tous les 7 jours après', NOW)).toMatchObject({ title: 'Lessive', repeat: { mode: 'after', every: 7, unit: 'day' } });
     expect(readQuickTask('Pay rent every month *', NOW)).toMatchObject({ title: 'Pay rent', starred: true, repeat: { mode: 'schedule', unit: 'month' }, due: TODAY });
@@ -261,5 +262,19 @@ describe('Google Tasks’ export', () => {
     expect(sub.patch.parentId).toBe(parent.id);
     expect(all.changes.find(change => change.patch.title === 'Old thing')!.patch).toMatchObject({ done: true, doneAt: Date.parse('2026-11-01T10:00:00.000Z') });
     expect(parent.patch.listId).toBe(DEFAULT_LIST_ID);
+  });
+});
+
+describe('a list typed after « # »', () => {
+  it('is found by its name, then by its start, accents aside', async () => {
+    const { findList } = await import('../lists');
+    const lists = [
+      { id: 'a', title: 'Courses du marché', position: 'a1', sort: 'mine', createdAt: 0, deletedAt: null, editedAt: 0 },
+      { id: 'b', title: 'Été', position: 'a2', sort: 'mine', createdAt: 0, deletedAt: null, editedAt: 0 },
+    ] as const;
+    expect(findList(lists, 'courses')?.id).toBe('a');
+    expect(findList(lists, 'ete')?.id).toBe('b');
+    expect(findList(lists, 'my')?.id).toBe('my-tasks');
+    expect(findList(lists, 'nothing')).toBeNull();
   });
 });

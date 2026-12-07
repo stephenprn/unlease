@@ -1,7 +1,8 @@
 /**
  * A task typed in one line (Todoist's quick add): its day and time at the end (« Appeler le garage
  * demain 9h », « Payer le loyer le 1/12 »), a rhythm (« Sortir les poubelles tous les lundis »,
- * « Lessive tous les 7 jours », « every day »), and « * » or « ! » for a star, in French or English.
+ * « Lessive tous les 7 jours », « every day »), « * » or « ! » for a star, and « #courses » for its
+ * list (anywhere in the line, the list found by its name's start), in French or English.
  * What it found is taken out of the title and shown under the field before it is saved.
  */
 import { isoDayOf, readTypedDate } from '@unlease/core/services/dates';
@@ -14,6 +15,8 @@ export interface QuickTask {
   readonly time: string | null;
   readonly repeat: Repeat | null;
   readonly starred: boolean;
+  /** The list named after « # », as typed (`findList` finds it), or null. */
+  readonly list: string | null;
 }
 
 const WEEKDAY_WORDS: readonly (readonly string[])[] = [
@@ -69,6 +72,12 @@ function readRepeat(words: readonly string[]): { readonly repeat: Repeat; readon
 /** What one typed line says, at `now`: its title and what was found at its end. */
 export function readQuickTask(typed: string, now: number): QuickTask {
   let words = typed.trim().split(/\s+/).filter(Boolean);
+  let list: string | null = null;
+  const tag = words.findIndex(word => /^#\S/.test(word));
+  if (tag >= 0) {
+    list = words[tag]!.slice(1);
+    words = words.filter((_, index) => index !== tag);
+  }
   let starred = false;
   if (words[words.length - 1] === '*' || words[words.length - 1] === '!') {
     starred = true;
@@ -103,5 +112,5 @@ export function readQuickTask(typed: string, now: number): QuickTask {
   }
   // A calendar's rhythm needs a day to count from: today's.
   if (repeat && repeat.mode === 'schedule' && !due) due = isoDayOf(now);
-  return { title: cleanTitle(words.join(' ')), due, time, repeat, starred };
+  return { title: cleanTitle(words.join(' ')), due, time, repeat, starred, list };
 }

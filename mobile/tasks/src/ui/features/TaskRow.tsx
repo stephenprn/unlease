@@ -10,7 +10,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { t, tc } from '@unlease/core/i18n';
 import type { Day, Task } from '@unlease/tasks/models/task';
-import { STALE_AFTER } from '@unlease/tasks/models/settings';
 import { setStarred, toggleDone, trash } from '@app/store/actions';
 import { showSnack } from '@shared/app/store/uiStore';
 import { AppText, Button, Checkbox, Icon, IconButton, Tappable } from '@shared/ui/components';
@@ -18,7 +17,6 @@ import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 import { SHAPES } from '@unlease/design/shapes';
-import { deferralWords } from '@unlease/tasks/services/words';
 
 import { rowMeta } from './words';
 
@@ -77,17 +75,18 @@ function TaskRowComponent({ task, done, today, now, listName = null, subtasks = 
           ) : null}
         </View>
         {trailing}
-        <IconButton icon="star" label={task.starred ? t('Unstar') : tc('task', 'Star')} selected={task.starred} onPress={() => setStarred(task.id, !task.starred)} />
+        {/* Starred: the glyph's filled form in ink, no pebble behind it, so a list of starred tasks stays calm. */}
+        <IconButton icon="star" label={task.starred ? t('Unstar') : tc('task', 'Star')} solid={task.starred} color={task.starred ? theme.color.ink : theme.color.inkMuted} onPress={() => setStarred(task.id, !task.starred)} />
       </Tappable>
       {stale ? (
         <View style={styles.stale}>
           <AppText variant="meta" color={theme.color.inkMuted}>
-            {t('{count}: split it, give it a day, or let it go?', { count: deferralWords(Math.max(task.deferrals, STALE_AFTER)) })}
+            {t('Split it, give it a day, or let it go?')}
           </AppText>
           <View style={styles.staleActions}>
-            <Button kind="text" small label={t('Split')} onPress={() => onOpen(task.id)} />
-            {onGiveDay ? <Button kind="text" small label={t('A date')} onPress={() => onGiveDay(task.id)} /> : null}
-            <Button kind="text" small label={t('Let go')} onPress={() => showUndo(t('Task moved to the bin'), trash(task.id))} />
+            <Button kind="text" small icon="indent" label={t('Split it')} onPress={() => onOpen(task.id)} />
+            {onGiveDay ? <Button kind="text" small icon="calendar" label={t('Give it a day')} onPress={() => onGiveDay(task.id)} /> : null}
+            <Button kind="text" small icon="trash" label={t('Let it go')} onPress={() => showUndo(t('Task moved to the bin'), trash(task.id))} />
           </View>
         </View>
       ) : null}

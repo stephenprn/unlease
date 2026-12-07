@@ -140,7 +140,7 @@ export function Review({ day: asked, closing, onClose }: { day: string | null; c
         <p className={`${styles.reviewSummary} t-title`}>{rows.length === 0 ? t('Nothing was planned.') : open.length === 0 ? t('All {count} done. Well done.', { count: done }) : t('{done} of {total} done', { done, total: rows.length })}</p>
         {open.length > 0 ? (
           <>
-            <p className="t-meta">{past ? t('Where does each go now? Those left without a choice wait here.') : t('Where does each go? Those left without a choice wait for tomorrow’s plan.')}</p>
+            <p className={`${styles.reviewLead} t-meta`}>{past ? t('Where does each go now? Those left without a choice wait here.') : t('Where does each go? Those left without a choice wait for tomorrow’s plan.')}</p>
             <ul className={styles.reviewRows}>
               {open.map(task => (
                 <ChoiceRow key={task.id} task={task} choice={choices.get(task.id) ?? null} past={past} today={today} now={now} onChoose={choice => choose(task.id, choice)} />

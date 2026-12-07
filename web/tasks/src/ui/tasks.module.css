@@ -302,8 +302,27 @@
   gap: 4px;
   min-height: 52px;
   padding: 4px 4px 4px 2px;
-  border-radius: var(--row-outer, var(--cut-tab));
+  border-radius: var(--cut-tab);
   transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+/* In a sheet's corner a row's press follows the sheet's curve there (`--row-outer`, from its outline); its other corners keep the row's. */
+.rows > .rowItem:first-child > .row,
+.rows > .rowItem:first-child > .historyRow {
+  border-start-start-radius: var(--row-outer, var(--cut-tab));
+  border-start-end-radius: var(--row-outer, var(--cut-tab));
+}
+
+.rows > .rowItem:last-child > .row,
+.rows > .rowItem:last-child > .historyRow {
+  border-end-start-radius: var(--row-outer, var(--cut-tab));
+  border-end-end-radius: var(--row-outer, var(--cut-tab));
+}
+
+/* A row whose stale question follows keeps its square foot: the question is part of it. */
+.rows > .rowItem:last-child:has(> .stale) > .row {
+  border-end-start-radius: var(--cut-tab);
+  border-end-end-radius: var(--cut-tab);
 }
 
 @media (hover: hover) {
@@ -325,7 +344,7 @@
   justify-content: center;
   gap: 2px;
   align-self: stretch;
-  padding: 9px 4px;
+  padding: 7px 4px;
   border-radius: var(--cut-small);
   color: var(--ink);
   text-decoration: none;
@@ -371,6 +390,11 @@
   opacity: 0.6;
 }
 
+.metaGlyph {
+  flex: none;
+  margin-inline-end: 4px;
+}
+
 .metaPart {
   display: inline-flex;
   align-items: center;
@@ -391,10 +415,10 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 22px;
-  padding: 0 7px;
+  height: 24px;
+  padding: 0 8px;
   border: 1px solid var(--outline);
-  border-radius: var(--cut-detail);
+  border-radius: var(--cut-small);
   color: var(--ink);
   white-space: nowrap;
 }
@@ -418,13 +442,19 @@
   color: color-mix(in srgb, var(--waiting) 70%, var(--ink));
 }
 
-.star {
+.star,
+.rowToggle {
   flex: none;
   color: var(--ink-muted);
 }
 
-.star[aria-pressed='true'] {
+.star[aria-pressed='true'],
+.rowToggle[aria-pressed='true'] {
   color: var(--ink);
+  /* No wash at rest: in a dense list a pebble behind every starred row would shout. Pressed, its tint as any. */
+  --pebble-fill: transparent;
+  /* Starred: the glyph's filled form, in ink, with nothing behind it: a list of starred tasks stays calm. */
+  --icon-solid: 1;
 }
 
 /* Put off often: a calm line under the row, its three ways out. */
@@ -496,32 +526,6 @@
 
 /* ── tasks that come back ───────────────────────────────────────────────── */
 
-.routine {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 4px 6px 4px 8px;
-  border-radius: var(--row-outer, var(--cut-tab));
-}
-
-@media (hover: hover) {
-  .routine:hover {
-    background: color-mix(in srgb, var(--ink) 5%, transparent);
-  }
-}
-
-.routine > .rowMain {
-  flex: 1 1 260px;
-}
-
-.routineActions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-inline-start: auto;
-}
-
 /* The gauge: a thin track on the well, filling toward the rhythm. */
 .gauge {
   display: block;
@@ -570,7 +574,7 @@
   min-height: 56px;
   padding: 8px 12px;
   border: 0;
-  border-radius: var(--row-outer, var(--cut-tab));
+  border-radius: var(--cut-tab);
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -815,24 +819,41 @@ button.historyRow {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  flex: 1 1 200px;
+  flex: 2 1 220px;
 }
 
 .whenField > :global(.t-meta-strong) {
   color: var(--ink-muted);
 }
 
-/* The day: drawn as a field, pressed whole. */
-.dayButton {
+/* The day: drawn as a field, pressed whole; once set, its × at its end. */
+.dayField {
   display: flex;
   align-items: center;
-  gap: 12px;
   min-height: 52px;
-  padding: 0 16px;
+  padding-inline-end: 6px;
   border: 1px solid var(--outline);
   border-radius: var(--cut-field);
   background: var(--field-veil);
   backdrop-filter: var(--field-frost);
+}
+
+.dayField:focus-within {
+  border-color: var(--focus);
+  outline: 1px solid var(--focus);
+}
+
+.dayButton {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  align-self: stretch;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--cut-field);
+  background: transparent;
   color: var(--ink);
   font: inherit;
   text-align: left;
@@ -840,17 +861,20 @@ button.historyRow {
 }
 
 .dayButton > svg {
+  flex: none;
   color: var(--ink-muted);
 }
 
 .dayButton:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 0;
-  border-color: var(--focus);
+  outline: none;
+}
+
+.dayClear {
+  flex: none;
 }
 
 .timeField {
-  flex: 0 1 180px;
+  flex: 1 1 160px;
 }
 
 .fieldHelp {
@@ -982,12 +1006,17 @@ button.historyRow {
   min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: var(--row-outer, var(--cut-tab));
+  border-radius: var(--cut-tab);
   background: transparent;
   color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.dayChoices > li:first-child > .dayChoice {
+  border-start-start-radius: var(--row-outer, var(--cut-tab));
+  border-start-end-radius: var(--row-outer, var(--cut-tab));
 }
 
 .dayChoice > svg {
@@ -1037,7 +1066,7 @@ button.historyRow {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  margin: 0;
+  margin: 0 12px;
   color: var(--ink-muted);
 }
 
@@ -1048,7 +1077,7 @@ button.historyRow {
 }
 
 .planGroupHead {
-  margin: 8px 4px 0;
+  margin: 12px 12px 2px;
   color: var(--ink-muted);
 }
 
@@ -1124,26 +1153,33 @@ button.historyRow {
 /* ── the review ─────────────────────────────────────────────────────────── */
 
 .reviewSummary {
-  margin: 0;
+  margin: 0 12px;
+}
+
+.reviewLead {
+  margin: 4px 12px 0;
+  color: var(--ink-muted);
+  text-wrap: pretty;
 }
 
 .reviewRows {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin: 0;
+  margin: 0 0 8px;
   padding: 0;
   list-style: none;
 }
 
+/* One list on the sheet itself, a hairline between tasks: no card inside the sheet. */
 .reviewRow {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--cut-panel);
-  background: var(--paper);
+  gap: 10px;
+  padding: 14px 12px;
+}
+
+.reviewRow + .reviewRow {
+  border-top: 1px solid var(--hairline);
 }
 
 .reviewTask {
@@ -1169,7 +1205,7 @@ button.historyRow {
   min-height: 36px;
   padding: 0 12px;
   border: 1px solid var(--outline);
-  border-radius: var(--cut-small);
+  border-radius: var(--cut-chip);
   background: transparent;
   color: var(--ink);
   font: inherit;
@@ -1224,10 +1260,18 @@ button.historyRow {
   }
 }
 
-/* The forms beside the page: as wide and as tall as the side sheet (Agenda's « Demander à Claude »). */
-.form {
+/* The forms beside the page: as wide and as tall as the side sheet (Agenda's « Demander à Claude »),
+   whatever their kind sets (a list's frame is narrower). */
+.form.form[data-kind] {
   --frame-width: 100%;
   height: 100%;
+}
+
+/* Under 720px the side sheet is the whole screen, with no handle: its head keeps its top margin. */
+@media (max-width: 719px) {
+  .form > :first-child {
+    padding-top: 12px;
+  }
 }
 
 /* ── the import ─────────────────────────────────────────────────────────── */

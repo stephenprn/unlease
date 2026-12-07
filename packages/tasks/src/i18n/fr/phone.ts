@@ -19,7 +19,6 @@ export const FR_PHONE: Dictionary = {
   '{left} left from before and {today} for today: pick what the day is for.': '{left} restées d’avant et {today} pour aujourd’hui : choisissez à quoi servira la journée.',
   'Pick a few tasks from your lists, or write new ones just for today.': 'Prenez quelques tâches dans vos listes, ou écrivez-en de nouvelles rien que pour aujourd’hui.',
   'A full day: keep what matters most.': 'Une journée pleine : gardez l’essentiel.',
-  '{count} from before wait for a decision': 'D’avant, {count} attendent une décision',
   'Decide': 'Décider',
   'Decided': 'C’est décidé',
   'Add a task for today': 'Ajouter une tâche pour aujourd’hui',
@@ -30,9 +29,6 @@ export const FR_PHONE: Dictionary = {
   'Done ({count})': 'Terminées ({count})',
   'Look back on the day': 'Faire le point',
   'Today was looked back on. Its tasks stay here until midnight.': 'Vous avez fait le point. Les tâches du jour restent ici jusqu’à minuit.',
-  '{count}: split it, give it a day, or let it go?': '{count} : la découper, lui donner une date, ou la laisser ?',
-  'Split': 'Découper',
-  'A date': 'Une date',
   'Let go': 'Laisser',
   'Give it a day': 'Lui donner une date',
   'Out of today, until its day': 'Retirée d’aujourd’hui, jusqu’à sa date',
@@ -103,7 +99,6 @@ export const FR_PHONE: Dictionary = {
   // The plan
   '{count} tasks today, {cap} make a full day': 'Aujourd’hui : {count} sur les {cap} d’une journée pleine',
   '{count} tasks: a full day. Keep what matters most.': '{count} tâches : une journée pleine. Gardez l’essentiel.',
-  'A new task just for today': 'Une nouvelle tâche rien que pour aujourd’hui',
   'Added for today': 'Ajoutée pour aujourd’hui',
   'Left from before': 'Restées d’avant',
   'Due again': 'À refaire',
@@ -129,7 +124,6 @@ export const FR_PHONE: Dictionary = {
   'Nothing comes back yet': 'Rien ne revient pour l’instant',
   'A task that comes back, like the laundry or the groceries, stays when ticked and waits for the next time. Give a task a rhythm in its form.': 'Une tâche qui revient, comme la lessive ou les courses, reste une fois cochée et attend la fois suivante. Donnez un rythme à une tâche dans sa fiche.',
   'next {day}': 'prochaine fois {day}',
-  'For today': 'Pour aujourd’hui',
   'Added to your day': 'Ajoutée à votre journée',
   // History
   'No days kept yet': 'Aucune journée gardée pour l’instant',

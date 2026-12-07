@@ -22,6 +22,8 @@ export interface IconButtonProps {
   readonly onDark?: boolean;
   readonly disabled?: boolean;
   readonly selected?: boolean;
+  /** The glyph's filled form without a selected pebble behind it (a row's star that is on, in a dense list). */
+  readonly solid?: boolean;
   readonly size?: number;
   /** Which turn of the pebble: neighbours differ. */
   readonly shape?: number;
@@ -30,7 +32,7 @@ export interface IconButtonProps {
   readonly style?: StyleProp<ViewStyle>;
 }
 
-function IconButtonComponent({ icon, label, onPress, onLongPress, color, onDark, disabled, selected, size = 24, shape = 0, tone = 'accent', style }: IconButtonProps) {
+function IconButtonComponent({ icon, label, onPress, onLongPress, color, onDark, disabled, selected, solid, size = 24, shape = 0, tone = 'accent', style }: IconButtonProps) {
   const theme = useTheme();
   const accent = !!selected && tone === 'accent';
   // On a dark ground whatever the theme (the photo viewer, the slip): a light line.
@@ -48,7 +50,7 @@ function IconButtonComponent({ icon, label, onPress, onLongPress, color, onDark,
       pebble={shape}
       style={[ICON_PEBBLE, fill, style]}
     >
-      <Icon name={icon} size={size} color={ink} solid={!!selected} />
+      <Icon name={icon} size={size} color={ink} solid={!!selected || !!solid} />
     </Tappable>
   );
 }
