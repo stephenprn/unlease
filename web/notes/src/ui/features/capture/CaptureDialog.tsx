@@ -123,13 +123,12 @@ function CaptureForm({ initial, initialTitle, onClose, onDirty }: { initial: str
     tabs.current?.querySelector<HTMLButtonElement>(`[data-target='${next}']`)?.focus();
   };
 
+  // Only what goes against what one would expect: a link kept unread. Read and filed is the rule, unsaid.
   const help = !server
     ? t('Without a server, the link is kept as it is. Claude reads links from your {app} server: connect it in the Administration.', { app: APP_NAME })
     : !reading
       ? t('The link is kept as it is: add a Claude API key in the Administration to have it read and filed.')
-      : chosen === AUTO
-        ? t('Claude reads the page and files the link in the right collection, or in Unsorted.')
-        : t('Claude reads the page; the link stays in this collection.');
+      : null;
 
   return (
     <DialogFrame
@@ -223,7 +222,7 @@ function CaptureForm({ initial, initialTitle, onClose, onDirty }: { initial: str
           ))}
         </div>
       </div>
-      <p className={`${styles.help} t-meta`}>{help}</p>
+      {help ? <p className={`${styles.help} t-meta`}>{help}</p> : null}
     </DialogFrame>
   );
 }

@@ -251,7 +251,9 @@ describe('collections', () => {
     updateLink(addLink('https://www.exemple.fr/veste', { noteId: mode }), { price: 120, currency: 'EUR' });
     render(<LinesScreen />);
     expect(screen.getByRole('heading', { level: 1, name: 'Collections' })).toBeInTheDocument();
-    expect(screen.getByText(/^Claude lit chaque lien que vous enregistrez/)).toBeInTheDocument();
+    // What a collection is for: behind the head's « i », not a lead.
+    expect(screen.queryByText(/^Claude lit chaque lien que vous enregistrez/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Comment ça marche' })).toBeInTheDocument();
     const tiles = screen.getAllByRole('link');
     expect(tiles.map(tile => tile.getAttribute('aria-label'))).toEqual(['Mode, 1 lien', 'Non classé, 0 lien']);
     expect(within(tiles[0]!).getByText(/^1\slien · 120\s€$/)).toBeInTheDocument();

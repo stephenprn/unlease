@@ -311,10 +311,9 @@ export function LineScreen({ id }: { id: string }) {
         )}
 
         {all === 0 ? (
-          <OutlinedBox kind="panel" className={`${styles.empty} ${settleIn} t-body`}>
-            {inbox
-              ? t('Links Claude doesn’t know where to file arrive here, as do those kept without reading.')
-              : t('No links yet. Paste an address here, or anywhere on this page: Claude will also file the ones that fit here.')}
+          <OutlinedBox kind="panel" className={`${styles.empty} ${settleIn}`}>
+            <p className="t-body-strong">{t('No links yet')}</p>
+            <p className="t-meta">{inbox ? t('Links Claude doesn’t know where to file arrive here.') : t('Paste an address here, or anywhere on this page.')}</p>
           </OutlinedBox>
         ) : null}
         {toRead >= 2 ? (

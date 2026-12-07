@@ -6,7 +6,7 @@ import { memo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import { collectionEmblem } from '@unlease/notes/models/collections';
-import { t } from '@unlease/core/i18n';
+import { t, tx } from '@unlease/core/i18n';
 import { asLineColor } from '@unlease/design/colors';
 import { pebbleTurn } from '@unlease/design/pebbles';
 import { formatPrice, plural, totalPrice } from '@unlease/core/services/format';
@@ -83,8 +83,11 @@ export function LinesScreen() {
   const narrow = useMedia(NARROW);
   return (
     <div className={styles.collections}>
-      <PageHead title={t('Collections')} action={narrow ? { icon: 'plus', label: t('New collection'), onClick: () => setNewLineOpen(true) } : undefined} />
-      <p className={`${styles.intro} t-body`}>{t('Claude reads each link you save and files it in the collection that fits. Each collection’s sentence helps it choose.')}</p>
+      <PageHead
+        title={t('Collections')}
+        info={tx('Claude reads each link you save and files it in the collection that fits. Each collection’s sentence helps it choose.')}
+        action={narrow ? { icon: 'plus', label: t('New collection'), onClick: () => setNewLineOpen(true) } : undefined}
+      />
       <ul className={styles.tiles}>
         {lines.map(line => (
           <Tile key={line.id} id={line.id} />

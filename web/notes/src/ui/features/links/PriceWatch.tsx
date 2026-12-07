@@ -1,9 +1,9 @@
 /**
  * « Suivi des prix » on the link page, under the price, while its collection watches prices and the
- * link is something to buy (`notes/services/priceWatch`): the price before its last change and since
- * when (a drop in the `ok` ink, a rise quiet), when the server last read it, and « Vérifier le
- * prix », busy while the server reads the page, its answer as a slip of its tone. The phone's
- * `PriceWatch`.
+ * link is something to buy (`notes/services/priceWatch`): one line, the price before its last change
+ * and since when (a drop in the `ok` ink, a rise quiet), or else when the server last read it; then
+ * « Vérifier le prix » as a `refresh` pebble, quiet while the server reads the page, its answer as a
+ * slip of its tone. The phone's `PriceWatch`.
  */
 import { useEffect, useState } from 'react';
 
@@ -14,7 +14,7 @@ import { lineModules, moduleFits } from '@unlease/notes/services/modules';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { selectServer, useSettingsStore } from '@shared/app/store/settings';
 import { showSnack } from '@shared/app/store/ui';
-import { Button } from '@shared/ui/components/Button';
+import { IconButton } from '@shared/ui/components/IconButton';
 import { checkPriceNow, runningPriceCheck } from '../../../app/priceWatch';
 import { useLibraryStore } from '../../../app/store/library';
 import styles from './priceWatch.module.css';
@@ -49,13 +49,10 @@ export function PriceWatch({ id, underPrice }: { id: string; underPrice: boolean
 
   return (
     <div className={styles.watch} data-under-price={underPrice || undefined}>
-      {change ? <p className={change.down ? `${styles.drop} t-meta-strong` : 't-meta'}>{change.text}</p> : null}
-      <div className={styles.foot}>
-        <p className="t-meta">{priceCheckedText(link, now)}</p>
-        <Button kind="text" small icon="refresh" busy={checking} onClick={check}>
-          {t('Check the price')}
-        </Button>
-      </div>
+      <p className={change?.down ? `${styles.drop} t-meta-strong` : 't-meta'} aria-live="polite">
+        {change ? change.text : priceCheckedText(link, now)}
+      </p>
+      <IconButton icon="refresh" label={t('Check the price')} size={18} compact disabled={checking} onClick={check} />
     </div>
   );
 }

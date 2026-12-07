@@ -196,11 +196,18 @@
   --edge-color: var(--outline);
   --edge-width: 1.5px;
   --edge-dash: 7 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   margin-top: 16px;
   padding: 36px 28px;
   color: var(--ink-muted);
   text-align: center;
   text-wrap: pretty;
+}
+
+.empty > :global(.t-body-strong) {
+  color: var(--ink);
 }
 
 @media (max-width: 719px) {
@@ -233,17 +240,9 @@
   padding: var(--screen-top) var(--screen-side) var(--screen-foot);
 }
 
-.intro {
-  max-width: 62ch;
-  margin: 10px 0 26px;
-  /* In line with the page's title (`pageHead`, 4 in). */
-  padding: 0 4px;
-  color: var(--ink-muted);
-  text-wrap: pretty;
-}
-
 .tiles {
   display: grid;
+  margin-top: 20px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
   gap: 16px;
 }
@@ -384,11 +383,9 @@
 }
 
 @media (max-width: 719px) {
-  /* The title is up in the top bar here, so the words start just under it, as on the phone. */
-  .intro {
-    margin: 0 0 16px;
-  }
+  /* The title is up in the top bar here, so the tiles start just under it, as on the phone. */
   .tiles {
+    margin-top: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }

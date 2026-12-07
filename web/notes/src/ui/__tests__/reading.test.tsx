@@ -291,7 +291,8 @@ describe('classifying a link', () => {
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('radio', { name: 'Mode' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('radio', { name: 'Mode' })).toHaveFocus();
-    expect(screen.getByText('Claude lit la page ; le lien reste dans cette collection.')).toBeInTheDocument();
+    // Read and filed is the rule: nothing says it.
+    expect(screen.queryByText(/^Claude lit la page/)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Classer' }));
     expect(links()[0]).toMatchObject({ noteId: mode, status: 'pending', autoFile: false });
     expect(useNotesUiStore.getState().transfers).toEqual([]);

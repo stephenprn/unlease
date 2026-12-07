@@ -41,7 +41,6 @@ export const FR_WEB_FEATURES: Dictionary = {
   'Paste an address that starts with http': 'Collez une adresse qui commence par http',
   'The browser won’t read the clipboard: paste with Ctrl+V.': 'Le navigateur refuse la lecture du presse-papiers : collez avec Ctrl+V.',
   'The link is kept as it is: add a Claude API key in the Administration to have it read and filed.': 'Le lien est gardé tel quel : ajoutez une clé API Claude dans l’administration pour qu’il soit lu et rangé.',
-  'Claude reads the page and files the link in the right collection, or in Unsorted.': 'Claude lit la page et range le lien dans la bonne collection, ou dans Non classé.',
   'Claude reads the page; the link stays in this collection.': 'Claude lit la page ; le lien reste dans cette collection.',
   'File a link': 'Classer un lien',
   'Administration': 'Administration',
