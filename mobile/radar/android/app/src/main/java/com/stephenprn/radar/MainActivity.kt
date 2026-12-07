@@ -12,7 +12,9 @@ class MainActivity : ReactActivity() {
   /** Brought back (Recents, or Android recreating it), the link that first opened the task is not followed again. */
   override fun onCreate(savedInstanceState: Bundle?) {
     LaunchIntents.forgetReplayed(this, savedInstanceState)
-    super.onCreate(savedInstanceState)
+    // react-native-screens' fragments are never restored: Android bringing the activity back from a saved
+    // state would crash it (« Screen fragments should never be restored »); React Navigation restores the screens.
+    super.onCreate(null)
   }
 
   /** singleTask: a link (`unlease-radar://subject/<id>`) tapped while the app is open arrives here. */

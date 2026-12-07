@@ -19,7 +19,9 @@ class MainActivity : ReactActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     // Brought back (Recents, or Android recreating it), the intent that first opened the task is not followed again.
     val replayed = LaunchIntents.forgetReplayed(this, savedInstanceState)
-    super.onCreate(savedInstanceState)
+    // react-native-screens' fragments are never restored: Android bringing the activity back from a saved
+    // state would crash it (« Screen fragments should never be restored »); React Navigation restores the screens.
+    super.onCreate(null)
     if (!replayed) IntakeModule.receive(this, intent)
   }
 
