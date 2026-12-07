@@ -8,6 +8,7 @@ import { formatDay, weekdayNames } from '@unlease/core/services/format';
 import type { Task } from '@unlease/tasks/models/task';
 import { todayOf } from '@unlease/tasks/services/days';
 import { listTitle, listView, starredTasks } from '@unlease/tasks/services/lists';
+import { doneOn, lastDoneWords } from '@unlease/tasks/services/repeat';
 import { todayView } from '@unlease/tasks/services/today';
 import { dayProgress, dueChip } from '@unlease/tasks/services/words';
 
@@ -66,7 +67,8 @@ function shortDay(now: number): string {
 
 function row(task: Task, checked: boolean, today: string, now: number): WidgetRow {
   const chip = dueChip(task, today, now);
-  return { id: task.id, title: task.title || t('Untitled task'), meta: chip?.text ?? '', late: chip?.late === true && !checked, checked };
+  const meta = chip?.text ?? (task.repeat && !checked ? lastDoneWords(task, today) : '');
+  return { id: task.id, title: task.title || t('Untitled task'), meta, late: chip?.late === true && !checked, checked };
 }
 
 export function todayPayload(state: LibraryState, now: number): TodayPayload {
@@ -86,7 +88,7 @@ export function listPayload(state: LibraryState, target: string, now: number): L
   const list = state.lists[target];
   if (!list || list.deletedAt !== null) return { v: 1, kind: 'list', id: target, gone: true, title: '', count: '', starred: false, rows: [] };
   const view = listView(target, all, list.sort);
-  return { v: 1, kind: 'list', id: target, gone: false, title: listTitle(list), count: t('{count} to do', { count: view.open.length }), starred: false, rows: view.open.slice(0, WIDGET_LIMITS.rows).map(each => row(each.task, false, today, now)) };
+  return { v: 1, kind: 'list', id: target, gone: false, title: listTitle(list), count: t('{count} to do', { count: view.open.length }), starred: false, rows: view.open.slice(0, WIDGET_LIMITS.rows).map(each => row(each.task, doneOn(each.task, today, dayOf), today, now)) };
 }
 
 export function widgetPayload(kind: 'today' | 'list', target: string, state: LibraryState, now: number): WidgetPayload {

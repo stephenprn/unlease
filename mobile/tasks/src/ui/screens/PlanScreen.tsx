@@ -28,6 +28,7 @@ import type { Theme } from '@shared/ui/theme/theme';
 import { SHAPES } from '@unlease/design/shapes';
 
 import { Gauge } from '../features/Gauge';
+import { ReadLine } from '../features/ReadLine';
 import type { ScreenProps } from '../navigation/types';
 
 const GROUP_NAMES: Readonly<Record<SuggestionGroup, string>> = {
@@ -106,6 +107,7 @@ export function PlanScreen({ navigation }: ScreenProps<'Plan'>) {
           {view.full ? t('{count} tasks: a full day. Keep what matters most.', { count: view.total }) : t('{count} tasks today, {cap} make a full day', { count: view.total, cap: settings.dayCap })}
         </AppText>
         <NewItemField value={typed} onChangeText={setTyped} onSubmit={add} placeholder={t('Find a task, or add one for today')} accessibilityLabel={t('Find a task, or add one for today')} submitLabel={t('Add')} maxLength={TASK_LIMITS.title} keepKeyboard />
+        <ReadLine typed={typed} />
         {added.map(task => (
           <PickRow key={task.id} task={task} chosen line={t('Added for today')} dueness={null} onToggle={() => toggle(task)} />
         ))}

@@ -70,7 +70,7 @@ export function RootNavigator(): React.ReactElement {
     <Stack.Navigator initialRouteName={onboarded ? 'Home' : 'Setup'} screenOptions={{ headerShown: false, animation: 'fade_from_bottom' }}>
       <Stack.Screen name="Setup" component={SetupScreen} />
       <Stack.Screen name="Home" component={HomeScreen} />
-      <Stack.Screen name="Task" component={TaskScreen} />
+      <Stack.Screen name="Task" component={TaskScreen} getId={({ params }) => params?.id ?? params?.title ?? undefined} />
       <Stack.Screen name="Plan" component={PlanScreen} />
       <Stack.Screen name="Review" component={ReviewScreen} />
       <Stack.Screen name="Routines" component={RoutinesScreen} options={DEEPER} />

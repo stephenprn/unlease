@@ -82,6 +82,7 @@ export const FR_PHONE: Dictionary = {
   'Every': 'Tous les',
   'Unit': 'Unité',
   'days': 'jours',
+  'weeks [short]': 'sem.',
   'On': 'Le',
   'Done early or late, the next time counts from the day it was done: right for chores.': 'Faite tôt ou tard, la fois suivante compte à partir du jour où elle a été faite : idéal pour les corvées.',
   'Done, it moves to its next day; missed days are skipped.': 'Faite, elle passe à son jour suivant ; les jours manqués sont sautés.',

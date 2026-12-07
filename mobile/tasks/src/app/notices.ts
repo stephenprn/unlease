@@ -7,7 +7,8 @@
  * background sync and `remindersTask` do the same; a task's « Fait » and « Demain » answer there too.
  */
 import { t } from '@unlease/core/i18n';
-import type { Day } from '@unlease/tasks/models/task';
+import { DEFAULT_LIST_ID, type Day } from '@unlease/tasks/models/task';
+import { DEFAULT_LIST, listTitle } from '@unlease/tasks/services/lists';
 import { APP_NAME } from '@unlease/tasks/brand';
 import { planNotices } from '@unlease/tasks/services/notices';
 import { mustArmAgain, planAlarms, readBook, rememberMode, type AlarmEntry } from '@shared/app/alarms';
@@ -34,10 +35,14 @@ const keyOf = (notice: TaskNotification): string => JSON.stringify([notice.at, n
 export function wantedNotices(now: number): Map<string, TaskNotification> {
   const wanted = new Map<string, TaskNotification>();
   if (!usePrefsStore.getState().ringsHere) return wanted;
-  const { tasks, days, settings } = useLibraryStore.getState();
+  const { tasks, days, settings, lists } = useLibraryStore.getState();
   const closed = new Set<Day>(Object.values(days).filter(day => day.deletedAt === null && day.closedAt !== null).map(day => day.day));
   for (const notice of planNotices(Object.values(tasks), settings, closed, now)) {
-    wanted.set(notice.key, { id: notice.key, kind: notice.kind, at: notice.at, title: notice.title, body: notice.body, taskId: notice.taskId, day: notice.day });
+    // A task's own words under its title, else its list's name, so the notification never stands bare.
+    const task = notice.taskId ? tasks[notice.taskId] : undefined;
+    const list = task ? (lists[task.listId] ?? (task.listId === DEFAULT_LIST_ID ? DEFAULT_LIST : undefined)) : undefined;
+    const body = notice.body || (list ? listTitle(list) : '');
+    wanted.set(notice.key, { id: notice.key, kind: notice.kind, at: notice.at, title: notice.title, body, taskId: notice.taskId, day: notice.day });
   }
   return wanted;
 }

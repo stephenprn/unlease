@@ -103,6 +103,23 @@ export function readQuickTask(typed: string, now: number): QuickTask {
     while (words.length > 1 && ['le', 'pour', 'on', 'by', 'for', 'a', 'à', 'at'].includes(foldText(words[words.length - 1]!))) words = words.slice(0, -1);
     break;
   }
+  // A time alone (« 18h », « à 9h30 », « 7pm »): today, or tomorrow once it has gone by.
+  if (!due && words.length > 1) {
+    const clock = /^(\d{1,2})(?:([h:])(\d{2})?)?\s*(am|pm)?$/i.exec(words[words.length - 1]!);
+    if (clock && (clock[2] || clock[4])) {
+      let hours = Number(clock[1]);
+      const minutes = clock[3] ? Number(clock[3]) : 0;
+      if (clock[4]) hours = (hours % 12) + (clock[4].toLowerCase() === 'pm' ? 12 : 0);
+      if (hours <= 23 && minutes <= 59) {
+        time = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+        const at = new Date(now);
+        const passed = at.getHours() * 60 + at.getMinutes() >= hours * 60 + minutes;
+        due = isoDayOf(passed ? now + 86_400_000 : now);
+        words = words.slice(0, -1);
+        while (words.length > 1 && ['a', 'à', 'at', 'vers'].includes(foldText(words[words.length - 1]!))) words = words.slice(0, -1);
+      }
+    }
+  }
   // A rhythm on a weekday starts on its next one.
   if (repeat && repeat.mode === 'schedule' && !due && repeat.unit === 'week' && repeat.days.length === 1) {
     const today = new Date(now);

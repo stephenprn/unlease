@@ -67,6 +67,18 @@ export function backToList(task: Task): TaskChange {
 }
 
 /**
+ * Out of the day for good, at a review (« Dans sa liste »): back to its list only, and a task the day
+ * held by its own date loses that date too (one on a calendar's rhythm skips to its next day), or it
+ * would come straight back.
+ */
+export function outOfDay(task: Task, today: Day): TaskChange {
+  const change = backToList(task);
+  if (!fallsOn(task, today)) return change;
+  if (task.repeat?.mode === 'schedule') return { ...change, patch: { ...change.patch, due: nextScheduled(task.repeat, task.due ?? today, today) } };
+  return { ...change, patch: { ...change.patch, due: null, time: null } };
+}
+
+/**
  * Put off to a later day (`to`): counted. A task whose own day was the promise moves its day; one
  * only planned moves its plan.
  */

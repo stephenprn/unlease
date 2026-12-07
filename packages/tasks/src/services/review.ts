@@ -1,7 +1,8 @@
 /**
  * Deciding what becomes of a day's open tasks: at the evening's review (« Faire le point »), or the
  * next morning for what was left over. Each open task gets one of: done after all, another day
- * (tomorrow, today for yesterday's, or a day picked: counted as put off), back to its list, or let
+ * (tomorrow, today for yesterday's, or a day picked: counted as put off), back to its list (its date
+ * taken off when the date is what held it in the day), or let
  * go (to the bin, with « Annuler »). Making a specific plan for what is unfinished is what lets it
  * go out of mind (Masicampo and Baumeister, 2011), so every choice names a place for the task. The
  * day is written down with what was decided, and closed at its review.
@@ -10,7 +11,7 @@ import type { DayEntry, TaskDay } from '../models/day';
 import type { Day, Task } from '../models/task';
 import { addDays } from './days';
 import { dayChange, dayEntries, outcomeOf, type DayChange } from './history';
-import { backToList, complete, putOff, type TaskChange } from './plan';
+import { complete, outOfDay, putOff, type TaskChange } from './plan';
 
 export type ReviewChoice =
   | { readonly task: string; readonly kind: 'moved'; readonly to: Day }
@@ -43,7 +44,7 @@ export function reviewChanges(
         decided.push(outcomeOf(task, choice.to, today, choice.to === addDays(day, 1) ? 'tomorrow' : 'moved'));
         break;
       case 'list':
-        out.push(backToList(task));
+        out.push(outOfDay(task, today));
         decided.push(outcomeOf(task, null, today, 'list'));
         break;
       case 'dropped':

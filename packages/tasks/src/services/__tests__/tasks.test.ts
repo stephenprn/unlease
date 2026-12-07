@@ -124,6 +124,14 @@ describe('the history', () => {
     expect(changes.find(each => each.id === open.id)!.patch).toMatchObject({ planned: '2026-12-08', deferrals: 1 });
   });
 
+  it('takes a task dated today out of the day at the review, its date with it', () => {
+    const dated = task({ due: TODAY, time: '10:00' });
+    const bins = task({ due: TODAY, repeat: { mode: 'schedule', every: 1, unit: 'week', days: [1] } });
+    const changes = reviewChanges(TODAY, TODAY, [dated, bins], undefined, [{ task: dated.id, kind: 'list' }, { task: bins.id, kind: 'list' }], { now: NOW, close: false, dayOf });
+    expect(changes.find(each => each.id === dated.id)!.patch).toMatchObject({ due: null, time: null, planned: null });
+    expect(changes.find(each => each.id === bins.id)!.patch).toMatchObject({ due: '2026-12-14' });
+  });
+
   it('reads the days gone by from what was done, newest first', () => {
     const routine = task({ repeat: { mode: 'free', every: 1, unit: 'day', days: [] }, doneDays: ['2026-12-01', '2026-12-05'] });
     const days = historyDays([routine], [], TODAY, dayOf);
@@ -167,6 +175,10 @@ describe('quick add', () => {
     expect(readQuickTask('Lessive tous les 7 jours après', NOW)).toMatchObject({ title: 'Lessive', repeat: { mode: 'after', every: 7, unit: 'day' } });
     expect(readQuickTask('Pay rent every month *', NOW)).toMatchObject({ title: 'Pay rent', starred: true, repeat: { mode: 'schedule', unit: 'month' }, due: TODAY });
     expect(readQuickTask('Demain', NOW).title).toBe('Demain');
+    // NOW is 10:00: 18h is today, 9h30 tomorrow.
+    expect(readQuickTask('Appeler maman à 18h', NOW)).toMatchObject({ title: 'Appeler maman', due: TODAY, time: '18:00' });
+    expect(readQuickTask('Courir 9h30', NOW)).toMatchObject({ title: 'Courir', due: '2026-12-08', time: '09:30' });
+    expect(readQuickTask('Acheter 2 pains', NOW)).toMatchObject({ title: 'Acheter 2 pains', due: null });
   });
 });
 

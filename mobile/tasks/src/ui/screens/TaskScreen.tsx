@@ -45,7 +45,8 @@ interface Draft {
 
 type Preset = 'none' | 'day' | 'week' | 'month' | 'year' | 'after' | 'free';
 
-const UNIT_NAMES: Readonly<Record<RepeatUnit, string>> = { day: tx('days'), week: tx('weeks'), month: tx('months'), year: tx('years') };
+// Short: four segments share a phone's width (« semaines » would be cut).
+const UNIT_NAMES: Readonly<Record<RepeatUnit, string>> = { day: tx('days'), week: tx('weeks [short]'), month: tx('months'), year: tx('years') };
 
 /** The query a link handed (`title`, `notes`, `ref`), as the package reads one. */
 const queryOf = (params: Record<string, string | undefined>): string =>

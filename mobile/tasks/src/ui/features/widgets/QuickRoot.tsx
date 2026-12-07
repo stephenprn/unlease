@@ -19,6 +19,7 @@ import { useAppLifecycle } from '@shared/app/hooks/useAppLifecycle';
 import { showSnack } from '@shared/app/store/uiStore';
 import { duration } from '@shared/ui/theme/motion';
 import { useTheme } from '@shared/ui/theme/ThemeProvider';
+import { ReadLine } from '../ReadLine';
 import { AppText, Icon, ListRow, NewItemField, Sheet, SheetScrim, SheetScroll, Snackbar } from '@shared/ui/components';
 
 export interface QuickLaunch {
@@ -71,6 +72,7 @@ function QuickAdd({ target }: { target: string }) {
     <Sheet visible={open} onDismiss={dismiss} title={target === 'today' ? t('Add a task for today') : t('Add to {list}', { list: where })} keepsKeyboard>
       <View style={styles.body}>
         <NewItemField value={typed} onChangeText={setTyped} onSubmit={add} placeholder={t('New task')} accessibilityLabel={t('New task')} submitLabel={t('Add')} maxLength={TASK_LIMITS.title} keepKeyboard autoFocus />
+        <ReadLine typed={typed} />
         <AppText variant="meta" color={theme.color.inkMuted} style={styles.hint}>
           {added > 0 ? t('{count} added. Another, or close.', { count: added }) : t('A day and a time at the end are read: “Call the garage tomorrow 9am”.')}
         </AppText>

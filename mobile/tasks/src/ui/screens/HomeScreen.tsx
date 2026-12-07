@@ -40,6 +40,7 @@ import { SHAPES } from '@unlease/design/shapes';
 
 import { DaySheet } from '../features/DaySheet';
 import { ListNameDialog } from '../features/ListDialogs';
+import { ReadLine } from '../features/ReadLine';
 import { showUndo, TaskRow } from '../features/TaskRow';
 import { Drawer, type DrawerPlace } from '../navigation/Drawer';
 import type { HomePlace, ScreenProps } from '../navigation/types';
@@ -137,6 +138,12 @@ function TodayView({ now, onOpen, onPlan, onReview, onGiveDay }: { now: number; 
             {view.full ? ` · ${t('A full day: keep what matters most.')}` : ''}
           </AppText>
         ) : null}
+        {/* Planned already: the planner stays a tap away, to add more to the day. */}
+        {view.planned || view.closed ? (
+          <View style={styles.headActions}>
+            <Button kind="tonal" small icon="sun" label={t('Plan')} onPress={onPlan} />
+          </View>
+        ) : null}
       </View>
       {!view.planned && !view.closed ? (
         <Organic outline="panel" style={styles.panel}>
@@ -174,6 +181,7 @@ function TodayView({ now, onOpen, onPlan, onReview, onGiveDay }: { now: number; 
         keepKeyboard
         style={styles.field}
       />
+      <ReadLine typed={typed} style={styles.read} />
       {view.open.map(row => (
         <TaskRow key={row.task.id} task={row.task} done={false} today={today} now={now} listName={listName(row.task.listId)} stale={row.stale} onOpen={onOpen} onGiveDay={onGiveDay} />
       ))}
@@ -224,8 +232,9 @@ function ListView({ listId, now, onOpen, onRename, onDelete }: { listId: string;
         <IconButton icon="more" label={t('List actions')} onPress={() => setMenu(true)} />
       </View>
       <NewItemField value={typed} onChangeText={setTyped} onSubmit={add} placeholder={t('Add a task')} accessibilityLabel={t('Add a task')} submitLabel={t('Add')} maxLength={TASK_LIMITS.title} keepKeyboard style={styles.field} />
+      <ReadLine typed={typed} style={styles.read} />
       {view.open.map(row => (
-        <TaskRow key={row.task.id} task={row.task} done={false} today={today} now={now} subtasks={row.children} onOpen={onOpen} />
+        <TaskRow key={row.task.id} task={row.task} done={doneOn(row.task, today, dayOf)} today={today} now={now} subtasks={row.children} onOpen={onOpen} />
       ))}
       {view.open.length === 0 ? <EmptyLine glyph="check" text={view.done.length > 0 ? t('All done here.') : t('No tasks yet: add one above.')} align="center" /> : null}
       {view.done.length > 0 ? (
@@ -459,11 +468,13 @@ function makeStyles(theme: Theme) {
     chipNew: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: theme.color.dashed, ...corners(SHAPES.chip) },
     place: { gap: 2 },
     head: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 8, gap: 2 },
+    headActions: { flexDirection: 'row', gap: 8, marginTop: 10 },
     listHead: { flexDirection: 'row', alignItems: 'center', paddingLeft: 24, paddingRight: 8, paddingTop: 8, paddingBottom: 8 },
     panel: { marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 16, paddingVertical: 16, gap: 10, backgroundColor: theme.color.paper, borderWidth: 1, borderColor: theme.color.hairline, boxShadow: theme.lift.card },
     panelHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     leftover: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, marginBottom: 4, paddingLeft: 14, paddingRight: 4, paddingVertical: 4, backgroundColor: theme.color.paperHigh, ...corners(SHAPES.tab) },
     field: { marginHorizontal: 12, marginBottom: 4 },
+    read: { marginHorizontal: 12, marginTop: -2, marginBottom: 6 },
     fold: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, marginHorizontal: 6, marginTop: 8, paddingHorizontal: 22, ...corners(SHAPES.tab) },
     turned: { transform: [{ rotate: '180deg' }] },
     review: { alignItems: 'center', marginTop: 12 },
