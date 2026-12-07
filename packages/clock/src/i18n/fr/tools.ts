@@ -64,8 +64,6 @@ export const FR_TOOLS = {
   'Stop all': 'Tout arrêter',
   'Stopwatch at zero': 'Chronomètre à zéro',
   'Stopwatch': 'Chronomètre',
-  'The + button adds a city: a friend’s, a trip’s, your office’s. Its time, day or night there, and how far ahead it is.': 'Le bouton + ajoute une ville : celle d’un proche, d’un voyage, de votre bureau. Son heure, le jour ou la nuit là-bas, et l’écart avec ici.',
-  'The + button saves the ones you start again and again: pasta, tea, eggs… each with its label.': 'Le bouton + enregistre ceux que vous relancez souvent : pâtes, thé, œufs… chacun avec son libellé.',
   'Timer deleted': 'Minuteur supprimé',
   'Timer saved': 'Minuteur enregistré',
   'Timer sound': 'Son du minuteur',

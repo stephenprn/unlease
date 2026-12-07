@@ -78,9 +78,7 @@ export const FR_SCREENS: Dictionary = {
   '{app} · the news you follow, searched by Claude on your server': '{app} · l’actualité que vous suivez, cherchée par Claude sur votre serveur',
   '{app}’s notifications are turned off: they are allowed in Android’s settings.': 'Les notifications de {app} sont refusées : elles se donnent dans les réglages d’Android.',
   'Big news on a subject you follow: a release, a result, a date set': 'Une grande nouvelle sur un sujet suivi : une sortie, un résultat, une date fixée',
-  'Each subject can still be kept quiet from its menu.': 'Chaque sujet peut encore être rendu silencieux depuis son menu.',
   'Important news': 'Nouvelles importantes',
   'Important: {subject}': 'Important : {subject}',
   'What is new on the subjects you follow, at their hour': 'Ce qui est nouveau sur les sujets que vous suivez, à leur heure',
-  'Without a server, nothing is searched: {app} needs one, where Claude reads the news.': 'Sans serveur, rien n’est cherché : {app} en a besoin, c’est là que Claude lit l’actualité.',
 };
