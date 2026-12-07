@@ -4,6 +4,8 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-07
+
 ### Added
 
 - **Tasks, a new app: your to-do lists, and each day planned from them and looked back on.** On Android and on the web, with or without a server. Update the server before installing the app.
@@ -340,7 +342,8 @@ The first release: the Unlease server and four apps, Carnet, Pages, Contacts and
 - French and English.
 - A demo on GitHub Pages (https://stephenprn.github.io/unlease/): the four web apps with made-up notes, pages, people and events and a server simulated in the page, so nothing leaves the browser. Each release updates it.
 
-[Unreleased]: https://github.com/stephenprn/unlease/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/stephenprn/unlease/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/stephenprn/unlease/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/stephenprn/unlease/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/stephenprn/unlease/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/stephenprn/unlease/compare/v0.2.0...v0.3.0

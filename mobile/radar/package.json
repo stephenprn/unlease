@@ -1,6 +1,6 @@
 {
   "name": "@unlease/radar-mobile",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Radar for Android: the subjects Unlease follows for you, Claude’s short summary of what is new on each with its sources, rung at your hour, in React Native.",
   "license": "MIT",
   "repository": {

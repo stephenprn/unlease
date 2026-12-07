@@ -1,6 +1,6 @@
 {
   "name": "@unlease/calendar-mobile",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Agenda for Android: the calendar of Unlease (events, repeats, reminders, labels, subscriptions, holidays, birthdays), in React Native.",
   "license": "MIT",
   "repository": {

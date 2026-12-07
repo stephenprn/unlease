@@ -1,6 +1,6 @@
 {
   "name": "@unlease/tasks-mobile",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Tasks for Android: your to-do lists, the tasks that come back, and the day you plan from them each morning and look back on each evening, in React Native.",
   "license": "MIT",
   "repository": {
