@@ -1456,6 +1456,21 @@ Carnet's six (Actions rapides, Classer un lien, Collection, Notes d'un label, Li
 - **The quick window:** a translucent window over the home screen that is its own scrim (150, decelerate; `SheetScrim` off), the app's own sheet rising in it: "Classer un lien" (`LinkCaptureSheet`), a list's new items, a new note, a picker as list rows. A link added closes it at once; a slip says where it went (1.6s).
 - **A new note there** (`QuickNoteSheet`): « Nouvelle note » or « Nouvelle liste », the editor's fields as the form's (« Titre », then « Note » or the items one after another, the keyboard kept), the photos picked or taken first as a strip of 72-high frames above them, and what it wears at its foot as on its editor (the label's); « Enregistrer » in its foot. Saved, the slip says « Note enregistrée » or « Liste enregistrée »; closed on something typed, it asks first.
 
+## The Quiet Interface
+
+People read about a fifth of a screen's words (NN/g): every word, line and border earns its place, or goes. These rules bind every app on both clients; where an older passage of this document asks for more words, these win.
+
+- **A row is a title and at most one line.** The line holds at most two facts that exist and matter now (a day, a count, a place), the most telling first; an empty or default fact is never shown (« Mon ordre », « Mes tâches » in its own list, « Détails »). Everything else lives in the detail the row opens. A known state is a small glyph (`refresh`, `bell`, `star`), not a word.
+- **Say it once.** A subtitle under a title adds a fact or goes; nothing repeats its screen's or section's name; a count shown in the navigation is not repeated in the head; a fact shown on a row is not repeated in a line under it.
+- **Labels are a last resort.** A value whose form says what it is (a date, a time, « 3 tâches ») stands alone: never « Faites : 2 », « Date : … ».
+- **Helper text only prevents a mistake,** on one line, under the field it helps; it never restates the label nor explains a standard control. What a setting or a feature is for goes in its section's info card (the « i » beside the title), opened on demand.
+- **A setting's line shows its value,** never an explanation: « 08:30 · en semaine », « 6 tâches », « Attendent une décision ». A switch's title says what « on » does, in a few words.
+- **Leads go.** No sentence under a page title, no introduction above a list; a hint that teaches a feature appears once, in context (an empty state, a field's placeholder), never on every visit.
+- **An empty place is one heading, at most one short sentence, and its one action.**
+- **One primary action per screen;** the rest are text buttons, menus or icons. A head holds at most two actions.
+- **Slips are one line** and one action at most.
+- **Fewer containers:** spacing groups first; a sheet, a border or a well only where spacing cannot. Never a card inside a card.
+
 ## Do's and Don'ts
 
 The checklist; each line's detail is in its section above.
