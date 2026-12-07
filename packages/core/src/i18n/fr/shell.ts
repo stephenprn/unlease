@@ -274,7 +274,6 @@ export const FR_SHELL: Dictionary = {
   'One type at a time': 'Un seul type à la fois',
   'Search and open (also Ctrl+K)': 'Chercher et ouvrir (aussi Ctrl+K)',
   'Open in a new tab': 'Ouvrir dans un nouvel onglet',
-  'Titles first, then the content. Accents, the start of a word and typos are understood.': 'Les titres d’abord, puis le contenu. Les accents, les débuts de mots et les fautes de frappe sont compris.',
   'Preview': 'Aperçu',
   'All': 'Tout',
   'Today': 'Aujourd’hui',

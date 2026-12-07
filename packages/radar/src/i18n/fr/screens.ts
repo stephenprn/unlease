@@ -2,12 +2,11 @@
 import type { Dictionary } from '@unlease/core/i18n';
 
 export const FR_SCREENS: Dictionary = {
+  'Add what you want to keep up with: a phone, a team, a company, an event.': 'Ajoutez ce que vous voulez suivre : un téléphone, une équipe, une entreprise, un événement.',
   '{cost}, from your Claude budget.': '{cost}, sur votre budget Claude.',
   'A date like 07/19/2026.': 'Une date comme 07/19/2026.',
   'A date like 19/07/2026.': 'Une date comme 19/07/2026.',
-  'About a minute or two. You can leave: it carries on without you.': 'Une minute ou deux. Vous pouvez partir : la recherche continue sans vous.',
   'Add to Agenda': 'Ajouter à l’agenda',
-  'Add what you want to keep up with: a phone, a team, a company, an event. Claude sums up what is new on it, with its sources, and tells you at the hour you choose.': 'Ajoutez ce que vous voulez suivre : un téléphone, une équipe, une entreprise, un événement. Claude résume ce qui est nouveau, avec ses sources, et vous prévient à l’heure choisie.',
   'As you would search for it: “Pixel 11 GrapheneOS”, “Euro 2026”, “electricity prices in France”.': 'Comme vous le chercheriez : « Pixel 11 GrapheneOS », « Euro 2026 », « prix de l’électricité en France ».',
   'At': 'À',
   'At {hour}': 'À {hour}',
@@ -19,7 +18,6 @@ export const FR_SCREENS: Dictionary = {
   'Checked {when}: nothing new since the last summary': 'Vérifié {when} : rien de neuf depuis le dernier résumé',
   'Claude is reading the news on this subject, in every language…': 'Claude lit l’actualité de ce sujet, dans toutes les langues…',
   'Claude is searching; the news shows here in a minute or two.': 'Claude cherche ; les nouvelles s’affichent ici dans une minute ou deux.',
-  'Claude looks for the latest news on “{subject}” on news sites, blogs, forums and social networks, in every language.': 'Claude cherche les dernières nouvelles de « {subject} » dans la presse, les blogs, les forums et les réseaux sociaux, dans toutes les langues.',
   'Claude searches a little before, so the news is fresh when it rings.': 'Claude cherche un peu avant, pour que les nouvelles soient fraîches quand elles sonnent.',
   'Claude searches your subjects once a key is set in the Administration.': 'Claude cherchera vos sujets dès qu’une clé sera ajoutée dans l’Administration.',
   'Dates to come': 'Dates à venir',

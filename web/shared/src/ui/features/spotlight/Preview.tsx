@@ -37,7 +37,6 @@ function Tips() {
   ];
   return (
     <div className={styles.tips}>
-      <p className={`${styles.tipsLead} t-body`}>{t('Titles first, then the content. Accents, the start of a word and typos are understood.')}</p>
       <dl className={styles.tipList}>
         {tips.map(([key, what]) => (
           <div key={key}>

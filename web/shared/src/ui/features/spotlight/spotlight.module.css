@@ -758,10 +758,6 @@
   padding-top: 2px;
 }
 
-.tipsLead {
-  color: var(--ink-muted);
-}
-
 .tipList {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

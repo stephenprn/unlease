@@ -100,7 +100,7 @@ function Favorites() {
       {all.length === 0 ? (
         <NoContactsYet />
       ) : favorites.length === 0 ? (
-        <EmptyState scene="label" title={t('No favourites')} text={t('A contact’s star puts them here, within reach, and in the phone’s quick calls widget.')} />
+        <EmptyState scene="label" title={t('No favourites')} text={t('A contact’s star puts them here and in the quick calls widget.')} />
       ) : (
         <FavoriteCards contacts={favorites} />
       )}

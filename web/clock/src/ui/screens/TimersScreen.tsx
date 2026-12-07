@@ -72,12 +72,12 @@ export function TimersScreen() {
           ))}
         </ul>
       ) : (
-        <EmptyLine glyph="timer" text={t('Save the ones you start again and again from “New timer”: pasta, tea, eggs… each with its label.')} action={{ label: t('New timer'), onClick: openNewTimer }} />
+        <EmptyLine glyph="timer" text={t('Save the ones you start again and again.')} action={{ label: t('New timer'), onClick: openNewTimer }} />
       )}
 
       <p className={`${styles.where} t-meta`}>
         <Icon name="info" size={16} />
-        <span>{t('A timer started here rings only while this page is open. Saved timers are on your phones too.')}</span>
+        <span>{t('A timer started here rings only while this page is open.')}</span>
       </p>
     </div>
   );

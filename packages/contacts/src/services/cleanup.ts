@@ -66,7 +66,7 @@ export const CLEANUP_TOOL_WORDS: Readonly<Record<CleanupTool, CleanupToolWords>>
     glyph: 'copy',
     title: tx('Duplicates'),
     lead: tx('Contacts with the same email, number or name. Merging keeps the first, completes it with what the others have besides, and moves the others to the bin.'),
-    empty: tx('Everyone appears once. After an import, come back here: duplicate contacts gather here.'),
+    empty: tx('Everyone appears once.'),
   },
   countryCodes: {
     glyph: 'globe',

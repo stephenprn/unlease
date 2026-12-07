@@ -70,7 +70,7 @@ export function WorldScreen() {
           ))}
         </ul>
       ) : (
-        <EmptyLine glyph="globe" text={t('Add the cities you follow: a friend’s, a trip’s, your office’s. Their time, day or night there, and how far ahead they are.')} action={{ label: t('Add a city'), onClick: openCitySearch }} />
+        <EmptyLine glyph="globe" text={t('Add the cities you follow.')} action={{ label: t('Add a city'), onClick: openCitySearch }} />
       )}
       <CityDialog clock={openedClock && openedClock.deletedAt === null ? openedClock : null} onDismiss={() => setOpened(null)} />
     </div>

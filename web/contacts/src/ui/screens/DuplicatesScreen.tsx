@@ -143,7 +143,7 @@ export function DuplicatesScreen() {
         />
       </div>
       {groups.length === 0 ? (
-        <EmptyState scene="label" title={t('No duplicates')} text={t('Everyone appears once. After an import, come back here: duplicate contacts gather here.')} />
+        <EmptyState scene="label" title={t('No duplicates')} text={t('Everyone appears once.')} />
       ) : (
         groups.map((group, index) => <Group key={group.ids.join(',')} group={group} onGone={() => focusOnAfter(screen.current, index)} />)
       )}

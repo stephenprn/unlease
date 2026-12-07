@@ -51,7 +51,7 @@ export const FR_WEB: Dictionary = {
   'Create a contact, or import yours from Google: on contacts.google.com, “Export”, then drop the file here.': 'Créez un contact, ou importez ceux de Google : sur contacts.google.com, « Exporter », puis déposez le fichier ici.',
   'No results for “{query}”': 'Aucun résultat pour « {query} »',
   'No favourites': 'Aucun favori',
-  'A contact’s star puts them here, within reach, and in the phone’s quick calls widget.': 'L’étoile d’un contact le met ici, à portée de main, et dans le widget d’appels rapides du téléphone.',
+  'A contact’s star puts them here and in the quick calls widget.': 'L’étoile d’un contact le met ici et dans le widget d’appels rapides.',
   'This label no longer exists': 'Ce libellé n’existe plus',
   'No one with this label': 'Personne avec ce libellé',
   'Open a contact and give them this label, or select several in the list.': 'Ouvrez un contact et ajoutez-lui ce libellé, ou sélectionnez-en plusieurs dans la liste.',
@@ -112,7 +112,6 @@ export const FR_WEB: Dictionary = {
   '{contacts} merged': '{contacts} fusionnés',
   'Merge all': 'Tout fusionner',
   'Contacts with the same email, number or name. Merging keeps the first, completes it with what the others have besides, and moves the others to the bin.': 'Les contacts qui ont le même e-mail, le même numéro ou le même nom. La fusion garde le premier, le complète avec ce que les autres ont en plus, et met les autres à la corbeille.',
-  'Everyone appears once. After an import, come back here: duplicate contacts gather here.': 'Chaque personne n’apparaît qu’une fois. Après un import, revenez ici : les contacts en double s’y rassemblent.',
 
   // Maps, gift ideas, mentions
   'Maps': 'Cartes',

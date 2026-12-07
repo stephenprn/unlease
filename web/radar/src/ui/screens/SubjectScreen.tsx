@@ -214,8 +214,7 @@ function SubjectView({ state, now }: { state: SubjectState; now: number }) {
       ) : searching ? (
         <OutlinedBox kind="panel" lift="card" className={`${styles.sheet} ${styles.waiting} paper`}>
           <div className={styles.track} aria-hidden="true" />
-          <p className="t-body">{t('Claude looks for the latest news on “{subject}” on news sites, blogs, forums and social networks, in every language.', { subject: subject.title })}</p>
-          <p className="t-meta">{t('About a minute or two. You can leave: it carries on without you.')}</p>
+          <p className="t-body">{t('Claude is searching; the news shows here in a minute or two.')}</p>
         </OutlinedBox>
       ) : subject.checkedAt !== null ? (
         <EmptyLine glyph="newspaper" text={t('Nothing recent on this subject yet: Claude looks again on its next search.')} />
@@ -275,7 +274,7 @@ export function SubjectScreen({ id }: { id: string | null }) {
       ) : shown ? (
         <SubjectView key={shown.subject.id} state={shown} now={now} />
       ) : states.length === 0 ? (
-        <EmptyState scene="radar" title={t('No subjects followed yet')} text={t('Add what you want to keep up with: a phone, a team, a company, an event. Claude sums up what is new on it, with its sources, and tells you at the hour you choose.')}>
+        <EmptyState scene="radar" title={t('No subjects followed yet')} text={t('Add what you want to keep up with: a phone, a team, a company, an event.')}>
           <Button kind="tonal" icon="plus" onClick={openNewSubject}>
             {t('Follow a subject')}
           </Button>
