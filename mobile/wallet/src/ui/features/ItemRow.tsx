@@ -22,7 +22,8 @@ function ItemRowComponent({ item, today, onOpen }: { item: WalletItem; today: st
   const ink = theme.line[itemInk(item)];
   const glyph = item.kind === 'document' && d.docType ? documentTypeGlyph(d.docType) : itemGlyph(item);
   const what = item.kind === 'document' && d.docType ? documentTypeName(d.docType) : kindName(item.kind);
-  const meta = (d.ticket ? [ticketWhenWords(d.ticket, today), routeWords(d.ticket)] : [what, d.issuer, d.docDate ? formatIsoDay(d.docDate) : '']).filter(Boolean).join(' · ');
+  // Two facts at most, the most telling first (DESIGN.md, « The Quiet Interface »).
+  const meta = (d.ticket ? [ticketWhenWords(d.ticket, today), routeWords(d.ticket)] : [what, d.issuer, d.docDate ? formatIsoDay(d.docDate) : '']).filter(Boolean).slice(0, 2).join(' · ');
   // In the archive, why it is there; else how soon it expires, or how many pages it holds.
   const archived = archiveReason(item, today);
   const expiry = expiryOf(item, today);
