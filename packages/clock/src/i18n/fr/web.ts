@@ -8,7 +8,7 @@ export const FR_WEB: Dictionary = {
   'New alarm at {time}': 'Nouvelle alarme à {time}',
   'New alarm “{label}”': 'Nouvelle alarme « {label} »',
   'Edit the alarm at {time}': 'Modifier l’alarme de {time}',
-  'Your alarms ring on your phones with {app} for Android, never in this browser.': 'Vos alarmes sonnent sur vos téléphones avec {app} pour Android, jamais dans ce navigateur.',
+  'Your alarms ring on your phones, never in this browser.': 'Vos alarmes sonnent sur vos téléphones, jamais dans ce navigateur.',
   'Set one here: it rings on every phone with {app}.': 'Réglez-en une ici : elle sonnera sur chaque téléphone qui a {app}.',
 
   // An alarm's form

@@ -16,11 +16,10 @@ import { noResults, searchSummary } from '@unlease/core/services/searchWords';
 import type { Briefing } from '@unlease/radar/models/briefing';
 import type { Subject } from '@unlease/radar/models/subject';
 import { briefingWhen } from '@unlease/radar/services/days';
-import { isOver, nextSearchAt, refreshPending, ringHour } from '@unlease/radar/services/schedule';
+import { isOver, refreshPending, ringHour } from '@unlease/radar/services/schedule';
 import { searchRadar } from '@unlease/radar/services/search';
 import { subjectStates, type SubjectState } from '@unlease/radar/services/subjects';
 import { followWords, searchError } from '@unlease/radar/services/words';
-import { formatReminder } from '@unlease/core/services/format';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { useQuery } from '@shared/app/store/search';
@@ -74,9 +73,8 @@ function Chips({ states, shown }: { states: readonly SubjectState[]; shown: stri
   );
 }
 
-/** What the last search came to, in one line under the subject's name. */
+/** What the last search came to, in one line under the subject's name, when it is news: searching, failed, or nothing new. */
 function StatusLine({ subject, briefings, now, onRetry }: { subject: Subject; briefings: readonly Briefing[]; now: number; onRetry: () => void }) {
-  const settings = useRadarStore(state => state.settings);
   if (refreshPending(subject)) {
     return (
       <p className={`${styles.status} t-meta`} role="status">
@@ -96,17 +94,12 @@ function StatusLine({ subject, briefings, now, onRetry }: { subject: Subject; br
       </p>
     );
   }
-  const parts: string[] = [];
+  // At rest, the head's line says it all: only a search that found nothing new since the summary shown says so.
   const latest = briefings[0];
-  if (subject.checkedAt !== null) {
-    parts.push(latest && subject.checkedAt > latest.at + 60_000 ? t('Checked {when}: nothing new since the last summary', { when: formatRelative(subject.checkedAt, now) }) : t('Checked {when}', { when: formatRelative(subject.checkedAt, now) }));
-  }
-  const next = nextSearchAt(subject, settings, now);
-  if (next !== null && next > now) parts.push(t('next search {when}', { when: formatReminder(next, now).toLowerCase() }));
-  if (parts.length === 0) return null;
+  if (subject.checkedAt === null || !latest || subject.checkedAt <= latest.at + 60_000) return null;
   return (
     <p className={`${styles.status} t-meta`} role="status">
-      {parts.join(' · ')}
+      {t('Checked {when}: nothing new since the last summary', { when: formatRelative(subject.checkedAt, now) })}
     </p>
   );
 }

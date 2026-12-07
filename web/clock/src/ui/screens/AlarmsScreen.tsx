@@ -109,7 +109,7 @@ export function AlarmsScreen() {
   const where = (
     <p className={`${styles.where} t-meta`}>
       <Icon name="phone" size={16} />
-      <span>{t('Your alarms ring on your phones with {app} for Android, never in this browser.', { app: APPS.clock.name })}</span>
+      <span>{t('Your alarms ring on your phones, never in this browser.')}</span>
     </p>
   );
   const week_ = searching ? null : (
