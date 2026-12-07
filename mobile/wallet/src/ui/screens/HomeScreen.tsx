@@ -233,9 +233,6 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
             <Button kind="text" icon={archive ? 'chevronDown' : 'archive'} label={t('Archive · {count}', { count: plural(plan.archived.length, 'item [wallet]', 'items [wallet]') })} onPress={() => setArchive(!archive)} style={styles.archive} />
             {archive ? (
               <>
-                <AppText variant="meta" style={styles.summary}>
-                  {t('Past tickets, used coupons and expired cards: kept and found by search, out of the way.')}
-                </AppText>
                 <View style={styles.list}>
                   {plan.archived.map(item => (
                     <ItemRow key={item.id} item={item} today={today} onOpen={open} />
@@ -247,7 +244,7 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
         ) : null}
       </>
     ) : (
-      <EmptyState scene="cards" title={t('No cards yet')} text={t('Your loyalty cards, gift cards, coupons and tickets, and the card to show in an emergency, ready at the till and the gate.')} style={styles.empty}>
+      <EmptyState scene="cards" title={t('No cards yet')} text={t('Loyalty cards, coupons, tickets and your emergency card.')} style={styles.empty}>
         <Button kind="tonal" icon="plus" label={t('Add a card')} onPress={() => add('card')} />
       </EmptyState>
     );
@@ -256,7 +253,7 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
     const people = [...new Set(papers.map(item => item.details.personContactId ?? ''))];
     body =
       papers.length === 0 ? (
-        <EmptyState scene="papers" title={t('No papers yet')} text={t('Your identity card, passport, driving licence and health insurance card: both sides, their numbers and when they expire.')} style={styles.empty}>
+        <EmptyState scene="papers" title={t('No papers yet')} text={t('Identity card, passport, driving licence, health card.')} style={styles.empty}>
           <Button kind="tonal" icon="plus" label={t('Add a paper')} onPress={() => add('idCard')} />
         </EmptyState>
       ) : (
@@ -276,7 +273,7 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
     const old = documents.filter(item => stale.has(item.id) && (type === null || (item.details.docType ?? 'other') === type));
     body =
       documents.length === 0 ? (
-        <EmptyState scene="documents" title={t('No documents yet')} text={t('Tax notices, payslips, leases, insurance certificates, warranties: scanned or added as PDF, filed by type, kept as long as they must be.')} style={styles.empty}>
+        <EmptyState scene="documents" title={t('No documents yet')} text={t('Tax notices, payslips, leases, warranties: scans or PDFs.')} style={styles.empty}>
           <Button kind="tonal" icon="plus" label={t('Add a document')} onPress={() => add('document')} />
         </EmptyState>
       ) : (
