@@ -20,7 +20,6 @@ import type { Subject } from '@unlease/radar/models/subject';
 import { briefingWhen } from '@unlease/radar/services/days';
 import { isOver, nextSearchAt, refreshPending, ringHour } from '@unlease/radar/services/schedule';
 import { searchRadar } from '@unlease/radar/services/search';
-import { APP_NAME } from '@unlease/radar/brand';
 import { RADAR_SETTINGS_PLACES } from '@unlease/radar/services/settingsPlaces';
 import { subjectStates, type SubjectState } from '@unlease/radar/services/subjects';
 import { followWords, searchError } from '@unlease/radar/services/words';
@@ -175,10 +174,7 @@ function SubjectView({ state, now, onEdit, onBinned }: { state: SubjectState; no
       ) : searching ? (
         <Organic outline="panel" style={styles.panel}>
           <ReadingTrack width={120} />
-          <AppText variant="body">{t('Claude looks for the latest news on “{subject}” on news sites, blogs, forums and social networks, in every language.', { subject: subject.title })}</AppText>
-          <AppText variant="meta" color={theme.color.inkMuted}>
-            {t('About a minute or two. You can leave: it carries on without you.')}
-          </AppText>
+          <AppText variant="body">{t('Claude is searching; the news shows here in a minute or two.')}</AppText>
         </Organic>
       ) : subject.checkedAt !== null ? (
         <EmptyLine glyph="newspaper" text={t('Nothing recent on this subject yet: Claude looks again on its next search.')} />
@@ -299,7 +295,7 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
     );
   else if (states.length === 0)
     body = (
-      <EmptyState scene="radar" title={t('No subjects followed yet')} text={t('Add what you want to keep up with: a phone, a team, a company, an event. Claude sums up what is new on it, with its sources, and tells you at the hour you choose.')} style={styles.empty}>
+      <EmptyState scene="radar" title={t('No subjects followed yet')} text={t('Add what you want to keep up with: a phone, a team, a company, an event.')} style={styles.empty}>
         <Button kind="tonal" icon="plus" label={t('Follow a subject')} onPress={add} />
       </EmptyState>
     );
@@ -322,7 +318,7 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
   return (
     <View style={styles.screen}>
       <Ground />
-      <SearchHeader query={query} onQuery={setQuery} onMenu={() => setDrawerOpen(true)} placeholder={APP_WORDS.radar.search} onServer={() => navigation.navigate('Admin', { section: 'server' })} localText={t('Without a server, nothing is searched: {app} needs one, where Claude reads the news.', { app: APP_NAME })} />
+      <SearchHeader query={query} onQuery={setQuery} onMenu={() => setDrawerOpen(true)} placeholder={APP_WORDS.radar.search} onServer={() => navigation.navigate('Admin', { section: 'server' })} localText={t('Nothing is searched without a server.')} />
       <EdgeScrollView contentContainerStyle={[styles.content, { paddingBottom: FAB_CLEARANCE + 24 }]} keyboardShouldPersistTaps="handled" refreshControl={pullToSync}>
         <SyncLine />
         {body}

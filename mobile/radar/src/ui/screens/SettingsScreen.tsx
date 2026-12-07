@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Keyframe } from 'react-native-reanimated';
 
-import { t } from '@unlease/core/i18n';
+import { t, tx } from '@unlease/core/i18n';
 import { SETTINGS_SECTIONS } from '@unlease/core/services/settingsSearch';
 import { SHAPES } from '@unlease/design/shapes';
 import { APP_NAME } from '@unlease/radar/brand';
@@ -64,6 +64,9 @@ function HourStepper({ hour, onChange }: { hour: string; onChange: (hour: string
   );
 }
 
+/** When the news rings, in the section's info card: its rows show only their values. */
+const NEWS_INFO = tx('When a subject’s news rings, unless it has its own hour. Claude searches a little before; a quiet day rings nothing. Each subject can still be kept quiet from its menu.');
+
 export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
   const styles = useThemedStyles(makeStyles);
   const hour = useLibraryStore(s => s.settings.notifyAt);
@@ -73,13 +76,12 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
       <Ground />
       <TopBar title={t('Settings')} onBack={() => navigation.goBack()} />
       <SettingsScroll section={route.params?.section} contentContainerStyle={styles.content}>
-        <Section title={t('News')} anchor={RADAR_SETTINGS_SECTION}>
+        <Section title={t('News')} info={NEWS_INFO} anchor={RADAR_SETTINGS_SECTION}>
           <View style={styles.block}>
             <AppText variant="metaStrong">{t('Notification hour')}</AppText>
             <HourStepper hour={hour} onChange={setDefaultHour} />
-            <AppText variant="meta">{t('When a subject’s news rings, unless it has its own hour. Claude searches a little before; a quiet day rings nothing.')}</AppText>
           </View>
-          <SwitchRow icon="phone" title={t('Notify on this phone')} supporting={t('Each subject can still be kept quiet from its menu.')} value={ringsHere} onChange={on => void ringHere(on)} />
+          <SwitchRow icon="phone" title={t('Notify on this phone')} value={ringsHere} onChange={on => void ringHere(on)} />
         </Section>
         <BackgroundSyncSection />
 

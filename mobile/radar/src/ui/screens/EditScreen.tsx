@@ -86,7 +86,7 @@ export function EditScreen({ navigation, route }: ScreenProps<'Edit'>) {
             help={model && isClaudeModel(model) ? t('{cost}, from your Claude budget.', { cost: costLine(draft.every, model) }) : undefined}
           />
           <SwitchRow icon="bell" title={t('Notify me')} supporting={t('When a search finds something new; never for a quiet day.')} value={draft.notify} onChange={notify => set({ notify })} />
-          {draft.notify && draft.every !== 'manual' ? <PickerField label={t('At')} value={hourShown} onPress={() => setSheet('hour')} help={t('Claude searches a little before, so the news is fresh when it rings.')} /> : null}
+          {draft.notify && draft.every !== 'manual' ? <PickerField label={t('At')} value={hourShown} onPress={() => setSheet('hour')} /> : null}
           <TextField
             label={t('Follow until')}
             optional
