@@ -101,7 +101,6 @@ export const FR_WEB: Dictionary = {
   'Take it out of my day': 'La retirer de ma journée',
   'Add to my day': 'Ajouter à ma journée',
   // Importing
-  'Your lists and tasks from Google Takeout': 'Vos listes et vos tâches depuis Google Takeout',
   'Drop the archive here as it is, or the Tasks.json file inside it.': 'Déposez l’archive ici telle quelle, ou le fichier Tasks.json qu’elle contient.',
   'Drop the .zip archive or Tasks.json': 'Déposez l’archive .zip ou Tasks.json',
   'or click to choose it': 'ou cliquez pour le choisir',

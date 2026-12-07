@@ -33,6 +33,7 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ### Changed
 
+- Every app says less: a row shows its title and at most one line of what matters, a setting shows its value, and what explains a section opens from its « i ». Leads under titles, repeated counts and helper sentences that prevented no mistake are gone, on the phones and on the web.
 - **Breaking:** Carnet's reminders move to Tasks. Once the server runs Tasks, each note's reminder still to come (or missed this last week) becomes a task on its day and time, pointing back at its note, and Carnet no longer sets, shows or rings reminders. To keep them ringing, turn Tasks on in the Administration (it is on by default on a new server) and install Tasks' Android app; a reminder missed more than a week ago is left as it was. On a note, « Ajouter à Tasks » opens Tasks' form filled with it; Carnet's Actions rapides widget offers « Tâche » where it offered « Rappel », and the reminders it had armed on a phone are disarmed.
 - Agenda shows your tasks with a day (from Tasks) where it showed Carnet's reminders: on their day, at their time when they have one, late ones in « Aujourd'hui », where « Fait » ticks them; the layer « Tâches » can be hidden as before. Tapping one opens it in Tasks.
 

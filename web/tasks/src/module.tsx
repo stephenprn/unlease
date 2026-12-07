@@ -69,7 +69,6 @@ export const tasksModule: AppModule = {
   settingsSections: TASKS_SETTINGS,
   importer: {
     source: () => 'Google Tasks',
-    meta: () => t('Your lists and tasks from Google Takeout'),
     Wizard: TasksImport,
   },
   emptyBin: () => emptyBin(),
