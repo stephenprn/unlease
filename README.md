@@ -96,7 +96,7 @@ Unlease is eight apps you run yourself, in place of Google's: **Carnet** for Kee
 **Replaces Google Calendar.** Every view from the day to the year, repeating events, reminders and subscriptions, with your contacts' birthdays, your tasks' days and the public holidays beside your events.
 
 <p align="center">
-  <a href="https://demo.unlease.org/agenda/?lang=en"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/agenda-dark.jpg"><img src="docs/images/agenda-light.jpg" alt="A week in Agenda: the weather on each day, two birthdays from Contacts and a public holiday at the top, a reminder from Carnet among the team stand-ups, a lunch and the dentist, and the line marking now"></picture></a>
+  <a href="https://demo.unlease.org/agenda/?lang=en"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/agenda-dark.jpg"><img src="docs/images/agenda-light.jpg" alt="A week in Agenda: the weather on each day, two birthdays from Contacts and tasks from Tasks at the top, a task with its time among the team stand-ups, a site visit, a lunch and the dentist, and the line marking now"></picture></a>
 </p>
 
 <details>
@@ -153,26 +153,31 @@ Unlease is eight apps you run yourself, in place of Google's: **Carnet** for Kee
 
 ### <img src="docs/images/marks/wallet.svg" width="28" height="28" align="top" alt=""> Wallet
 
-**Replaces Google Wallet.** Your loyalty cards, identity papers and important documents, encrypted on your devices before they reach your server: the cards ready at the till, the papers behind your fingerprint.
+**Replaces Google Wallet.** Your loyalty cards, tickets, coupons, identity papers and important documents, encrypted on your devices before they reach your server: the cards ready at the till, today's ticket on top, the papers behind your fingerprint.
 
 <p align="center">
-  <a href="https://demo.unlease.org/wallet/?lang=en"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/wallet-dark.jpg"><img src="docs/images/wallet-light.jpg" alt="The cards in Wallet: loyalty cards, a gift card with its balance and an emergency card, each a tile of its own colour, the most used first"></picture></a>
+  <a href="https://demo.unlease.org/wallet/?lang=en"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/wallet-dark.jpg"><img src="docs/images/wallet-light.jpg" alt="The cards in Wallet: today's two train tickets on top, a concert ticket coming up, then the cards, each a tile of its own colour: an emergency card, loyalty cards with their points, a gift card with its balance and a coupon about to expire, and the archive at the foot"></picture></a>
 </p>
 
 <details>
 <summary><b>Everything Wallet does</b></summary>
 
 - **End-to-end encrypted**: a passphrase of yours, with a recovery kit to print, seals every card and paper on the device; your server, Seafile and your backups only hold sealed bytes, and a script opens a backup with the recovery kit, without the apps.
-- **Cards at the till**: loyalty cards, gift cards with their balance and an emergency card, the most used first; opened, the barcode shows black on white with the screen brightened (13 formats), the number under it.
-- **Papers**: identity card, passport, driving licence, health insurance card and residence permit, both sides, with their expiry dates. « Copy to send » makes a watermarked PDF that names who it is for; « Fill in with Claude » reads a paper's fields when you ask, keeping nothing.
+- **Cards at the till**: loyalty cards with their points, gift cards with their balance and PIN, badge cards and an emergency card, the most used first; opened, the barcode shows black on white with the screen brightened (13 formats), the number under it.
+- **Tickets and coupons**: a train, plane, coach, boat or event ticket keeps its barcode, hours, seat, gate and booking reference, today's on top and the next ones under « Coming up », one tap from Agenda; a coupon keeps its offer and code until used. Past tickets, used coupons and expired cards go to the archive by themselves. An Apple Wallet pass (`.pkpass`), as airlines, railways and shops send them, fills one in; it is read on your device, its issuer never contacted.
+- **Papers**: identity card, passport, driving licence, health insurance card and residence permit, both sides, with their expiry dates. « Copy to send » makes a watermarked PDF that names who it is for; « Fill in with Claude » reads a paper's, a ticket's or a card's fields when you ask, keeping nothing.
 - **Documents** filed by type (taxes, bills, housing, health…), with how long each must be kept in France, and those you may now throw away.
-- **On Android**: the cards open at once, the papers with your fingerprint or screen lock; it locks again when it leaves the screen, and stays out of screenshots and the recent apps. In a browser the passphrase opens it for a visit.
+- **On Android**: the cards open at once, the papers with your fingerprint or screen lock; it locks again when it leaves the screen, and stays out of screenshots and the recent apps. Reminders ring before a paper or a coupon ends and before a ticket leaves; a Quick Settings tile opens the cards; a `.pkpass` from your mail, or a ticket's PDF shared to it, opens a new card's form. In a browser the passphrase opens it for a visit.
 
 </details>
 
 ### <img src="docs/images/marks/radar.svg" width="28" height="28" align="top" alt=""> Radar
 
 **Replaces Google Alerts and Google News.** The subjects you follow (« Pixel 11 GrapheneOS », « Euro 2026 »): Claude reads what is new on each across news sites, blogs, forums and social networks, in every language, and sums it up in a few lines with its sources, at the hour you choose. It needs your server and a Claude key.
+
+<p align="center">
+  <a href="https://demo.unlease.org/radar/?lang=en"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/radar-dark.jpg"><img src="docs/images/radar-light.jpg" alt="A subject in Radar, a phone system's next version: today's summary marked new and important, four points each followed by the numbers of its sources, two dates to come with « Add to Agenda », the five sources with their site, language and day, and an earlier summary folded below"></picture></a>
+</p>
 
 <details>
 <summary><b>Everything Radar does</b></summary>
@@ -190,6 +195,10 @@ Unlease is eight apps you run yourself, in place of Google's: **Carnet** for Kee
 ### <img src="docs/images/marks/tasks.svg" width="28" height="28" align="top" alt=""> Tasks
 
 **Replaces Google Tasks.** Your to-do lists, with their stars, subtasks and days, and each morning the day you plan from them: what is left over from yesterday, the chores that come back due, the starred ones. In the evening you look back on it, every unfinished task gets a place, and each day is kept in a history.
+
+<p align="center">
+  <a href="https://demo.unlease.org/tasks/?lang=en"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tasks-dark.jpg"><img src="docs/images/tasks-light.jpg" alt="My day in Tasks: two of six done, one task left from before to decide on, a field to add a task for today, four tasks with their day, time, list or star, one put off three times offering to split it, give it a day or let it go, and the done ones folded"></picture></a>
+</p>
 
 <details>
 <summary><b>Everything Tasks does</b></summary>
@@ -210,8 +219,8 @@ Unlease is eight apps you run yourself, in place of Google's: **Carnet** for Kee
 | On Android | `carnet-vX.Y.Z.apk` | `pages-vX.Y.Z.apk` | `agenda-vX.Y.Z.apk` | `contacts-vX.Y.Z.apk` | `clock-vX.Y.Z.apk` | `wallet-vX.Y.Z.apk` | `radar-vX.Y.Z.apk` | `tasks-vX.Y.Z.apk` |
 | Without a server | ✓ | ✓ | ✓ | ✓ | ✓ (no weather) | ✓ | – | ✓ |
 | Home-screen widgets | 6 | – | 5 | 2 | 5 | – | – | 2 |
-| Moves in from | Google Keep (Takeout) | – | Google Calendar (iCalendar) | Google Contacts (vCard, CSV), the phone | – | – | – | Google Tasks (Takeout) |
-| With Claude | reads and files links | answers about your pages | answers about your week | – | – | fills in a paper's fields | searches and sums up the news | – |
+| Moves in from | Google Keep (Takeout) | – | Google Calendar (iCalendar) | Google Contacts (vCard, CSV), the phone | – | Apple Wallet passes (.pkpass) | – | Google Tasks (Takeout) |
+| With Claude | reads and files links | answers about your pages | answers about your week | – | – | fills in a card, a ticket or a paper | searches and sums up the news | – |
 
 ## How the apps behave
 
@@ -221,8 +230,9 @@ The eight apps are one suite: on the phone and on the web they look, move and an
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/android-dark.jpg"><img src="docs/images/android-light.jpg" alt="The four Android apps side by side: Carnet's wall of notes, a page in Pages, a week in Agenda and the list in Contacts"></picture>
 </p>
 
-- **Content slides under the bars, it isn't sliced by them.** As a list or a form scrolls under a bar or a form's buttons, its edge gently dissolves, only while there is more beyond; where it simply runs off the screen, it just goes.
-- **Every empty place says so**, and what fills it: a small paper collage on a whole screen, one line in a picker or a menu, both arriving with a little motion.
+- **Bars meet what scrolls with a clean line.** A header or a form's buttons draw one hairline once content runs under them, none at rest; a soft fade only says a sideways row or a small panel holds more.
+- **Every empty place says so**, in a heading and its one action: a small paper collage on a whole screen, one line in a picker or a menu, both arriving with a little motion.
+- **Quiet screens.** A row is a title and at most one line, a setting shows its value, and what a section is for opens from its « i ».
 - **Gestures (Android):** a sheet follows your finger from anywhere and closes with a pull down; rows slide to act (a link done, a contact called or texted), clicking as they pass the point where they will act, and acting only when you let go; pull a list down to sync; Back closes what is open first, then a search or a narrowed list, then leaves.
 - **Transitions:** going deeper slides in, a form rises over the screen, menus grow from where you opened them; what you remove fades and the rest close ranks, what you add settles in. Android's "Remove animations" and your browser's "Reduce motion" are honoured.
 - **Keys (web):** `C` makes something new, `/` searches, `?` lists every key, `Esc` closes, `Ctrl`+`K` opens the spotlight, in every app.
@@ -236,7 +246,7 @@ Each app keeps its own data, all of it on your one server, so each can show what
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/links-dark.jpg">
-  <img src="docs/images/links-light.jpg" alt="One person seen from the four apps, in the demo. In the middle, Léa Martin's card in Contacts: her birthday, the dinner at hers seen together, and what mentions her. A page in Pages, Trip to Lisbon, mentions her; a Carnet note, Léa's birthday, mentions her and carries a reminder that Agenda shows tomorrow at 18:00; Agenda shows her birthday and the dinner at hers.">
+  <img src="docs/images/links-light.jpg" alt="One person seen from the four apps, in the demo. In the middle, Léa Martin's card in Contacts: her birthday, the dinner at hers seen together, and what mentions her. A page in Pages, Trip to Lisbon, mentions her; a Carnet note, Léa's birthday, mentions her and became a task, which Agenda shows tomorrow at 18:00; Agenda shows her birthday and the dinner at hers.">
 </picture>
 
 ## How it runs
@@ -279,7 +289,7 @@ You need a machine with Docker. One container runs the whole suite, whatever app
 ```yaml
 services:
   unlease:
-    image: ghcr.io/stephenprn/unlease:latest   # or a release, such as 0.1.1
+    image: ghcr.io/stephenprn/unlease:latest   # or a release, such as 0.5.0
     init: true
     restart: unless-stopped
     environment:

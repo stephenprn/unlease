@@ -209,7 +209,7 @@ figure { margin: 0; }
 /**
  * One person seen from the four apps, in the demo's English records: Léa's card in the middle, reached
  * from the trip's page that mentions her, the note about her birthday dinner, and her birthday and the
- * dinner at hers in Agenda; quieter, the note's reminder in Agenda. A card holds only what a thread
+ * dinner at hers in Agenda; quieter, the task the note became (« Add to Tasks »), on its day in Agenda. A card holds only what a thread
  * starts from or ends at, and no thread crosses a card.
  */
 export function linksPage(design, brand, scheme) {
@@ -253,7 +253,7 @@ export function linksPage(design, brand, scheme) {
       <div class="sheet card note" id="c-note">
         <span class="strong">Léa’s birthday</span>
         <span>Book a table for six on Saturday evening, around Oberkampf.</span>
-        <div class="chips"><span class="chip" id="c-reminder">${glyph('bell', 15)}Tomorrow, 18:00</span><span class="who-chip" id="c-lea">${glyph('person', 15, 'var(--muted)')}Léa Martin</span></div>
+        <div class="chips"><span class="who-chip" id="c-lea">${glyph('person', 15, 'var(--muted)')}Léa Martin</span></div>
       </div>
     </section>
     <section>${appHead('pages')}
@@ -273,7 +273,7 @@ export function linksPage(design, brand, scheme) {
   </section>
   <section class="right">${appHead('calendar')}
     <div class="sheet panel agenda" id="agenda">
-      <div class="day"><span class="meta strong">Tomorrow</span>${event('a-reminder', glyph('bell', 17, 'var(--ochre)'), '18:00 Léa’s birthday', 'var(--ochre-wash)')}</div>
+      <div class="day"><span class="meta strong">Tomorrow</span>${event('a-task', glyph('checklist', 17, 'var(--ochre)'), '18:00 Book a table', 'var(--ochre-wash)')}</div>
       <div class="day"><span class="meta strong">${days.birthday}</span>${event('a-bday', glyph('cake', 17, 'var(--pink)'), 'Léa Martin’s birthday', 'var(--pink-wash)')}${event('a-dinner', dot('var(--pink)'), '20:00 Dinner at Léa’s', 'var(--well)')}</div>
     </div>
   </section>
@@ -284,8 +284,8 @@ export function linksPage(design, brand, scheme) {
       { from: { item: '#p-lea', sheet: '#page', side: 'right' }, to: { item: '#k-page', sheet: '#person', side: 'left' } },
       { from: { item: '#a-bday', sheet: '#agenda', side: 'left' }, to: { item: '#k-bday', sheet: '#person', side: 'right' }, reach: 40 },
       { from: { item: '#a-dinner', sheet: '#agenda', side: 'left' }, to: { item: '#k-dinner', sheet: '#person', side: 'right' }, reach: 40 },
-      // The note's reminder in Agenda: quieter.
-      { from: { item: '#c-note', side: 'right', along: 0.2 }, to: { item: '#a-reminder', sheet: '#agenda', side: 'left' }, label: 'reminder', quiet: true },
+      // The task the note became, on its day in Agenda: quieter.
+      { from: { item: '#c-note', side: 'right', along: 0.2 }, to: { item: '#a-task', sheet: '#agenda', side: 'left' }, label: 'task', quiet: true },
     ],
   );
 }

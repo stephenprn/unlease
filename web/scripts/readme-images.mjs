@@ -78,6 +78,16 @@ const CLOSEUPS = {
     size: { width: 1440, height: 1000 },
     roots: page => [page.locator('main').first()],
   },
+  radar: {
+    path: '/radar',
+    size: { width: 1440, height: 1300 },
+    roots: page => [page.locator('main').first()],
+  },
+  tasks: {
+    path: '/tasks',
+    size: { width: 1440, height: 1300 },
+    roots: page => [page.locator('main').first()],
+  },
 };
 
 /**
