@@ -122,7 +122,7 @@ def scaled(rows, size):
 
 
 # The phone apps whose widgets lay the grain (tools/widgets/build_widget_resources.mjs).
-WIDGET_APPS = ('notes', 'contacts', 'calendar', 'clock')
+WIDGET_APPS = ('notes', 'contacts', 'calendar', 'clock', 'tasks')
 
 
 def widget_tiles():
