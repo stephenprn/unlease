@@ -233,10 +233,10 @@ export function FeedsScreen() {
   };
   return (
     <div className={`${styles.screen} ${styles.narrowScreen}`}>
-      <PageHead title={t('Other calendars')} />
-      <p className={`${styles.lead} t-body`}>
-        {t('Subscribe to a calendar by its address: in Google Calendar, the calendar’s Settings, “Secret address in iCal format”; or a CalDAV calendar’s (a mailbox’s, Nextcloud’s…), with its login. The server reads it again every six hours; its events stay read-only.')}
-      </p>
+      <PageHead
+        title={t('Other calendars')}
+        info={t('Subscribe to a calendar by its address: in Google Calendar, the calendar’s Settings, “Secret address in iCal format”; or a CalDAV calendar’s (a mailbox’s, Nextcloud’s…), with its login. The server reads it again every six hours; its events stay read-only.')}
+      />
       <form className={styles.form} onSubmit={form.onSubmit(add)} noValidate>
         <TextField
           label={t('Calendar address')}

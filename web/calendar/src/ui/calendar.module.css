@@ -2329,14 +2329,6 @@ li.person {
   justify-content: flex-end;
 }
 
-/* A line under a page's title (what labels do here), on the title's column. */
-.headNote {
-  margin: 0;
-  padding: 0 4px;
-  color: var(--ink-muted);
-  text-wrap: pretty;
-}
-
 /*
  * A calendar on its panel (« Autres agendas »): its line (its switch, its name, its tools at the line's
  * end, each centred on the 52 field even when a problem shows under it), what it says, its colours.

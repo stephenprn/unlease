@@ -26,7 +26,6 @@ import { Link } from '@shared/ui/router';
 import { useListMotion } from '@shared/ui/useListMotion';
 import { createLabel, deleteLabel, renameLabel, setLabelColor } from '../../app/store/actions';
 import { useCalendarStore } from '../../app/store/library';
-import styles from '../calendar.module.css';
 import { ColorPicker } from '../features/ColorPicker';
 import { paths } from '../routes';
 
@@ -135,10 +134,7 @@ export function LabelsScreen() {
   };
   return (
     <div className={page.page}>
-      <div>
-        <PageHead title={t('Labels')} />
-        <p className={`${styles.headNote} t-meta`}>{t('A label sorts your events and gives them its colour; untick it in the navigation to hide its events.')}</p>
-      </div>
+      <PageHead title={t('Labels')} info={t('A label sorts your events and gives them its colour; untick it in the navigation to hide its events.')} />
       <section className={page.labels}>
         <form
           className={page.labelNew}
