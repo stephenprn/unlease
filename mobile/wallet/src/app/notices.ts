@@ -8,7 +8,7 @@
  * the background sync and `remindersTask` do the same, with the cards open from the Keystore.
  */
 import { t } from '@unlease/core/i18n';
-import { today as todayOf, wallToInstant } from '@unlease/calendar/services/time';
+import { deviceZone, today as todayOf, wallToInstant } from '@unlease/calendar/services/time';
 import { plannedReminders } from '@unlease/wallet/services/expiry';
 import { isArchived, ticketNoticeAt } from '@unlease/wallet/services/passes';
 import { itemTitle, reminderWords, ticketWhenWords } from '@unlease/wallet/services/words';
@@ -46,7 +46,7 @@ export function wantedNotices(now: number): Map<string, WalletNotice> {
     const item = open.find(each => each.id === planned.itemId)!;
     const words = reminderWords(planned.kind, itemTitle(item), planned.daysBefore);
     const id = `wallet-end-${planned.itemId}-${planned.daysBefore}`;
-    wanted.set(id, { id, itemId: planned.itemId, at: wallToInstant(`${planned.day}T${MORNING}`, ''), title: words.title, body: words.body, ticket: false });
+    wanted.set(id, { id, itemId: planned.itemId, at: wallToInstant(`${planned.day}T${MORNING}`, deviceZone()), title: words.title, body: words.body, ticket: false });
   }
   for (const item of open) {
     const ticket = item.details.ticket;
