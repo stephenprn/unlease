@@ -7,7 +7,6 @@ export const FR_PHONE: Dictionary = {
   '“Ask Claude” about the calendar': '« Demander à Claude » sur l’agenda',
   '{app} · your calendar, at home': '{app} · votre agenda, chez vous',
   '{day}, today': '{day}, aujourd’hui',
-  '{events} in the bin': '{events} dans la corbeille',
   '{events} in an .ics file': '{events} dans un fichier .ics',
   '{events} already in the calendar': '{events} déjà dans l’agenda',
   '{events} exported': '{events} exportés',
@@ -145,7 +144,6 @@ export const FR_PHONE: Dictionary = {
   'All events': 'Tous les événements',
   'Every event in the bin will be deleted for good, on all your devices.': 'Tous les événements de la corbeille seront supprimés définitivement, sur tous vos appareils.',
   'Work, Football club…': 'Travail, Club de foot…',
-  'An .ics file: Google Calendar’s export, an invitation': 'Un fichier .ics : l’export de Google Agenda, une invitation',
   'A title, a day, a time, a place: “Conference March 12 to 14 at Lyon”, “Gym Monday 6pm for 1h”.': 'Un titre, un jour, une heure, un lieu : « Congrès du 12 au 14 mars à Lyon », « Sport lundi 18h pendant 1h ».',
   'See {name}’s events': 'Voir les événements de {name}',
   'Your subscriptions and the public holidays': 'Vos abonnements et les jours fériés',
@@ -182,4 +180,9 @@ export const FR_PHONE: Dictionary = {
   // Réglages › On this phone: the copy into the phone's own calendar
   'Copy to the phone’s calendar': 'Copier dans l’agenda du téléphone',
   'Your events show in the phone’s own calendar, read-only, under an account of their own: the Clock, Maps and your other apps see them. Your other accounts are never touched, and reminders still ring from here only.': 'Vos événements apparaissent dans l’agenda du téléphone, en lecture seule, sous un compte à eux : l’Horloge, Maps et vos autres applications les voient. Vos autres comptes ne sont jamais touchés, et les rappels sonnent toujours d’ici seulement.',
+  // The quiet pass: values on the settings' rows, their explanations in the info cards.
+  'A notification each morning': 'Une notification chaque matin',
+  'Or an .ics file from Apple, Outlook or an invitation.': 'Ou un fichier .ics d’Apple, d’Outlook ou d’une invitation.',
+  'The period, labels and reminders': 'La période, les libellés et les rappels',
+  'An .ics file': 'Un fichier .ics',
 };

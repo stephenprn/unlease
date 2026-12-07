@@ -10,7 +10,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { APP_NAME } from '@unlease/calendar/brand';
-import { t } from '@unlease/core/i18n';
+import { t, tx } from '@unlease/core/i18n';
 import { SETTINGS_SECTIONS } from '@unlease/core/services/settingsSearch';
 import { CALENDAR_SETTINGS_SECTION } from '@unlease/calendar/services/settingsPlaces';
 import { plural } from '@unlease/core/services/format';
@@ -61,6 +61,9 @@ function utf8(text: string): Uint8Array {
   return Uint8Array.from(bytes);
 }
 
+/** What the copy to the phone does, in the section's info card. */
+const MIRROR_INFO = tx('Your events show in the phone’s own calendar, read-only, under an account of their own: the Clock, Maps and your other apps see them. Your other accounts are never touched, and reminders still ring from here only.');
+
 export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
@@ -110,8 +113,8 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
           </View>
           {/* The web's words; its stored name is older than the working days (it hid Saturday and Sunday). */}
           <SwitchRow icon="calendar" title={t('Working days only')} supporting={workingDaysMeta(workDays)} value={prefs.hideWeekends} onChange={hideWeekends => setPrefs({ hideWeekends })} />
-          <SwitchRow icon="numbered" title={t('Week numbers')} supporting={t('The week’s ISO number, left of its days.')} value={prefs.weekNumbers} onChange={weekNumbers => setPrefs({ weekNumbers })} />
-          <SwitchRow icon="clock" title={t('12-hour clock')} supporting={t('2 PM rather than 14:00.')} value={prefs.twelveHours} onChange={twelveHours => setPrefs({ twelveHours })} />
+          <SwitchRow icon="numbered" title={t('Week numbers')} value={prefs.weekNumbers} onChange={weekNumbers => setPrefs({ weekNumbers })} />
+          <SwitchRow icon="clock" title={t('12-hour clock')} value={prefs.twelveHours} onChange={twelveHours => setPrefs({ twelveHours })} />
           <View style={styles.fields}>
             <PickerField label={t('A new event’s length')} icon="clock" value={lengthWords(prefs.eventLength)} onPress={() => setLengthOpen(true)} />
           </View>
@@ -132,12 +135,12 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
 
         <DigestSection />
 
-        <Section title={t('On this phone')}>
+        <Section title={t('On this phone')} info={MIRROR_INFO}>
           <PhoneMirrorRows
             icon="phone"
             mirror={calendarMirror}
             title={t('Copy to the phone’s calendar')}
-            supporting={t('Your events show in the phone’s own calendar, read-only, under an account of their own: the Clock, Maps and your other apps see them. Your other accounts are never touched, and reminders still ring from here only.')}
+            supporting={t('Read-only, under its own account')}
           />
         </Section>
 
@@ -150,10 +153,10 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
         <LanguageSection />
 
         <Section title={t('Data')} anchor={SETTINGS_SECTIONS.data}>
-          <ListRow icon="download" title={t('Import')} supporting={t('An .ics file: Google Calendar’s export, an invitation')} onPress={() => navigation.navigate('Import')} />
-          <ListRow icon="upload" title={t('Export')} supporting={own > 0 ? t('{events} in an .ics file', { events: plural(own, 'event') }) : t('No event to export.')} onPress={own > 0 ? () => later(exportAll()) : undefined} />
+          <ListRow icon="download" title={t('Import')} supporting={t('An .ics file')} onPress={() => navigation.navigate('Import')} />
+          <ListRow icon="upload" title={t('Export')} supporting={own > 0 ? t('{events} in an .ics file', { events: plural(own, 'event') }) : undefined} onPress={own > 0 ? () => later(exportAll()) : undefined} />
           <ListRow icon="calendar" title={t('Other calendars')} supporting={t('Your subscriptions and the public holidays')} onPress={() => navigation.navigate('Feeds')} />
-          <ListRow icon="trash" title={t('Empty the bin')} supporting={binned > 0 ? t('{events} in the bin', { events: plural(binned, 'event') }) : t('The bin is empty.')} onPress={binned > 0 ? () => setConfirmEmpty(true) : undefined} />
+          <ListRow icon="trash" title={t('Empty the bin')} supporting={binned > 0 ? plural(binned, 'event') : undefined} onPress={binned > 0 ? () => setConfirmEmpty(true) : undefined} />
           <EraseEntryRow app="calendar" onOpen={() => navigation.navigate('Erase')} />
         </Section>
 

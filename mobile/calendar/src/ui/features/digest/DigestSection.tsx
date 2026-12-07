@@ -5,7 +5,7 @@
  */
 import React, { useState } from 'react';
 
-import { t } from '@unlease/core/i18n';
+import { t, tx } from '@unlease/core/i18n';
 import { DIGEST_TIMES } from '@unlease/calendar/services/digest';
 import { clockWords } from '@unlease/calendar/services/eventText';
 import { selectPrefs, setPrefs, useCalendarUiStore } from '@app/store/calendarUi';
@@ -17,6 +17,9 @@ import { SwitchRow } from '@shared/ui/features/appearance/SwitchRow';
 import { Section } from '@shared/ui/features/settings/Section';
 import { useTheme } from '@shared/ui/theme/ThemeProvider';
 
+/** What the summary holds, in the section's info card. */
+const DIGEST_INFO = tx('Your day in one notification each morning: events, birthdays, reminders and pages.');
+
 export function DigestSection() {
   const theme = useTheme();
   const prefs = useCalendarUiStore(selectPrefs);
@@ -26,12 +29,12 @@ export function DigestSection() {
     if (digest) later(ensurePermission());
   };
   return (
-    <Section title={t('Morning summary')}>
-      <SwitchRow icon="today" title={t('Morning summary')} supporting={t('Your day in one notification each morning: events, birthdays, reminders and pages.')} value={prefs.digest} onChange={turn} />
+    <Section title={t('Morning summary')} info={DIGEST_INFO}>
+      <SwitchRow icon="today" title={t('A notification each morning')} value={prefs.digest} onChange={turn} />
       {prefs.digest ? (
         <>
           <ListRow icon="clock" title={t('At')} supporting={clockWords(prefs.digestAt, prefs.twelveHours)} onPress={() => setPicking(true)} />
-          <SwitchRow icon="calendar" title={t('Even on days with nothing')} supporting={t('Says so when the day holds nothing.')} value={prefs.digestEmpty} onChange={digestEmpty => setPrefs({ digestEmpty })} />
+          <SwitchRow icon="calendar" title={t('Even on days with nothing')} value={prefs.digestEmpty} onChange={digestEmpty => setPrefs({ digestEmpty })} />
         </>
       ) : null}
       <Sheet visible={picking} onDismiss={() => setPicking(false)} title={t('Morning summary')}>

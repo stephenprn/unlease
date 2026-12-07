@@ -173,7 +173,7 @@ export function CalendarImport({ onFlow, onImported }: ImportWizardProps) {
 
   if (step === 'source' || !files || !choices || !plan || !context) {
     return (
-      <ImportFrame step="source" title={t('Your Google calendar')} lead={t('An .ics file, wherever it comes from: Google Calendar’s export, an Apple or Outlook calendar, an invitation.')}>
+      <ImportFrame step="source" title={t('Your Google calendar')} lead={t('Or an .ics file from Apple, Outlook or an invitation.')}>
         <ImportSheet title={t('From Google Calendar')}>
           <ImportBlock>
             <ImportInstructions
@@ -221,7 +221,7 @@ export function CalendarImport({ onFlow, onImported }: ImportWizardProps) {
             <ListRow
               icon="settings"
               title={t('Advanced import')}
-              supporting={t('Choose the period, a label per calendar and the reminders. Otherwise everything comes in as the file has it, without labels.')}
+              supporting={t('The period, labels and reminders')}
               trailing={<Icon name="chevronRight" size={20} color={theme.color.inkMuted} />}
               onPress={openAdvanced}
             />
@@ -329,7 +329,7 @@ export function CalendarImport({ onFlow, onImported }: ImportWizardProps) {
   }
 
   return (
-    <ImportFrame step="import" title={report ? IMPORT_WORDS.doneTitle : IMPORT_WORDS.importingTitle} lead={report ? t('Everything that just came in can go again: “Undo” on the message, or later “Remove these events” by importing the same files.') : IMPORT_WORDS.importingLead}>
+    <ImportFrame step="import" title={report ? IMPORT_WORDS.doneTitle : IMPORT_WORDS.importingTitle} lead={report ? undefined : IMPORT_WORDS.importingLead}>
       {report ? (
         <ImportReport imported={report.imported} skipped={report.skipped}>
           <View style={styles.actions}>
