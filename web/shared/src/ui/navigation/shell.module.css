@@ -562,16 +562,20 @@
 }
 
 /* The head's action (a button's 42) overhangs the head's 40 line rather than heightening it: the title stays where it is on a page without one. */
-.pageHead > button {
+.pageHeadActions {
   margin-block: -1px;
 }
 
-/* The « i » at the head's end: its glyph on the sheet's column, as a section's (`.sectionHead > button`). */
-.pageHeadInfo {
-  flex-wrap: nowrap;
+/* The « i » and the action at the head's end, together. */
+.pageHeadActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
 }
 
-.pageHeadInfo > button {
+/* The « i » alone at the end: its glyph on the sheet's column, as a section's (`.sectionHead > button`). */
+.pageHeadInfo .pageHeadActions > button:only-child {
   margin-inline-end: 6px;
 }
 

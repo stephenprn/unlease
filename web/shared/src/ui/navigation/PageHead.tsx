@@ -38,7 +38,7 @@ export interface PageHeadProps {
   readonly extra?: PageAction;
   /** In the top bar: false keeps the title out of sight (it fades in and out). */
   readonly titleShown?: boolean;
-  /** What the page is for, behind an « i » at the head's end (never a lead under the title). A head with `info` takes no `action`. */
+  /** What the page is for, behind an « i » at the head's end, before its action (never a lead under the title). */
   readonly info?: string;
 }
 
@@ -48,13 +48,17 @@ export function PageHead({ title, action, extra, titleShown, info }: PageHeadPro
   const infoButton = info ? <InfoButton open={bubble.open} bubble={bubble.id} onClick={bubble.toggle} /> : null;
   // The card opens in the page's flow, under the head or the top bar, its pointer under the « i ».
   const infoCard = info ? <InfoBubble id={bubble.id} open={bubble.open} text={t(info)} /> : null;
-  if (slot && info) {
+  if (slot) {
     return (
       <>
         {createPortal(
           <>
-            <h1 className={`${styles.topBarTitle} t-title`}>{title}</h1>
+            <h1 className={`${styles.topBarTitle} t-title`} style={titleShown === undefined ? undefined : { opacity: titleShown ? 1 : 0, transition: 'opacity var(--duration-short) var(--ease-standard)' }}>
+              {title}
+            </h1>
             {infoButton}
+            {extra ? <IconButton icon={extra.icon} label={extra.label} size={24} pressed={extra.pressed} onClick={extra.onClick} /> : null}
+            {action ? <IconButton ref={action.menu?.anchor} icon={action.icon} label={action.label} size={24} hasPopup={action.menu ? 'menu' : undefined} expanded={action.menu?.open} onClick={action.onClick} /> : null}
           </>,
           slot,
         )}
@@ -62,38 +66,23 @@ export function PageHead({ title, action, extra, titleShown, info }: PageHeadPro
       </>
     );
   }
-  if (info) {
-    return (
-      <>
-        <div className={`${styles.pageHead} ${styles.pageHeadInfo}`}>
-          <h1 className={`${styles.pageTitle} t-display`}>{title}</h1>
-          {infoButton}
-        </div>
-        {infoCard}
-      </>
-    );
-  }
-  if (slot) {
-    return createPortal(
-      <>
-        <h1 className={`${styles.topBarTitle} t-title`} style={titleShown === undefined ? undefined : { opacity: titleShown ? 1 : 0, transition: 'opacity var(--duration-short) var(--ease-standard)' }}>
-          {title}
-        </h1>
-        {extra ? <IconButton icon={extra.icon} label={extra.label} size={24} pressed={extra.pressed} onClick={extra.onClick} /> : null}
-        {action ? <IconButton ref={action.menu?.anchor} icon={action.icon} label={action.label} size={24} hasPopup={action.menu ? 'menu' : undefined} expanded={action.menu?.open} onClick={action.onClick} /> : null}
-      </>,
-      slot,
-    );
-  }
   return (
-    <div className={styles.pageHead}>
-      <h1 className={`${styles.pageTitle} t-display`}>{title}</h1>
-      {action ? (
-        <Button kind="tonal" icon={action.icon} onClick={action.onClick}>
-          {action.label}
-        </Button>
-      ) : null}
-    </div>
+    <>
+      <div className={info ? `${styles.pageHead} ${styles.pageHeadInfo}` : styles.pageHead}>
+        <h1 className={`${styles.pageTitle} t-display`}>{title}</h1>
+        {infoButton || action ? (
+          <span className={styles.pageHeadActions}>
+            {infoButton}
+            {action ? (
+              <Button kind="tonal" icon={action.icon} onClick={action.onClick}>
+                {action.label}
+              </Button>
+            ) : null}
+          </span>
+        ) : null}
+      </div>
+      {infoCard}
+    </>
   );
 }
 
