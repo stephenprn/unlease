@@ -2,6 +2,9 @@
 import type { Dictionary } from '@unlease/core/i18n';
 
 export const FR_SCREENS: Dictionary = {
+  'Loyalty cards, coupons, tickets and your emergency card.': 'Cartes de fidélité, bons de réduction, billets et votre carte d’urgence.',
+  'Identity card, passport, driving licence, health card.': 'Carte d’identité, passeport, permis, carte Vitale.',
+  'Tax notices, payslips, leases, warranties: scans or PDFs.': 'Avis d’impôt, fiches de paie, baux, garanties : scans ou PDF.',
   'A contract’s end, a warranty’s: a reminder comes a month before.': 'La fin d’un contrat, d’une garantie : un rappel arrive un mois avant.',
   'A new code to open the vault if the passphrase is lost. The old kit stops working on every device: make one if it was lost or someone saw it.': 'Un nouveau code pour ouvrir le coffre si la phrase secrète est perdue. L’ancien kit cesse de fonctionner sur tous les appareils : faites-en un s’il a été perdu ou si quelqu’un l’a vu.',
   'A passphrase opens them, on each device once; on a phone, your fingerprint then.': 'Une phrase secrète les ouvre, une fois par appareil ; sur un téléphone, votre empreinte ensuite.',
@@ -122,7 +125,6 @@ export const FR_SCREENS: Dictionary = {
   'Your cards and papers are encrypted on your devices before they leave them. Your server, Seafile and the backups only ever hold sealed bytes.': 'Vos cartes et vos papiers sont chiffrés sur vos appareils avant de les quitter. Votre serveur, Seafile et les sauvegardes n’en gardent que des octets scellés.',
   'Your cards open with the vault’s passphrase.': 'Vos cartes s’ouvrent avec la phrase secrète du coffre.',
   'Your documents open with the vault’s passphrase, for this visit.': 'Vos documents s’ouvrent avec la phrase secrète du coffre, le temps de cette visite.',
-  'Your identity card, passport, driving licence and health insurance card: both sides, their numbers and when they expire.': 'Votre carte d’identité, votre passeport, votre permis et votre carte Vitale : recto, verso, leurs numéros et leur date d’expiration.',
   'Your loyalty cards, gift cards and the card to show in an emergency, ready at the till.': 'Vos cartes de fidélité, vos cartes cadeaux et la carte à montrer en cas d’urgence, prêtes à la caisse.',
   'Your old kit no longer opens the vault. Keep this one somewhere safe, apart from your devices: it is shown this once.': 'Votre ancien kit n’ouvre plus le coffre. Rangez celui-ci en lieu sûr, loin de vos appareils : il n’est montré qu’une fois.',
   'Your papers open with the vault’s passphrase, for this visit.': 'Vos papiers s’ouvrent avec la phrase secrète du coffre, le temps de cette visite.',
@@ -132,7 +134,6 @@ export const FR_SCREENS: Dictionary = {
   '{app} recovery kit': 'Kit de secours de {app}',
   '{name} deleted': '{name} supprimé',
   'Open the PDF': 'Ouvrir le PDF',
-  'Tax notices, payslips, leases, insurance certificates, warranties: scanned or added as PDF, filed by type, kept as long as they must be.': 'Avis d’impôt, fiches de paie, baux, attestations d’assurance, garanties : scannés ou ajoutés en PDF, rangés par type, gardés aussi longtemps qu’il le faut.',
   'This picture can’t be opened here yet: it may not have reached the server.': 'Cette image ne peut pas encore être ouverte ici : elle n’a peut-être pas encore atteint le serveur.',
   'Your cards show without the passphrase on this computer; papers always ask it. Only on a computer of your own.': 'Vos cartes s’affichent sans la phrase secrète sur cet ordinateur ; les papiers la demandent toujours. Seulement sur un ordinateur à vous.',
   'Only on a computer of your own': 'Seulement sur un ordinateur à vous',
@@ -221,8 +222,6 @@ export const FR_SCREENS: Dictionary = {
   'This card opens its door by tapping: hold the plastic card to the reader. No app but its issuer’s can answer an NFC reader.': 'Cette carte ouvre sa porte au badge : présentez la carte physique au lecteur. Seule l’application de son émetteur peut répondre à un lecteur NFC.',
   'Coming up': 'À venir',
   'Archive · {count}': 'Archives · {count}',
-  'Past tickets, used coupons and expired cards: kept and found by search, out of the way.': 'Billets passés, bons utilisés et cartes expirées : gardés et retrouvés par la recherche, sans encombrer.',
-  'Your loyalty cards, gift cards, coupons and tickets, and the card to show in an emergency, ready at the till and the gate.': 'Vos cartes de fidélité, cartes cadeaux, bons de réduction et billets, et la carte à montrer en cas d’urgence, prêts à la caisse et à l’embarquement.',
   'Time [of day]': 'Heure',
   'Opens by tapping': 'Au badge',
   'In the archive': 'Aux archives',

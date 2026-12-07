@@ -75,7 +75,6 @@ export function CardsScreen() {
               </Button>
               {archive ? (
                 <>
-                  <p className="t-meta">{t('Past tickets, used coupons and expired cards: kept and found by search, out of the way.')}</p>
                   <ul className={styles.rows}>
                     {plan.archived.map(item => (
                       <ItemRow key={item.id} item={item} today={today} />
@@ -87,7 +86,7 @@ export function CardsScreen() {
           ) : null}
         </>
       ) : (
-        <EmptyState scene="cards" title={t('No cards yet')} text={t('Your loyalty cards, gift cards, coupons and tickets, and the card to show in an emergency, ready at the till and the gate.')}>
+        <EmptyState scene="cards" title={t('No cards yet')} text={t('Loyalty cards, coupons, tickets and your emergency card.')}>
           <Button kind="tonal" icon="plus" onClick={() => openNew('card')}>
             {t('Add a card')}
           </Button>

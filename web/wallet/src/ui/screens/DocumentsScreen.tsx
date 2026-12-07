@@ -57,7 +57,7 @@ export function DocumentsScreen() {
       ) : query ? (
         <SearchResults query={query} />
       ) : documents.length === 0 ? (
-        <EmptyState scene="documents" title={t('No documents yet')} text={t('Tax notices, payslips, leases, insurance certificates, warranties: scanned or added as PDF, filed by type, kept as long as they must be.')}>
+        <EmptyState scene="documents" title={t('No documents yet')} text={t('Tax notices, payslips, leases, warranties: scans or PDFs.')}>
           <Button kind="tonal" icon="plus" onClick={() => openNew('document')}>
             {t('Add a document')}
           </Button>

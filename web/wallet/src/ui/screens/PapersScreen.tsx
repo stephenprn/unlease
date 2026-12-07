@@ -61,7 +61,7 @@ export function PapersScreen() {
       ) : query ? (
         <SearchResults query={query} />
       ) : groups.length === 0 ? (
-        <EmptyState scene="papers" title={t('No papers yet')} text={t('Your identity card, passport, driving licence and health insurance card: both sides, their numbers and when they expire.')}>
+        <EmptyState scene="papers" title={t('No papers yet')} text={t('Identity card, passport, driving licence, health card.')}>
           <Button kind="tonal" icon="plus" onClick={() => openNew('idCard')}>
             {t('Add a paper')}
           </Button>
