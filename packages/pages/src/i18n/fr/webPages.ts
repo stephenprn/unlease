@@ -346,7 +346,6 @@ export const FR_WEB_PAGES: Dictionary = {
   'A folder can’t be dropped here: pick it with “Choose a folder”, or compress it as a .zip.': 'Un dossier ne se dépose pas ici : choisissez-le avec « Choisir un dossier », ou compressez-le en .zip.',
   'Unreadable archive: download it again.': 'Archive illisible : téléchargez-la à nouveau.',
   'Neither a .zip archive nor a Markdown or CSV file.': 'Ni une archive .zip, ni un fichier Markdown ou CSV.',
-  'A Notion export, or Markdown files (Obsidian…)': 'Un export de Notion, ou des fichiers Markdown (Obsidian…)',
   'Choose the folder of your notes, an Obsidian vault for example: its sub-folders become sub-pages, its pictures come along. A few .md files, or a folder compressed as a .zip, can be dropped too.': 'Choisissez le dossier de vos notes, un coffre Obsidian par exemple : ses sous-dossiers deviennent des sous-pages, ses images suivent. Quelques fichiers .md, ou un dossier compressé en .zip, se déposent aussi.',
   'Choose a folder': 'Choisir un dossier',
   'The files to import': 'Les fichiers à importer',

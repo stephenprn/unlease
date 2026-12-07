@@ -42,7 +42,6 @@ export const FR_WEB: Dictionary = {
 
   // Réglages
   'An alarm made in this browser starts with it.': 'Une alarme créée dans ce navigateur commence avec ce son.',
-  '7:30 PM rather than 19:30.': '7:30 PM plutôt que 19:30.',
   'How an alarm rings (its snooze, its volume, the evening check) is set on each phone, in {app} for Android.': 'La façon dont une alarme sonne (la répétition, le volume, la vérification du soir) se règle sur chaque téléphone, dans {app} pour Android.',
   'A new alarm shows the day’s weather where the phone is.': 'Une nouvelle alarme affiche la météo du jour là où est le téléphone.',
   'A new alarm shows your first events from {app}.': 'Une nouvelle alarme affiche vos premiers événements d’{app}.',

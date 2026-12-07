@@ -6,7 +6,7 @@
  */
 import { useState } from 'react';
 
-import { t } from '@unlease/core/i18n';
+import { t, tx } from '@unlease/core/i18n';
 import { plural } from '@unlease/core/services/format';
 import { isOwn } from '@unlease/calendar/models/events';
 import { DIGEST_TIMES } from '@unlease/calendar/services/digest';
@@ -31,18 +31,25 @@ import { savePrefs, usePrefsStore } from '../../../app/store/prefs';
 import { ColorPicker } from '../ColorPicker';
 import { exportCalendar } from '../exporting';
 
-function Toggle({ on, onChange, title, meta, icon }: { on: boolean; onChange: (on: boolean) => void; title: string; meta: string; icon: Parameters<typeof Icon>[0]['name'] }) {
+function Toggle({ on, onChange, title, meta, icon }: { on: boolean; onChange: (on: boolean) => void; title: string; meta?: string; icon: Parameters<typeof Icon>[0]['name'] }) {
   return (
     <button type="button" role="switch" aria-checked={on} className={settings.row} onClick={() => onChange(!on)}>
       <Icon name={icon} size={24} />
       <span className={settings.rowText}>
         <span className="t-body">{title}</span>
-        <span className="t-meta">{meta}</span>
+        {meta ? <span className="t-meta">{meta}</span> : null}
       </span>
       <SwitchMark checked={on} />
     </button>
   );
 }
+
+/** What the section's « i » says: what the weather's city, the browser's reminders and the morning summary do. */
+const CALENDAR_INFO = [
+  tx('The weather’s city is for days without an event with a place; left empty, the weather shows only for events with a place.'),
+  tx('Your events’ reminders as notifications, even with the tab closed.'),
+  tx('Your day in one notification each morning: events, birthdays, reminders and pages.'),
+] as const;
 
 /** A select's value for « Aucun ». */
 const NONE = 'none';
@@ -76,7 +83,6 @@ function WeatherPlace() {
       enterKeyHint="done"
       placeholder={t('Your city')}
       maxLength={200}
-      help={t('For days without an event with a place: a city, for example “Lyon”. Leave empty to show it only for events with a place.')}
     />
   );
 }
@@ -106,7 +112,7 @@ function CalendarSection() {
     }
   };
   return (
-    <Section title={t('Calendar')} id={CALENDAR_SETTINGS_SECTION}>
+    <Section title={t('Calendar')} info={CALENDAR_INFO.map(sentence => t(sentence)).join(' ')} id={CALENDAR_SETTINGS_SECTION}>
       <div className={settings.block}>
         <SelectField<CalendarView> label={t('View on opening')} value={prefs.view} onChange={view => savePrefs({ view })} options={VIEWS.map(view => ({ value: view, label: VIEW_NAMES[view] }))} />
         {/* Three choices, segmented (DESIGN), as on the phone. */}
@@ -141,14 +147,13 @@ function CalendarSection() {
       </div>
       {/* Its stored name is older than the working days: it hid Saturday and Sunday. */}
       <Toggle on={prefs.hideWeekends} onChange={on => savePrefs({ hideWeekends: on })} icon="calendar" title={t('Working days only')} meta={workingDaysMeta(workDays)} />
-      <Toggle on={prefs.weekNumbers} onChange={on => savePrefs({ weekNumbers: on })} icon="numbered" title={t('Week numbers')} meta={t('The week’s ISO number, left of its days.')} />
-      <Toggle on={prefs.twelveHours} onChange={on => void savePushPrefs({ twelveHours: on })} icon="clock" title={t('12-hour clock')} meta={t('2 PM rather than 14:00.')} />
+      <Toggle on={prefs.weekNumbers} onChange={on => savePrefs({ weekNumbers: on })} icon="numbered" title={t('Week numbers')} />
+      <Toggle on={prefs.twelveHours} onChange={on => void savePushPrefs({ twelveHours: on })} icon="clock" title={t('12-hour clock')} />
       {pushSupported() ? (
         <button type="button" role="switch" aria-checked={prefs.notify} className={settings.row} disabled={busy} onClick={() => void toggleNotify(!prefs.notify)}>
           <Icon name="bell" size={24} />
           <span className={settings.rowText}>
             <span className="t-body">{t('Reminders in this browser')}</span>
-            <span className="t-meta">{t('Your events’ reminders as notifications, even with the tab closed.')}</span>
           </span>
           <SwitchMark checked={prefs.notify} />
         </button>
@@ -203,7 +208,6 @@ function DigestRows() {
         <Icon name="today" size={24} />
         <span className={settings.rowText}>
           <span className="t-body">{t('Morning summary')}</span>
-          <span className="t-meta">{t('Your day in one notification each morning: events, birthdays, reminders and pages.')}</span>
         </span>
         <SwitchMark checked={prefs.digest} />
       </button>
@@ -212,7 +216,7 @@ function DigestRows() {
           <div className={settings.block}>
             <SelectField label={t('At')} value={prefs.digestAt} onChange={digestAt => void savePushPrefs({ digestAt })} options={DIGEST_TIMES.map(time => ({ value: time, label: clockWords(time, prefs.twelveHours) }))} />
           </div>
-          <Toggle on={prefs.digestEmpty} onChange={digestEmpty => void savePushPrefs({ digestEmpty })} icon="calendar" title={t('Even on days with nothing')} meta={t('Says so when the day holds nothing.')} />
+          <Toggle on={prefs.digestEmpty} onChange={digestEmpty => void savePushPrefs({ digestEmpty })} icon="calendar" title={t('Even on days with nothing')} />
         </>
       ) : null}
     </>

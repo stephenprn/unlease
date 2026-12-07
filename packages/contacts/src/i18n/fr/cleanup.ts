@@ -5,7 +5,6 @@ export const FR_CLEANUP: Dictionary = {
   'Clean up contacts': 'Nettoyer les contacts',
   'Tools that tidy your address book. Each one shows every change before it is made, and the slip takes it back.': 'Des outils pour remettre de l’ordre dans votre carnet d’adresses. Chacun montre chaque modification avant de la faire, et le message qui suit permet de l’annuler.',
   'Nothing to fix': 'Rien à corriger',
-  'Nothing to fix: your contacts are tidy.': 'Rien à corriger : vos contacts sont en ordre.',
   'thing to fix': 'chose à corriger',
   'things to fix': 'choses à corriger',
   'Select none': 'Tout désélectionner',

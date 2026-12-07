@@ -47,22 +47,22 @@ export const SETUP_WORDS: Record<SetupStep, SetupStepWords> = {
   apps: localized({
     title: tx('Your apps'),
     short: tx('Apps'),
-    lead: tx('Choose what your server runs. The apps share your settings, your look and your data; you can add or remove some later in Administration.'),
+    lead: tx('Choose what your server runs; you can change it later.'),
   }),
   checklist: localized({
     title: tx('Your server'),
     short: tx('Server'),
-    lead: tx('What more your server can do, set once for every app. All of it is optional, and can also be set later in Administration.'),
+    lead: tx('All optional, and can be set later in Administration.'),
   }),
   import: localized({
     title: tx('Your data'),
     short: tx('Data'),
-    lead: tx('Coming from another app? Import your data now, or later from Settings. Nothing is written before you have seen it all.'),
+    lead: tx('Coming from another app? Import your data now, or later from Settings.'),
   }),
   appearance: localized({
     title: tx('Appearance'),
     short: tx('Appearance'),
-    lead: tx('The apps’ colours and background on this device. Keep the original ones or choose your own: you can change them later in Settings.'),
+    lead: tx('The colours on this device; you can change them later in Settings.'),
   }),
 };
 
@@ -332,7 +332,7 @@ export function appOffWords(app: AppId): { readonly title: string; readonly lead
   const name = APPS[app].name;
   return {
     title: t('{app} is not turned on on this server', { app: name }),
-    lead: t('Your server doesn’t run {app} for now. Turn it on to use it here: nothing else changes, and its data is kept even while it is off.', { app: name }),
+    lead: t('Its data is kept while it is off.'),
     action: t('Turn on {app}', { app: name }),
   };
 }

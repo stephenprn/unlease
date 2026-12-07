@@ -45,7 +45,6 @@ function RegionField() {
         ...callingCountries(),
         { value: 'none', label: t('None: numbers are written with their +') },
       ]}
-      help={t('A number written without a country code (06 12 34 56 78) takes this one: the contact’s page shows it and calls it with it, as WhatsApp does, and a new number starts with it.')}
     />
   );
 }
@@ -53,7 +52,11 @@ function RegionField() {
 function ContactsSection() {
   const order = useSortOrder();
   return (
-    <Section title={t('Contacts')} id={CONTACTS_SETTINGS_SECTION}>
+    <Section
+      title={t('Contacts')}
+      info={`${t('The list’s order on this device. Sorted by last name, the list also writes the last name first.')} ${t('A number written without a country code (06 12 34 56 78) takes this one: the contact’s page shows it and calls it with it, as WhatsApp does, and a new number starts with it.')}`}
+      id={CONTACTS_SETTINGS_SECTION}
+    >
       <div className={styles.block}>
         {/* As the phone's: the choice named above its track, the segments in words alone. */}
         <p className="t-meta-strong">{t('Sort by')}</p>
@@ -66,7 +69,6 @@ function ContactsSection() {
             { value: 'lastName', label: t('Last name') },
           ]}
         />
-        <p className="t-meta">{t('The list’s order on this device. Sorted by last name, the list also writes the last name first.')}</p>
         <RegionField />
       </div>
     </Section>

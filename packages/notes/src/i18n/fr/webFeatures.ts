@@ -270,7 +270,6 @@ export const FR_WEB_FEATURES: Dictionary = {
   'Download': 'Télécharger',
   'Show all ({count})': 'Tout afficher ({count})',
   'Download a full backup': 'Télécharger une sauvegarde complète',
-  'An archive with your photos and files, to keep wherever you like: it restores here.': 'Une archive avec vos photos et fichiers, à garder où vous voulez : elle se restaure ici.',
   'Restore from a file': 'Restaurer depuis un fichier',
   'A .tar.gz archive downloaded from S3 or from this page.': 'Une archive .tar.gz téléchargée depuis S3 ou depuis cette page.',
   'Archive to restore': 'Archive à restaurer',

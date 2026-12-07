@@ -141,7 +141,6 @@ export const calendarModule: AppModule = {
   settingsSections: CALENDAR_SETTINGS,
   importer: {
     source: () => t('Google Calendar'),
-    meta: () => t('An .ics file: Google Calendar’s export, an invitation'),
     Wizard: CalendarImport,
   },
   erase: {

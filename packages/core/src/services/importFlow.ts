@@ -133,7 +133,7 @@ export const IMPORT_WORDS = localized({
 
 /** The setup's import step, an app's source named (« Google Keep »). */
 export function setupImportLead(source: string): string {
-  return t('Coming from {source}? Import your data now, or later from Settings. Nothing is written before you have seen it all.', { source });
+  return t('Coming from {source}? Import your data now, or later from Settings.', { source });
 }
 
 /** The progress line while files go up: « Photos : 12 sur 40 ». */

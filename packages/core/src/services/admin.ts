@@ -57,9 +57,9 @@ export function serverFacts(server: AdminStatus['server']): string {
 
 /** « Applications » in one line: the apps the server runs, by name. */
 export function appsLine(settings: ServerSettings | null): StatusLine {
-  if (!settings) return { tone: 'off', title: t('Server apps'), meta: t('Connect a server to choose the apps it runs.') };
+  if (!settings) return { tone: 'off', title: t('Connect a server first'), meta: '' };
   const names = settings.apps.enabled.map((id: AppId) => APPS[id].name).join(' · ');
-  return { tone: 'ok', title: names, meta: t('On on the server, for all your devices') };
+  return { tone: 'ok', title: names, meta: '' };
 }
 
 /** « Serveur » in one line: its address and what it holds, that it does not answer (`unreachable`), or that this device keeps everything. */
@@ -72,7 +72,7 @@ export function serverLine(url: string | null, status: AdminStatus | null, unrea
 
 /** « Claude » in one line: its key, model and budget, or that nothing is asked of it. */
 export function claudeLine(analysis: ServerSettings['analysis'] | null): StatusLine {
-  if (!analysis?.enabled) return { tone: 'off', title: t('No Claude key'), meta: t('Without a key, nothing is asked of Claude: the apps work without it.') };
+  if (!analysis?.enabled) return { tone: 'off', title: t('No Claude key'), meta: '' };
   const key = analysis.keyHint ? t('Key {hint}', { hint: analysis.keyHint }) : t('Server’s key');
   return { tone: 'ok', title: `${key} · ${CLAUDE_MODEL_NAMES[analysis.model]}`, meta: t('Budget of {budget} a month', { budget: formatUsd(analysis.budgetUsd) }) };
 }
@@ -83,7 +83,7 @@ export function formatMoment(time: number, now: number): string {
 }
 
 export function backupLine(settings: BackupSettings, status: BackupStatus | null, now: number): StatusLine {
-  if (!settings.configured) return { tone: 'off', title: t('Backup off'), meta: t('Set up S3 storage to keep a copy of your data off the server.') };
+  if (!settings.configured) return { tone: 'off', title: t('Backup off'), meta: '' };
   if (status?.running) return { tone: 'waiting', title: t('Backing up…'), meta: t('To {bucket}', { bucket: settings.bucket }) };
   const next = status?.nextAt ? t('Next on {moment}', { moment: formatMoment(status.nextAt, now) }) : settings.recurrence === 'off' ? t('No automatic backup') : '';
   const last = status?.last;
@@ -101,7 +101,7 @@ export function driveLine(settings: DriveSettings, status: DriveStatus | null, n
   if (settings.leaving) {
     return { tone: 'waiting', title: t('Bringing the files back to the server…'), meta: status ? `${plural(status.waiting, 'file left', 'files left')}${status.error ? ` · ${t(status.error)}` : ''}` : '' };
   }
-  if (!settings.provider) return { tone: 'off', title: t('Files kept on the server'), meta: t('Connect a Seafile folder to keep your photos, videos and documents in it.') };
+  if (!settings.provider) return { tone: 'off', title: t('Files kept on the server'), meta: '' };
   const where = `${settings.library ? t('“{library}”', { library: settings.library }) : 'Seafile'}, ${settings.folder}`;
   if (!status) return { tone: 'off', title: where, meta: '' };
   if (status.error) return { tone: 'danger', title: t('Sync stopped'), meta: t(status.error) };
@@ -112,7 +112,7 @@ export function driveLine(settings: DriveSettings, status: DriveStatus | null, n
 
 /** « Photos sur Immich » in one line: its address, or what it would bring. */
 export function immichLine(settings: ServerSettings['immich'] | null): StatusLine {
-  if (!settings?.url) return { tone: 'off', title: t('Immich not linked'), meta: t('Link your Immich to show its albums in pages and give contacts a face it knows.') };
+  if (!settings?.url) return { tone: 'off', title: t('Immich not linked'), meta: '' };
   return { tone: 'ok', title: settings.url.replace(/^https?:\/\//, ''), meta: settings.keyHint ? t('Key {hint}', { hint: settings.keyHint }) : '' };
 }
 

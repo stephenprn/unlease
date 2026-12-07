@@ -89,7 +89,7 @@ export const FR_WEB: Dictionary = {
   'Period shown': 'Période affichée',
   'Previous period': 'Période précédente',
   'Next period': 'Période suivante',
-  'For days without an event with a place: a city, for example “Lyon”. Leave empty to show it only for events with a place.': 'Pour les jours sans événement avec un lieu : une ville, par exemple « Lyon ». Laissez vide pour n’en montrer qu’aux événements situés.',
+  'The weather’s city is for days without an event with a place; left empty, the weather shows only for events with a place.': 'La ville de la météo sert aux jours sans événement situé ; vide, la météo ne se montre qu’aux événements situés.',
   'Publish your calendar to subscribe to it elsewhere.': 'Publiez votre agenda pour vous y abonner ailleurs.',
   'When': 'Quand',
   'When did I last see Paul?': 'Quand ai-je vu Paul pour la dernière fois ?',

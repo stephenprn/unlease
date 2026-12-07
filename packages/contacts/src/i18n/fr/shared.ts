@@ -47,7 +47,6 @@ export const FR_SHARED: Dictionary = {
   'No country code': 'Aucun indicatif',
   'None: the number as it is written': 'Aucun : le numéro tel qu’il est écrit',
   'Deleted contacts stay there for {days} days, time enough to change your mind.': 'Les contacts supprimés y restent {days} jours, le temps de changer d’avis.',
-  'A file exported from Google Contacts (.vcf or .csv)': 'Un fichier exporté de Google Contacts (.vcf ou .csv)',
   '{name}’s labels': 'Libellés de {name}',
 
   // The import's wizard (`services/importing`, `services/importPreview`): both clients' words

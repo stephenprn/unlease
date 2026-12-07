@@ -119,7 +119,6 @@ export const contactsModule: AppModule = {
   importer: {
     // A product's name, the same in every language.
     source: () => 'Google Contacts',
-    meta: () => t('A file exported from Google Contacts (.vcf or .csv)'),
     Wizard: ContactsImport,
   },
   erase: {

@@ -128,7 +128,6 @@ function ProtectedRows() {
         <Icon name="lock" size={24} />
         <span className={styles.rowText}>
           <span className="t-body">{t('Protected section')}</span>
-          <span className="t-meta">{t('Notes kept behind a password, out of the board, search and widgets.')}</span>
         </span>
         <SwitchMark checked={section} />
       </button>
@@ -137,7 +136,6 @@ function ProtectedRows() {
           <Icon name="key" size={24} />
           <span className={styles.rowText}>
             <span className="t-body">{t('Change the password')}</span>
-            <span className="t-meta">{t('One password opens your protected notes in {notes} and your protected pages in {pages}, on every device.', { notes: APPS.notes.name, pages: APPS.pages.name })}</span>
           </span>
           <Icon name="chevronRight" size={20} />
         </button>
@@ -151,10 +149,14 @@ function ProtectedRows() {
   );
 }
 
-/** Réglages' first section, as Agenda's « Agenda » and Contacts' « Contacts »: the board, then the protected section. */
+/**
+ * Réglages' first section, as Agenda's « Agenda » and Contacts' « Contacts »: the board, then the
+ * protected section, what it hides and its one password said in the « i ».
+ */
 function NotesSection() {
+  const info = `${t('Notes kept behind a password, out of the board, search and widgets.')} ${t('One password opens your protected notes in {notes} and your protected pages in {pages}, on every device.', { notes: APPS.notes.name, pages: APPS.pages.name })}`;
   return (
-    <Section title={APP_NAME} id={NOTES_SETTINGS_SECTION}>
+    <Section title={APP_NAME} info={info} id={NOTES_SETTINGS_SECTION}>
       <BoardLayout />
       <div className={styles.block}>
         <BoardRowChoice />
@@ -164,7 +166,7 @@ function NotesSection() {
   );
 }
 
-/** A row of « Données », as on the phone. */
+/** A row of « Données », as on the phone: only while links keep tracking parameters (new ones are cleaned as they arrive), with how many. */
 function CleanLinksRow() {
   const tracked = useLibraryStore(s => trackedLinkIds(s.links).length);
   return tracked > 0 ? (
@@ -179,18 +181,10 @@ function CleanLinksRow() {
       <Icon name="broom" size={24} />
       <span className={styles.rowText}>
         <span className="t-body">{t('Clean saved links')}</span>
-        <span className="t-meta">{t('{links} tracking parameters (utm, fbclid…): they will be removed, the rest of the address is kept.', { links: plural(tracked, 'link keeps', 'links keep') })}</span>
+        <span className="t-meta">{plural(tracked, 'link')}</span>
       </span>
     </button>
-  ) : (
-    <div className={styles.row}>
-      <Icon name="broom" size={24} />
-      <span className={styles.rowText}>
-        <span className="t-body">{t('Clean saved links')}</span>
-        <span className="t-meta">{t('No tracking parameters in your links: new ones are cleaned as they arrive.')}</span>
-      </span>
-    </div>
-  );
+  ) : null;
 }
 
 export const NOTES_SETTINGS: readonly SettingsSection[] = [

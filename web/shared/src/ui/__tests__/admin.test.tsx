@@ -297,8 +297,9 @@ describe('the Administration', () => {
     const shared = screen.getByRole('region', { name: 'Pour toutes les applications' });
     expect(within(shared).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/notes/admin/apps', '/notes/admin/server', '/notes/admin/reading', '/notes/admin/backup', '/notes/admin/drive', '/notes/admin/immich']);
     expect(await within(shared).findByText(/^Immich non relié/)).toBeInTheDocument();
-    expect(await within(shared).findByText(/^carnet\.test · Version 0\.1\.0/)).toBeInTheDocument();
-    expect(within(shared).getByText(/^Clé …k3Xq · Opus 5\.5 · Budget de 15/)).toBeInTheDocument();
+    // The state alone, one line: what it holds and its budget are on the section's page.
+    expect(await within(shared).findByText('carnet.test')).toBeInTheDocument();
+    expect(within(shared).getByText('Clé …k3Xq · Opus 5.5')).toBeInTheDocument();
     expect(within(shared).getByText(/^« Documents », \/Notes/)).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Carnet' })).getByRole('link', { name: /^Seerr/ })).toHaveAttribute('href', '/notes/admin/seerr');
     expect(screen.queryByRole('region', { name: 'Pages' })).not.toBeInTheDocument();

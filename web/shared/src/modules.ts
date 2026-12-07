@@ -90,10 +90,10 @@ export interface ImportWizardProps {
  * (`/<app>/settings/import`) and offered by the first run while the app holds nothing.
  */
 export interface AppImporter {
-  /** What it reads, named (« Google Keep »), for the first run's lead. */
+  /** What it reads, named (« Google Keep »): Réglages › Données' line under « Importer », and the first run's lead. */
   readonly source: () => string;
-  /** Réglages › Données' row: its line under « Importer ». */
-  readonly meta: () => string;
+  /** @deprecated Réglages shows `source` alone; left for an app not moved yet. */
+  readonly meta?: () => string;
   readonly Wizard: ComponentType<ImportWizardProps>;
 }
 

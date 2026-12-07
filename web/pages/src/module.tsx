@@ -119,7 +119,7 @@ export const pagesModule: AppModule = {
 
   emptyBin: () => emptyPagesBin(),
   binCount: () => trashedPages().length,
-  importer: { source: () => 'Notion', meta: () => t('A Notion export, or Markdown files (Obsidian…)'), Wizard: PagesImport },
+  importer: { source: () => 'Notion', Wizard: PagesImport },
   erase: { parts: () => pagesEraseParts(useBlocksStore.getState()), run: chosen => erasePages(chosen) },
   adminSections: PAGES_ADMIN_SECTIONS,
   settingsPlaces: PAGES_SETTINGS_PLACES,

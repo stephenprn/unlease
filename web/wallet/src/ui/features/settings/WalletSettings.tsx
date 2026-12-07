@@ -22,13 +22,13 @@ import { setPrefs, usePrefsStore } from '../../../app/store/prefs';
 import { lockVault, rememberedHere, setRememberCards, useVaultStatus } from '../../../app/store/vault';
 import { NewKitDialog, NewPassphraseDialog } from '../vault/PassphraseDialogs';
 
-function Toggle({ on, onChange, title, meta, icon, disabled }: { on: boolean; onChange: (on: boolean) => void; title: string; meta: string; icon: GlyphName; disabled?: boolean }) {
+function Toggle({ on, onChange, title, meta, icon, disabled }: { on: boolean; onChange: (on: boolean) => void; title: string; meta?: string; icon: GlyphName; disabled?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={on} className={settings.row} onClick={() => onChange(!on)} disabled={disabled}>
       <Icon name={icon} size={24} />
       <span className={settings.rowText}>
         <span className="t-body">{title}</span>
-        <span className="t-meta">{meta}</span>
+        {meta ? <span className="t-meta">{meta}</span> : null}
       </span>
       <SwitchMark checked={on} />
     </button>
@@ -55,7 +55,15 @@ function VaultSection() {
   const [dialog, setDialog] = useState<'passphrase' | 'kit' | null>(null);
   const open = status === 'open';
   return (
-    <Section title={t('Vault')} id={VAULT_SETTINGS_SECTION}>
+    <Section
+      title={t('Vault')}
+      info={[
+        t('Once the tab is hidden; and after five minutes without a key or a click, whatever this says.'),
+        t('Your cards show without the passphrase on this computer; papers always ask it. Only on a computer of your own.'),
+        t('On a phone, {app} opens your papers with your fingerprint, and hides them from screenshots and the recent apps.', { app: APPS.wallet.name }),
+      ].join(' ')}
+      id={VAULT_SETTINGS_SECTION}
+    >
       <div className={settings.block}>
         <p className="t-meta-strong">{t('Lock papers again')}</p>
         <Segmented<string>
@@ -68,13 +76,12 @@ function VaultSection() {
             { value: '300', label: t('After 5 minutes') },
           ]}
         />
-        <p className="t-meta">{t('Once the tab is hidden; and after five minutes without a key or a click, whatever this says.')}</p>
       </div>
       <Toggle
         on={remember}
         icon="card"
         title={t('Keep cards open in this browser')}
-        meta={t('Your cards show without the passphrase on this computer; papers always ask it. Only on a computer of your own.')}
+        meta={t('Only on a computer of your own')}
         disabled={status === 'none' || (!remember && status === 'locked')}
         onChange={on => {
           setRemember(on);
@@ -86,7 +93,6 @@ function VaultSection() {
       <ActionRow icon="key" title={t('Change the passphrase')} disabled={!open} onClick={() => setDialog('passphrase')} />
       <ActionRow icon="shield" title={t('New recovery kit')} disabled={!open} onClick={() => setDialog('kit')} />
       {!open && status !== 'none' ? <p className={`${settings.help} t-meta`}>{t('Unlock the vault to change its passphrase or make a new recovery kit.')}</p> : null}
-      <p className={`${settings.help} t-meta`}>{t('On a phone, {app} opens your papers with your fingerprint, and hides them from screenshots and the recent apps.', { app: APPS.wallet.name })}</p>
       <NewPassphraseDialog open={dialog === 'passphrase'} onClose={() => setDialog(null)} />
       <NewKitDialog open={dialog === 'kit'} onClose={() => setDialog(null)} />
     </Section>
@@ -96,8 +102,8 @@ function VaultSection() {
 function TillSection() {
   const barcodeTop = usePrefsStore(s => s.barcodeTop);
   return (
-    <Section title={t('At the till')} id={TILL_SETTINGS_SECTION}>
-      <Toggle on={barcodeTop} onChange={on => setPrefs({ barcodeTop: on })} icon="barcode" title={t('Barcode at the top of the screen')} meta={t('Where a till’s scanner reaches it best on some counters.')} />
+    <Section title={t('At the till')} info={t('Where a till’s scanner reaches it best on some counters.')} id={TILL_SETTINGS_SECTION}>
+      <Toggle on={barcodeTop} onChange={on => setPrefs({ barcodeTop: on })} icon="barcode" title={t('Barcode at the top of the screen')} />
     </Section>
   );
 }

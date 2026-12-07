@@ -5,7 +5,6 @@ export const FR_IMMICH: Dictionary = {
   // The Administration's section and the setup's row
   'Photos on Immich': 'Photos sur Immich',
   'Immich not linked': 'Immich non relié',
-  'Link your Immich to show its albums in pages and give contacts a face it knows.': 'Reliez votre Immich pour montrer ses albums dans les pages et donner aux contacts un visage qu’il connaît.',
   'Optional: your Immich photo library, to show an album or photos in a page and take a contact’s photo from the faces it knows. Create an API key in Immich, Account Settings, API Keys, with album.read, asset.read, asset.view and person.read.': 'Facultatif : votre photothèque Immich, pour montrer un album ou des photos dans une page et prendre la photo d’un contact parmi les visages qu’il connaît. Créez une clé API dans Immich, Paramètres du compte, Clés API, avec album.read, asset.read, asset.view et person.read.',
   'Your albums in pages, faces for your contacts.': 'Vos albums dans les pages, des visages pour vos contacts.',
   'Immich is a photo library you run yourself. Linked here, a page can show one of its albums or photos you pick, and a contact can take its photo from the faces Immich recognised. Your server asks Immich for them: the key never leaves it.': 'Immich est une photothèque que vous hébergez vous-même. Relié ici, une page peut montrer l’un de ses albums ou les photos que vous choisissez, et un contact peut prendre sa photo parmi les visages qu’Immich a reconnus. Votre serveur les demande à Immich : la clé ne le quitte jamais.',

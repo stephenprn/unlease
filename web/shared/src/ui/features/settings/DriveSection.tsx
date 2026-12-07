@@ -126,7 +126,7 @@ export function DriveSection({ server, drive, admin }: { server: ServerConfig; d
             value={token}
             onChange={setToken}
             field={form.field('token')}
-            help={drive.tokenHint ? t('In Seafile: the library, then ⋯, “API token”, read and write. Kept on your server. Current: {hint}', { hint: drive.tokenHint }) : t('In Seafile: the library, then ⋯, “API token”, read and write. Kept on your server.')}
+            help={drive.tokenHint ? t('Current: {hint}', { hint: drive.tokenHint }) : t('In Seafile: the library, then ⋯, “API token”, read and write. Kept on your server.')}
             revealLabels={{ show: t('Show the token'), hide: t('Hide the token') }}
           />
           <FormMessage form={form} />
@@ -143,7 +143,6 @@ export function DriveSection({ server, drive, admin }: { server: ServerConfig; d
           <Icon name="refresh" size={24} />
           <span className={styles.rowText}>
             <span className="t-body">{t('Sync now')}</span>
-            <span className="t-meta">{t('Sends new files and follows changed titles.')}</span>
           </span>
         </button>
       ) : null}

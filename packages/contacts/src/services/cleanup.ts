@@ -121,7 +121,7 @@ export function cleanupStateLine(tool: CleanupTool, count: number): string {
 
 /** The place's own row in Réglages: everything there is to fix, or nothing. */
 export function cleanupSummaryLine(count: number): string {
-  return count === 0 ? t('Nothing to fix: your contacts are tidy.') : plural(count, 'thing to fix', 'things to fix');
+  return count === 0 ? t('Nothing to fix') : plural(count, 'thing to fix', 'things to fix');
 }
 
 /** The slip once fixed: « 12 numbers completed », « 3 contacts moved to the bin ». */

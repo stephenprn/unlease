@@ -139,12 +139,11 @@ describe('link reading by Claude, in the Administration', () => {
     expect(useUiStore.getState().snack?.message).toBe('2 liens envoyés en lecture');
   });
 
-  it('without a server, says the key lives on the server and leads to its address', async () => {
+  it('without a server, says what Claude would do and leads to the server’s address', async () => {
     const user = userEvent.setup();
     render(<AdminScreen route={parseRoute('/notes/admin/reading')} />);
     const section = screen.getByRole('region', { name: 'Claude' });
     expect(within(section).getByText('Claude désactivé')).toBeInTheDocument();
-    expect(within(section).getByText(/Les appels partent de votre serveur .+, qui garde la clé API/)).toBeInTheDocument();
     // What Claude does for each app, one line each.
     expect(within(section).getByText(/^Carnet : chaque lien enregistré est lu/)).toBeInTheDocument();
     expect(within(section).getByText(/^Pages : des questions sur vos pages/)).toBeInTheDocument();
@@ -152,9 +151,12 @@ describe('link reading by Claude, in the Administration', () => {
     expect(`${location.pathname}${location.hash}`).toBe('/notes/admin/server#address');
   });
 
-  it('explains the server at the head of its page', () => {
+  it('explains the server behind the « i » at the head of its page', async () => {
+    const user = userEvent.setup();
     render(<AdminScreen route={parseRoute('/notes/admin/server')} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Serveur' })).toBeInTheDocument();
+    expect(screen.queryByText(/^Le serveur garde vos données/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Comment ça marche' }));
     expect(screen.getByText(/^Le serveur garde vos données et les synchronise entre vos appareils, pour toutes les applications\./)).toBeInTheDocument();
   });
 
@@ -194,8 +196,8 @@ describe('link reading by Claude, in the Administration', () => {
     await user.click(screen.getByRole('button', { name: /Nettoyer les liens enregistrés/ }));
     expect(useLibraryStore.getState().links[id]!.url).toBe('https://www.exemple.fr/veste');
     expect(useUiStore.getState().snack).toMatchObject({ message: '1 lien nettoyé', action: { label: 'Annuler' } });
-    expect(screen.queryByRole('button', { name: /Nettoyer les liens enregistrés/ })).not.toBeInTheDocument();
-    expect(screen.getByText('Aucun paramètre de suivi dans vos liens : les nouveaux sont nettoyés en arrivant.')).toBeInTheDocument();
+    // Nothing left to clean: the row goes (new links are cleaned as they arrive).
+    expect(screen.queryByText('Nettoyer les liens enregistrés')).not.toBeInTheDocument();
   });
 
   it('empties the app’s bin after confirming', async () => {

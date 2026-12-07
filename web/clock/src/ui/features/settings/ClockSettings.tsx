@@ -20,13 +20,13 @@ import { savePrefs, usePrefsStore } from '../../../app/store/prefs';
 import styles from '../../clock.module.css';
 import { SoundField } from '../SoundField';
 
-function Toggle({ on, onChange, title, meta, icon }: { on: boolean; onChange: (on: boolean) => void; title: string; meta: string; icon: GlyphName }) {
+function Toggle({ on, onChange, title, meta, icon }: { on: boolean; onChange: (on: boolean) => void; title: string; meta?: string; icon: GlyphName }) {
   return (
     <button type="button" role="switch" aria-checked={on} className={settings.row} onClick={() => onChange(!on)}>
       <Icon name={icon} size={24} />
       <span className={settings.rowText}>
         <span className="t-body">{title}</span>
-        <span className="t-meta">{meta}</span>
+        {meta ? <span className="t-meta">{meta}</span> : null}
       </span>
       <SwitchMark checked={on} />
     </button>
@@ -36,10 +36,10 @@ function Toggle({ on, onChange, title, meta, icon }: { on: boolean; onChange: (o
 function AlarmsSection() {
   const prefs = usePrefsStore();
   return (
-    <Section title={t('Alarms')} id={CLOCK_SETTINGS_SECTION}>
+    <Section title={t('Alarms')} info={`${t('An alarm made in this browser starts with it.')} ${t('How an alarm rings (its snooze, its volume, the evening check) is set on each phone, in {app} for Android.', { app: APPS.clock.name })}`} id={CLOCK_SETTINGS_SECTION}>
       <div className={settings.block}>
         <div className={styles.settingsField}>
-          <SoundField label={t('A new alarm’s sound')} value={prefs.defaultSound} onChange={defaultSound => savePrefs({ defaultSound })} help={t('An alarm made in this browser starts with it.')} />
+          <SoundField label={t('A new alarm’s sound')} value={prefs.defaultSound} onChange={defaultSound => savePrefs({ defaultSound })} />
         </div>
         {/* Three choices, segmented (DESIGN), as on the phone. */}
         <p className="t-meta-strong">{t('The week starts on')}</p>
@@ -54,8 +54,7 @@ function AlarmsSection() {
           ]}
         />
       </div>
-      <Toggle on={prefs.twelveHours} onChange={twelveHours => savePrefs({ twelveHours })} icon="clock" title={t('12-hour clock')} meta={t('7:30 PM rather than 19:30.')} />
-      <p className={`${settings.help} t-meta`}>{t('How an alarm rings (its snooze, its volume, the evening check) is set on each phone, in {app} for Android.', { app: APPS.clock.name })}</p>
+      <Toggle on={prefs.twelveHours} onChange={twelveHours => savePrefs({ twelveHours })} icon="clock" title={t('12-hour clock')} />
     </Section>
   );
 }
@@ -63,14 +62,13 @@ function AlarmsSection() {
 function RingingSection() {
   const prefs = usePrefsStore();
   return (
-    <Section title={t('As it rings')} id={RINGING_SETTINGS_SECTION}>
-      <Toggle on={prefs.weatherDefault} onChange={weatherDefault => savePrefs({ weatherDefault })} icon="sun" title={t('Weather')} meta={t('A new alarm shows the day’s weather where the phone is.')} />
+    <Section title={t('As it rings')} info={`${t('A new alarm shows the day’s weather where the phone is.')} ${t('A new alarm shows your first events from {app}.', { app: APPS.calendar.name })}`} id={RINGING_SETTINGS_SECTION}>
+      <Toggle on={prefs.weatherDefault} onChange={weatherDefault => savePrefs({ weatherDefault })} icon="sun" title={t('Weather')} />
       <Toggle
         on={prefs.agendaDefault}
         onChange={agendaDefault => savePrefs({ agendaDefault })}
         icon="today"
         title={t('The day’s events')}
-        meta={t('A new alarm shows your first events from {app}.', { app: APPS.calendar.name })}
       />
     </Section>
   );

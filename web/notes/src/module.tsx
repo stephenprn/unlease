@@ -5,7 +5,7 @@
  */
 import { t, tx } from '@unlease/core/i18n';
 import { eraseParts } from '@unlease/notes/services/erase';
-import { KEEP_SOURCE, KEEP_WIZARD_WORDS } from '@unlease/notes/services/keepImport';
+import { KEEP_SOURCE } from '@unlease/notes/services/keepImport';
 import { NOTES_SETTINGS_PLACES } from '@unlease/notes/services/settingsPlaces';
 
 import { emptyTrash, eraseData, trashedNoteIds } from './app/store/actions';
@@ -123,7 +123,7 @@ export const notesModule: AppModule = {
   onDropFiles: onNotesDrop,
 
   settingsSections: NOTES_SETTINGS,
-  importer: { source: () => KEEP_SOURCE, meta: () => KEEP_WIZARD_WORDS.importerMeta, Wizard: KeepWizard },
+  importer: { source: () => KEEP_SOURCE, Wizard: KeepWizard },
   erase: { parts: () => eraseParts(useLibraryStore.getState()), run: chosen => eraseData(chosen) },
   emptyBin: () => emptyTrash(),
   binCount: () => trashedNoteIds().length,

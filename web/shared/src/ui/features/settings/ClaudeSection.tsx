@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useId, useState, type CSSProperties } from 'react';
 
-import { READY_APPS, SUITE_NAME } from '@unlease/core/apps';
+import { READY_APPS } from '@unlease/core/apps';
 import { around, getLocale, t, tc, tx } from '@unlease/core/i18n';
 import { claudeKeyProblem, claudeUse } from '@unlease/core/services/setup';
 import { ANTHROPIC_CONSOLE, CLAUDE_MODEL_NAMES, CLAUDE_MODELS, type ClaudeModel, type SettingsPatch } from '@unlease/core/sync/settings';
@@ -89,14 +89,10 @@ function NoServer({ onConnect }: { onConnect: () => void }) {
         <span className={styles.dot} style={{ '--dot': 'var(--ink-faint)' } as CSSProperties} aria-hidden="true" />
         <div className={styles.rowText}>
           <p className="t-body-strong">{t('Claude off')}</p>
-          <p className="t-meta">{t('Without a key, nothing is asked of Claude: the apps work without it.')}</p>
         </div>
       </div>
       <ClaudeUses />
       <div className={styles.block}>
-        <p className={`${styles.prose} t-body`}>
-          {t('Calls go out from your {suite} server, which keeps the API key: connect it to add the key, choose the model and set a monthly budget, for every app.', { suite: SUITE_NAME })}
-        </p>
         <div className={styles.buttons}>
           <Button kind="tonal" icon="server" onClick={onConnect}>
             {tc('claude', 'Connect a server')}
@@ -182,13 +178,7 @@ function ServerClaude({ server }: { server: ServerConfig }) {
         <span className={styles.dot} style={{ '--dot': analysis.enabled ? 'var(--ok)' : 'var(--ink-faint)' } as CSSProperties} aria-hidden="true" />
         <div className={styles.rowText}>
           <p className="t-body-strong">{analysis.enabled ? t('Claude on') : t('Claude off')}</p>
-          <p className="t-meta">
-            {analysis.enabled
-              ? analysis.keySource === 'env'
-                ? t('Key {hint} (set on the server)', { hint: analysis.keyHint ?? '' })
-                : t('Key {hint}', { hint: analysis.keyHint ?? '' })
-              : t('Without a key, nothing is asked of Claude: the apps work without it.')}
-          </p>
+          {analysis.enabled ? <p className="t-meta">{analysis.keySource === 'env' ? t('Key {hint} (set on the server)', { hint: analysis.keyHint ?? '' }) : t('Key {hint}', { hint: analysis.keyHint ?? '' })}</p> : null}
         </div>
         {analysis.keySource === 'app' ? (
           <Button kind="dangerText" small busy={busy === 'remove'} onClick={() => setConfirmRemove(true)}>
@@ -197,7 +187,8 @@ function ServerClaude({ server }: { server: ServerConfig }) {
         ) : null}
       </div>
 
-      <ClaudeUses />
+      {/* What Claude would do, while it is off: once on, it is at work in the apps. */}
+      {analysis.enabled ? null : <ClaudeUses />}
 
       <form className={styles.block} onSubmit={keyForm.onSubmit(() => save({ anthropicApiKey: key.trim() }, 'key', t('Key saved')))} noValidate>
         <TextField
@@ -238,7 +229,6 @@ function ServerClaude({ server }: { server: ServerConfig }) {
             {t('Apply')}
           </Button>
         </div>
-        <p className={`${controls.fieldNoteAlone} t-meta`}>{t('Claude stops for the month, in every app, once the budget is reached.')}</p>
       </form>
 
       <UsagePanel usage={usage} budgetUsd={analysis.budgetUsd} />

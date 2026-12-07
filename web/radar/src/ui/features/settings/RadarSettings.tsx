@@ -43,13 +43,15 @@ function HourStepper({ hour, onChange }: { hour: string; onChange: (hour: string
 function NewsSection() {
   const hour = useRadarStore(state => state.settings.notifyAt);
   return (
-    <Section title={t('News')} id={RADAR_SETTINGS_SECTION}>
+    <Section
+      title={t('News')}
+      info={`${t('When a subject’s news rings, unless it has its own hour. Claude searches a little before; a quiet day rings nothing.')} ${t('Notifications ring on the phones with {app} for Android.', { app: APPS.radar.name })}`}
+      id={RADAR_SETTINGS_SECTION}
+    >
       <div className={settings.block}>
         <p className="t-meta-strong">{t('Notification hour')}</p>
         <HourStepper hour={hour} onChange={setDefaultHour} />
-        <p className={`${styles.settingsHelp} t-meta`}>{t('When a subject’s news rings, unless it has its own hour. Claude searches a little before; a quiet day rings nothing.')}</p>
       </div>
-      <p className={`${settings.help} t-meta`}>{t('Notifications ring on the phones with {app} for Android.', { app: APPS.radar.name })}</p>
     </Section>
   );
 }

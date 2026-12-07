@@ -222,7 +222,7 @@ export function BackupSection({ server, backup, admin, setup = false }: { server
             value={secret}
             onChange={setSecret}
             field={connection.field('secret')}
-            help={backup.secretHint ? t('Checked, then kept on your server, never in this browser. Current: {hint}', { hint: backup.secretHint }) : t('Given with the access key, once only, by the provider’s console. Checked, then kept on your server, never in this browser.')}
+            help={backup.secretHint ? t('Current: {hint}', { hint: backup.secretHint }) : t('Given with the access key, once only, by the provider’s console. Checked, then kept on your server, never in this browser.')}
             revealLabels={{ show: t('Show the secret key'), hide: t('Hide the secret key') }}
           />
         </div>
@@ -349,7 +349,6 @@ export function BackupSection({ server, backup, admin, setup = false }: { server
             <Icon name="download" size={24} />
             <span className={styles.rowText}>
               <span className="t-body">{t('Download a full backup')}</span>
-              <span className="t-meta">{t('An archive with your photos and files, to keep wherever you like: it restores here.')}</span>
             </span>
           </button>
           <button type="button" className={styles.row} disabled={busy !== null || status?.restore.running === true} onClick={() => picker.current?.click()}>

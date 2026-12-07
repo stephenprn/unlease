@@ -10,7 +10,7 @@
  */
 import { useEffect, useRef, type CSSProperties } from 'react';
 
-import { t } from '@unlease/core/i18n';
+import { t, tx } from '@unlease/core/i18n';
 import { serverFacts, type StatusTone } from '@unlease/core/services/admin';
 
 import { useMinute } from '../../app/hooks/useMinute';
@@ -63,16 +63,18 @@ function useAdminFacts(): { readonly facts: AdminFacts; readonly admin: Admin } 
   return { facts: { url: server?.url ?? null, settings: server ? settings : null, status: state.status, now, unavailable: state.unavailable }, admin: state };
 }
 
+/** The home's « i »: what the Administration is. */
+const ADMIN_INFO = tx('What your server does for all your apps and all your devices.');
+
 function AdminHome() {
   const { facts } = useAdminFacts();
   const on = useSettingsStore(selectServerApps);
   const groups = adminGroups(on);
-  // The shared sections alone (an app with none of its own): the lead above already says they are for every app.
+  // The shared sections alone (an app with none of its own): the page's title says it all.
   const titled = groups.length > 1;
   return (
     <div className={styles.page}>
-      <PageHead title={t('Administration')} />
-      <p className={`${admin.lead} t-body`}>{t('What your server does for all your apps and all your devices.')}</p>
+      <PageHead title={t('Administration')} info={ADMIN_INFO} />
       {groups.map(group => (
         <Section key={group.app ?? 'shared'} title={titled ? group.title : undefined} label={group.title}>
           <ul className={admin.rows}>
@@ -102,7 +104,8 @@ function PlaceRow({ place, facts }: { place: AdminPlace; facts: AdminFacts }) {
         <span className="t-body-strong">{place.title}</span>
         <span className={`${admin.state} t-meta`}>
           <span className={admin.dot} style={{ '--dot': toneColor(tone) } as CSSProperties} aria-hidden="true" />
-          <span className={admin.stateText}>{waiting ? t('Connect a server first') : line ? [line.title, line.meta].filter(Boolean).join(' · ') : facts.unavailable ? t('The server isn’t answering for now.') : t('Reading the server’s settings…')}</span>
+          {/* The state alone; what went wrong too, when it did. The rest is on the section's page. */}
+          <span className={admin.stateText}>{waiting ? t('Connect a server first') : line ? (line.tone === 'danger' ? [line.title, line.meta].filter(Boolean).join(' · ') : line.title) : facts.unavailable ? t('The server isn’t answering for now.') : t('Reading the server’s settings…')}</span>
         </span>
       </span>
       <Icon name="chevronRight" size={20} />
@@ -116,8 +119,7 @@ function SectionPage({ place }: { place: AdminPlace }) {
   const settings = facts.settings;
   return (
     <div className={styles.page}>
-      <PageHead title={place.title} />
-      {place.info ? <p className={`${admin.lead} t-body`}>{t(place.info)}</p> : null}
+      <PageHead title={place.title} info={place.info} />
       <section className={styles.section} aria-label={place.title} id={place.id}>
         <OutlinedBox kind="panel" lift="card" className={styles.card}>
           {place.needsServer && !server ? (

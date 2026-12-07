@@ -13,6 +13,7 @@ import { t } from '@unlease/core/i18n';
 
 import { Button } from '../components/Button';
 import { IconButton } from '../components/IconButton';
+import { InfoBubble, InfoButton, useInfoBubble } from '../features/settings/InfoBubble';
 import { goBack } from '../router';
 import { APP_HEADER_ID } from './Header';
 import styles from './shell.module.css';
@@ -37,10 +38,41 @@ export interface PageHeadProps {
   readonly extra?: PageAction;
   /** In the top bar: false keeps the title out of sight (it fades in and out). */
   readonly titleShown?: boolean;
+  /** What the page is for, behind an « i » at the head's end (never a lead under the title). A head with `info` takes no `action`. */
+  readonly info?: string;
 }
 
-export function PageHead({ title, action, extra, titleShown }: PageHeadProps) {
+export function PageHead({ title, action, extra, titleShown, info }: PageHeadProps) {
   const slot = useContext(PageHeadSlot);
+  const bubble = useInfoBubble();
+  const infoButton = info ? <InfoButton open={bubble.open} bubble={bubble.id} onClick={bubble.toggle} /> : null;
+  // The card opens in the page's flow, under the head or the top bar, its pointer under the « i ».
+  const infoCard = info ? <InfoBubble id={bubble.id} open={bubble.open} text={t(info)} /> : null;
+  if (slot && info) {
+    return (
+      <>
+        {createPortal(
+          <>
+            <h1 className={`${styles.topBarTitle} t-title`}>{title}</h1>
+            {infoButton}
+          </>,
+          slot,
+        )}
+        {infoCard}
+      </>
+    );
+  }
+  if (info) {
+    return (
+      <>
+        <div className={`${styles.pageHead} ${styles.pageHeadInfo}`}>
+          <h1 className={`${styles.pageTitle} t-display`}>{title}</h1>
+          {infoButton}
+        </div>
+        {infoCard}
+      </>
+    );
+  }
   if (slot) {
     return createPortal(
       <>

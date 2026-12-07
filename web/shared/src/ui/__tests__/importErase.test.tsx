@@ -178,7 +178,7 @@ describe('the first run offers the import', () => {
 describe('Réglages › Données', () => {
   it('opens with the import and ends with « Effacer des données »', async () => {
     render(<SettingsScreen />);
-    expect(screen.getByRole('button', { name: /^Importer/ })).toHaveTextContent('L’export de Google Keep');
+    expect(screen.getByRole('button', { name: /^Importer/ })).toHaveTextContent('Google Keep');
     expect(screen.getByRole('button', { name: /^Effacer des données/ })).toBeInTheDocument();
   });
 });

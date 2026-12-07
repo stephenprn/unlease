@@ -66,13 +66,10 @@ export function BoardRowChoice() {
       <label htmlFor={id} className={`${controls.fieldLabel} t-meta-strong`}>
         {label}
       </label>
-      <button ref={anchor} id={id} type="button" className={`${controls.input} ${controls.select}`} aria-haspopup="dialog" aria-expanded={open} aria-describedby={`${id}-note`} onClick={() => setOpen(true)}>
+      <button ref={anchor} id={id} type="button" className={`${controls.input} ${controls.select}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         <span className={controls.selectValue}>{t(BOARD_ROW_NAMES[row])}</span>
         <Icon name="chevronDown" size={18} className={controls.selectIcon} />
       </button>
-      <p id={`${id}-note`} className={`${controls.help} ${controls.fieldNoteAlone} t-meta`}>
-        {t(BOARD_ROW_HINTS[row])}
-      </p>
       <Popover open={open} anchor={anchor} onDismiss={() => setOpen(false)} label={label} align="start" rows initialFocus={chosenRef}>
         <div role="radiogroup" aria-label={label} className={styles.options}>
           {BOARD_ROWS.map(each => (

@@ -566,6 +566,15 @@
   margin-block: -1px;
 }
 
+/* The « i » at the head's end: its glyph on the sheet's column, as a section's (`.sectionHead > button`). */
+.pageHeadInfo {
+  flex-wrap: nowrap;
+}
+
+.pageHeadInfo > button {
+  margin-inline-end: 6px;
+}
+
 /*
  * Going to another page on a phone-sized window: Android's own transition, a short shift and a
  * quick fade, front-loaded; from the other side when going back. The page comes whole, as the

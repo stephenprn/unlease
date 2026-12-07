@@ -10,7 +10,7 @@
  */
 import { useId, useState } from 'react';
 
-import { APPS, SUITE_NAME } from '@unlease/core/apps';
+import { APPS } from '@unlease/core/apps';
 import { languageWords } from '@unlease/core/appWords';
 import { LOCALE_NAMES, LOCALES, t } from '@unlease/core/i18n';
 import { eraseRowWords } from '@unlease/core/services/erase';
@@ -18,7 +18,7 @@ import { plural } from '@unlease/core/services/format';
 import { SETTINGS_SECTIONS } from '@unlease/core/services/settingsSearch';
 import { lookWords } from '@unlease/design/appearance';
 
-import { LANGUAGES, selectAppearance, selectLanguages, selectLocale, selectThemePreference, setInterfaceLocale, setLanguage, useSettingsStore } from '../../app/store/settings';
+import { LANGUAGES, selectAppearance, selectLanguages, selectLocale, selectServer, selectThemePreference, setInterfaceLocale, setLanguage, useSettingsStore } from '../../app/store/settings';
 import { useRecordsRevision } from '../../app/store/records';
 import { useServerFeature } from '../../app/store/serverSettings';
 import { setShortcutsOpen, showSnack } from '../../app/store/ui';
@@ -26,16 +26,24 @@ import { theApp } from '../../modules';
 import { Confirm } from '../components/Dialog';
 import { CheckMark } from '../components/Checkbox';
 import { Icon } from '../components/Icon';
+import keys from '../components/keys.module.css';
 import { Segmented } from '../components/Segmented';
 import { LookPebbles } from '../features/appearance/AppearanceSections';
 import { useSectionLanding } from '../features/settings/landing';
+import { GroupHead } from '../features/settings/GroupHead';
 import { Section } from '../features/settings/Section';
 import styles from '../features/settings/settings.module.css';
 import { PageHead } from '../navigation/PageHead';
 import { ADMIN_GLYPH, navigate, paths } from '../router';
 
-/** Days a bin keeps what is thrown away before the server deletes it (every app's, the same). */
-const TRASH_DAYS = 7;
+/** The server's host, the Administration row's value (« unlease.example.org »). */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
 
 /** "3 éléments supprimés définitivement": the app's bin. */
 function emptiedMessage(count: number): string {
@@ -72,6 +80,7 @@ function AppearanceRow() {
 export function SettingsScreen() {
   const languages = useSettingsStore(selectLanguages);
   const locale = useSettingsStore(selectLocale);
+  const server = useSettingsStore(selectServer);
   const app = theApp();
   // Carnet's and Pages' language note names what Claude writes: only once Claude has a key.
   const words = languageWords(app.id, useServerFeature('claude'));
@@ -96,15 +105,13 @@ export function SettingsScreen() {
 
       <AppearanceRow />
 
-      {/* As on the phone: the app says what its language changes (Carnet's, what Claude writes of a link). */}
-      <Section title={t('Language')} id={SETTINGS_SECTIONS.language}>
-        {/* The section's title and the note under the choice say what it is: its name is read out, not shown. */}
+      {/* What the language changes is the « i »'s (Carnet's: what Claude writes of a link). */}
+      <Section title={t('Language')} info={words.languageNote} id={SETTINGS_SECTIONS.language}>
         <div className={styles.block}>
           {/* Each language named in itself, so it is found whichever is shown. */}
           <Segmented label={words.language} value={locale} onChange={setInterfaceLocale} options={LOCALES.map(id => ({ value: id, label: LOCALE_NAMES[id] }))} />
-          <p className="t-meta">{words.languageNote}</p>
         </div>
-        <p className={`${styles.help} t-meta`}>{t('Searches by word, such as finding an emoji by its name, understand the ticked languages.')}</p>
+        <GroupHead title={t('Search by word')} />
         {LANGUAGES.map(language => {
           const on = languages.includes(language.id);
           // The last language left stays: a search needs one.
@@ -126,8 +133,9 @@ export function SettingsScreen() {
             <span id={keysId} className="t-body">
               {t('Keyboard shortcuts')}
             </span>
-            <span className="t-meta">{t('Press ? anywhere to show them.')}</span>
           </span>
+          {/* The key that opens them anywhere, as the keyboard shows it. */}
+          <kbd className={keys.kbd}>?</kbd>
         </button>
       </Section>
 
@@ -138,13 +146,13 @@ export function SettingsScreen() {
             <Icon name="download" size={24} />
             <span className={styles.rowText}>
               <span className="t-body">{t('Import')}</span>
-              <span className="t-meta">{app.importer.meta()}</span>
+              <span className="t-meta">{app.importer.source()}</span>
             </span>
             <Icon name="chevronRight" size={20} />
           </button>
         ) : null}
         {placed('data')}
-        {/* The app's bin, when it has one: as on the phone, nothing to press while it is empty. */}
+        {/* The app's bin, when it has one, with what it holds: as on the phone, nothing to press while it is empty. */}
         {app.emptyBin && binned === 0 ? (
           <div className={styles.row}>
             <Icon name="trash" size={24} />
@@ -158,7 +166,7 @@ export function SettingsScreen() {
             <Icon name="trash" size={24} />
             <span className={styles.rowText}>
               <span className="t-body">{t('Empty the bin')}</span>
-              <span className="t-meta">{t('Otherwise, the server deletes what is in the bin after {days} days.', { days: TRASH_DAYS })}</span>
+              {binned !== null ? <span className="t-meta">{plural(binned, 'item')}</span> : null}
             </span>
           </button>
         ) : null}
@@ -166,10 +174,7 @@ export function SettingsScreen() {
         {app.erase ? (
           <button type="button" className={styles.row} onClick={() => navigate(paths.erase)}>
             <Icon name="eraser" size={24} />
-            <span className={styles.rowText}>
-              <span className={`${styles.error} t-body`}>{eraseRowWords(APPS[app.id].name).title}</span>
-              <span className="t-meta">{eraseRowWords(APPS[app.id].name).meta}</span>
-            </span>
+            <span className={`${styles.rowText} ${styles.error} t-body`}>{eraseRowWords(APPS[app.id].name).title}</span>
             <Icon name="chevronRight" size={20} />
           </button>
         ) : null}
@@ -185,13 +190,11 @@ export function SettingsScreen() {
             <span id={adminId} className="t-body">
               {t('Administration')}
             </span>
-            <span className="t-meta">{t('Server, apps, Claude, backups and files')}</span>
+            {server ? <span className="t-meta">{hostOf(server.url)}</span> : null}
           </span>
           <Icon name="chevronRight" size={20} />
         </button>
       </Section>
-
-      <p className={`${styles.about} t-meta`}>{t('{suite} · your apps, at home', { suite: SUITE_NAME })}</p>
 
       <Confirm
         open={confirmTrash}

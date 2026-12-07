@@ -1,23 +1,8 @@
 /*
- * The Administration's home and pages: under the title a line that says what it is (a section's
- * « how it works »), then its sheets. On the home each section is a row of its group's sheet: its
- * glyph, its title, its state in one line beside its dot, and the way to its page.
+ * The Administration's home and pages: what each is lives behind the head's « i », then its sheets.
+ * On the home each section is a row of its group's sheet: its glyph, its title, its state in one
+ * line beside its dot, and the way to its page.
  */
-/* As wide as the sheets under it: the page's column sets its measure. */
-.lead {
-  margin: 0;
-  /* In line with the page's title (`pageHead`, 4 in). */
-  padding: 0 4px;
-  color: var(--ink-muted);
-  text-wrap: pretty;
-}
-
-/* Wide, it sits close under the page's title; on a phone-sized window the title is the top bar's. */
-@media (min-width: 720px) {
-  .lead {
-    margin-top: -14px;
-  }
-}
 
 /* Its rows 6 in from every edge of the sheet (their outer corners concentric with it), a little apart: the sheet's own 6 above and below them. */
 .rows {

@@ -135,6 +135,7 @@ export const FR_SCREENS: Dictionary = {
   'Tax notices, payslips, leases, insurance certificates, warranties: scanned or added as PDF, filed by type, kept as long as they must be.': 'Avis d’impôt, fiches de paie, baux, attestations d’assurance, garanties : scannés ou ajoutés en PDF, rangés par type, gardés aussi longtemps qu’il le faut.',
   'This picture can’t be opened here yet: it may not have reached the server.': 'Cette image ne peut pas encore être ouverte ici : elle n’a peut-être pas encore atteint le serveur.',
   'Your cards show without the passphrase on this computer; papers always ask it. Only on a computer of your own.': 'Vos cartes s’affichent sans la phrase secrète sur cet ordinateur ; les papiers la demandent toujours. Seulement sur un ordinateur à vous.',
+  'Only on a computer of your own': 'Seulement sur un ordinateur à vous',
   'Open your papers': 'Ouvrir vos papiers',
   'Your fingerprint or your screen lock': 'Votre empreinte ou le verrouillage de l’écran',
   'This file can’t be opened here yet.': 'Ce fichier ne peut pas encore être ouvert ici.',

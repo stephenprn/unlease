@@ -82,7 +82,7 @@ export function AppsSection({ server, settings }: { server: ServerConfig | null;
             <AppMark app={id} size={32} />
             <span className={styles.rowText}>
               <span className="t-body">{APPS[id].name}</span>
-              <span className="t-meta">{last ? t('{words} · the server always runs at least one app', { words: APP_WORDS[id].tagline }) : APP_WORDS[id].description}</span>
+              <span className="t-meta">{last ? t('{words} · the server always runs at least one app', { words: APP_WORDS[id].tagline }) : APP_WORDS[id].tagline}</span>
             </span>
             <SwitchMark checked={on} />
           </button>
@@ -107,7 +107,7 @@ export function AppsSection({ server, settings }: { server: ServerConfig | null;
           <AppMark app={id} size={32} />
           <span className={styles.rowText}>
             <span className="t-body">{APPS[id].name}</span>
-            <span className="t-meta">{APP_WORDS[id].description}</span>
+            <span className="t-meta">{APP_WORDS[id].tagline}</span>
           </span>
         </div>
       ))}
