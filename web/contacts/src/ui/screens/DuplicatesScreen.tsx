@@ -125,7 +125,10 @@ export function DuplicatesScreen() {
   return (
     <div ref={screen} className={`${styles.screen} ${styles.narrowScreen}`}>
       <div>
-        <PageHead title={t('Duplicates')} action={
+        <PageHead
+          title={t('Duplicates')}
+          info={groups.length > 0 ? t('Contacts with the same email, number or name. Merging keeps the first, completes it with what the others have besides, and moves the others to the bin.') : undefined}
+          action={
             groups.length > 1
               ? {
                   icon: 'people',
@@ -136,8 +139,8 @@ export function DuplicatesScreen() {
                   },
                 }
               : undefined
-          } />
-        {groups.length > 0 ? <p className={`${styles.count} t-meta`}>{t('Contacts with the same email, number or name. Merging keeps the first, completes it with what the others have besides, and moves the others to the bin.')}</p> : null}
+          }
+        />
       </div>
       {groups.length === 0 ? (
         <EmptyState scene="label" title={t('No duplicates')} text={t('Everyone appears once. After an import, come back here: duplicate contacts gather here.')} />

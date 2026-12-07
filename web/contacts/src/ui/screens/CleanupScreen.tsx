@@ -64,10 +64,7 @@ export function CleanupScreen() {
   const noCountry = usePrefsStore(prefs => cleanupRegion(prefs) === null);
   return (
     <div className={`${styles.screen} ${styles.narrowScreen}`}>
-      <div>
-        <PageHead title={CLEANUP_WORDS.title} />
-        <p className={`${styles.count} t-meta`}>{CLEANUP_WORDS.lead}</p>
-      </div>
+      <PageHead title={CLEANUP_WORDS.title} info={CLEANUP_WORDS.lead} />
       <Section label={CLEANUP_WORDS.title}>
         {CLEANUP_TOOLS.map(tool => {
           const words = CLEANUP_TOOL_WORDS[tool];
@@ -186,10 +183,7 @@ function ToolPage({ tool }: { tool: FixingTool }) {
 
   return (
     <div className={`${styles.screen} ${styles.narrowScreen}`}>
-      <div>
-        <PageHead title={t(words.title)} />
-        <p className={`${styles.count} t-meta`}>{t(words.lead)}</p>
-      </div>
+      <PageHead title={t(words.title)} info={words.lead} />
       {tool === 'countryCodes' ? <RegionRow region={region} fallback={fallback} onChange={setPicked} /> : null}
       {findings.length === 0 ? (
         <EmptyState scene="label" title={tool === 'countryCodes' && !region ? CLEANUP_WORDS.regionMissing : CLEANUP_WORDS.allFine} text={tool === 'countryCodes' && !region ? CLEANUP_WORDS.regionNone : t(words.empty)} />

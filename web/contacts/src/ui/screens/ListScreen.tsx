@@ -7,7 +7,6 @@
 import { t, tx } from '@unlease/core/i18n';
 import { searchSummary } from '@unlease/core/services/searchWords';
 import { APP_WORDS } from '@unlease/core/appWords';
-import { plural } from '@unlease/core/services/format';
 
 import { useLiveContacts } from '../../app/hooks/useContacts';
 import { useContactsStore } from '../../app/store/library';
@@ -73,8 +72,8 @@ function AllContacts() {
     <div className={styles.screen}>
       {narrow ? <SyncNotice /> : null}
       <div className={styles.listHead}>
+        {/* How many: the navigation says it, beside its row. */}
         <PageHead title={t('Contacts')} />
-        {all.length > 0 ? <p className={`${styles.count} t-meta tabular`}>{plural(all.length, 'contact')}</p> : null}
       </div>
       {all.length === 0 ? (
         <NoContactsYet />
@@ -97,7 +96,6 @@ function Favorites() {
     <div className={styles.screen}>
       <div className={styles.listHead}>
         <PageHead title={t('Favourites')} />
-        {favorites.length > 0 ? <p className={`${styles.count} t-meta tabular`}>{plural(favorites.length, 'contact')}</p> : null}
       </div>
       {all.length === 0 ? (
         <NoContactsYet />
@@ -126,7 +124,6 @@ function LabelContacts({ id }: { id: string }) {
       <div className={styles.listHead}>
         <PageHead title={label.name} action={{ icon: 'personPlus', label: t('Create contact'), onClick: () => openNewContact('', [id]) }} />
       </div>
-      {wearing.length > 0 ? <p className={`${styles.count} t-meta tabular`}>{plural(wearing.length, 'contact')}</p> : null}
       {all.length === 0 ? (
         <NoContactsYet labelId={id} />
       ) : wearing.length === 0 ? (
