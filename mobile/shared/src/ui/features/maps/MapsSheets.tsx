@@ -156,7 +156,6 @@ export const MapsChoiceField = memo(function MapsChoiceField() {
       label={t('Open addresses in')}
       value={mapsChoiceName(chosen)}
       onPress={() => setChoosingMaps(true)}
-      help={t('A tapped address opens there at once. “Ask every time” offers the phone’s maps apps.')}
     />
   );
 });

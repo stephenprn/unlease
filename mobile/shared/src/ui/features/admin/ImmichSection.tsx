@@ -49,7 +49,7 @@ export function ImmichSection({ server, admin, overlays }: { server: ServerConfi
       form.fail(field === 'address' ? 'url' : field === 'key' ? 'key' : null, message);
       return false;
     }
-    showSnack(on ? t('Immich saved') : t('Immich linked: its albums show in pages, its faces for contacts.'), undefined, { tone: 'success' });
+    showSnack(on ? t('Immich saved') : t('Immich linked'), undefined, { tone: 'success' });
     setUrl(null);
     setKey('');
     form.reset();

@@ -328,7 +328,7 @@ export function BackupSection({
 
       {setup ? null : (
         <>
-          <ListRow icon="download" title={t('Download a full backup')} supporting={t('An archive with your photos and files, to keep wherever you like: it restores here.')} onPress={() => downloadFull()} />
+          <ListRow icon="download" title={t('Download a full backup')} onPress={() => downloadFull()} />
           {/* Said here too: the section's head may be scrolled away from this row. */}
           <ListRow
             icon="restore"

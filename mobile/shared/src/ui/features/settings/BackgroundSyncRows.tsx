@@ -7,12 +7,16 @@
  */
 import React from 'react';
 
-import { t } from '@unlease/core/i18n';
+import { t, tx } from '@unlease/core/i18n';
 import { backgroundProblems, fixBackgroundProblem, useBackgroundHealth, type BackgroundProblem } from '@shared/app/hooks/useBackgroundHealth';
 import { appRings } from '@shared/platform/reminders';
 
 import { ListRow } from '../../components';
 import { Section } from './Section';
+
+/** What a problem costs, in the section's info card: its rows say only the state and what to choose. */
+const BACKGROUND_INFO = tx('While the app is closed, Android stops its sync. Each row opens the page that fixes it.');
+const BACKGROUND_INFO_RINGING = tx('While the app is closed, Android stops its sync and holds back its notifications. Each row opens the page that fixes it.');
 
 function ProblemRow({ problem }: { readonly problem: BackgroundProblem }) {
   if (problem.kind === 'restricted') {
@@ -20,11 +24,7 @@ function ProblemRow({ problem }: { readonly problem: BackgroundProblem }) {
       <ListRow
         icon="alert"
         title={t('Battery set to “Restricted”')}
-        supporting={
-          appRings()
-            ? t('Android stops sync and holds back notifications while the app is closed: tap here, then under “Battery”, choose “Optimized” or “Unrestricted”.')
-            : t('Android stops sync while the app is closed: tap here, then under “Battery”, choose “Optimized” or “Unrestricted”.')
-        }
+        supporting={t('Under “Battery”, choose “Optimized” or “Unrestricted”.')}
         onPress={() => fixBackgroundProblem(problem)}
       />
     );
@@ -33,7 +33,7 @@ function ProblemRow({ problem }: { readonly problem: BackgroundProblem }) {
     <ListRow
       icon="cloudOff"
       title={t('Data Saver')}
-      supporting={t('On mobile data, Android stops sync while the app is closed: tap here and allow unrestricted data usage.')}
+      supporting={t('Allow unrestricted data usage.')}
       onPress={() => fixBackgroundProblem(problem)}
     />
   );
@@ -57,7 +57,7 @@ export function BackgroundSyncSection(): React.ReactElement | null {
   const problems = backgroundProblems(useBackgroundHealth());
   if (problems.length === 0) return null;
   return (
-    <Section title={t('Background sync')}>
+    <Section title={t('Background sync')} info={appRings() ? BACKGROUND_INFO_RINGING : BACKGROUND_INFO}>
       {problems.map(problem => (
         <ProblemRow key={problem.kind} problem={problem} />
       ))}

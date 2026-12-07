@@ -275,6 +275,7 @@ function PreviewItem({ entry, choice, extra, first }: { entry: PreviewEntry; cho
   const on = choice ? choice.isOn(entry) : true;
   const fate: ImportFate = on ? entry.fate : 'skip';
   const more = extra?.(entry);
+  const line = [entry.why, entry.detail, entry.note].filter(Boolean).slice(0, 2).join(' · ');
   return (
     <View style={[styles.item, first ? null : { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.color.hairline }]}>
       {choice && can ? (
@@ -290,9 +291,12 @@ function PreviewItem({ entry, choice, extra, first }: { entry: PreviewEntry; cho
         <AppText variant="body" color={on ? theme.color.ink : theme.color.inkMuted}>
           {entry.title}
         </AppText>
-        {entry.detail ? <AppText variant="meta">{entry.detail}</AppText> : null}
-        {entry.why ? <AppText variant="meta">{entry.why}</AppText> : null}
-        {entry.note ? <AppText variant="meta">{entry.note}</AppText> : null}
+        {/* One line under the title: why it goes as it goes first, when said, then what it is. */}
+        {line ? (
+          <AppText variant="meta" numberOfLines={2}>
+            {line}
+          </AppText>
+        ) : null}
         {more ? <View style={styles.itemExtra}>{more}</View> : null}
       </View>
       <View style={[styles.tag, tagColors(theme, fate)]}>

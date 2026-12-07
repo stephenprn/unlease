@@ -29,7 +29,7 @@ export function PhoneMirrorRows({ mirror, title, supporting, icon }: PhoneMirror
     <>
       <SwitchRow icon={icon} title={title} supporting={supporting} value={status !== 'off'} onChange={on => void mirror.turn(on).catch(() => undefined)} />
       {status === 'denied' ? (
-        <ListRow icon="alert" title={t('Permission refused')} supporting={t('Android refused access: tap here, then under “Permissions”, allow it.')} onPress={openMirrorSettings} />
+        <ListRow icon="alert" title={t('Permission refused')} supporting={t('Under “Permissions”, allow it.')} onPress={openMirrorSettings} />
       ) : null}
       {status === 'on' && failed ? <ListRow icon="alert" title={t('The last copy didn’t go through')} supporting={t('It’s tried again at the next change.')} /> : null}
     </>

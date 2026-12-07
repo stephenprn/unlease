@@ -140,7 +140,7 @@ export function HolidaysSection({ server, admin }: { server: ServerConfig; admin
         {/* A working week reads from Monday, whatever day the calendar starts on. */}
         <WeekdayToggles days={toggled ?? workDays} weekStart={1} label={t('Days you work')} disabled={busy} onChange={days => void saveWorkDays(days)} />
         <AppText variant="meta" color={theme.color.inkMuted}>
-          {t('Agenda can leave the other days out of its week, and Clock’s “Workdays” rings on them; for every device.')}
+          {t('Agenda’s week and Clock’s “Workdays” follow them.')}
         </AppText>
       </View>
       <AppText variant="metaStrong" style={styles.heading}>

@@ -35,6 +35,7 @@ import type { AdminOverlays, Confirmation, RestoreTarget } from '../features/adm
 import { RestoreDialog } from '../features/admin/RestoreDialog';
 import { SERVER_INFO, ServerSection } from '../features/admin/ServerSection';
 import { toneColor } from '../features/admin/StatusRow';
+import { InfoBubble, InfoButton, useInfoBubble } from '../features/settings/InfoBubble';
 import { Section } from '../features/settings/Section';
 import { useTheme, useThemedStyles } from '../theme/ThemeProvider';
 import type { Theme } from '../theme/theme';
@@ -115,6 +116,7 @@ export function AdminScreen({ app, section, onBack, onOpen, claudeExtra, appSect
   // A restore asked and not answered yet (a picked archive takes a while to send): the backup section says so.
   const [sending, setSending] = useState<RestoreTarget['kind'] | null>(null);
   const restoreBusy = sending !== null || admin.status?.restore.running === true;
+  const bubble = useInfoBubble();
 
   const overlays: AdminOverlays = {
     ask: setConfirmation,
@@ -210,7 +212,7 @@ export function AdminScreen({ app, section, onBack, onOpen, claudeExtra, appSect
 
   const sectionBody = (shown: Place): React.ReactNode => {
     if (shown.id === 'server') return <ServerSection status={admin.status} ask={overlays.ask} />;
-    if (!server) return <ListRow icon="server" title={t('Connect a server')} supporting={t('Connect a server first: this setting is the server’s, for all your devices.')} onPress={() => onOpen('server')} />;
+    if (!server) return <ListRow icon="server" title={t('Connect a server')} onPress={() => onOpen('server')} />;
     if (shown.own) return admin.settings ? shown.own.render({ server, admin, overlays, unavailable }) : unavailable;
     switch (shown.id) {
       case 'apps':
@@ -231,25 +233,23 @@ export function AdminScreen({ app, section, onBack, onOpen, claudeExtra, appSect
   return (
     <View style={styles.screen}>
       <Ground />
-      <TopBar title={place ? place.title : t('Administration')} onBack={onBack} />
+      {/* A section's « how it works » is the info pebble in its bar, opened on demand: the screen leads with its settings. */}
+      <TopBar
+        title={place ? place.title : t('Administration')}
+        onBack={onBack}
+        actions={place?.info ? <InfoButton open={bubble.open} label={bubble.open ? t('Hide the explanation') : t('How it works')} onPress={bubble.toggle} /> : undefined}
+      />
       {/* The app is edge to edge: without this the lower fields (Seafile, Seerr) stay under the keyboard. */}
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
       <EdgeScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {place ? (
           <>
-            {place.info ? (
-              <AppText variant="body" color={theme.color.inkMuted} style={styles.lead}>
-                {t(place.info)}
-              </AppText>
-            ) : null}
+            {place.info && bubble.open ? <InfoBubble text={t(place.info)} /> : null}
             <Section>{sectionBody(place)}</Section>
           </>
         ) : (
           <>
-            <AppText variant="body" color={theme.color.inkMuted} style={styles.lead}>
-              {t('What your server does for all your apps and all your devices.')}
-            </AppText>
-            {/* Named only beside the app's own: alone, the lead above already says they serve every app. */}
+            {/* Named only beside the app's own: alone, they are plainly the whole server's. */}
             <Section title={own.length > 0 ? t('For every app') : undefined}>{shared.map(row)}</Section>
             {own.length > 0 ? <Section title={APPS[app].name}>{own.map(row)}</Section> : null}
           </>
@@ -319,7 +319,6 @@ const makeStyles = (theme: Theme) =>
     fill: { flex: 1 },
     content: { padding: 12, paddingBottom: 48, gap: 20 },
     // In line with what the sheets hold (16 in from their edge).
-    lead: { paddingHorizontal: 16 },
     // A list row's inset and press cut (the web's `.row`).
     row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 6, marginVertical: GEOMETRY.rowGap / 2, paddingHorizontal: 10, paddingVertical: 8, ...corners(SHAPES.tab) },
     glyph: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: withAlpha(theme.color.leaf, 0.14), ...corners(SHAPES.small) },

@@ -96,7 +96,7 @@ export function ClaudeSection({ server, ask, extra }: { server: ServerConfig; as
             ? analysis.keySource === 'env'
               ? t('Key {hint} (set on the server)', { hint: analysis.keyHint ?? '' })
               : t('Key {hint}', { hint: analysis.keyHint ?? '' })
-            : t('Without a key, nothing is asked of Claude: the apps work without it.'),
+            : t('No key'),
         }}
       >
         {analysis.keySource === 'app' ? (

@@ -9,5 +9,6 @@ import { FR_SUITE } from './suite';
 import { FR_SHELL } from './shell';
 import { FR_SETTINGS_SEARCH } from './settingsSearch';
 import { FR_IMMICH } from './immich';
+import { FR_PHONE_SHELL } from './phoneShell';
 
-export const CORE_FRENCH = { ...FR_SERVER, ...FR_CORE, ...FR_SUITE, ...FR_SHELL, ...FR_SETTINGS_SEARCH, ...FR_IMMICH };
+export const CORE_FRENCH = { ...FR_SERVER, ...FR_CORE, ...FR_SUITE, ...FR_SHELL, ...FR_SETTINGS_SEARCH, ...FR_IMMICH, ...FR_PHONE_SHELL };

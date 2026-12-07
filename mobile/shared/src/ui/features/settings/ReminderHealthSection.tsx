@@ -9,13 +9,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { t } from '@unlease/core/i18n';
+import { t, tx } from '@unlease/core/i18n';
 import { openReminderSetting, remindersHealth, type RemindersHealth } from '@shared/platform/reminders';
 import { selectServer, useSettingsStore } from '@shared/app/store/settingsStore';
 
 import { Icon, ListRow } from '../../components';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Section } from './Section';
+
+/** What keeps them late, in the section's info card: its rows say only the state and what to allow. */
+const ON_TIME_INFO = tx('Android can hold notifications back or let them ring late. Each row opens the page that fixes it.');
 
 export interface ReminderHealthProps {
   /** Whether the app has anything to ring here (birthdays turned on…): without, nothing to fix. */
@@ -54,26 +57,30 @@ export function ReminderHealthSection({ wanted = true, makerSettings }: Reminder
         key="notifications"
         leading={<Icon name="alert" size={24} color={theme.color.waiting} />}
         title={t('Notifications turned off')}
-        supporting={t('Allow them in Android’s settings: without them, nothing shows.')}
+        supporting={t('Allow them in Android’s settings.')}
         onPress={() => void openReminderSetting('notifications')}
         trailing={<Icon name="chevronRight" size={20} color={theme.color.inkMuted} />}
       />,
     );
   }
   if (!health.exactAlarms) {
-    rows.push(<ListRow key="exact" icon="clock" title={t('Reminders at an approximate time')} supporting={t('Allow “Alarms & reminders” so they ring on the minute.')} onPress={() => void openReminderSetting('exactAlarms')} />);
+    rows.push(<ListRow key="exact" icon="clock" title={t('Reminders at an approximate time')} supporting={t('Allow “Alarms & reminders”.')} onPress={() => void openReminderSetting('exactAlarms')} />);
   }
   if (health.backgroundRestricted && !server) {
     rows.push(
-      <ListRow key="battery" icon="alert" title={t('Battery set to “Restricted”')} supporting={t('Android holds the notifications back while the app is closed: under “Battery”, choose “Optimized” or “Unrestricted”.')} onPress={() => void openReminderSetting('battery')} />,
+      <ListRow key="battery" icon="alert" title={t('Battery set to “Restricted”')} supporting={t('Under “Battery”, choose “Optimized” or “Unrestricted”.')} onPress={() => void openReminderSetting('battery')} />,
     );
   }
   if (maker) {
-    rows.push(<ListRow key="maker" icon="settings" title={t('Maker’s battery saver')} supporting={t('This phone may close the app and delay its notifications: let it start and run in the background.')} onPress={maker} />);
+    rows.push(<ListRow key="maker" icon="settings" title={t('Maker’s battery saver')} supporting={t('Let the app start and run in the background.')} onPress={maker} />);
     if (!health.unrestricted) {
-      rows.push(<ListRow key="unrestricted" icon="alert" title={t('Unrestricted battery')} supporting={t('So the app stays ready to ring, even after days without opening it.')} onPress={() => void openReminderSetting('unrestricted')} />);
+      rows.push(<ListRow key="unrestricted" icon="alert" title={t('Unrestricted battery')} supporting={t('Keeps the app ready to ring.')} onPress={() => void openReminderSetting('unrestricted')} />);
     }
   }
   if (rows.length === 0) return null;
-  return <Section title={t('Notifications on time')}>{rows}</Section>;
+  return (
+    <Section title={t('Notifications on time')} info={ON_TIME_INFO}>
+      {rows}
+    </Section>
+  );
 }

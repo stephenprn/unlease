@@ -18,10 +18,9 @@ import { ownApp } from '@shared/app/store/library';
 import { applyLookTo, useSettingsStore } from '@shared/app/store/settingsStore';
 import { selectLookShareOpen, setLookShareOpen, showSnack, useUiStore } from '@shared/app/store/uiStore';
 
-import { AppText, Button, CheckMark, FormFoot, Sheet, SHEET_INSET, SheetScroll, Tappable } from '../../components';
+import { AppText, Button, CheckMark, FormFoot, Sheet, SheetScroll, Tappable } from '../../components';
 import { BrandMark } from '../../icons/BrandMark';
 import { corners } from '../../theme/shape';
-import { useTheme } from '../../theme/ThemeProvider';
 
 /** How long the look must stay put before the slip comes: a person trying swatches is not interrupted. */
 const HINT_DELAY_MS = 1200;
@@ -86,7 +85,6 @@ export function LookShareSheet() {
 
 /** Mounted as the sheet opens, so every app starts ticked each time. */
 function LookShareBody({ others, onClose }: { others: readonly AppId[]; onClose: () => void }) {
-  const theme = useTheme();
   const [left, setLeft] = useState<ReadonlySet<AppId>>(() => new Set());
   const chosen = others.filter(app => !left.has(app));
   const toggle = (app: AppId): void =>
@@ -103,9 +101,6 @@ function LookShareBody({ others, onClose }: { others: readonly AppId[]; onClose:
   return (
     <>
       <SheetScroll contentContainerStyle={styles.body}>
-        <AppText variant="body" color={theme.color.inkMuted} style={styles.lead}>
-          {t('{app}’s theme, colours and background, for the apps ticked. Each takes them the next time it opens.', { app: APPS[ownApp()].name })}
-        </AppText>
         <View>
           {others.map(app => {
             const on = !left.has(app);
@@ -141,7 +136,6 @@ function sentWords(apps: readonly AppId[]): string {
 const styles = StyleSheet.create({
   body: { gap: 12, paddingBottom: 8 },
   // On the sheet's column, as its title.
-  lead: { paddingHorizontal: SHEET_INSET },
   // The row is the checkbox: its box, the app's mark, its name; a list row's geometry (6 in, 10, a 24 slot, 16), so the box stands on the sheet's column.
   row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 16, marginHorizontal: 6, paddingHorizontal: 10, paddingVertical: 8, marginVertical: GEOMETRY.rowGap / 2, ...corners(SHAPES.tab) },
   slot: { width: 24, alignItems: 'center' },

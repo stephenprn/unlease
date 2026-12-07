@@ -50,11 +50,11 @@ export function fixBackgroundProblem(problem: BackgroundProblem): void {
   void openBackgroundSetting(problem.fix);
 }
 
-/** The slip's words: what holds the sync back, and what to choose on the page its button opens. */
+/** The slip's words, one line: what holds the sync back (the page its button opens says what to choose). */
 export function backgroundProblemSlip(problem: BackgroundProblem): string {
   return problem.kind === 'restricted'
-    ? t('Battery set to “Restricted”: Android stops sync while the app is closed. Under “Battery”, choose “Optimized” or “Unrestricted”.')
-    : t('Data Saver: on mobile data, Android stops sync while the app is closed. Allow unrestricted data usage.');
+    ? t('Battery “Restricted”: sync stops while the app is closed.')
+    : t('Data Saver: sync stops while the app is closed.');
 }
 
 const WARNED_AT = 'backgroundSyncWarnedAt';

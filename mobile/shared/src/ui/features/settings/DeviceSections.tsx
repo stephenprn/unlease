@@ -86,15 +86,15 @@ export function ThemeSection() {
           />
         </View>
       </View>
-      <SwitchRow icon="note" title={t('Paper grain')} supporting={t('A fine paper texture on notes, cards and panels.')} value={grain} onChange={setGrain} />
+      <SwitchRow icon="note" title={t('Paper grain')} value={grain} onChange={setGrain} />
     </Section>
   );
 }
 
 /**
- * The interface's language, explained by the app (`APP_WORDS`, the web's words too: Carnet's says what
- * Claude writes of a link). The section's title names it; the choice's own name (« Langue de
- * l’interface ») is for TalkBack, the note under it saying what it changes.
+ * The interface's language: the choice alone, what it changes besides the screens explained by the
+ * app (`APP_WORDS`, the web's words too: Carnet's says what Claude writes of a link) in the section's
+ * info card. The section's title names it; the choice's own name (« Langue de l’interface ») is for TalkBack.
  */
 export function LanguageSection() {
   const styles = useThemedStyles(makeStyles);
@@ -102,11 +102,10 @@ export function LanguageSection() {
   // Carnet's and Pages' note names what Claude writes: only once Claude has a key.
   const words = languageWords(ownApp(), useServerFeature('claude'));
   return (
-    <Section title={t('Language')} anchor={SETTINGS_SECTIONS.language}>
-      <View style={[styles.fields, styles.choice]}>
+    <Section title={t('Language')} info={words.languageNote} anchor={SETTINGS_SECTIONS.language}>
+      <View style={styles.fields}>
         {/* Each language named in itself, so it is found whichever is shown. */}
         <Segmented label={words.language} value={locale} onChange={setInterfaceLocale} options={LOCALES.map(option => ({ value: option, label: LOCALE_NAMES[option] }))} />
-        <AppText variant="meta">{words.languageNote}</AppText>
       </View>
     </Section>
   );
@@ -117,8 +116,6 @@ const makeStyles = (theme: Theme) =>
     fields: { gap: 14, paddingHorizontal: 16, paddingVertical: 12 },
     field: { gap: 6 },
     fieldLabel: { marginLeft: 4 },
-    // A choice and its note under it, as a field and its help.
-    choice: { gap: 8 },
     // The look's two pebbles before the chevron, a little apart from it.
     look: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     pebble: { width: 24, height: 24, borderWidth: 1, borderColor: theme.color.hairline },
