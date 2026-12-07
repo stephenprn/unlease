@@ -211,11 +211,11 @@ export function ContactsScreen({ navigation, route }: ScreenProps<'Contacts'>) {
   ) : searching ? (
     <EmptyState scene="search" title={searchSummary(query, 0, settingsFound(query, CONTACTS_SETTINGS_PLACES))} text={APP_WORDS.contacts.searchHint} />
   ) : total === 0 ? (
-    <EmptyState scene="welcome" title={t('No contacts yet')} text={t('The + button below creates one. Your Google contacts, or this phone’s, import in one go.')}>
+    <EmptyState scene="welcome" title={t('No contacts yet')} text={t('Create one with the + button below.')}>
       <Button label={t('Import contacts')} icon="download" kind="tonal" onPress={() => navigation.navigate('Import')} />
     </EmptyState>
   ) : filter === 'favorites' ? (
-    <EmptyState scene="label" title={t('No favourites')} text={t('A contact’s star puts them here, within reach, and in the phone’s quick calls widget.')} />
+    <EmptyState scene="label" title={t('No favourites')} text={t('A contact’s star puts them here and in the quick calls widget.')} />
   ) : (
     <EmptyState scene="label" title={t('No one with this label')} text={t('Open a contact and give them this label.')} />
   );

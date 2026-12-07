@@ -131,7 +131,7 @@ export function DuplicatesScreen({ navigation }: ScreenProps<'Duplicates'>) {
         }
         renderItem={({ item }) => <Group group={item} onOpen={open} />}
         ListEmptyComponent={
-          <EmptyState scene="label" title={t('No duplicates')} text={t('Everyone appears once. After an import, come back here: duplicate contacts gather here.')} />
+          <EmptyState scene="label" title={t('No duplicates')} text={t('Everyone appears once.')} />
         }
       />
     </View>

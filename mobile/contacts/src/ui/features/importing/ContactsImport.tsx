@@ -210,7 +210,7 @@ export function ContactsImport({ onFlow, onImported, onSeeContacts }: ContactsIm
 
   if (step.kind === 'source') {
     return (
-      <ImportFrame step="source" title={IMPORT_WORDS.sourceTitle} lead={t('The simplest: this phone’s contacts, which include your Google account’s. Or Google Contacts’ export.')}>
+      <ImportFrame step="source" title={IMPORT_WORDS.sourceTitle}>
         <ImportSheet title={CONTACTS_IMPORT_WORDS.phoneTitle}>
           <ImportBlock>
             <AppText variant="body">{CONTACTS_IMPORT_WORDS.phoneLead}</AppText>

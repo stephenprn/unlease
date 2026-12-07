@@ -17,7 +17,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 
 import { SHAPES } from '@unlease/design/shapes';
-import { SUITE_NAME } from '@unlease/core/apps';
 import { t, tc } from '@unlease/core/i18n';
 import { createId } from '@unlease/core/services/ids';
 import { settleDate, typeDate } from '@unlease/core/services/dateTyping';
@@ -391,7 +390,6 @@ export function EditContactScreen({ navigation, route }: ScreenProps<'Edit'>) {
                   }}
                   known={known}
                   placeholder={t('A number and a street, a place, a town…')}
-                  help={t('Picking a suggested address fills in the postcode, the town and the country.')}
                   autoFocus={entry.id === added}
                   field={form.field(`street:${entry.id}`)}
                 />
@@ -431,7 +429,7 @@ export function EditContactScreen({ navigation, route }: ScreenProps<'Edit'>) {
                   value={entry.doorCode}
                   onChangeText={value => updateEntry('addresses', entry.id, { doorCode: value })}
                   placeholder={t('The building’s or the intercom’s code')}
-                  help={t('Shown with the address, for the day you go there. It stays in {suite}: never in the phone’s address book.', { suite: SUITE_NAME })}
+                  help={t('Never copied to the phone’s address book.')}
                   maxLength={CONTACT_LIMITS.doorCode}
                 />
               </View>
