@@ -9,7 +9,7 @@ import { StyleSheet, View } from 'react-native';
 import { t } from '@unlease/core/i18n';
 import { askWords } from '@unlease/pages/services/pagesAsk';
 import { askCost } from '@unlease/pages/sync/pagesAsk';
-import { CLAUDE_MODEL_NAMES, PAGES_REACH_CHARS, PAGES_REACH_NAMES, PAGES_REACHES, type PagesAskSettings } from '@unlease/core/sync/settings';
+import { PAGES_REACH_CHARS, PAGES_REACH_NAMES, PAGES_REACHES, type PagesAskSettings } from '@unlease/core/sync/settings';
 import type { AdminState } from '@shared/app/hooks/useAdmin';
 import { selectModel, selectReading, useSettingsStore, type ServerConfig } from '@shared/app/store/settingsStore';
 import { showSnack } from '@shared/app/store/uiStore';
@@ -54,7 +54,7 @@ export function PagesAskSection({ server, admin }: { server: ServerConfig; admin
       <ListRow
         icon="sparkle"
         title={t('“Ask Claude” on pages')}
-        supporting={!keyed ? t('Add a Claude key first, above.') : on ? t('A quiet button on each page: Claude answers from your pages and cites the passages.') : t('Off: nothing from your pages is sent to Claude.')}
+        supporting={keyed ? undefined : t('Add a Claude key first, above.')}
         {...(keyed ? toggle(on, next => void save({ enabled: next }, next ? t('Questions about pages turned on') : t('Questions about pages turned off'))) : {})}
       />
       {on ? (
@@ -62,13 +62,11 @@ export function PagesAskSection({ server, admin }: { server: ServerConfig; admin
           <ListRow
             icon="collections"
             title={t('Questions about all pages')}
-            supporting={t('Claude then reads the pages closest to the question, not only the open one and its sub-pages.')}
             {...toggle(pages.everywhere, next => void save({ everywhere: next }, t('Setting saved')))}
           />
           <ListRow
             icon="globe"
             title={t('Add the web')}
-            supporting={t('Each question may also search the web, when you tick it (dearer).')}
             {...toggle(pages.web, next => void save({ web: next }, t('Setting saved')))}
           />
           <View style={styles.block}>
@@ -80,13 +78,8 @@ export function PagesAskSection({ server, admin }: { server: ServerConfig; admin
               onChange={reach => void save({ reach }, t('Reading per question: {reach}', { reach: PAGES_REACH_NAMES[reach] }))}
             />
             <AppText variant="meta">
-              {t('Up to about {words} words of your pages per question, {cost} at most with {model}. A follow-up costs less: the pages already read are cached.', {
-                words: askWords(chars),
-                cost: formatUsd(askCost(chars, model, false)),
-                model: CLAUDE_MODEL_NAMES[model],
-              })}
+              {t('About {words} words, {cost} at most', { words: askWords(chars), cost: formatUsd(askCost(chars, model, false)) })}
             </AppText>
-            <AppText variant="meta">{t('“Keep away from Claude”, in a page’s menu, leaves it out of every question, with its sub-pages.')}</AppText>
           </View>
         </>
       ) : null}

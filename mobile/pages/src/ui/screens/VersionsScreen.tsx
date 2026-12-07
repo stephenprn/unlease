@@ -248,9 +248,6 @@ export function VersionsScreen({ navigation, route }: ScreenProps<'Versions'>) {
   else {
     body = (
       <>
-        <AppText variant="meta" style={styles.line}>
-          {t('Your server keeps a version of each page a few minutes after you stop editing it: every one for a day, then one per day for 90 days.')}
-        </AppText>
         {versionDays(listing.versions, now).map(day => (
           <View key={day.label}>
             <AppText variant="section" style={styles.dayHead} accessibilityRole="header">

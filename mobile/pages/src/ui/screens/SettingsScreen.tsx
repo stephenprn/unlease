@@ -56,11 +56,11 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
 
         {/* Imports first, as in every app's Données; erasing last. */}
         <Section title={t('Data')} anchor={SETTINGS_SECTIONS.data}>
-          <ListRow icon="download" title={t('Import')} supporting={t('Markdown files (Obsidian…); Notion’s export from the web')} onPress={() => navigation.navigate('Import')} />
+          <ListRow icon="download" title={t('Import')} supporting={t('Markdown, Notion')} onPress={() => navigation.navigate('Import')} />
           <ListRow
             icon="trash"
             title={t('Empty the bin')}
-            supporting={binned > 0 ? t('{pages} in the bin', { pages: plural(binned, 'page') }) : t('The bin is empty.')}
+            supporting={binned > 0 ? plural(binned, 'page') : undefined}
             onPress={binned > 0 ? () => setConfirmEmpty(true) : undefined}
           />
           <EraseEntryRow app="pages" onOpen={() => navigation.navigate('Erase')} />

@@ -153,7 +153,7 @@ export function PagesImport({ onFlow, onImported }: ImportWizardProps) {
       <ImportFrame step="source" title={WORDS.title} lead={WORDS.lead}>
         <ImportSheet title={WORDS.fromMarkdown}>
           <ImportBlock>
-            <AppText variant="body">{t('Choose a .md file: it becomes a page, its tasks, tables and links included. More can be added at the next step.')}</AppText>
+            <AppText variant="body">{t('Each .md file becomes a page, with its tasks, tables and links.')}</AppText>
             <Button label={t('Choose a Markdown file')} icon="download" busy={reading} onPress={() => void pick(false)} />
             {problem ? (
               <View style={styles.problem} accessibilityLiveRegion="polite">
@@ -168,7 +168,7 @@ export function PagesImport({ onFlow, onImported }: ImportWizardProps) {
         </ImportSheet>
         <ImportSheet title={WORDS.fromNotion}>
           <ImportBlock>
-            <AppText variant="body">{t('Notion’s export is a .zip archive, with its sub-pages and pictures: import it from Pages on the web, in Settings › Data › Import. The pages then arrive here by themselves.')}</AppText>
+            <AppText variant="body">{t('Import its .zip from Pages on the web: the pages then arrive here.')}</AppText>
           </ImportBlock>
         </ImportSheet>
       </ImportFrame>

@@ -182,7 +182,6 @@ export const FR_PHONE: Dictionary = {
   'page found': 'page trouvée',
   'pages found': 'pages trouvées',
   'No pages yet': 'Aucune page pour l’instant',
-  'A page holds headings, lists, tables, code, pictures, and your notes, collections and links. The + button, at the bottom, makes one.': 'Une page tient des titres, des listes, des tableaux, du code, des images, et vos notes, collections et liens. Le bouton +, en bas, en crée une.',
   'Recent': 'Récentes',
   'All pages': 'Toutes les pages',
   '{pages} in the bin': '{pages} dans la corbeille',

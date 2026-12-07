@@ -42,8 +42,6 @@ import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 
-/** Fewer pages than this, and the home says what a page can hold. */
-const FEW_PAGES = 3;
 /** Under this many pages « Toutes les pages » already shows them at a glance: no « Récentes » to repeat them. */
 const RECENT_FROM = 5;
 const RECENT = 4;
@@ -277,14 +275,9 @@ export function PagesScreen({ navigation, route }: ScreenProps<'Pages'>) {
             ))}
           </View>
         ) : roots.length === 0 ? (
-          <EmptyState scene="notes" title={t('No pages yet')} text={t('A page holds headings, lists, tables, code, pictures, and your notes, collections and links. The + button, at the bottom, makes one.')} />
+          <EmptyState scene="notes" title={t('No pages yet')} text={t('The + button, at the bottom, makes one.')} />
         ) : (
           <>
-            {count < FEW_PAGES ? (
-              <AppText variant="body" color={theme.color.inkMuted} style={styles.intro}>
-                {t('Your documents, arranged as you like: a page can hold others. Type “/” in a page to add a block, “@” to cite a contact, a note, a collection or a link.')}
-              </AppText>
-            ) : null}
             {/* A page leaving fades where it was and the others close ranks; one arriving settles in after them. A section shown whole (opened, back from a search) just is there, and goes whole. */}
             {count >= RECENT_FROM ? (
               <LayoutAnimationConfig skipEntering skipExiting>
@@ -345,7 +338,6 @@ const makeStyles = (theme: Theme) =>
     section: { paddingTop: 8 },
     head: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 },
     notice: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
-    intro: { paddingHorizontal: 16, paddingTop: 16, maxWidth: 560 },
     // A list row's geometry (inset 6, padded 10): the mark on the section heads' 16, the words at 56.
     row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, marginHorizontal: 6, paddingHorizontal: 10, paddingVertical: 8, marginVertical: GEOMETRY.rowGap / 2, ...corners(SHAPES.tab) },
     rowText: { flex: 1, gap: 1 },

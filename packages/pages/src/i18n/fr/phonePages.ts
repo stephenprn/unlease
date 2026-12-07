@@ -223,8 +223,10 @@ export const FR_PHONE_PAGES: Dictionary = {
   // The import on the phone: Markdown files one at a time, Notion's .zip from the web (`PagesImport`, Réglages)
   'A .zip archive, like Notion’s export, imports from Pages on the web for now.': 'Une archive .zip, comme l’export de Notion, s’importe depuis Pages sur le web pour l’instant.',
   'Neither a Markdown file nor a CSV table.': 'Ni un fichier Markdown, ni un tableau CSV.',
-  'Choose a .md file: it becomes a page, its tasks, tables and links included. More can be added at the next step.': 'Choisissez un fichier .md : il devient une page, ses tâches, ses tableaux et ses liens compris. D’autres s’ajoutent à l’étape suivante.',
   'Choose a Markdown file': 'Choisir un fichier Markdown',
-  'Notion’s export is a .zip archive, with its sub-pages and pictures: import it from Pages on the web, in Settings › Data › Import. The pages then arrive here by themselves.': 'L’export de Notion est une archive .zip, avec ses sous-pages et ses images : importez-la depuis Pages sur le web, dans Réglages › Données › Importer. Les pages arrivent ensuite ici d’elles-mêmes.',
-  'Markdown files (Obsidian…); Notion’s export from the web': 'Des fichiers Markdown (Obsidian…) ; l’export de Notion depuis le web',
+  // The quiet pass: rows with their values, one-line sources.
+  'About {words} words, {cost} at most': 'Environ {words} mots, {cost} au plus',
+  'Each .md file becomes a page, with its tasks, tables and links.': 'Chaque fichier .md devient une page, avec ses tâches, ses tableaux et ses liens.',
+  'Import its .zip from Pages on the web: the pages then arrive here.': 'Importez son .zip depuis Pages sur le web : les pages arrivent ensuite ici.',
+  'Markdown, Notion': 'Markdown, Notion',
 };
