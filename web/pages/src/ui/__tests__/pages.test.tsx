@@ -752,15 +752,15 @@ describe('the pages in the navigation and on their home', () => {
     expect(movePages([home], { into: b })).toBeNull();
   });
 
-  it('lists the top-level pages, says what a page holds while they are few, and points to the bin', () => {
+  it('lists the top-level pages, with no lead over them, and points to the bin', () => {
     const kept = createPage({ title: 'Recettes' });
     insertBlock(kept, kept, 0, { kind: 'text', text: 'Les crêpes de {b:mamie}' });
     createPage({ parentId: kept, title: 'Crêpes' });
     const thrown = createPage({ title: 'Brouillon' });
     act(() => void trashPage(thrown));
     render(<PagesScreen />);
-    // Two pages: the home still says what a page can hold, and shows them at a glance without "Récentes".
-    expect(screen.getByText(/une page peut en contenir d’autres/)).toBeInTheDocument();
+    // Two pages: shown at a glance, without "Récentes" nor a lead (the page's placeholder teaches « / »).
+    expect(screen.queryByText(/une page peut en contenir d’autres/)).toBeNull();
     expect(screen.queryByRole('region', { name: 'Récentes' })).toBeNull();
     const all = screen.getByRole('region', { name: 'Toutes les pages' });
     expect(within(all).getAllByRole('link')).toHaveLength(1);

@@ -5,12 +5,6 @@
   --frame-width: min(640px, 100vw - 32px);
 }
 
-.about {
-  margin: 0;
-  padding: 4px 10px 8px;
-  color: var(--ink-muted);
-}
-
 .waiting {
   margin: 0;
   padding: 12px 10px;

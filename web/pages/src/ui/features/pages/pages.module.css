@@ -3061,14 +3061,6 @@ thead .rowEnd {
   padding: var(--screen-top) var(--screen-side) var(--screen-foot);
 }
 
-.homeIntro {
-  max-width: 62ch;
-  margin: 0 0 8px;
-  padding: 0 4px;
-  color: var(--ink-muted);
-  text-wrap: pretty;
-}
-
 /* A section's head is the wall's ("Épinglées"): a 40 band, its words 4 in. */
 .homeSection + .homeSection {
   margin-top: 20px;
@@ -3094,14 +3086,9 @@ thead .rowEnd {
   min-height: 0;
 }
 
-/* Where a page sits and when it changed: quieter than its title and its words. */
+/* Where a page sits and when it changed, one line: quieter than its title and its words. */
 .tileFoot {
-  display: flex;
-  flex-direction: column;
   margin-top: 10px;
-}
-
-.tilePath {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

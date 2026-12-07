@@ -39,8 +39,6 @@ import { usePageSearch } from '../../app/hooks/usePageSearch';
 import { PageResults } from '../features/pages/PageResults';
 import { NARROW, useMedia } from '@shared/ui/useMedia';
 
-/** Fewer pages than this, and the home says what a page can hold. */
-const FEW_PAGES = 3;
 /** Under this many pages "Toutes les pages" already shows them at a glance: no "Récentes" to repeat them. */
 const RECENT_FROM = 5;
 /** A desktop's recent sheets: one row of three while the pages are few, two rows past it; a phone's: four rows. */
@@ -86,10 +84,8 @@ const RecentTile = memo(function RecentTile({ id, now }: { id: string; now: numb
           </span>
           <span className={`${lineStyles.tileName} t-body-strong`}>{title}</span>
           <span className={`${lineStyles.tileHint} t-meta`}>{shown.locked ? t('Protected by a password') : shown.preview || t('Empty page')}</span>
-          <span className={styles.tileFoot}>
-            {shown.path ? <span className={`${styles.tilePath} t-meta`}>{shown.path}</span> : null}
-            <span className="t-meta">{formatEdited(edited, now)}</span>
-          </span>
+          {/* Where it sits and when it changed, one line. */}
+          <span className={`${styles.tileFoot} t-meta`}>{[shown.path || null, formatEdited(edited, now)].filter(Boolean).join(' · ')}</span>
           <OutlineEdge d={d} />
         </Link>
       )}
@@ -201,7 +197,6 @@ function PagesHome() {
         />
       ) : (
         <>
-          {count < FEW_PAGES ? <p className={`${styles.homeIntro} t-body`}>{t('Your documents, arranged as you like: a page can hold others. Type “/” in a page to add a block, “@” to cite a contact, a note, a collection or a link.')}</p> : null}
           {count >= RECENT_FROM ? (
             <section className={styles.homeSection} aria-labelledby="pages-recent">
               <h2 id="pages-recent" className={`${styles.homeHead} t-section`}>

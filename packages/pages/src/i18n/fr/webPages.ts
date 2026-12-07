@@ -187,7 +187,6 @@ export const FR_WEB_PAGES: Dictionary = {
   'This link no longer exists.': 'Ce lien n’existe plus.',
   'This note no longer exists.': 'Cette note n’existe plus.',
   'This contact no longer exists.': 'Ce contact n’existe plus.',
-  'Your documents, arranged as you like: a page can hold others. Type “/” in a page to add a block, “@” to cite a contact, a note, a collection or a link.': 'Vos documents, rangés comme vous voulez : une page peut en contenir d’autres. Tapez « / » dans une page pour y ajouter un bloc, « @ » pour citer un contact, une note, une collection ou un lien.',
   'Note title': 'Titre de la note',
   'Note text': 'Texte de la note',
   'Open note': 'Ouvrir la note',

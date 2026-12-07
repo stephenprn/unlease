@@ -229,7 +229,6 @@ export function VersionHistory({ id, open, onDismiss }: { id: string; open: bool
   else {
     body = (
       <>
-        <p className={`${styles.about} t-meta`}>{t('Your server keeps a version of each page a few minutes after you stop editing it: every one for a day, then one per day for 90 days.')}</p>
         {versionDays(listing.versions, now).map(day => (
           <section key={day.label} className={styles.day} aria-label={day.label}>
             <h3 className={`${styles.dayHead} t-section`}>{day.label}</h3>

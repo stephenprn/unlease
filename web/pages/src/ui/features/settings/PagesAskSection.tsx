@@ -55,13 +55,8 @@ export function PagesAskSection({ server, settings }: { server: ServerConfig; se
         <Icon name="sparkle" size={24} />
         <span className={styles.rowText}>
           <span className="t-body">{t('“Ask Claude” on pages')}</span>
-          <span className="t-meta">
-            {!keyed
-              ? t('Add a Claude key first, above.')
-              : on
-                ? t('A quiet button on each page: Claude answers from your pages and cites the passages.')
-                : t('Off: nothing from your pages is sent to Claude.')}
-          </span>
+          {/* Only what keeps it from turning on. */}
+          {!keyed ? <span className="t-meta">{t('Add a Claude key first, above.')}</span> : null}
         </span>
         <SwitchMark checked={on} />
       </button>
@@ -72,7 +67,6 @@ export function PagesAskSection({ server, settings }: { server: ServerConfig; se
             <Icon name="collections" size={24} />
             <span className={styles.rowText}>
               <span className="t-body">{t('Questions about all pages')}</span>
-              <span className="t-meta">{t('Claude then reads the pages closest to the question, not only the open one and its sub-pages.')}</span>
             </span>
             <SwitchMark checked={pages.everywhere} />
           </button>
@@ -94,9 +88,6 @@ export function PagesAskSection({ server, settings }: { server: ServerConfig; se
                 model: CLAUDE_MODEL_NAMES[model],
               })}
             </p>
-          </div>
-          <div className={styles.block}>
-            <p className="t-meta">{t('“Keep away from Claude”, in a page’s menu, leaves it out of every question, with its sub-pages.')}</p>
           </div>
         </>
       ) : null}
