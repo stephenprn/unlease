@@ -2,8 +2,9 @@
  * « Faire le point », over the page it was opened from (the evening's notification on a phone, the
  * day's « Faire le point », « Décider » for what was left over): how the day went (« 4 sur 6
  * faites »), then each task still open with where it goes: done after all, tomorrow (today, for a day
- * gone by), another day, back to its list, or let go. Making a plan for what is unfinished is what
- * lets it go out of mind, so every choice names a place. A word on the day may be left. « Clore la
+ * gone by), another day (a calendar, then the day picked), back to its list, or let go: one line of
+ * choices. Making a plan for what is unfinished is what lets it go out of mind, so every choice names
+ * a place; a task left without one stays where it was. A word on the day may be left. « Clore la
  * journée » writes the choices and keeps the day in the history; a task left without a choice stays
  * where it was.
  */
@@ -25,6 +26,7 @@ import { showUndo } from '@shared/app/store/ui';
 import { Button } from '@shared/ui/components/Button';
 import { DialogFrame } from '@shared/ui/components/Dialog';
 import { EmptyLine } from '@shared/ui/components/EmptyLine';
+import { Icon } from '@shared/ui/components/Icon';
 import { Layer } from '@shared/ui/components/Layer';
 import { TextField } from '@shared/ui/components/TextField';
 import { dayOf, decideDay } from '../../app/store/actions';
@@ -40,15 +42,16 @@ function ChoiceRow({ task, choice, past, today, now, onChoose }: { task: Task; c
   const [picking, setPicking] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
   const kind: Kind | null = !choice ? null : choice.kind === 'moved' ? (choice.to === addDays(today, 1) || choice.to === today ? 'next' : 'later') : choice.kind;
+  const laterDay = kind === 'later' && choice?.kind === 'moved' ? choice.to : null;
   const pick = (next: Kind, to?: string): void => {
     if (kind === next && next !== 'later') return onChoose(null);
     if (next === 'next') onChoose({ task: task.id, kind: 'moved', to: to! });
     else if (next === 'later') setPicking(true);
     else onChoose({ task: task.id, kind: next });
   };
-  const option = (value: Kind, label: string, to?: string, ref?: Ref<HTMLButtonElement>) => (
-    <button ref={ref} type="button" className={`${styles.choice} t-label`} aria-pressed={kind === value} onClick={() => pick(value, to)}>
-      {label}
+  const option = (value: Kind, label: string, to?: string, ref?: Ref<HTMLButtonElement>, glyph?: boolean) => (
+    <button ref={ref} type="button" className={`${styles.choice} t-label`} data-glyph={glyph || undefined} aria-pressed={kind === value} aria-label={glyph ? label : undefined} title={glyph ? label : undefined} onClick={() => pick(value, to)}>
+      {glyph ? <Icon name="calendar" size={18} /> : label}
     </button>
   );
   return (
@@ -60,7 +63,8 @@ function ChoiceRow({ task, choice, past, today, now, onChoose }: { task: Task; c
       <div className={styles.choices} role="group" aria-label={t('Where “{task}” goes', { task: task.title || t('Untitled task') })}>
         {option('done', t(KIND_NAMES.done))}
         {option('next', past ? t('Today') : t('Tomorrow'), past ? today : addDays(today, 1))}
-        {option('later', kind === 'later' && choice?.kind === 'moved' ? dateShown(dateRun(choice.to)!, now) : t('Another day…'), undefined, anchor)}
+        {/* Another day: a calendar until one is picked, then that day. */}
+        {option('later', laterDay ? dateShown(dateRun(laterDay)!, now) : t('Another day'), undefined, anchor, !laterDay)}
         {option('list', t(KIND_NAMES.list))}
         {option('dropped', t(KIND_NAMES.dropped))}
       </div>
@@ -140,7 +144,6 @@ export function Review({ day: asked, closing, onClose }: { day: string | null; c
         <p className={`${styles.reviewSummary} t-title`}>{rows.length === 0 ? t('Nothing was planned.') : open.length === 0 ? t('All {count} done. Well done.', { count: done }) : t('{done} of {total} done', { done, total: rows.length })}</p>
         {open.length > 0 ? (
           <>
-            <p className={`${styles.reviewLead} t-meta`}>{past ? t('Where does each go now? Those left without a choice wait here.') : t('Where does each go? Those left without a choice wait for tomorrow’s plan.')}</p>
             <ul className={styles.reviewRows}>
               {open.map(task => (
                 <ChoiceRow key={task.id} task={task} choice={choices.get(task.id) ?? null} past={past} today={today} now={now} onChoose={choice => choose(task.id, choice)} />
@@ -150,7 +153,7 @@ export function Review({ day: asked, closing, onClose }: { day: string | null; c
         ) : rows.length > 0 ? (
           <EmptyLine glyph="check" text={t('Nothing left to decide.')} />
         ) : null}
-        {!past ? <TextField label={t('A word on the day')} optional multiline value={note} onChange={setNote} maxLength={DAY_LIMITS.note} help={t('Kept in the history with the day.')} /> : null}
+        {!past ? <TextField label={t('A word on the day')} multiline value={note} onChange={setNote} maxLength={DAY_LIMITS.note} /> : null}
       </DialogFrame>
     </Layer>
   );

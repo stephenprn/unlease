@@ -1,7 +1,6 @@
 /**
- * « Historique »: the days as they went, the newest first, by week. A day says how much of its plan
- * was done (a dot per task planned, filled once done), what was done besides, and the start of the
- * word left on it. A day opens whole: its plan and what became of each task (done, put off to which
+ * « Historique »: the days as they went, the newest first, by week. A day says in one line how much
+ * of its plan was done, what was done besides, and the start of the word left on it. A day opens whole: its plan and what became of each task (done, put off to which
  * day, back to its list, let go, left open), then what was done besides, then its word. No streaks:
  * a day missed is just a day.
  */
@@ -80,7 +79,7 @@ export function HistoryScreen() {
     <div className={styles.screen}>
       <PageHead title={t('History')} />
       {weeks.length === 0 ? (
-        <EmptyState scene="history" title={t('No days yet')} text={t('Each day you plan, tick or look back on is kept here, with what became of its tasks.')} />
+        <EmptyState scene="history" title={t('No days yet')} text={t('Each day you plan or tick is kept here.')} />
       ) : (
         weeks.map(week => (
           <section key={week.monday} className={styles.week} aria-label={weekName(week.monday, thisMonday)}>
@@ -88,22 +87,14 @@ export function HistoryScreen() {
             <OutlinedBox kind="panel" className={`${styles.sheet} paper`}>
               <ul className={styles.rows}>
                 {week.days.map(day => {
-                  const planned = day.entries.filter(entry => entry.planned);
                   return (
                     <li key={day.day} className={styles.rowItem}>
                       <Link to={paths.day(day.day)} className={styles.historyRow}>
                         <span className={styles.historyText}>
                           <span className="t-body-strong">{dayName(day.day, now)}</span>
-                          <span className="t-meta">{dayLine(day) || t('Nothing done')}</span>
-                          {day.note ? <span className={`${styles.historyNote} t-meta`}>« {day.note.split('\n')[0]} »</span> : null}
+                          {/* One line: what the day came to, then the start of its word. */}
+                          <span className={`${styles.historyNote} t-meta`}>{[dayLine(day) || t('Nothing done'), day.note.trim() ? `« ${day.note.trim().split('\n')[0]} »` : ''].filter(Boolean).join(' · ')}</span>
                         </span>
-                        {planned.length > 0 ? (
-                          <span className={styles.dots} role="img" aria-label={dayLine(day)}>
-                            {[...planned].sort((a, b) => Number(b.outcome === 'done') - Number(a.outcome === 'done')).slice(0, 12).map(entry => (
-                              <span key={entry.task} className={styles.dot} data-done={entry.outcome === 'done' || undefined} />
-                            ))}
-                          </span>
-                        ) : null}
                         {day.closed ? <Icon name="moon" size={18} className={styles.historyClosed} /> : null}
                       </Link>
                     </li>

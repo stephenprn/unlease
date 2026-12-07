@@ -1,17 +1,17 @@
 /**
  * A task as every list shows it (Google Tasks' row, on the suite's paper): its checkbox, its title,
- * under it what it carries (its day as a chip, late in the accent's ink; its list when shown out of
- * it; a rhythm and when it was last done; how often it was put off; its subtasks done), and its star.
- * The row opens the task over the page. A task put off often enough says so under it, with the three
- * ways out: split it, give it a day, or let it go.
+ * under it at most two facts (`rowFacts`: its day, late in the accent's ink; how often it was put off;
+ * when a routine was last done; its subtasks; its list; its details' first line), and its star. The
+ * row opens the task over the page. A task put off often enough offers the three ways out under it:
+ * split it, give it a day, or let it go.
  */
 import { memo, useRef, useState, type ReactNode } from 'react';
 
 import { t } from '@unlease/core/i18n';
 import { formatIsoDay } from '@unlease/core/services/format';
 import type { Task } from '@unlease/tasks/models/task';
-import { dueChip, deferralWords } from '@unlease/tasks/services/words';
-import { dueness, duenessStep, lastDoneWords } from '@unlease/tasks/services/repeat';
+import { dueChip, rowFacts } from '@unlease/tasks/services/words';
+import { dueness, duenessStep } from '@unlease/tasks/services/repeat';
 
 import { showUndo } from '@shared/app/store/ui';
 import { Button } from '@shared/ui/components/Button';
@@ -39,9 +39,11 @@ export interface TaskRowProps {
   readonly stale?: boolean;
   /** A subtask, drawn in under its parent. */
   readonly sub?: boolean;
+  /** Shown in « Ma journée », where today goes without saying. */
+  readonly inDay?: boolean;
 }
 
-function TaskRowComponent({ task, today, now, done, listName, subtasks, stale = false, sub = false }: TaskRowProps) {
+function TaskRowComponent({ task, today, now, done, listName, subtasks, stale = false, sub = false, inDay = false }: TaskRowProps) {
   const chip = dueChip(task, today, now);
   const ratio = dueness(task, today);
   const [dating, setDating] = useState(false);
@@ -55,43 +57,46 @@ function TaskRowComponent({ task, today, now, done, listName, subtasks, stale = 
   };
   const letGo = (): void => showUndo(t('Task moved to the bin'), trash(task.id));
 
-  const meta: { key: string; node: ReactNode }[] = [];
-  if (chip) {
-    meta.push({
-      key: 'due',
-      node: (
-        <span className={styles.due} data-late={chip.late || undefined} data-today={chip.today || undefined}>
-          <Icon name={task.time ? 'clock' : 'calendar'} size={14} />
-          {chip.late ? t('Late · {day}', { day: chip.text }) : chip.text}
-        </span>
-      ),
-    });
-  }
-  if (task.repeat) {
-    meta.push({
-      key: 'repeat',
-      node: (
-        <span className={styles.metaPart} data-gauge={ratio === null ? undefined : duenessStep(ratio)}>
-          <Icon name="refresh" size={14} />
-          {lastDoneWords(task, today)}
-        </span>
-      ),
-    });
-  }
-  if (listName) meta.push({ key: 'list', node: <span className={styles.metaPart}>{listName}</span> });
-  if (subtasks && subtasks.total > 0) {
-    meta.push({
-      key: 'subtasks',
-      node: (
-        <span className={`${styles.metaPart} tabular`}>
-          <Icon name="checklist" size={14} />
-          {t('{done}/{total}', { done: subtasks.done, total: subtasks.total })}
-        </span>
-      ),
-    });
-  }
-  if (task.deferrals > 0 && !done) meta.push({ key: 'deferrals', node: <span className={styles.metaPart}>{deferralWords(task.deferrals)}</span> });
-  if (task.notes.trim() && !sub) meta.push({ key: 'notes', node: <span className={`${styles.metaPart} ${styles.notesHint}`}>{task.notes.trim().split('\n')[0]}</span> });
+  const facts = rowFacts(task, today, now, { listName, inDay, subtasks, done });
+  const meta: { key: string; node: ReactNode }[] = facts.map(fact => {
+    switch (fact.kind) {
+      case 'due':
+        return {
+          key: 'due',
+          node: (
+            <span className={styles.due} data-late={fact.late || undefined} data-today={chip?.today || undefined}>
+              <Icon name={task.time ? 'clock' : 'calendar'} size={14} />
+              {fact.late ? <span className="sr-only">{t('Late')} </span> : null}
+              {fact.text}
+            </span>
+          ),
+        };
+      case 'repeat':
+        return {
+          key: 'repeat',
+          node: (
+            <span className={styles.metaPart} data-gauge={ratio === null ? undefined : duenessStep(ratio)}>
+              <Icon name="refresh" size={14} />
+              {fact.text}
+            </span>
+          ),
+        };
+      case 'subtasks':
+        return {
+          key: 'subtasks',
+          node: (
+            <span className={`${styles.metaPart} tabular`}>
+              <Icon name="checklist" size={14} />
+              {fact.text}
+            </span>
+          ),
+        };
+      case 'notes':
+        return { key: 'notes', node: <span className={`${styles.metaPart} ${styles.notesHint}`}>{fact.text}</span> };
+      default:
+        return { key: fact.kind, node: <span className={styles.metaPart}>{fact.text}</span> };
+    }
+  });
 
   return (
     <li className={styles.rowItem} data-sub={sub || undefined} data-done={done || undefined}>
@@ -122,7 +127,6 @@ function TaskRowComponent({ task, today, now, done, listName, subtasks, stale = 
       </div>
       {stale ? (
         <div className={styles.stale} role="group" aria-label={t('Put off {times}', { times: task.deferrals })}>
-          <p className="t-meta">{t('Split it, give it a day, or let it go?')}</p>
           <div className={styles.staleActions}>
             <Button kind="text" small icon="indent" onClick={() => openTask(task.id)}>
               {t('Split it')}

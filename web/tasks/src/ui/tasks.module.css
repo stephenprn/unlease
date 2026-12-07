@@ -457,17 +457,9 @@
   --icon-solid: 1;
 }
 
-/* Put off often: a calm line under the row, its three ways out. */
+/* Put off often: its three ways out, under the row's words (the row already says « Reportée 3 fois »). */
 .stale {
-  margin: 0 8px 6px 46px;
-  padding: 8px 4px 2px 12px;
-  border-left: 1px solid var(--hairline);
-}
-
-.stale > p {
-  margin: 0;
-  color: var(--ink-muted);
-  text-wrap: pretty;
+  margin: -6px 8px 6px 46px;
 }
 
 .staleActions {
@@ -611,31 +603,9 @@ button.historyRow {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-style: italic;
 }
 
 /* A dot per task planned, filled once done: the day at a glance. */
-.dots {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px;
-  max-width: 96px;
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  corner-shape: round;
-  border: 1.5px solid var(--ink-faint);
-}
-
-.dot[data-done] {
-  border-color: var(--ink);
-  background: var(--ink);
-}
-
 .historyClosed {
   flex: none;
   color: var(--ink-muted);
@@ -1156,12 +1126,6 @@ button.historyRow {
   margin: 0 12px;
 }
 
-.reviewLead {
-  margin: 4px 12px 0;
-  color: var(--ink-muted);
-  text-wrap: pretty;
-}
-
 .reviewRows {
   display: flex;
   flex-direction: column;
@@ -1224,6 +1188,12 @@ button.historyRow {
   background: var(--action-container);
   color: var(--on-action-container);
   font-weight: 600;
+}
+
+.choice[data-glyph] {
+  justify-content: center;
+  width: 40px;
+  padding: 0;
 }
 
 .choice:focus-visible {

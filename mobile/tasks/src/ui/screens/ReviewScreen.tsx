@@ -13,7 +13,6 @@ import { t } from '@unlease/core/i18n';
 import { DAY_LIMITS, taskDayId } from '@unlease/tasks/models/day';
 import type { Day, Task } from '@unlease/tasks/models/task';
 import { addDays, todayOf } from '@unlease/tasks/services/days';
-import { listTitle } from '@unlease/tasks/services/lists';
 import { inDay } from '@unlease/tasks/services/plan';
 import { doneOn } from '@unlease/tasks/services/repeat';
 import type { ReviewChoice } from '@unlease/tasks/services/review';
@@ -49,7 +48,6 @@ export function ReviewScreen({ navigation, route }: ScreenProps<'Review'>) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const tasks = useLibraryStore(s => s.tasks);
-  const lists = useLibraryStore(s => s.lists);
   const kept = useLibraryStore(s => s.days);
   const now = Date.now();
   const today = todayOf(now);
@@ -99,28 +97,22 @@ export function ReviewScreen({ navigation, route }: ScreenProps<'Review'>) {
           <AppText variant="display" accessibilityRole="header">
             {shown.length > 0 ? dayProgress(doneCount, shown.length) : t('Nothing was planned')}
           </AppText>
-          <AppText variant="body" color={theme.color.inkMuted}>
-            {open.length === 0 ? t('Nothing left to decide. Well done.') : t('Where does each of the others go? Unchosen, they wait for tomorrow’s plan.')}
-          </AppText>
+          {open.length === 0 ? (
+            <AppText variant="body" color={theme.color.inkMuted}>
+              {t('Nothing left to decide. Well done.')}
+            </AppText>
+          ) : null}
         </View>
         {open.length > 1 ? <Button kind="tonal" icon="arrowRight" label={past ? t('All to today') : t('All to tomorrow')} onPress={everyNext} style={styles.all} /> : null}
         {open.map(task => {
           const choice = choices[task.id]?.kind;
-          const list = lists[task.listId];
           return (
             <Organic key={task.id} outline="card" style={styles.card}>
               <View style={styles.cardHead}>
                 <Checkbox checked={choice === 'done'} onToggle={() => choose(task.id, 'done')} label={t('Done after all: {task}', { task: task.title })} recede />
-                <View style={styles.grow}>
-                  <AppText variant="bodyStrong" numberOfLines={3}>
-                    {task.title || t('Untitled task')}
-                  </AppText>
-                  {list ? (
-                    <AppText variant="meta" color={theme.color.inkMuted}>
-                      {listTitle(list)}
-                    </AppText>
-                  ) : null}
-                </View>
+                <AppText variant="bodyStrong" numberOfLines={3} style={styles.grow}>
+                  {task.title || t('Untitled task')}
+                </AppText>
               </View>
               <View style={styles.choices} accessibilityRole="radiogroup">
                 <ChoiceChip label={past ? t('Today') : t('Tomorrow')} on={choice === 'next'} onPress={() => choose(task.id, 'next')} />
@@ -131,7 +123,7 @@ export function ReviewScreen({ navigation, route }: ScreenProps<'Review'>) {
             </Organic>
           );
         })}
-        <TextField label={t('A word on the day')} optional multiline value={note} onChangeText={setNote} maxLength={DAY_LIMITS.note} help={t('Kept in the history with the day.')} />
+        <TextField label={t('A word on the day')} multiline value={note} onChangeText={setNote} maxLength={DAY_LIMITS.note} />
       </EdgeScrollView>
       <FormFoot screen>
         <Button kind="text" label={t('Later')} onPress={() => navigation.goBack()} />

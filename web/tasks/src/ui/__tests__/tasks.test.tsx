@@ -89,7 +89,7 @@ describe('Tasks’ web app', () => {
     expect(kept.entries).toEqual([expect.objectContaining({ task: report, outcome: 'tomorrow', to: addDays(today(), 1) })]);
     expect(kept.note).toBe('Calme');
     act(() => navigate('/tasks/history'));
-    expect(await screen.findByText('« Calme »')).toBeInTheDocument();
+    expect(await screen.findByText(/« Calme »/)).toBeInTheDocument();
   });
 
   it('opens a new task’s form filled from Carnet’s « Ajouter à Tasks », nothing saved before « Ajouter »', async () => {

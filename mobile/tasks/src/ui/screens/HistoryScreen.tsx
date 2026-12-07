@@ -50,7 +50,7 @@ export function HistoryScreen({ navigation }: ScreenProps<'History'>) {
       <TopBar title={t('History')} onBack={() => navigation.goBack()} />
       <EdgeScrollView contentContainerStyle={styles.content}>
         {days.length === 0 ? (
-          <EmptyState scene="history" title={t('No days kept yet')} text={t('Each day you plan, what became of its tasks is kept here, with a word if you leave one.')} />
+          <EmptyState scene="history" title={t('No days kept yet')} text={t('Each day you plan or tick is kept here.')} />
         ) : (
           days.map(day => (
             <ListRow

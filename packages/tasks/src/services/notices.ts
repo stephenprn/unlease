@@ -42,7 +42,7 @@ function planBody(tasks: readonly Task[], day: Day): string | null {
   const left = tasks.filter(task => isLeftover(task, day)).length;
   const falling = tasks.filter(task => isOpen(task) && task.parentId === null && fallsOn(task, day) && task.planned === null).length;
   const parts: string[] = [];
-  if (left > 0) parts.push(t('{tasks} left from before', { tasks: plural(left, 'task') }));
+  if (left > 0) parts.push(plural(left, 'task left from before', 'tasks left from before'));
   if (falling > 0) parts.push(t('{tasks} for today', { tasks: plural(falling, 'task') }));
   return parts.length > 0 ? parts.join(' · ') : t('Pick what today is for.');
 }

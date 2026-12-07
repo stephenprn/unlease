@@ -6,9 +6,7 @@ export const FR_WEB: Dictionary = {
   'Look back': 'Faire le point',
   'Look back on today': 'Faire le point sur aujourd’hui',
   'Look back on this day': 'Faire le point sur ce jour',
-  'Day looked back on. What you add now still counts for today.': 'Journée revue. Ce que vous ajoutez maintenant compte encore pour aujourd’hui.',
   'Your day is open': 'Votre journée est libre',
-  'Pick a few tasks from your lists, or add what today is for. Tasks with today’s date come here by themselves.': 'Choisissez quelques tâches dans vos listes, ou ajoutez ce qu’aujourd’hui doit voir fait. Les tâches datées d’aujourd’hui arrivent ici d’elles-mêmes.',
   'To do today': 'À faire aujourd’hui',
   'All done for today.': 'Tout est fait pour aujourd’hui.',
   'Added to my day': 'Ajoutée à ma journée',
@@ -18,7 +16,6 @@ export const FR_WEB: Dictionary = {
   'Done for today: it comes back': 'Faite pour aujourd’hui : elle reviendra',
   'Add “{task}” to my day': 'Ajouter « {task} » à ma journée',
   // A task's row
-  'Late · {day}': 'En retard · {day}',
   '{done}/{total}': '{done}/{total}',
   'Mark “{task}” as done': 'Marquer « {task} » comme faite',
   'Mark “{task}” as not done': 'Marquer « {task} » comme à faire',
@@ -42,7 +39,6 @@ export const FR_WEB: Dictionary = {
   'Type a task above. “Call the garage tomorrow 9am” sets its day and time as you type.': 'Tapez une tâche ci-dessus. « Appeler le garage demain 9h » fixe son jour et son heure au fil de la frappe.',
   'Star the tasks that matter most: they gather here, from every list.': 'Suivez les tâches qui comptent le plus : elles se rassemblent ici, de toutes les listes.',
   // Recurring
-  'A task with a rhythm stays once ticked: it keeps the days it was done and waits for the next time.': 'Une tâche qui a un rythme reste une fois cochée : elle garde les jours où elle a été faite et attend la prochaine fois.',
   'Not due yet': 'Pas encore à refaire',
   'Overdue': 'En retard',
   // History
@@ -54,7 +50,6 @@ export const FR_WEB: Dictionary = {
   'tasks done': 'tâches faites',
   'Nothing done': 'Rien de fait',
   'No days yet': 'Aucune journée pour l’instant',
-  'Each day you plan, tick or look back on is kept here, with what became of its tasks.': 'Chaque journée que vous planifiez, cochez ou revoyez est gardée ici, avec ce que sont devenues ses tâches.',
   'Done, it comes back': 'Faite, elle reviendra',
   'Nothing was planned or done that day.': 'Rien n’a été prévu ni fait ce jour-là.',
   // The form
@@ -83,29 +78,19 @@ export const FR_WEB: Dictionary = {
   // The planner
   'Nothing planned yet': 'Rien de prévu pour l’instant',
   '{tasks} today': '{tasks} aujourd’hui',
-  'More than a full day ({cap}): keep what matters most.': 'Plus qu’une journée pleine ({cap}) : gardez l’essentiel.',
   'Your lists are empty: add what today is for above.': 'Vos listes sont vides : ajoutez ci-dessus ce qu’aujourd’hui doit voir fait.',
   // The review
-  'Another day…': 'Un autre jour…',
   'To its list': 'Dans sa liste',
   'Where “{task}” goes': 'Où va « {task} »',
   'Decide what was left': 'Décider de ce qui reste',
   'Nothing was planned.': 'Rien n’était prévu.',
   'Nothing left to decide.': 'Plus rien à décider.',
-  'Where does each go now? Those left without a choice wait here.': 'Où va chacune maintenant ? Celles laissées sans choix attendent ici.',
-  'Where does each go? Those left without a choice wait for tomorrow’s plan.': 'Où va chacune ? Celles laissées sans choix attendront le plan de demain.',
   'Day decided': 'Journée réglée',
   'Day closed: see you tomorrow': 'Journée close : à demain',
   'Done deciding': 'C’est décidé',
   // Réglages
-  'A notification in the morning, to pick what the day is for. Not on a day already planned.': 'Une notification le matin, pour choisir à quoi servira la journée. Pas un jour déjà planifié.',
-  'A notification in the evening, to decide where what is left goes. Not on a day with nothing planned.': 'Une notification le soir, pour décider où va ce qui reste. Pas un jour où rien n’était prévu.',
   'Wait to be decided': 'Attendent une décision',
-  'Offered first when you plan the next day, to decide one by one.': 'Proposées en premier quand vous planifiez le lendemain, à décider une à une.',
-  'Moved to the next day by themselves, counted as put off.': 'Passées au lendemain d’elles-mêmes, comptées comme reportées.',
-  'Out of the day, quietly: they wait in their lists.': 'Sorties de la journée, sans bruit : elles attendent dans leurs listes.',
   '{count} tasks': '{count} tâches',
-  'Past this many, the day says it is a lot. Never a limit: Ivy Lee kept six.': 'Au-delà, la journée dit que c’est beaucoup. Jamais une limite : Ivy Lee en gardait six.',
   'Notifications ring on the phones with {app} for Android.': 'Les notifications sonnent sur les téléphones qui ont {app} pour Android.',
   // Polish
   'Find a task, or add one for today': 'Trouver une tâche, ou en ajouter une',
@@ -113,12 +98,8 @@ export const FR_WEB: Dictionary = {
   'in “{list}”': 'dans « {list} »',
   'In “Starred”, with the other starred tasks': 'Dans « Suivies », avec les autres tâches suivies',
   'Not starred': 'Pas suivie',
-  'Split it, give it a day, or let it go?': 'La découper, lui donner une date, ou la laisser ?',
-  'Ticked, they stay and keep the day. Give a task a rhythm in its form, or type “every 7 days after” at the end of a new one.': 'Cochées, elles restent et gardent le jour. Donnez un rythme à une tâche dans son formulaire, ou tapez « tous les 7 jours après » à la fin d’une nouvelle.',
   'Take it out of my day': 'La retirer de ma journée',
   'Add to my day': 'Ajouter à ma journée',
-  'A task from before waits for a decision.': 'Une tâche d’avant attend une décision.',
-  '{count} tasks from before wait for a decision.': '{count} tâches d’avant attendent une décision.',
   // Importing
   'Your lists and tasks from Google Takeout': 'Vos listes et vos tâches depuis Google Takeout',
   'Drop the archive here as it is, or the Tasks.json file inside it.': 'Déposez l’archive ici telle quelle, ou le fichier Tasks.json qu’elle contient.',

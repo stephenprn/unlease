@@ -104,7 +104,7 @@ export function Planner({ closing, onClose }: { closing: boolean; onClose: () =>
           <QuickAdd listId={DEFAULT_LIST_ID} today placeholder={t('Find a task, or add one for today')} onTyped={setTyped} />
           <p className={`${styles.plannerCount} t-meta`} role="status">
             <span className="tabular">{count === 0 ? t('Nothing planned yet') : t('{tasks} today', { tasks: plural(count, 'task') })}</span>
-            {view.full ? <span className={styles.full}>{t('More than a full day ({cap}): keep what matters most.', { cap: settings.dayCap })}</span> : null}
+            {view.full ? <span className={styles.full}>{t('A full day')}</span> : null}
           </p>
         </div>
         {groups.length === 0 ? (
@@ -131,7 +131,7 @@ export function Planner({ closing, onClose }: { closing: boolean; onClose: () =>
                       >
                         <span className={styles.planText}>
                           <span className="t-body">{task.title || t('Untitled task')}</span>
-                          {facts.length > 0 ? <span className="t-meta">{facts.filter(Boolean).join(' · ')}</span> : null}
+                          {facts.length > 0 ? <span className="t-meta">{facts.filter(Boolean).slice(0, 2).join(' · ')}</span> : null}
                           {dueness !== null ? <Gauge ratio={dueness} /> : null}
                         </span>
                         <span className={styles.planMark} data-pebble={chosen ? 2 : undefined} aria-hidden="true">

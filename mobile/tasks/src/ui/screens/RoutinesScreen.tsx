@@ -9,12 +9,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { t } from '@unlease/core/i18n';
 import { todayOf } from '@unlease/tasks/services/days';
-import { listTitle, routines } from '@unlease/tasks/services/lists';
-import { doneOn, dueness, lastDoneWords, nextAfter, repeatWords } from '@unlease/tasks/services/repeat';
+import { routines } from '@unlease/tasks/services/lists';
+import { doneOn, dueness } from '@unlease/tasks/services/repeat';
+import { routineFacts } from '@unlease/tasks/services/words';
 import { dayOf, planTask, toggleDone, unplanTask } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { useMinute } from '@shared/app/hooks/useMinute';
-import { AppText, Checkbox, IconButton, EdgeScrollView, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Tappable, TopBar } from '@shared/ui/components';
+import { AppText, Checkbox, Icon, IconButton, EdgeScrollView, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Tappable, TopBar } from '@shared/ui/components';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
@@ -22,7 +23,6 @@ import { SHAPES } from '@unlease/design/shapes';
 
 import { Gauge } from '../features/Gauge';
 import { showUndo } from '../features/TaskRow';
-import { dayName } from '../features/words';
 import type { ScreenProps } from '../navigation/types';
 
 export function RoutinesScreen({ navigation }: ScreenProps<'Routines'>) {
@@ -31,7 +31,6 @@ export function RoutinesScreen({ navigation }: ScreenProps<'Routines'>) {
   const now = useMinute();
   const today = todayOf(now);
   const tasks = useLibraryStore(s => s.tasks);
-  const lists = useLibraryStore(s => s.lists);
   const all = useMemo(() => routines(Object.values(tasks)).sort((a, b) => (dueness(b, today) ?? -1) - (dueness(a, today) ?? -1)), [tasks, today]);
   return (
     <View style={styles.screen}>
@@ -39,13 +38,11 @@ export function RoutinesScreen({ navigation }: ScreenProps<'Routines'>) {
       <TopBar title={t('Recurring')} onBack={() => navigation.goBack()} />
       <EdgeScrollView contentContainerStyle={[styles.content, { paddingBottom: FAB_CLEARANCE + 24 }]}>
         {all.length === 0 ? (
-          <EmptyState scene="tasks" title={t('Nothing comes back yet')} text={t('A task that comes back, like the laundry or the groceries, stays when ticked and waits for the next time. Give a task a rhythm in its form.')} />
+          <EmptyState scene="tasks" title={t('Nothing comes back yet')} text={t('Give a task a rhythm in its form: ticked, it stays.')} />
         ) : (
           all.map(task => {
             const done = doneOn(task, today, dayOf);
             const due = dueness(task, today);
-            const nextDay = task.repeat?.mode === 'after' ? nextAfter(task, today) : task.due;
-            const list = lists[task.listId];
             const inDay = task.planned === today;
             return (
               <Tappable key={task.id} style={styles.row} onPress={() => navigation.navigate('Task', { id: task.id })} accessibilityRole="button">
@@ -62,9 +59,12 @@ export function RoutinesScreen({ navigation }: ScreenProps<'Routines'>) {
                   <AppText variant="body" color={done ? theme.color.inkMuted : theme.color.ink} numberOfLines={2}>
                     {task.title || t('Untitled task')}
                   </AppText>
-                  <AppText variant="meta" color={theme.color.inkMuted} numberOfLines={2}>
-                    {[repeatWords(task.repeat!), lastDoneWords(task, today), nextDay && !done && task.repeat?.mode !== 'free' ? t('next {day}', { day: dayName(nextDay, now).toLowerCase() }) : null, list ? listTitle(list) : null].filter(Boolean).join(' · ')}
-                  </AppText>
+                  <View style={styles.meta}>
+                    <Icon name="refresh" size={14} color={theme.color.inkMuted} />
+                    <AppText variant="meta" color={theme.color.inkMuted} numberOfLines={1} style={styles.shrink}>
+                      {routineFacts(task, today, now).join(' · ')}
+                    </AppText>
+                  </View>
                   {due !== null ? <Gauge value={due} width={96} /> : null}
                 </View>
                 <IconButton
@@ -92,5 +92,7 @@ const makeStyles = (theme: Theme) =>
     screen: { flex: 1, backgroundColor: theme.color.wall },
     content: { paddingHorizontal: 6, paddingTop: 4, gap: 2 },
     grow: { flex: 1, minWidth: 0, gap: 4 },
+    meta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    shrink: { flexShrink: 1 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 64, paddingHorizontal: 4, paddingVertical: 8, ...corners(SHAPES.tab) },
   });

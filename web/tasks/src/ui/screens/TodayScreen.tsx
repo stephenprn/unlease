@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { getLocale, t } from '@unlease/core/i18n';
+import { plural } from '@unlease/core/services/format';
 import { DEFAULT_LIST_ID } from '@unlease/tasks/models/task';
 import { todayOf } from '@unlease/tasks/services/days';
 import { listsInOrder, listTitle } from '@unlease/tasks/services/lists';
@@ -81,7 +82,7 @@ export function TodayScreen({ route }: { route: Route }) {
           {view.total > 0 ? (
             <p className={`${styles.dayMeta} t-meta`}>
               <span className="tabular">{dayProgress(doneCount, view.total)}</span>
-              {view.full ? <span className={styles.full}>{t('A full day: keep what matters most.')}</span> : null}
+              {view.full ? <span className={styles.full}>{t('A full day')}</span> : null}
             </p>
           ) : null}
         </div>
@@ -102,7 +103,7 @@ export function TodayScreen({ route }: { route: Route }) {
       {leftoverDays.length > 0 ? (
         <OutlinedBox kind="panel" className={`${styles.notice} paper`} role="status">
           <Icon name="refresh" size={22} />
-          <p className={`${styles.noticeText} t-body`}>{view.leftovers.length === 1 ? t('A task from before waits for a decision.') : t('{count} tasks from before wait for a decision.', { count: view.leftovers.length })}</p>
+          <p className={`${styles.noticeText} t-body`}>{plural(view.leftovers.length, 'task left from before', 'tasks left from before')}</p>
           <Button kind="tonal" small onClick={() => openReview(leftoverDays[leftoverDays.length - 1])}>
             {t('Decide')}
           </Button>
@@ -112,14 +113,14 @@ export function TodayScreen({ route }: { route: Route }) {
       {view.closed ? (
         <p className={`${styles.closedLine} t-meta`}>
           <Icon name="moon" size={16} />
-          {t('Day looked back on. What you add now still counts for today.')}
+          {t('Day looked back on')}
         </p>
       ) : null}
 
       <QuickAdd listId={DEFAULT_LIST_ID} today placeholder={t('Add a task for today')} />
 
       {view.total === 0 ? (
-        <EmptyState scene="today" title={t('Your day is open')} text={t('Pick a few tasks from your lists, or add what today is for. Tasks with today’s date come here by themselves.')}>
+        <EmptyState scene="today" title={t('Your day is open')} text={t('Pick a few tasks, or add what today is for.')}>
           <Button icon="sun" onClick={openPlanner}>
             {t('Plan my day')}
           </Button>
@@ -139,6 +140,7 @@ export function TodayScreen({ route }: { route: Route }) {
                     listName={row.task.listId === DEFAULT_LIST_ID ? null : (names.get(row.task.listId) ?? null)}
                     subtasks={subtasks(row.task.id)}
                     stale={row.stale}
+                    inDay
                   />
                 ))}
               </ul>
@@ -152,7 +154,7 @@ export function TodayScreen({ route }: { route: Route }) {
           {doneCount > 0 ? (
             <DoneFold title={t('Done today ({count})', { count: doneCount })} open={showDone} onToggle={() => setShowDone(!showDone)}>
               {view.done.map(row => (
-                <TaskRow key={row.task.id} task={row.task} today={today} now={now} done listName={row.task.listId === DEFAULT_LIST_ID ? null : (names.get(row.task.listId) ?? null)} />
+                <TaskRow key={row.task.id} task={row.task} today={today} now={now} done inDay listName={row.task.listId === DEFAULT_LIST_ID ? null : (names.get(row.task.listId) ?? null)} />
               ))}
             </DoneFold>
           ) : null}

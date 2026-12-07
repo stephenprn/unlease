@@ -46,8 +46,8 @@ describe('Tasks, its screens', () => {
     const text = textOf(tree);
     expect(text).toContain('Lundi 7 décembre');
     expect(text).toContain('0 sur 2 faites');
-    expect(text).toContain('Une tâche d’avant attend une décision.');
-    expect(text).toContain('La découper, lui donner une date, ou la laisser ?');
+    expect(text).toContain('1 tâche restée d’avant');
+    expect(text).toContain('Reportée 3 fois');
     // Something is planned: no invitation to plan.
     expect(text).not.toContain('Planifiez votre journée');
     await press(pressableWithText(tree, 'La laisser'));

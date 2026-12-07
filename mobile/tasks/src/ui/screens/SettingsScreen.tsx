@@ -16,7 +16,7 @@ import { SHAPES } from '@unlease/design/shapes';
 import { APP_NAME } from '@unlease/tasks/brand';
 import { DAY_CAP_RANGE, LEFTOVER_RULES, type LeftoverRule } from '@unlease/tasks/models/settings';
 import { HALF_HOURS } from '@unlease/tasks/services/days';
-import { TASKS_SETTINGS_SECTION } from '@unlease/tasks/services/settingsPlaces';
+import { DAY_SETTINGS_INFO, TASKS_SETTINGS_SECTION } from '@unlease/tasks/services/settingsPlaces';
 import { setSettings } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { ringHere } from '@app/notices';
@@ -91,15 +91,15 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
       <Ground />
       <TopBar title={t('Settings')} onBack={() => navigation.goBack()} />
       <SettingsScroll section={route.params?.section} contentContainerStyle={styles.content}>
-        <Section title={t('Your day')} anchor={TASKS_SETTINGS_SECTION}>
-          <SwitchRow icon="sun" title={t('Plan my day')} supporting={t('A notification each morning chosen, to pick what the day is for.')} value={settings.planOn} onChange={planOn => setSettings({ planOn })} />
+        <Section title={t('Your day')} anchor={TASKS_SETTINGS_SECTION} info={DAY_SETTINGS_INFO}>
+          <SwitchRow icon="sun" title={t('Plan my day')} value={settings.planOn} onChange={planOn => setSettings({ planOn })} />
           {settings.planOn ? (
             <View style={styles.block}>
               <Stepper label={t('Plan at')} shown={t('At {hour}', { hour: settings.planAt })} glyph="bell" lessLabel={t('Half an hour earlier')} moreLabel={t('Half an hour later')} onStep={by => setSettings({ planAt: stepHour(settings.planAt, by) })} />
               <WeekdayToggles label={t('On')} days={settings.planDays} weekStart={1} onChange={planDays => setSettings({ planDays })} />
             </View>
           ) : null}
-          <SwitchRow icon="moon" title={t('Look back on my day')} supporting={t('A notification each evening chosen, to decide where what is left goes.')} value={settings.reviewOn} onChange={reviewOn => setSettings({ reviewOn })} />
+          <SwitchRow icon="moon" title={t('Look back on my day')} value={settings.reviewOn} onChange={reviewOn => setSettings({ reviewOn })} />
           {settings.reviewOn ? (
             <View style={styles.block}>
               <Stepper label={t('Look back at')} shown={t('At {hour}', { hour: settings.reviewAt })} glyph="bell" lessLabel={t('Half an hour earlier')} moreLabel={t('Half an hour later')} onStep={by => setSettings({ reviewAt: stepHour(settings.reviewAt, by) })} />
@@ -117,9 +117,8 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
               moreLabel={t('One task more')}
               onStep={by => setSettings({ dayCap: Math.min(DAY_CAP_RANGE.max, Math.max(DAY_CAP_RANGE.min, settings.dayCap + by)) })}
             />
-            <AppText variant="meta">{t('Past it, the plan says the day is full. Never a limit: the Ivy Lee method keeps six.')}</AppText>
           </View>
-          <SwitchRow icon="phone" title={t('Ring on this phone')} supporting={t('A task’s time, and the prompts of the morning and the evening.')} value={ringsHere} onChange={on => void ringHere(on)} />
+          <SwitchRow icon="phone" title={t('Ring on this phone')} value={ringsHere} onChange={on => void ringHere(on)} />
         </Section>
         <BackgroundSyncSection />
 

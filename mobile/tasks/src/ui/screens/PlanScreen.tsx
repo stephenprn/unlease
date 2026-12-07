@@ -10,6 +10,7 @@ import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { t, tx } from '@unlease/core/i18n';
+import { plural } from '@unlease/core/services/format';
 import { foldText } from '@unlease/core/services/search';
 import { readQuickTask } from '@unlease/tasks/services/quickAdd';
 import { DEFAULT_LIST_ID, TASK_LIMITS, type Task } from '@unlease/tasks/models/task';
@@ -84,7 +85,7 @@ export function PlanScreen({ navigation }: ScreenProps<'Plan'>) {
     else if (chip) parts.push(chip.text);
     if (task.repeat) parts.push(group === 'routine' ? lastDoneWords(task, today) : repeatWords(task.repeat));
     if (group !== 'leftover' && task.listId !== DEFAULT_LIST_ID) parts.push(listName(task));
-    return parts.join(' · ');
+    return parts.slice(0, 2).join(' · ');
   };
   // What is typed finds a task among the offers; « Ajouter » makes it a new task for today.
   const terms = foldText(readQuickTask(typed, now).title).split(/\s+/).filter(Boolean);
@@ -104,7 +105,7 @@ export function PlanScreen({ navigation }: ScreenProps<'Plan'>) {
       <TopBar title={t('Plan my day')} onBack={() => navigation.goBack()} closes />
       <EdgeScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <AppText variant="meta" color={theme.color.inkMuted} style={styles.count} accessibilityLiveRegion="polite">
-          {view.full ? t('{count} tasks: a full day. Keep what matters most.', { count: view.total }) : t('{count} tasks today, {cap} make a full day', { count: view.total, cap: settings.dayCap })}
+          {view.total === 0 ? t('Nothing planned yet') : view.full ? `${t('{tasks} today', { tasks: plural(view.total, 'task') })} · ${t('A full day')}` : t('{tasks} today', { tasks: plural(view.total, 'task') })}
         </AppText>
         <NewItemField value={typed} onChangeText={setTyped} onSubmit={add} placeholder={t('Find a task, or add one for today')} accessibilityLabel={t('Find a task, or add one for today')} submitLabel={t('Add')} maxLength={TASK_LIMITS.title} keepKeyboard />
         <ReadLine typed={typed} />

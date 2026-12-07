@@ -40,7 +40,6 @@ export const FR_SHARED: Dictionary = {
   '{done} of {total} done': '{done} sur {total} faites',
   // Notifications
   'Plan your day': 'Planifiez votre journée',
-  '{tasks} left from before': '{tasks} restées d’avant',
   '{tasks} for today': '{tasks} pour aujourd’hui',
   'Pick what today is for.': 'Choisissez à quoi servira aujourd’hui.',
   'How did today go?': 'Comment s’est passée la journée ?',
@@ -71,4 +70,15 @@ export const FR_SHARED: Dictionary = {
   'History of your days': 'Historique de vos journées',
   'No days kept': 'Aucune journée gardée',
   '{days}; the tasks stay': '{days} ; les tâches restent',
+  // The quiet rows and heads (DESIGN.md, « The Quiet Interface »).
+  'task left from before': 'tâche restée d’avant',
+  'tasks left from before': 'tâches restées d’avant',
+  'Late': 'En retard',
+  'next {day}': 'prochaine fois {day}',
+  'Pick a few tasks, or add what today is for.': 'Choisissez quelques tâches, ou ajoutez ce qui compte aujourd’hui.',
+  'Day looked back on': 'Point fait sur la journée',
+  'Each day you plan or tick is kept here.': 'Chaque journée planifiée ou cochée est gardée ici.',
+  'Give a task a rhythm in its form: ticked, it stays.': 'Donnez un rythme à une tâche dans son formulaire : cochée, elle reste.',
+  'The morning’s notification skips a day already planned; the evening’s, a day with nothing planned. Both ring on your Android phones. Tasks left over are offered first when you plan the next day, moved to it, or put back in their lists. A full day is a warning, never a limit: Ivy Lee kept six.':
+    'La notification du matin saute un jour déjà planifié ; celle du soir, un jour où rien n’était prévu. Les deux sonnent sur vos téléphones Android. Les tâches restées en plan sont proposées en premier quand vous planifiez le lendemain, reportées au lendemain, ou remises dans leur liste. Une journée pleine est un signal, jamais une limite : Ivy Lee en gardait six.',
 };

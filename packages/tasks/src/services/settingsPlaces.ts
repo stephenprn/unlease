@@ -10,6 +10,11 @@ import type { GlyphName } from '@unlease/design/glyphs';
 /** Réglages' section, as an address: the web's `#tasks`, the phone's `section`. */
 export const TASKS_SETTINGS_SECTION = 'tasks';
 
+/** How « Journée » works, in its info card on both clients: the rows themselves show only their values. */
+export const DAY_SETTINGS_INFO = tx(
+  'The morning’s notification skips a day already planned; the evening’s, a day with nothing planned. Both ring on your Android phones. Tasks left over are offered first when you plan the next day, moved to it, or put back in their lists. A full day is a warning, never a limit: Ivy Lee kept six.',
+);
+
 const own = (place: Omit<SettingsPlace<GlyphName>, 'app' | 'area' | 'section' | 'within'>): SettingsPlace<GlyphName> => ({
   ...place,
   app: 'tasks',

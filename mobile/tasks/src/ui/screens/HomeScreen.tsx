@@ -16,7 +16,7 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { APP_WORDS } from '@unlease/core/appWords';
 import { t, tx } from '@unlease/core/i18n';
-import { monthNames, weekdayNames } from '@unlease/core/services/format';
+import { monthNames, plural, weekdayNames } from '@unlease/core/services/format';
 import { searchSummary } from '@unlease/core/services/searchWords';
 import { DEFAULT_LIST_ID, TASK_LIMITS, TASK_SORTS, type TaskSort } from '@unlease/tasks/models/task';
 import { APP_NAME } from '@unlease/tasks/brand';
@@ -135,7 +135,7 @@ function TodayView({ now, onOpen, onPlan, onReview, onGiveDay }: { now: number; 
         {view.total > 0 ? (
           <AppText variant="meta" color={theme.color.inkMuted}>
             {dayProgress(view.done.length, view.total)}
-            {view.full ? ` · ${t('A full day: keep what matters most.')}` : ''}
+            {view.full ? ` · ${t('A full day')}` : ''}
           </AppText>
         ) : null}
         {/* Planned already: the planner stays a tap away, to add more to the day. */}
@@ -154,9 +154,7 @@ function TodayView({ now, onOpen, onPlan, onReview, onGiveDay }: { now: number; 
             </AppText>
           </View>
           <AppText variant="body" color={theme.color.inkMuted}>
-            {view.leftovers.length > 0 || view.total > 0
-              ? t('{left} left from before and {today} for today: pick what the day is for.', { left: view.leftovers.length, today: view.total })
-              : t('Pick a few tasks from your lists, or write new ones just for today.')}
+            {t('Pick a few tasks, or add what today is for.')}
           </AppText>
           <Button icon="sun" label={t('Plan')} onPress={onPlan} />
         </Organic>
@@ -165,7 +163,7 @@ function TodayView({ now, onOpen, onPlan, onReview, onGiveDay }: { now: number; 
         <View style={styles.leftover}>
           <Icon name="refresh" size={18} color={theme.color.inkMuted} />
           <AppText variant="meta" color={theme.color.inkMuted} style={styles.grow}>
-            {view.leftovers.length === 1 ? t('A task from before waits for a decision.') : t('{count} tasks from before wait for a decision.', { count: view.leftovers.length })}
+            {plural(view.leftovers.length, 'task left from before', 'tasks left from before')}
           </AppText>
           <Button kind="text" small label={t('Decide')} onPress={() => onReview(leftoverDays[leftoverDays.length - 1])} />
         </View>
@@ -183,13 +181,13 @@ function TodayView({ now, onOpen, onPlan, onReview, onGiveDay }: { now: number; 
       />
       <ReadLine typed={typed} style={styles.read} />
       {view.open.map(row => (
-        <TaskRow key={row.task.id} task={row.task} done={false} today={today} now={now} listName={listName(row.task.listId)} stale={row.stale} onOpen={onOpen} onGiveDay={onGiveDay} />
+        <TaskRow key={row.task.id} task={row.task} done={false} today={today} now={now} listName={listName(row.task.listId)} stale={row.stale} inDay onOpen={onOpen} onGiveDay={onGiveDay} />
       ))}
       {view.open.length === 0 && view.total > 0 ? <EmptyLine glyph="check" text={t('Everything planned for today is done.')} align="center" /> : null}
       {view.done.length > 0 ? (
         <DoneFold label={t('Done today ({count})', { count: view.done.length })}>
           {view.done.map(row => (
-            <TaskRow key={row.task.id} task={row.task} done today={today} now={now} listName={listName(row.task.listId)} onOpen={onOpen} />
+            <TaskRow key={row.task.id} task={row.task} done today={today} now={now} listName={listName(row.task.listId)} inDay onOpen={onOpen} />
           ))}
         </DoneFold>
       ) : null}
@@ -198,7 +196,7 @@ function TodayView({ now, onOpen, onPlan, onReview, onGiveDay }: { now: number; 
           <Button kind={evening ? 'tonal' : 'text'} icon="moon" label={t('Look back on the day')} onPress={() => onReview()} />
         </View>
       ) : null}
-      {view.closed ? <EmptyLine glyph="moon" text={t('Today was looked back on. Its tasks stay here until midnight.')} align="center" /> : null}
+      {view.closed ? <EmptyLine glyph="moon" text={t('Day looked back on')} align="center" /> : null}
     </View>
   );
 }
@@ -225,9 +223,12 @@ function ListView({ listId, now, onOpen, onRename, onDelete }: { listId: string;
           <AppText variant="display" accessibilityRole="header">
             {name}
           </AppText>
-          <AppText variant="meta" color={theme.color.inkMuted}>
-            {t('{count} to do', { count: view.open.length })} · {t(SORT_NAMES[sort])}
-          </AppText>
+          {/* « Mon ordre » goes without saying: only another order is named. */}
+          {sort !== 'mine' ? (
+            <AppText variant="meta" color={theme.color.inkMuted}>
+              {t(SORT_NAMES[sort])}
+            </AppText>
+          ) : null}
         </View>
         <IconButton icon="more" label={t('List actions')} onPress={() => setMenu(true)} />
       </View>
