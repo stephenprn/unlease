@@ -11,7 +11,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { t } from '@unlease/core/i18n';
+import { t, tx } from '@unlease/core/i18n';
 import { SETTINGS_SECTIONS } from '@unlease/core/services/settingsSearch';
 import { spanWords } from '@unlease/calendar/services/today';
 import { APP_NAME } from '@unlease/clock/brand';
@@ -42,6 +42,13 @@ import type { ScreenProps } from '../navigation/types';
 /** The settings chosen in a sheet of their own. */
 type Choosing = 'snooze' | 'silence' | 'ramp' | 'volumeKeys' | 'upcoming' | 'margin' | 'sound' | null;
 
+/** What the alarms' settings do, in their section's info card: their rows show only their values. */
+const ALARMS_INFO = tx('Turn “Ring on this phone” off on a tablet or a second phone: your alarms ring on your other phones. Left ringing, an alarm stops and says it was missed. The notice before an alarm is a quiet notification, to skip it.');
+/** What « As it rings » sets, in its info card. */
+const RINGING_INFO = tx('What a new alarm shows as it rings: the weather, and the day’s first events from your calendar. Each alarm can change it.');
+/** What the evening check does, in its info card. */
+const EVENING_INFO = tx('A word the evening before when tomorrow’s first event comes too soon after your alarm, with a way to ring earlier.');
+
 export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
   const styles = useThemedStyles(makeStyles);
   const prefs = useClockUiStore(selectPrefs);
@@ -62,17 +69,17 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
         {/* What keeps the alarms from ringing first: on an alarm clock nothing matters more, and it shows only while something does. */}
         <AlarmHealthSection wanted={prefs.ringsHere} />
 
-        <Section title={t('Alarms')} anchor={CLOCK_SETTINGS_SECTION}>
-          <SwitchRow icon="alarm" title={t('Ring on this phone')} supporting={t('Off on a tablet or a second phone: your alarms ring on your other phones.')} value={prefs.ringsHere} onChange={ringsHere => setPrefs({ ringsHere })} />
+        <Section title={t('Alarms')} info={ALARMS_INFO} anchor={CLOCK_SETTINGS_SECTION}>
+          <SwitchRow icon="alarm" title={t('Ring on this phone')} value={prefs.ringsHere} onChange={ringsHere => setPrefs({ ringsHere })} />
           <View style={styles.fields}>
             <PickerField label={t('Snooze length')} value={minutesWords(prefs.snoozeMinutes)} onPress={() => setChoosing('snooze')} />
-            <PickerField label={t('Stop ringing after')} value={minutesWords(prefs.silenceAfter)} onPress={() => setChoosing('silence')} help={t('Left ringing, an alarm stops and says it was missed.')} />
+            <PickerField label={t('Stop ringing after')} value={minutesWords(prefs.silenceAfter)} onPress={() => setChoosing('silence')} />
             <PickerField label={t('Volume rises over')} value={rampWords(prefs.rampSeconds)} onPress={() => setChoosing('ramp')} />
-            <PickerField label={t('Volume buttons')} value={VOLUME_KEYS_WORDS[prefs.volumeKeys]} onPress={() => setChoosing('volumeKeys')} help={t('What they do while an alarm rings.')} />
+            <PickerField label={t('Volume buttons')} value={VOLUME_KEYS_WORDS[prefs.volumeKeys]} onPress={() => setChoosing('volumeKeys')} />
             <PickerField label={t('A new alarm’s sound')} value={soundName(prefs.defaultSound)} onPress={() => setChoosing('sound')} />
-            <PickerField label={t('Notice before an alarm')} value={upcomingWords(prefs.upcomingMinutes)} onPress={() => setChoosing('upcoming')} help={t('A quiet notification before it rings, to skip it.')} />
+            <PickerField label={t('Notice before an alarm')} value={upcomingWords(prefs.upcomingMinutes)} onPress={() => setChoosing('upcoming')} />
           </View>
-          <SwitchRow icon="clock" title={t('12-hour clock')} supporting={t('2 PM rather than 14:00.')} value={prefs.twelveHours} onChange={twelveHours => setPrefs({ twelveHours })} />
+          <SwitchRow icon="clock" title={t('12-hour clock')} value={prefs.twelveHours} onChange={twelveHours => setPrefs({ twelveHours })} />
           <View style={styles.fields}>
             <View style={styles.field}>
               <AppText variant="metaStrong" style={styles.fieldWords}>
@@ -90,20 +97,19 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
               />
             </View>
           </View>
-          <ListRow icon="bell" title={t('Try an alarm')} supporting={t('One rings in 10 seconds, with a new alarm’s sound.')} onPress={tryOne} />
+          <ListRow icon="bell" title={t('Try an alarm')} supporting={t('In 10 seconds')} onPress={tryOne} />
         </Section>
 
-        <Section title={t('As it rings')} anchor={RINGING_SETTINGS_SECTION}>
-          <SwitchRow icon="sun" title={t('Weather')} supporting={t('A new alarm shows the weather as it rings.')} value={prefs.weatherDefault} onChange={weatherDefault => setPrefs({ weatherDefault })} />
+        <Section title={t('As it rings')} info={RINGING_INFO} anchor={RINGING_SETTINGS_SECTION}>
+          <SwitchRow icon="sun" title={t('Weather')} value={prefs.weatherDefault} onChange={weatherDefault => setPrefs({ weatherDefault })} />
           <WeatherWhereFields />
-          <SwitchRow icon="today" title={t('The day’s events')} supporting={t('A new alarm shows the day’s first events from your calendar as it rings.')} value={prefs.agendaDefault} onChange={agendaDefault => setPrefs({ agendaDefault })} />
+          <SwitchRow icon="today" title={t('The day’s events')} value={prefs.agendaDefault} onChange={agendaDefault => setPrefs({ agendaDefault })} />
         </Section>
 
-        <Section title={t('The evening before')} anchor={EVENING_SETTINGS_SECTION}>
+        <Section title={t('The evening before')} info={EVENING_INFO} anchor={EVENING_SETTINGS_SECTION}>
           <SwitchRow
             icon="moon"
             title={t('Evening check')}
-            supporting={t('A word the evening before when tomorrow’s first event comes too soon after your alarm, with a way to ring earlier.')}
             value={prefs.eveningCheck}
             onChange={eveningCheck => setPrefs({ eveningCheck })}
           />

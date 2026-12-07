@@ -81,7 +81,7 @@ export function WorldTab({ bottom, active, onOpen }: Props) {
           ))}
         </View>
       ) : (
-        <EmptyLine glyph="globe" text={t('The + button adds a city: a friend’s, a trip’s, your office’s. Its time, day or night there, and how far ahead it is.')} style={styles.empty} />
+        <EmptyLine glyph="globe" text={t('The + button adds a city.')} style={styles.empty} />
       )}
     </EdgeScrollView>
   );

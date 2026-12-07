@@ -82,7 +82,7 @@ export function TimersTab({ bottom, active, onOpen }: Props) {
         </View>
         </>
       ) : (
-        <EmptyLine text={t('The + button saves the ones you start again and again: pasta, tea, eggs… each with its label.')} style={styles.empty} />
+        <EmptyLine text={t('The + button saves the ones you start again and again.')} style={styles.empty} />
       )}
     </EdgeScrollView>
   );
