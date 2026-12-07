@@ -13,7 +13,7 @@ import { asLineColor } from '@unlease/design/colors';
 import { GEOMETRY } from '@unlease/design/palette';
 import { pebbleTurn } from '@unlease/design/pebbles';
 import { formatPrice, plural, totalPrice } from '@unlease/core/services/format';
-import { INBOX_ID, shownHint, shownTitle } from '@unlease/notes/models/entities';
+import { shownHint, shownTitle } from '@unlease/notes/models/entities';
 import { t } from '@unlease/core/i18n';
 import { useLines } from '@app/hooks/useLines';
 import { useLibraryStore } from '@app/store/libraryStore';
@@ -50,9 +50,6 @@ export function LinesScreen({ navigation }: ScreenProps<'Lines'>) {
       <Ground />
       <TopBar title={t('Collections')} onBack={() => navigation.goBack()} actions={<IconButton icon="plus" label={t('New collection')} onPress={() => setCreating(true)} />} />
       <EdgeScrollView contentContainerStyle={styles.list}>
-        <AppText variant="body" style={styles.intro}>
-          {t('Claude reads each link you save and files it in the collection that fits. Each collection’s sentence helps it choose.')}
-        </AppText>
         <View style={styles.grid}>
           {data.map(item => (
             <Animated.View key={item} layout={listMove} entering={arrived.has(item) ? listIn : undefined} exiting={listOut} style={{ width: tile }}>
@@ -89,7 +86,6 @@ function CollectionTile({ id, onPress }: { id: string; onPress: () => void }) {
     }),
   );
   if (!line) return null;
-  const inbox = id === INBOX_ID;
   // What is left to do; all of it done, it says so rather than « 0 lien » (its page's heading).
   const holds = count === 0 && done > 0 ? t('Done · {count}', { count: done }) : [plural(count, 'link'), total].filter(Boolean).join(' · ');
   return (
@@ -102,9 +98,12 @@ function CollectionTile({ id, onPress }: { id: string; onPress: () => void }) {
         <AppText variant="bodyStrong" numberOfLines={2}>
           {shownTitle(line)}
         </AppText>
-        <AppText variant="meta" numberOfLines={3} style={styles.hint}>
-          {shownHint(line) || (inbox ? t('What Claude doesn’t know where to file.') : t('Add a sentence to help Claude file the right links here.'))}
-        </AppText>
+        {/* Its sentence when it has one: none written, nothing said (its page asks for one). */}
+        {shownHint(line) ? (
+          <AppText variant="meta" numberOfLines={2} style={styles.hint}>
+            {shownHint(line)}
+          </AppText>
+        ) : null}
         {images ? (
           <View style={styles.glimpses}>
             {images.split(',').map((blobId, index) => (
@@ -141,7 +140,6 @@ const makeStyles = (theme: Theme) =>
     screen: { flex: 1, backgroundColor: theme.color.wall },
     list: { paddingHorizontal: PADDING, paddingBottom: 32 },
     // On the screen's margin (16), in line with the top bar's Back.
-    intro: { color: theme.color.inkMuted, paddingHorizontal: 4, paddingTop: 4, paddingBottom: 16 },
     // Two tiles a row, as tall as the taller of the two.
     grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: GAP, paddingBottom: GAP },
     // It clips its paper's grain to its own shape; its shadow is drawn outside the clip. It fills its slot.

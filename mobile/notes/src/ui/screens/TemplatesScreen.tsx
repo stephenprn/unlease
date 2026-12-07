@@ -13,7 +13,7 @@ import { INBOX_ID, LINK_KIND_NAMES, LINK_KINDS, shownTitle } from '@unlease/note
 import { collectionTemplate } from '@unlease/notes/services/templates';
 import { useLibraryStore } from '@app/store/libraryStore';
 
-import { AppText, EdgeScrollView, Ground, TopBar } from '../components';
+import { EdgeScrollView, Ground, TopBar } from '../components';
 import { Section } from '@shared/ui/features/settings/Section';
 import { KIND_ICONS } from '../features/links/kindIcon';
 import { TemplateRow } from '../features/templates/TemplateRow';
@@ -46,9 +46,6 @@ export function TemplatesScreen({ navigation }: ScreenProps<'Templates'>) {
       <Ground />
       <TopBar title={t('Facts Claude notes')} onBack={() => navigation.goBack()} />
       <EdgeScrollView contentContainerStyle={styles.content}>
-        <AppText variant="meta" style={styles.intro}>
-          {t('A collection can have its own: “Facts Claude notes” in its menu.')}
-        </AppText>
         {own.length > 0 ? (
           <Section title={t('Collections with their own')}>
             {own.map(id => (
@@ -80,5 +77,4 @@ const makeStyles = (theme: Theme) =>
     // Réglages' column: the panels 12 from the screen's edges, 20 apart.
     content: { paddingHorizontal: 12, paddingTop: 4, paddingBottom: 48, gap: 20 },
     // On the section heads (16 in from the panels' edge).
-    intro: { paddingHorizontal: 16 },
   });

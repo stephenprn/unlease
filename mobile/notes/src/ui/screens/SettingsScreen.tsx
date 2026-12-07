@@ -9,7 +9,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { APP_NAME } from '@unlease/notes/brand';
-import { t } from '@unlease/core/i18n';
+import { t, tx } from '@unlease/core/i18n';
 import { SETTINGS_SECTIONS } from '@unlease/core/services/settingsSearch';
 import { NOTES_SETTINGS_SECTION } from '@unlease/notes/services/settingsPlaces';
 import { KEEP_WIZARD_WORDS } from '@unlease/notes/services/keepImport';
@@ -33,6 +33,9 @@ import type { ScreenProps } from '../navigation/types';
 import { useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 
+/** What the protected section is, in Carnet's info card: its switch says only its name. */
+const PROTECTED_INFO = tx('The protected section keeps notes behind a password, out of the board, search and widgets.');
+
 export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
   const styles = useThemedStyles(makeStyles);
   const layout = useLayoutStore(selectLayout);
@@ -52,7 +55,7 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
       {/* Landed on the section a search asked for. */}
       <SettingsScroll section={route.params?.section} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {/* Carnet's own first, under its name, as Agenda's and Contacts' are under theirs. */}
-        <Section title={APP_NAME} anchor={NOTES_SETTINGS_SECTION}>
+        <Section title={APP_NAME} info={PROTECTED_INFO} anchor={NOTES_SETTINGS_SECTION}>
           <View style={styles.fields}>
             {/* Its name over it as a field's is (6 above, 4 in). */}
             <View style={styles.field}>
@@ -89,11 +92,7 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
           <ListRow
             icon="broom"
             title={t('Clean saved links')}
-            supporting={
-              tracked > 0
-                ? t('{links} tracking parameters (utm, fbclid…): they will be removed, the rest of the address is kept.', { links: plural(tracked, 'link keeps', 'links keep') })
-                : t('No tracking parameters in your links: new ones are cleaned as they arrive.')
-            }
+            supporting={tracked > 0 ? t('{links} with tracking parameters', { links: plural(tracked, 'link') }) : undefined}
             onPress={
               tracked > 0
                 ? () => {
@@ -103,11 +102,11 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
                 : undefined
             }
           />
-          {/* As in every app's Données: what the bin holds, nothing to press while it is empty. */}
+          {/* As in every app's Données: what the bin holds, nothing said nor to press while it is empty. */}
           <ListRow
             icon="trash"
             title={t('Empty the bin')}
-            supporting={binned > 0 ? t('{notes} in the bin', { notes: plural(binned, 'note') }) : t('The bin is empty.')}
+            supporting={binned > 0 ? plural(binned, 'note') : undefined}
             onPress={binned > 0 ? () => setConfirmTrash(true) : undefined}
           />
           <EraseEntryRow app="notes" onOpen={() => navigation.navigate('Erase')} />

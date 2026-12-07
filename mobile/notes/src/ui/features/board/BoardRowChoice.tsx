@@ -73,7 +73,7 @@ function BoardRowMiniature({ row }: { row: BoardRow }) {
 /** Réglages' field: the row chosen, and under it what that row holds. */
 export const BoardRowField = memo(function BoardRowField({ onOpen }: { onOpen: () => void }) {
   const row = useLayoutStore(selectBoardRow);
-  return <PickerField label={t('Under the search bar')} value={t(BOARD_ROW_NAMES[row])} help={t(BOARD_ROW_HINTS[row])} onPress={onOpen} />;
+  return <PickerField label={t('Under the search bar')} value={t(BOARD_ROW_NAMES[row])} onPress={onOpen} />;
 });
 
 /** The sheet of the three rows, mounted at the screen's root (a sheet cannot live inside its scroll). */

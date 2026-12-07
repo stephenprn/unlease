@@ -309,7 +309,7 @@ describe('a link’s page', () => {
     expect(textOf(tree)).toContain('Sac cabas en toile');
     expect(textOf(tree)).toContain('boutique.fr');
     expect(textOf(tree)).toContain('https://boutique.fr/produits/sac-cabas-en-toile');
-    expect(textOf(tree)).toContain('Connectez-le dans l’administration.');
+    expect(textOf(tree)).toContain('Pas lu : aucun serveur relié.');
     expect(textOf(tree)).not.toContain('lu le');
     // The way there, under the words.
     expect(textOf(tree)).toContain('Administration');
@@ -472,7 +472,7 @@ describe('a note in the bin', () => {
     });
     await go('Settings');
     const row = () => outermost(tree, props => props.title === 'Vider la corbeille')[0]!;
-    expect(row().props.supporting).toMatch(/^2\snotes dans la corbeille$/);
+    expect(row().props.supporting).toMatch(/^2\snotes$/);
     await act(async () => {
       (row().props.onPress as () => void)();
     });
@@ -484,7 +484,7 @@ describe('a note in the bin', () => {
     });
     for (const id of gone) expect(getRecord('note', id)!.fields.deletedAt).not.toBeNull();
     expect(useUiStore.getState().snack?.message).toMatch(/^2\snotes supprimées définitivement$/);
-    expect(row().props.supporting).toBe('La corbeille est vide.');
+    expect(row().props.supporting).toBeUndefined();
     expect(row().props.onPress).toBeUndefined();
   });
 

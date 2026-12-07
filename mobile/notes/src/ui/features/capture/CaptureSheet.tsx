@@ -7,7 +7,6 @@
 import React, { useEffect, useState } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
 
-import { APP_NAME } from '@unlease/notes/brand';
 import { collectionEmblem } from '@unlease/notes/models/collections';
 import { SHAPES } from '@unlease/design/shapes';
 import { t, tc } from '@unlease/core/i18n';
@@ -94,13 +93,13 @@ export function LinkCaptureSheet({ visible, initial, preset = null, title = t('F
 
   // What becomes of the link, under the chips.
   const fate = !server
-    ? t('Without a server, the link is kept as it is. Claude reads links from your {app} server: connect it in the Administration.', { app: APP_NAME })
+    ? t('Kept as it is: no server connected.')
     : claude === 'off'
-      ? t('The link is kept as it is: add a Claude API key in the Administration to have it read and filed.')
+      ? t('Kept as it is: no Claude key.')
       : !reading
         ? null
         : target === 'auto'
-          ? t('Claude reads the page and files the link in the right collection, or in Unsorted.')
+          ? t('Claude files it in the right collection.')
           : t('Claude reads the page; the link stays in this collection.');
 
   // Chosen: the paper chip ringed in matcha, as a picker marks its choice, so an emblem always sits on paper.

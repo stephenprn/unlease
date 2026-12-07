@@ -101,7 +101,7 @@ describe('what holds the background sync back', () => {
     let view = await render(<Warning />);
     const snack = useUiStore.getState().snack;
     expect(snack).toMatchObject({ tone: 'warning', action: { label: 'Corriger' } });
-    expect(snack!.message).toContain('Android empêche la synchronisation tant que l’application est fermée');
+    expect(snack!.message).toContain('la synchronisation s’arrête tant que l’application est fermée');
     act(() => snack!.action!.run());
     expect(openBackgroundSetting).toHaveBeenCalledWith('battery');
     // Opened again the same day: Réglages still says it, the slip does not come back.

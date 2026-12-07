@@ -257,11 +257,7 @@ function FactsForm({ navigation, kind, lineId }: FormProps) {
             />
           ) : null}
 
-          {kind ? (
-            <View style={styles.lead}>
-              <AppText variant="meta">{t('Claude notes these on every link it recognises as “{kind}”, except in a collection that has its own.', { kind: LINK_KIND_NAMES[kind] })}</AppText>
-            </View>
-          ) : (
+          {kind ? null : (
             <>
               <View style={[styles.lead, styles.collection]}>
                 <EmblemStone id={lineId!} emblem={collectionEmblem(lineId!, line!.emblem)} color={asLineColor(line!.color)} size={18} width={30} height={27} />
@@ -270,8 +266,8 @@ function FactsForm({ navigation, kind, lineId }: FormProps) {
                 </AppText>
               </View>
               <View accessibilityRole="radiogroup" accessibilityLabel={t('Facts Claude notes')} style={styles.choices}>
-                <SourceChoice chosen={!own} mark={<Icon name="sparkle" size={24} color={!own ? theme.color.onActionContainer : theme.color.ink} />} title={t('Adaptive facts')} meta={t('Claude picks them by each link’s kind: a product’s brand, a film’s director…')} onPress={() => choose(false)} />
-                <SourceChoice chosen={own} mark={<EmblemStone id={lineId!} emblem={collectionEmblem(lineId!, line!.emblem)} color={asLineColor(line!.color)} size={16} width={28} height={25} />} title={t('Custom facts')} meta={t('The ones you choose, the same on every link here.')} onPress={() => choose(true)} />
+                <SourceChoice chosen={!own} mark={<Icon name="sparkle" size={24} color={!own ? theme.color.onActionContainer : theme.color.ink} />} title={t('Adaptive facts')} meta={t('By each link’s kind')} onPress={() => choose(false)} />
+                <SourceChoice chosen={own} mark={<EmblemStone id={lineId!} emblem={collectionEmblem(lineId!, line!.emblem)} color={asLineColor(line!.color)} size={16} width={28} height={25} />} title={t('Custom facts')} meta={t('The same on every link here')} onPress={() => choose(true)} />
               </View>
             </>
           )}

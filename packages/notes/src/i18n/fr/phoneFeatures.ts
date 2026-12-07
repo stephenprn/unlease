@@ -29,7 +29,6 @@ export const FR_PHONE_FEATURES: Dictionary = {
 
   // Board
   'No server: notes stay on this phone.': 'Pas de serveur : les notes restent sur ce téléphone.',
-  'The + button, at the bottom, makes a note, a list or a drawing. For a link, share it from any app: {app} keeps it and, with Claude, files it in the right collection.': 'Le bouton +, en bas, crée une note, une liste ou un dessin. Pour un lien, partagez-le depuis n’importe quelle app : {app} le garde et, avec Claude, le range dans la bonne collection.',
   'Add this label to a note from its tag, at the bottom of the note, or create one here.': 'Ajoutez ce label à une note depuis son étiquette, en bas de la note, ou créez-en une ici.',
 
   // Capture and the snip

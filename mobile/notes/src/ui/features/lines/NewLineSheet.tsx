@@ -101,7 +101,7 @@ export function NewLineSheet({ visible, onDismiss, onCreated }: NewLineSheetProp
           </View>
         ) : null}
         <CollectionPreview emblem={emblem} color={color} title={title.trim() || t('Collection name')} hint={hint.trim() || t('A sentence about what it holds helps Claude file the right links in it.')} />
-        <TextField label={t('Name')} kind="text" field={form.field('title')} value={title} onChangeText={setTitle} help={t('E.g. Gifts, Films to watch, Restaurants')} autoFocus maxLength={60} />
+        <TextField label={t('Name')} kind="text" field={form.field('title')} value={title} onChangeText={setTitle} placeholder={t('E.g. Gifts, Films to watch, Restaurants')} autoFocus maxLength={60} />
         <TextField
           label={t('What goes in this collection')}
           kind="prose"
@@ -110,7 +110,7 @@ export function NewLineSheet({ visible, onDismiss, onCreated }: NewLineSheetProp
           onChangeText={setHint}
           multiline
           maxLength={500}
-          help={t('Claude reads this sentence to pick the right collection. E.g. gift ideas for family and friends.')}
+          help={t('Claude reads this sentence to pick the right collection.')}
         />
         {/* The cut-outs and the swatches say what they are, and the preview above wears them: no word over them, but for TalkBack. */}
         <EmblemPicker value={emblem} color={color} onChange={setEmblem} />

@@ -239,7 +239,7 @@ describe('the apps the server runs', () => {
     const tree = await openAdmin();
     // Heard from the server as the sync started.
     expect(textOf(tree)).toContain('Carnet n’est pas activé sur ce serveur');
-    expect(textOf(tree)).toContain('Votre serveur ne fait pas tourner Carnet pour l’instant.');
+    expect(textOf(tree)).toContain('Ses données sont gardées tant qu’elle est éteinte.');
   });
 });
 

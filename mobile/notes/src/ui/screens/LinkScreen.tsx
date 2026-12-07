@@ -8,7 +8,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Keyboard, KeyboardAvoidingView, Linking, ScrollView, Share, StyleSheet, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { APP_NAME } from '@unlease/notes/brand';
 import { collectionEmblem } from '@unlease/notes/models/collections';
 import { asLineColor } from '@unlease/design/colors';
 import { SHAPES } from '@unlease/design/shapes';
@@ -216,9 +215,9 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
             {failed
               ? (link.error ? t(link.error) : t('The page couldn’t be read.'))
               : !server
-                ? t('Not read: Claude reads links from your {app} server. Connect it in the Administration.', { app: APP_NAME })
+                ? t('Not read: no server connected.')
                 : !reading
-                  ? t('Not read: add a Claude API key in the Administration to have links read.')
+                  ? t('Not read: no Claude key.')
                   : t('This link was kept without being read.')}
           </AppText>
           {/* `small` gives the 40 high action its 48 touch (its 8 of slop); the style keeps its size. */}

@@ -197,7 +197,7 @@ describe('Réglages', () => {
     expect(row.props.supporting).toBe('Thème du système · apparence d’origine');
     await press(row);
     expect(navigationRef.getCurrentRoute()?.name).toBe('Appearance');
-    for (const words of ['Thème', 'Grain du papier', 'Une fine texture de papier sur les notes, les cartes et les panneaux.', 'Couleurs', 'Fond']) expect(textOf(tree)).toContain(words);
+    for (const words of ['Thème', 'Grain du papier', 'Couleurs', 'Fond']) expect(textOf(tree)).toContain(words);
     // Back is Réglages.
     await act(async () => {
       navigationRef.goBack();

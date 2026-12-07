@@ -383,8 +383,8 @@ export function LineScreen({ navigation, route }: ScreenProps<'Line'>) {
                 <Organic outline="panel" style={styles.empty}>
                   <AppText variant="body" color={theme.color.inkMuted} style={styles.emptyText}>
                     {inbox
-                      ? t('Links Claude doesn’t know where to file arrive here, as do those kept without reading.')
-                      : t('No links yet. Share a link from another app or paste it here: Claude will also file the ones that fit here.')}
+                      ? t('Links Claude can’t file arrive here.')
+                      : t('Share a link from another app, or paste it here.')}
                   </AppText>
                 </Organic>
               </Animated.View>

@@ -10,7 +10,6 @@ import { StyleSheet, View } from 'react-native';
 import { GEOMETRY } from '@unlease/design/palette';
 import { SHAPES } from '@unlease/design/shapes';
 import { t } from '@unlease/core/i18n';
-import { shownTitle } from '@unlease/notes/models/entities';
 import { MODULE_DESCRIPTIONS, MODULE_FITS, MODULE_GROUPS, MODULE_ICONS, MODULE_NAMES, type LinkModule } from '@unlease/notes/models/modules';
 import { lineModules, moduleCost, moduleMissing, moduleOffered, withModule } from '@unlease/notes/services/modules';
 import { setLineModules } from '@app/store/actions';
@@ -18,7 +17,7 @@ import { useLibraryStore } from '@app/store/libraryStore';
 import { selectModel, useSettingsStore } from '@shared/app/store/settingsStore';
 import { useModuleAbilities } from '@app/hooks/useModuleAbilities';
 
-import { AppText, Icon, Sheet, SHEET_INSET, SheetScroll, SwitchMark, Tappable } from '../../components';
+import { AppText, Icon, Sheet, SheetScroll, SwitchMark, Tappable } from '../../components';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme } from '@shared/ui/theme/ThemeProvider';
 import { formatUsd } from '@shared/ui/features/settings/money';
@@ -42,9 +41,6 @@ function ModulesBody({ id }: { id: string }) {
 
   return (
     <SheetScroll contentContainerStyle={styles.list}>
-      <AppText variant="meta" style={styles.lead}>
-        {t('The modules you pick show on the links of {collection} that they fit.', { collection: shownTitle(line) })}
-      </AppText>
       {MODULE_GROUPS.map(group => ({ ...group, modules: group.modules.filter(module => moduleOffered(module, can)) }))
         .filter(group => group.modules.length > 0)
         .map(group => (
@@ -87,7 +83,6 @@ function ModulesBody({ id }: { id: string }) {
 
 const styles = StyleSheet.create({
   list: { paddingBottom: 16 },
-  lead: { paddingHorizontal: SHEET_INSET, paddingBottom: 4 },
   // In line with what the rows hold.
   section: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 },
   // A list row's (inset 6, its press inside the sheet), its glyph by the name.

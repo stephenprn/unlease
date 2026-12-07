@@ -152,7 +152,6 @@ describe('the overview', () => {
   it('lists the collections with their own facts, then every kind’s usual ones', async () => {
     const tree = await boot();
     await go('Templates');
-    expect(textOf(tree)).toContain('Une collection peut avoir les siennes : « Ce que Claude relève » dans son menu.');
     expect(textOf(tree)).toContain('Informations habituelles, par type de lien');
     expect(textOf(tree)).toContain('Temps total, Portions, Difficulté');
     // No collection with its own yet.
@@ -179,7 +178,6 @@ describe('a kind’s usual facts', () => {
     await go('Templates');
     await press(tree, 'Recette');
     expect(navigationRef.getCurrentRoute()?.name).toBe('Template');
-    expect(textOf(tree)).toContain('Claude les relève sur chaque lien qu’il reconnaît comme « Recette », sauf dans une collection qui a les siennes.');
     expect(textOf(tree)).toContain('Suggestions');
     await press(tree, 'Ajouter « Marque »');
     await press(tree, 'Enregistrer');
@@ -218,7 +216,7 @@ describe('a collection’s « Ce que Claude relève »', () => {
     await pressMenu(tree, 'Ce que Claude relève');
     expect(navigationRef.getCurrentRoute()).toMatchObject({ name: 'Template', params: { collection: ids.vins } });
     expect(textOf(tree)).toContain('Sur les liens de Vins');
-    expect(pressable(tree, 'Informations adaptatives, Claude les choisit selon le type de chaque lien : la marque d’un produit, le réalisateur d’un film…').props.accessibilityState).toMatchObject({ checked: true });
+    expect(pressable(tree, 'Informations adaptatives, Selon le type de chaque lien').props.accessibilityState).toMatchObject({ checked: true });
     // Its links are products: the product's usual facts.
     expect(textOf(tree)).toContain('Marque, Couleur, Taille(s), Matière, Modèle, Disponibilité');
 
@@ -254,7 +252,7 @@ describe('a collection’s « Ce que Claude relève »', () => {
   it('takes its own facts from its links’ usual ones, a fact shaped in its sheet, saved whole and undone from the slip', async () => {
     const tree = await boot();
     await go('Template', { collection: ids.vins! });
-    await press(tree, 'Informations personnalisées, Celles que vous choisissez, les mêmes sur chaque lien d’ici.');
+    await press(tree, 'Informations personnalisées, Les mêmes sur chaque lien d’ici');
     expect(textOf(tree)).toContain('Disponibilité');
     await press(tree, 'Ajouter une information');
     // A fact needs its name.
@@ -290,7 +288,7 @@ describe('a collection’s « Ce que Claude relève »', () => {
     const template = own(ids.vins!)!.id;
     await go('Template', { collection: ids.vins! });
     expect(textOf(tree)).toContain('Domaine');
-    await press(tree, 'Informations adaptatives, Claude les choisit selon le type de chaque lien : la marque d’un produit, le réalisateur d’un film…');
+    await press(tree, 'Informations adaptatives, Selon le type de chaque lien');
     await press(tree, 'Enregistrer');
     expect(own(ids.vins!)).toBeNull();
     expect(useLibraryStore.getState().linkTemplates[template]!.deletedAt).not.toBeNull();

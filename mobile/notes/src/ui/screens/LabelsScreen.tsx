@@ -51,7 +51,7 @@ export function LabelsScreen({ navigation }: ScreenProps<'Labels'>) {
       <LabelsList
         order={order}
         renderRow={id => <LabelRow id={id} onColor={() => openColors(id)} onOpen={() => navigation.navigate('Board', { view: `label:${id}` })} />}
-        empty={<EmptyState scene="label" title={tc('notes', 'No labels')} text={t('Labels group notes on the board. A note can wear several.')} />}
+        empty={<EmptyState scene="label" title={tc('notes', 'No labels')} text={t('Labels group notes on the board.')} />}
       />
       <Sheet visible={coloring !== null} onDismiss={() => setColoring(null)} title={coloringLabel?.name ?? t('Colour')}>
         <View style={styles.sheet}>

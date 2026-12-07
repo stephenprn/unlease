@@ -35,7 +35,7 @@ function LinkReading({ model, enabled, links }: { model: keyof typeof CLAUDE_COS
         <ListRow
           icon="refresh"
           title={skipped === 1 ? t('Read the unread link') : t('Read the {links}', { links: plural(skipped, 'unread link', 'unread links') })}
-          supporting={skipped === 1 ? t('Kept as it was while reading was off · about {cost}', { cost: usd(skipped * CLAUDE_COST_PER_LINK[model]) }) : t('Kept as they were while reading was off · about {cost}', { cost: usd(skipped * CLAUDE_COST_PER_LINK[model]) })}
+          supporting={t('About {cost}', { cost: usd(skipped * CLAUDE_COST_PER_LINK[model]) })}
           onPress={() => showSnack(t('{links} for reading', { links: plural(readSkippedLinks(), 'link sent', 'links sent') }), undefined, { tone: 'success' })}
         />
       ) : null}
@@ -44,7 +44,6 @@ function LinkReading({ model, enabled, links }: { model: keyof typeof CLAUDE_COS
         <ListRow
           icon="list"
           title={t('Facts Claude notes')}
-          supporting={t('What Claude notes on each link it reads')}
           trailing={<Icon name="chevronRight" size={20} color={theme.color.inkMuted} />}
           onPress={() => navigate('Templates')}
         />

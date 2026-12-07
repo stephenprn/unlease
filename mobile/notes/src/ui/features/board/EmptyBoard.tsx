@@ -16,7 +16,7 @@ type Kind = 'notes' | 'archive' | 'trash' | 'protected' | 'label';
 const COPY: Record<Kind, { title: string; body: string }> = {
   notes: {
     title: tx('The board is empty'),
-    body: tx('The + button, at the bottom, makes a note, a list or a drawing. For a link, share it from any app: {app} keeps it and, with Claude, files it in the right collection.'),
+    body: tx('Make a note with the + button, or share a link from any app.'),
   },
   archive: { title: tx('Nothing in the archive'), body: tx('Archive a note to take it off the board without deleting it.') },
   trash: { title: tx('The bin is empty'), body: tx('Deleted notes stay here for {days} days, in case you change your mind.') },
