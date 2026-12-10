@@ -1,7 +1,7 @@
 /**
  * The website's one page, in a language: the opening (the sentence and the suite as a hand of
  * cards), a section per app (its words beside the phone, which stays in place among its pieces),
- * what the suite holds to, how to run it, the close. Plain HTML that reads whole without the script;
+ * what the suite holds to, how to run it, the questions asked before, the close. Plain HTML that reads whole without the script;
  * the script only adds the scenes, the motion and the theme.
  */
 import { RELEASES_PAGE, SELF_HOSTING_GUIDE, SUITE_NAME } from '@unlease/core/apps';
@@ -9,7 +9,7 @@ import { RELEASES_PAGE, SELF_HOSTING_GUIDE, SUITE_NAME } from '@unlease/core/app
 import { SITE_APPS, inks, PAPER, type Piece, type PieceWords, type SiteApp } from './apps';
 import { FILTERS, glyph, logo, subject, type GlyphName } from './art';
 import { COPY, LOCALES, type Copy, type Locale } from './copy';
-import { DEMO_URL, REPOSITORY, SITE_URL } from './links';
+import { AUTHOR, CARD, CHANGELOG_URL, DEMO_URL, DOCS_URL, LICENSE_URL, PRIVACY_URL, REPOSITORY, SITE_URL, TOUCH_ICON, cardFile } from './links';
 
 /** The files a page names, as the build wrote them (paths from the site's root). */
 export interface Assets {
@@ -27,6 +27,12 @@ const HOLDS: readonly (readonly [GlyphName, number])[] = [['server', 0], ['cloud
 
 const escape = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
 const pathOf = (locale: Locale): string => (locale === 'en' ? '' : `${locale}/`);
+/** The page's own address, whole. */
+const urlOf = (locale: Locale): string => `${SITE_URL}/${pathOf(locale)}`;
+/** How Open Graph names a language. */
+const OG_LOCALES: Readonly<Record<Locale, string>> = { en: 'en_GB', fr: 'fr_FR' };
+/** The ground the bar paints at rest, by day and at night: the browser's own chrome takes it. */
+const THEME_COLORS = { light: '#F4F0E2', dark: '#292725' } as const;
 
 const icon = (app: SiteApp): string =>
   `<svg class="icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="30" fill="${inks(app.seed).tile}"/><path transform="translate(50 52) scale(1.36) translate(-50 -52)" d="${subject(app.mark)}" fill="${PAPER}" fill-rule="evenodd"/></svg>`;
@@ -64,6 +70,60 @@ curl -fsSL -o .env ${REPOSITORY}/releases/latest/download/example.env
 sed -i "s/^UNLEASE_TOKEN=.*/UNLEASE_TOKEN=$(openssl rand -hex 32)/" .env
 docker compose up -d`;
 
+/**
+ * What the page tells search engines, as JSON-LD: the site, the suite as free software for Android
+ * and the web, the person who makes it, and the questions answered on the page. A data block, never
+ * run, so the policy that refuses inline scripts leaves it alone.
+ */
+export function structuredData(locale: Locale): string {
+  const copy = COPY[locale];
+  const person = `${AUTHOR.url}/#person`;
+  const software = `${SITE_URL}/#software`;
+  const graph = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: `${SITE_URL}/`, name: SUITE_NAME, inLanguage: LOCALES, publisher: { '@id': person }, about: { '@id': software } },
+      { '@type': 'WebPage', '@id': `${urlOf(locale)}#page`, url: urlOf(locale), name: copy.title, description: copy.description, inLanguage: locale, isPartOf: { '@id': `${SITE_URL}/#website` }, about: { '@id': software }, author: { '@id': person }, primaryImageOfPage: `${SITE_URL}/${cardFile(locale)}` },
+      { '@type': 'Person', '@id': person, name: AUTHOR.name, url: AUTHOR.url, sameAs: [AUTHOR.github] },
+      {
+        '@type': 'SoftwareApplication',
+        '@id': software,
+        name: SUITE_NAME,
+        url: `${SITE_URL}/`,
+        description: copy.description,
+        applicationCategory: 'BusinessApplication',
+        applicationSubCategory: 'Productivity',
+        operatingSystem: 'Android, Web, Linux (Docker)',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+        license: LICENSE_URL,
+        downloadUrl: RELEASES_PAGE,
+        installUrl: SELF_HOSTING_GUIDE,
+        image: `${SITE_URL}/${cardFile(locale)}`,
+        author: { '@id': person },
+        sameAs: [REPOSITORY],
+        featureList: SITE_APPS.map(app => `${app.name}: ${copy.inPlaceOf(copy.apps[app.id].instead)}`),
+      },
+      { '@type': 'FAQPage', '@id': `${urlOf(locale)}#faq`, inLanguage: locale, mainEntity: copy.faq.items.map(([question, answer]) => ({ '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer } })) },
+    ],
+  };
+  // `<` written out as an escape, so no text in it can close the block.
+  return JSON.stringify(graph).replaceAll('<', '\\u003c');
+}
+
+const foot = (copy: Copy, demo: string, locale: Locale, up: string): string => `<footer class="foot">
+  <div class="foot-top">
+    <div class="foot-brand"><a class="brand" href="#top">${logo()}${SUITE_NAME}</a><p>${copy.foot.tagline}</p></div>
+    <nav aria-label="${escape(copy.foot.try)}"><p>${copy.foot.try}</p><a href="${demo}">${copy.foot.demo}</a><a href="${RELEASES_PAGE}">${copy.foot.phones}</a><a href="${CHANGELOG_URL}">${copy.foot.changelog}</a></nav>
+    <nav aria-label="${escape(copy.foot.host)}"><p>${copy.foot.host}</p><a href="${SELF_HOSTING_GUIDE}">${copy.foot.guide}</a><a href="${DOCS_URL}">${copy.foot.docs}</a><a href="${PRIVACY_URL}">${copy.foot.privacy}</a><a href="${REPOSITORY}">${copy.nav.source}</a></nav>
+  </div>
+  <div class="foot-end">
+    <p>${copy.foot.note}</p>
+    <p>${copy.foot.made.replace('{name}', `<a class="author" href="${AUTHOR.url}" rel="author">${AUTHOR.name}</a>`)}</p>
+    <a class="lang" href="${locale === 'en' ? `${copy.other.locale}/` : up}" lang="${copy.other.locale}" hreflang="${copy.other.locale}">${copy.other.name}</a>
+  </div>
+</footer>`;
+
 export function page(locale: Locale, assets: Assets): string {
   const copy = COPY[locale];
   // Every address is relative, so the built site reads from any path, a folder on disk included.
@@ -77,37 +137,58 @@ export function page(locale: Locale, assets: Assets): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(copy.title)}</title>
 <meta name="description" content="${escape(copy.description)}">
-<link rel="canonical" href="${SITE_URL}/${pathOf(locale)}">
-${LOCALES.map(each => `<link rel="alternate" hreflang="${each}" href="${SITE_URL}/${pathOf(each)}">`).join('\n')}
+<meta name="author" content="${AUTHOR.name}">
+<link rel="author" href="${AUTHOR.url}">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="${urlOf(locale)}">
+${LOCALES.map(each => `<link rel="alternate" hreflang="${each}" href="${urlOf(each)}">`).join('\n')}
 <link rel="alternate" hreflang="x-default" href="${SITE_URL}/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${SUITE_NAME}">
 <meta property="og:title" content="${escape(copy.title)}">
 <meta property="og:description" content="${escape(copy.description)}">
-<meta property="og:url" content="${SITE_URL}/${pathOf(locale)}">
+<meta property="og:url" content="${urlOf(locale)}">
+<meta property="og:locale" content="${OG_LOCALES[locale]}">
+${LOCALES.filter(each => each !== locale).map(each => `<meta property="og:locale:alternate" content="${OG_LOCALES[each]}">`).join('\n')}
+<meta property="og:image" content="${SITE_URL}/${cardFile(locale)}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="${CARD.width}">
+<meta property="og:image:height" content="${CARD.height}">
+<meta property="og:image:alt" content="${escape(copy.card.alt)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escape(copy.title)}">
+<meta name="twitter:description" content="${escape(copy.description)}">
+<meta name="twitter:image" content="${SITE_URL}/${cardFile(locale)}">
+<meta name="twitter:image:alt" content="${escape(copy.card.alt)}">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="${THEME_COLORS.light}">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${THEME_COLORS.dark}">
 <link rel="icon" href="${up}${assets.icon}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${up}${TOUCH_ICON}">
 <link rel="preload" href="${up}${assets.font}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${up}${assets.css}">
 <script src="${up}${assets.boot}"></script>
 <script type="module" src="${up}${assets.script}"></script>
+<script type="application/ld+json">${structuredData(locale)}</script>
 </head>
 <body data-scene="home">
+<a class="skip" href="#top">${copy.skip}</a>
 ${FILTERS}
 <div class="ground"><svg class="shade" aria-hidden="true" filter="url(#dust-dark)"><rect width="100%" height="100%" fill="url(#fade-shade)"/></svg><svg class="light" aria-hidden="true" filter="url(#dust-light)"><rect width="100%" height="100%" fill="url(#fade-light)"/></svg></div>
 <header class="bar">
   <a class="brand" href="#top">${logo()}${SUITE_NAME}</a>
-  <nav><a href="#${first.key}">${copy.nav.apps}</a><a href="#holds">${copy.nav.holds}</a><a href="#run">${copy.nav.run}</a><a href="${REPOSITORY}">${copy.nav.source}</a></nav>
+  <nav aria-label="${escape(SUITE_NAME)}"><a href="#${first.key}">${copy.nav.apps}</a><a href="#holds">${copy.nav.holds}</a><a href="#run">${copy.nav.run}</a><a href="#faq">${copy.nav.faq}</a><a href="${REPOSITORY}">${copy.nav.source}</a></nav>
   <a class="lang" href="${locale === 'en' ? `${copy.other.locale}/` : '../'}" lang="${copy.other.locale}" hreflang="${copy.other.locale}">${copy.other.name}</a>
   <button class="theme" type="button" aria-label="${escape(copy.theme)}"><span class="sun">${glyph('sun')}</span><span class="moon">${glyph('moon')}</span></button>
-  <a class="btn sheet" href="${demo}">${copy.demo}</a>
+  <a class="btn sheet" href="${demo}"><span class="long">${copy.demo}</span><span class="short">${copy.demoShort}</span></a>
 </header>
-<nav class="rail" aria-label="${escape(copy.nav.label)}">${SITE_APPS.map(app => `<a href="#${app.key}" aria-label="${app.name}"></a>`).join('')}</nav>
+<nav class="rail" aria-label="${escape(copy.nav.rail)}">${SITE_APPS.map(app => `<a href="#${app.key}" aria-label="${app.name}"></a>`).join('')}</nav>
 <main id="top">
 <section class="hero" data-scene-of="home">
   <h1 aria-label="${escape(copy.hero.whole)}"><span aria-hidden="true">${copy.hero.stop}</span><span class="line" aria-hidden="true">${copy.hero.your} <span class="swap"><svg class="swap-bg" filter="url(#cut-s)"><rect width="100%" height="100%" rx="14"/></svg><span class="words"><span class="word">${copy.hero.data}</span></span></span></span></h1>
   <p class="sub">${copy.hero.sub}</p>
   <div class="actions"><a class="btn sheet" href="${demo}">${copy.demo}</a><a class="more" href="#run">${copy.runIt} ${glyph('arrowRight')}</a></div>
+  <ul class="facts">${copy.hero.facts.map(fact => `<li>${glyph('check')}${fact}</li>`).join('')}</ul>
   <nav class="tiles" aria-label="${escape(copy.nav.label)}">${SITE_APPS.map(app => card(app, copy)).join('')}</nav>
 </section>
 <div class="apps">
@@ -141,7 +222,15 @@ ${FILTERS}
     <ol class="steps">${copy.run.steps.map(step => `<li>${step}</li>`).join('')}</ol>
     <div class="actions"><a class="btn sheet" href="${SELF_HOSTING_GUIDE}">${copy.run.guide}</a><a class="more" href="${RELEASES_PAGE}">${copy.run.phones} ${glyph('arrowRight')}</a></div>
   </div>
-  <div class="slip sheet"><header><span>${copy.run.where}</span><button type="button" data-copy data-copied="${escape(copy.run.copied)}">${copy.run.copy}</button></header><pre>${commands(copy)}</pre></div>
+  <div class="slip sheet"><header><span>${copy.run.where}</span><button type="button" data-copy data-copied="${escape(copy.run.copied)}" data-failed="${escape(copy.run.copyFailed)}">${glyph('copy')}<span>${copy.run.copy}</span></button></header><pre tabindex="0" aria-label="${escape(copy.run.commands)}">${commands(copy)}</pre><p class="said" role="status"></p></div>
+</section>
+<section class="band faq" id="faq" data-scene-of="home">
+  <div>
+    <h2>${copy.faq.title}</h2>
+    <p class="say">${copy.faq.text}</p>
+    <a class="more" href="${SELF_HOSTING_GUIDE}">${copy.run.guide} ${glyph('arrowRight')}</a>
+  </div>
+  <div class="questions">${copy.faq.items.map(([question, answer]) => `<details><summary><h3>${question}</h3><span class="turn">${glyph('plus')}</span></summary><p>${answer}</p></details>`).join('')}</div>
 </section>
 <section class="band close" id="close" data-scene-of="home">
   ${logo('cut-s')}
@@ -150,11 +239,40 @@ ${FILTERS}
   <div class="actions"><a class="btn sheet" href="${demo}">${copy.demo}</a><a class="more" href="#run">${copy.runIt} ${glyph('arrowRight')}</a></div>
 </section>
 </main>
-<footer class="foot">
-  <a class="brand" href="#top">${logo()}${SUITE_NAME}</a>
-  <span>${copy.foot.note}</span>
-  <nav><a href="${demo}">${copy.foot.demo}</a><a href="${REPOSITORY}">${copy.nav.source}</a><a href="${REPOSITORY}/blob/main/docs/README.md">${copy.foot.docs}</a><a href="${REPOSITORY}/blob/main/CHANGELOG.md">${copy.foot.changelog}</a></nav>
-</footer>
+${foot(copy, demo, locale, up)}
+</body>
+</html>
+`;
+}
+
+/**
+ * The picture a shared link shows (`CARD` wide, light): the opening's sentence and its hand of cards,
+ * without the bar or the buttons. `scripts/site-screens.mjs` takes it, with the page's stylesheet.
+ */
+const CARD_STYLE = `
+.og{width:${CARD.width}px;height:${CARD.height}px;overflow:hidden}
+.og *,.og *::before{animation:none!important;transition:none!important}
+.og .hero{min-height:0;height:${CARD.height}px;padding:44px 64px 0}
+.og .brand{align-self:center;font-size:26px}.og .logo{width:44px;height:44px}
+.og h1{margin-top:26px;font-size:96px}
+.og .sub{margin-top:20px;font-size:25px}
+.og .tiles{margin-top:auto;padding-top:0;height:236px;transform:translateY(40px)}
+.og .tile{flex:1 1 0;max-width:none}`;
+
+export function cardPage(locale: Locale, css: string): string {
+  const copy = COPY[locale];
+  return `<!doctype html>
+<html lang="${locale}" data-theme="light">
+<head><meta charset="utf-8"><style>${css}${CARD_STYLE}</style></head>
+<body class="og" data-scene="home">
+${FILTERS}
+<div class="ground"><svg class="shade" filter="url(#dust-dark)"><rect width="100%" height="100%" fill="url(#fade-shade)"/></svg><svg class="light" filter="url(#dust-light)"><rect width="100%" height="100%" fill="url(#fade-light)"/></svg></div>
+<section class="hero">
+  <p class="brand">${logo()}${SUITE_NAME}</p>
+  <h1><span>${copy.hero.stop}</span><span class="line">${copy.hero.your} <span class="swap"><svg class="swap-bg" filter="url(#cut-s)"><rect width="100%" height="100%" rx="14"/></svg><span class="words"><span class="word">${copy.hero.data}</span></span></span></span></h1>
+  <p class="sub">${copy.hero.sub}</p>
+  <div class="tiles">${SITE_APPS.map(app => card(app, copy)).join('')}</div>
+</section>
 </body>
 </html>
 `;

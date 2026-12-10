@@ -21,14 +21,20 @@ export interface AppCopy {
 }
 
 export interface Copy {
+  /** The page's title and description, as a search engine and a shared link show them. */
   readonly title: string;
   readonly description: string;
-  readonly nav: { readonly apps: string; readonly holds: string; readonly run: string; readonly source: string; readonly label: string };
+  /** What the picture of a shared link shows. */
+  readonly card: { readonly alt: string };
+  readonly skip: string;
+  readonly nav: { readonly apps: string; readonly holds: string; readonly run: string; readonly faq: string; readonly source: string; readonly label: string; readonly rail: string };
   readonly theme: string;
   /** The other language: its name there, and its code. */
   readonly other: { readonly name: string; readonly locale: Locale };
-  readonly hero: { readonly stop: string; readonly your: string; readonly data: string; readonly whole: string; readonly sub: string };
+  readonly hero: { readonly stop: string; readonly your: string; readonly data: string; readonly whole: string; readonly sub: string; readonly facts: readonly [string, string, string] };
   readonly demo: string;
+  /** The demo's button where the bar has little room. */
+  readonly demoShort: string;
   readonly runIt: string;
   readonly inPlaceOf: (name: string) => string;
   readonly openInDemo: (name: string) => string;
@@ -38,19 +44,36 @@ export interface Copy {
   /** The same apps on a phone and in a browser. */
   readonly both: { readonly title: string; readonly text: string; readonly points: readonly [string, string, string]; readonly address: string; readonly inBrowser: (name: string) => string };
   readonly holds: { readonly title: string; readonly items: readonly (readonly [title: string, text: string])[] };
-  readonly run: { readonly title: string; readonly steps: readonly string[]; readonly guide: string; readonly phones: string; readonly where: string; readonly comment: string; readonly copy: string; readonly copied: string };
+  readonly run: { readonly title: string; readonly steps: readonly string[]; readonly guide: string; readonly phones: string; readonly where: string; readonly comment: string; readonly commands: string; readonly copy: string; readonly copied: string; readonly copyFailed: string };
+  /** What people ask before they install it, answered from the README. */
+  readonly faq: { readonly title: string; readonly text: string; readonly items: readonly (readonly [question: string, answer: string])[] };
   readonly close: { readonly title: string; readonly text: string };
-  readonly foot: { readonly note: string; readonly demo: string; readonly docs: string; readonly changelog: string };
+  readonly foot: {
+    readonly tagline: string;
+    readonly note: string;
+    readonly made: string;
+    readonly try: string;
+    readonly host: string;
+    readonly demo: string;
+    readonly phones: string;
+    readonly guide: string;
+    readonly docs: string;
+    readonly privacy: string;
+    readonly changelog: string;
+  };
 }
 
 const en: Copy = {
-  title: `${SUITE_NAME}: stop leasing your data`,
-  description: 'Seven everyday apps on a server you own, in place of Google’s: notes, pages, a calendar, contacts, an alarm clock, the news you follow and your to-do lists.',
-  nav: { apps: 'The apps', holds: 'What it holds to', run: 'Run it yourself', source: 'GitHub', label: 'The apps' },
+  title: `${SUITE_NAME}: open-source, self-hosted alternative to Google’s apps`,
+  description: 'Free, open-source apps you self-host in place of Google Keep, Docs, Calendar, Contacts, Clock and Tasks: Android and web, one Docker container, no tracking.',
+  card: { alt: `${SUITE_NAME}: stop leasing your data. Seven everyday apps on a server you own, in place of Google’s.` },
+  skip: 'Skip to content',
+  nav: { apps: 'The apps', holds: 'Principles', run: 'Install', faq: 'FAQ', source: 'GitHub', label: 'The apps', rail: 'Go to an app' },
   theme: 'Switch between light and dark',
   other: { name: 'Français', locale: 'fr' },
-  hero: { stop: 'Stop leasing', your: 'your', data: 'data', whole: 'Stop leasing your data', sub: 'Seven everyday apps for Android and the web, on a server you own, in place of Google’s.' },
+  hero: { stop: 'Stop leasing', your: 'your', data: 'data', whole: 'Stop leasing your data', sub: 'Seven everyday apps for Android and the web, on a server you own, in place of Google’s.', facts: ['Free and open source', 'One Docker container', 'Works offline'] },
   demo: 'Try the demo',
+  demoShort: 'Demo',
   runIt: 'Run it yourself',
   inPlaceOf: name => `in place of ${name}`,
   openInDemo: name => `Open ${name} in the demo`,
@@ -116,21 +139,52 @@ const en: Copy = {
     phones: 'Get the Android apps',
     where: 'On a machine with Docker',
     comment: 'One container runs the whole suite',
+    commands: 'The commands that start the server',
     copy: 'Copy',
     copied: 'Copied',
+    copyFailed: 'Select the commands to copy them',
+  },
+  faq: {
+    title: 'Before you start.',
+    text: 'What people ask before they move in. The guide answers the rest.',
+    items: [
+      ['Is it free?', `Yes. ${SUITE_NAME} is open source under the MIT licence: no account, no subscription, no licence key. You pay for your own server, and for Claude only if you give it a key.`],
+      ['What do I need to run it?', 'A machine with Docker: a NAS, a Raspberry Pi 4 or 5 or a small VPS, amd64 or arm64; 1 GB of memory is comfortable. The Android apps need HTTPS in front of it; browsers on your own network are fine without.'],
+      ['Can I take just one app?', 'Yes. Run one app or all seven, and turn each on or off later without losing its data. On Android, install only the apps you want: each is its own APK.'],
+      ['Do I need Claude?', 'No, every app works without it. With your own API key, the links you save are read and filed, Radar follows your subjects and you can ask about your pages or your week, within a monthly budget you set. Reading a link costs one to three cents.'],
+      ['Can I bring my data from Google?', 'Yes: Google Keep and Google Tasks from Takeout, Google Contacts as vCard or CSV, Google Calendar as iCalendar. Each app shows you everything it will import before it writes a thing.'],
+      ['Is there an iPhone app?', 'No, the phone apps are for Android. On an iPhone, as on any computer, the web apps run in the browser and keep a copy to work offline.'],
+      ['Is it ready for every day?', `${SUITE_NAME} is young (0.x) and used every day by the person who makes it. Until 1.0, a minor version may break things, and the changelog says what to do.`],
+      ['Does anything leave my server?', 'Only what a feature you turned on needs: what Claude reads of a link, the calendars you subscribe to, the backups you send to your own storage. No analytics, no tracker.'],
+    ],
   },
   close: { title: 'Unleash yourself.', text: 'Seven apps, one container, your own server. Start with one.' },
-  foot: { note: 'Open source, MIT. This site sets no cookie and counts nothing.', demo: 'Demo', docs: 'Documentation', changelog: 'Changelog' },
+  foot: {
+    tagline: 'Everyday apps, on your own server.',
+    note: 'Open source, MIT. This site sets no cookie and counts nothing.',
+    made: 'Created by {name}',
+    try: 'Try it',
+    host: 'Host it',
+    demo: 'Demo',
+    phones: 'Android apps',
+    guide: 'Self-hosting guide',
+    docs: 'Documentation',
+    privacy: 'Privacy and costs',
+    changelog: 'Changelog',
+  },
 };
 
 const fr: Copy = {
-  title: `${SUITE_NAME} : cessez de louer vos données`,
-  description: 'Sept apps du quotidien sur un serveur à vous, à la place de celles de Google : des notes, des pages, un agenda, des contacts, un réveil, les actus que vous suivez et vos listes de tâches.',
-  nav: { apps: 'Les apps', holds: 'Nos principes', run: 'L’installer', source: 'GitHub', label: 'Les apps' },
+  title: `${SUITE_NAME} : l’alternative libre et auto-hébergée aux apps de Google`,
+  description: 'Des apps libres et gratuites, chez vous, à la place de Google Keep, Docs, Agenda, Contacts, Horloge et Tasks : Android, web, un conteneur Docker, aucun traceur.',
+  card: { alt: `${SUITE_NAME} : cessez de louer vos données. Sept apps du quotidien sur un serveur à vous, à la place de celles de Google.` },
+  skip: 'Aller au contenu',
+  nav: { apps: 'Les apps', holds: 'Nos principes', run: 'L’installer', faq: 'Questions', source: 'GitHub', label: 'Les apps', rail: 'Aller à une app' },
   theme: 'Passer du clair au sombre',
   other: { name: 'English', locale: 'en' },
-  hero: { stop: 'Cessez de louer', your: 'vos', data: 'données', whole: 'Cessez de louer vos données', sub: 'Sept apps du quotidien pour Android et le web, sur un serveur à vous, à la place de celles de Google.' },
+  hero: { stop: 'Cessez de louer', your: 'vos', data: 'données', whole: 'Cessez de louer vos données', sub: 'Sept apps du quotidien pour Android et le web, sur un serveur à vous, à la place de celles de Google.', facts: ['Libre et gratuit', 'Un conteneur Docker', 'Marche hors ligne'] },
   demo: 'Essayer la démo',
+  demoShort: 'Démo',
   runIt: 'L’installer chez soi',
   inPlaceOf: name => `à la place de ${name}`,
   openInDemo: name => `Ouvrir ${name} dans la démo`,
@@ -196,11 +250,39 @@ const fr: Copy = {
     phones: 'Télécharger les apps Android',
     where: 'Sur une machine avec Docker',
     comment: 'Un seul conteneur fait tourner toute la suite',
+    commands: 'Les commandes qui démarrent le serveur',
     copy: 'Copier',
     copied: 'Copié',
+    copyFailed: 'Sélectionnez les commandes pour les copier',
+  },
+  faq: {
+    title: 'Avant de commencer.',
+    text: 'Ce qu’on demande avant de s’installer. Le guide répond au reste.',
+    items: [
+      ['Est-ce gratuit ?', `Oui. ${SUITE_NAME} est open source, sous licence MIT : ni compte, ni abonnement, ni clé de licence. Vous payez votre propre serveur, et Claude seulement si vous lui donnez une clé.`],
+      ['De quoi ai-je besoin ?', 'D’une machine avec Docker : un NAS, un Raspberry Pi 4 ou 5 ou un petit VPS, amd64 ou arm64 ; 1 Go de mémoire suffit largement. Les apps Android demandent du HTTPS devant lui ; les navigateurs de votre propre réseau s’en passent.'],
+      ['Puis-je ne prendre qu’une app ?', 'Oui. Faites tourner une app ou les sept, et activez-les ou coupez-les plus tard sans perdre leurs données. Sur Android, n’installez que les apps voulues : chacune est son propre APK.'],
+      ['Faut-il Claude ?', 'Non, chaque app marche sans. Avec votre propre clé d’API, les liens que vous gardez sont lus et rangés, Radar suit vos sujets et vous pouvez interroger vos pages ou votre semaine, dans un budget mensuel que vous fixez. Lire un lien coûte un à trois centimes.'],
+      ['Puis-je reprendre mes données de Google ?', 'Oui : Google Keep et Google Tasks depuis Takeout, Google Contacts en vCard ou CSV, Google Agenda en iCalendar. Chaque app vous montre tout ce qu’elle va importer avant d’écrire quoi que ce soit.'],
+      ['Y a-t-il une app iPhone ?', 'Non, les apps pour téléphone sont pour Android. Sur un iPhone, comme sur n’importe quel ordinateur, les apps web marchent dans le navigateur et gardent une copie pour marcher hors ligne.'],
+      ['Est-ce prêt pour tous les jours ?', `${SUITE_NAME} est jeune (0.x) et sert chaque jour à la personne qui le fait. Jusqu’à la 1.0, une version mineure peut casser des choses, et le journal des versions dit quoi faire.`],
+      ['Quelque chose quitte-t-il mon serveur ?', 'Seulement ce dont a besoin une fonction que vous avez activée : ce que Claude lit d’un lien, les calendriers auxquels vous vous abonnez, les sauvegardes envoyées vers votre propre stockage. Aucune mesure d’audience, aucun traceur.'],
+    ],
   },
   close: { title: 'Libérez-vous.', text: 'Sept apps, un conteneur, votre propre serveur. Commencez par une.' },
-  foot: { note: 'Open source, sous licence MIT. Ce site ne pose aucun cookie et ne compte rien.', demo: 'Démo', docs: 'Documentation', changelog: 'Journal des versions' },
+  foot: {
+    tagline: 'Les apps de tous les jours, sur votre propre serveur.',
+    note: 'Open source, sous licence MIT. Ce site ne pose aucun cookie et ne compte rien.',
+    made: 'Créé par {name}',
+    try: 'L’essayer',
+    host: 'L’héberger',
+    demo: 'Démo',
+    phones: 'Apps Android',
+    guide: 'Guide d’auto-hébergement',
+    docs: 'Documentation',
+    privacy: 'Vie privée et coûts',
+    changelog: 'Journal des versions',
+  },
 };
 
 export const COPY: Readonly<Record<Locale, Copy>> = { en, fr };

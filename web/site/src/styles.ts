@@ -27,7 +27,7 @@ export function styles(): string {
 :root{${DAY};--on-slip:#F9F4ED;--on-slip-muted:#C0B6A5;--slip-action:#BFE08A;--out:cubic-bezier(.05,.7,.1,1);--spring:cubic-bezier(.42,1.67,.21,.9);--side:clamp(20px,5vw,72px)}
 :root[data-theme='dark']{${NIGHT}}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:clip;scroll-padding-top:72px}
 body{margin:0;overflow-x:clip;font-family:Signika,ui-sans-serif,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;--g-top:var(--home-top);--g-bottom:var(--home-bottom);--logo:var(--action);--btn:var(--action);--on-btn:var(--on-action);transition:--g-top .7s ease,--g-bottom .7s ease,--logo .5s ease}
 ${each(app => {
   const ink = inks(app.seed);
@@ -45,7 +45,10 @@ body:not([data-scene='home']){--muted:color-mix(in srgb,var(--ink) 76%,transpare
 .ground::after{content:'';position:absolute;inset:0;background:url(ground-grain.png) 0 0/256px 256px;opacity:var(--grain)}
 p,h1,h2,h3,ul,ol,figure{margin:0;padding:0}ul,ol{list-style:none}a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit}
-a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:8px}
+a:focus-visible,button:focus-visible,summary:focus-visible,pre:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:8px}
+/* The way past the bar, for the keyboard: shown only once it is reached. */
+.skip{position:fixed;left:var(--side);top:14px;z-index:20;padding:10px 18px;border-radius:12px;background:var(--ink);color:var(--g-top);font-weight:600;transform:translateY(-160%);transition:transform .25s var(--out)}
+.skip:focus-visible{transform:none;outline-color:var(--ink)}
 .glyph{width:24px;height:24px;display:block;flex:none}
 .icon{display:block;flex:none}
 .sheet{border-radius:var(--r)}
@@ -79,7 +82,8 @@ ${each(app => {
 @keyframes snap{0%,45%{transform:none}}
 @keyframes spark{0%,58%{opacity:0;transform:scale(.3)}}
 .logo-l,.logo-r{animation:snap 1.4s var(--spring) backwards}.logo-spark{animation:spark 1.6s var(--spring) backwards}
-.bar nav{display:flex;gap:32px;margin-left:auto;font-size:16px;font-weight:500;color:var(--muted)}
+.bar nav{display:flex;gap:clamp(18px,2.2vw,32px);margin-left:auto;font-size:16px;font-weight:500;color:var(--muted)}
+.bar nav a{padding:10px 0}
 .bar nav a:hover,.lang:hover{color:var(--ink)}
 .lang{font-size:15px;font-weight:600;color:var(--muted)}
 .theme{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;border-radius:13px;cursor:pointer;color:var(--ink)}
@@ -89,6 +93,7 @@ ${each(app => {
 .btn:hover{transform:scale(1.04) rotate(-1.2deg)}
 .btn:active{transform:scale(.96)}
 .bar .btn{--r:12px;height:42px;padding:0 18px;font-size:15px}
+.btn .short{display:none}
 .more{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:18px;color:var(--link)}
 .more .glyph,.btn .glyph{width:20px;height:20px;transition:transform .25s var(--out)}
 .more:hover .glyph,.btn:hover .glyph{transform:translateX(4px)}
@@ -109,6 +114,10 @@ h1{font-size:clamp(44px,7.6vw,112px);font-weight:700;letter-spacing:-.04em;line-
 ${SITE_APPS.map(app => `.swap[data-app='${app.key}']{--chip-ink:${inks(app.seed).light.field};color:${INK}}`).join('')}
 .hero .sub{margin-top:clamp(18px,3vh,30px);font-size:clamp(18px,1.7vw,24px);line-height:1.42;color:var(--muted)}
 .actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px 28px;margin-top:clamp(22px,3.2vh,34px)}
+/* What a visitor checks before anything else, under the two ways in. */
+.facts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin-top:clamp(16px,2.4vh,24px);font-size:15px;font-weight:500;color:var(--muted)}
+.facts li{display:flex;align-items:center;gap:6px}
+.facts .glyph{width:18px;height:18px;color:var(--link)}
 .tiles{align-self:stretch;margin-top:auto;padding-top:clamp(44px,8vh,84px);display:flex;justify-content:center;align-items:flex-start;height:clamp(250px,37vh,350px);box-sizing:content-box}
 .tile{position:relative;flex:1 1 0;max-width:214px;height:calc(100% + 110px);margin:0 3px;padding:20px 20px 0;text-align:left;color:${INK};transform-origin:50% 22%;transform:translateY(var(--y,0px)) rotate(var(--r));transition:transform .6s var(--spring)}
 .tile-bg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -128,8 +137,8 @@ ${SITE_APPS.map((_, index) => `.tile:nth-child(${index + 1}){--r:${TILTS[index %
 @keyframes deal{from{transform:translateY(75%) rotate(calc(var(--r) * 6))}}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 .tile{animation:deal .9s var(--spring) backwards}
-.hero h1,.hero .sub,.hero .actions{animation:rise .6s var(--out) backwards}
-.hero .sub{animation-delay:.08s}.hero .actions{animation-delay:.16s}
+.hero h1,.hero .sub,.hero .actions,.hero .facts{animation:rise .6s var(--out) backwards}
+.hero .sub{animation-delay:.08s}.hero .actions{animation-delay:.16s}.hero .facts{animation-delay:.24s}
 
 /* The suite, app by app: the page takes the app's ink, the words scroll, the phone stays among its pieces. */
 .apps{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(24px,7vw,120px);max-width:1360px;margin:0 auto;padding:0 var(--side)}
@@ -249,27 +258,59 @@ ${SITE_APPS.map(app => `.ink-${app.key}{background:${inks(app.seed).light.field}
 .steps li{display:flex;gap:16px;align-items:baseline;font-size:20px;line-height:1.4;counter-increment:step}
 .steps li::before{content:counter(step);font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);width:1ch}
 .run .actions{justify-content:flex-start;margin-top:40px}
-.slip{--r:22px;background:var(--slip);color:var(--on-slip);box-shadow:var(--lift);padding:22px 26px 26px;overflow:hidden;transform:rotate(1.2deg)}
-.slip header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;font-size:15px;color:var(--on-slip-muted)}
-.slip button{font-weight:600;font-size:15px;color:var(--slip-action);background:none;border:0;padding:8px 4px;cursor:pointer}
-.slip button:focus-visible{outline-color:var(--slip-action)}
+.slip{min-width:0;--r:22px;background:var(--slip);color:var(--on-slip);box-shadow:var(--lift);padding:22px 26px 26px;overflow:hidden;transform:rotate(1.2deg)}
+.slip header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:-8px -10px 10px 0;font-size:15px;color:var(--on-slip-muted)}
+.slip button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:12px;font-weight:600;font-size:15px;color:var(--slip-action);background:none;border:0;cursor:pointer;transition:background-color .2s}
+.slip button:hover{background:rgba(249,244,237,.08)}
+.slip button .glyph{width:18px;height:18px}
+.slip button.done{color:var(--on-slip)}
+.slip button:focus-visible,.slip pre:focus-visible{outline-color:var(--slip-action)}
 html:not(.js) .slip button{display:none}
-.slip pre{margin:0;font:14px/1.75 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+/* The commands keep their lines whole: a long address scrolls sideways rather than breaking where it would no longer paste. */
+.slip pre{margin:0 -26px;padding:0 26px 6px;font:14px/1.75 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;scrollbar-width:thin;scrollbar-color:rgba(249,244,237,.28) transparent}
+.slip pre::selection,.slip pre ::selection{background:var(--slip-action);color:var(--slip)}
+.slip pre.runs-on{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent)}
 .slip .dim{color:var(--on-slip-muted)}
+.said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* The questions asked before: the heading beside them, each answer opening in place. */
+.faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:40px clamp(32px,6vw,96px);align-items:start}
+.faq h2{font-size:clamp(40px,5.4vw,76px);font-weight:700;letter-spacing:-.035em;line-height:1;max-width:8em;text-wrap:balance}
+.faq>div:first-child{position:sticky;top:120px}
+.faq .say{max-width:18em}
+.faq .more{margin-top:28px}
+.questions{border-top:1px solid var(--outline)}
+.questions details{border-bottom:1px solid var(--outline)}
+.questions summary{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 0;cursor:pointer;list-style:none}
+.questions summary::-webkit-details-marker{display:none}
+.questions h3{font-size:clamp(20px,1.8vw,25px);font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.turn{--r:12px;width:40px;height:40px;display:grid;place-items:center;flex:none;border-radius:12px;background:var(--hair);transition:transform .4s var(--spring),background-color .2s}
+.turn .glyph{width:20px;height:20px}
+.questions summary:hover .turn{background:var(--outline)}
+.questions details[open] .turn{transform:rotate(45deg)}
+.questions details p{max-width:36em;padding:0 64px 26px 0;font-size:18px;line-height:1.55;color:var(--muted);text-wrap:pretty}
+.questions details[open] p{animation:rise .4s var(--out)}
 /* The close: the sign large, the name's promise, the two ways in. */
 .close{display:grid;justify-items:center;text-align:center;padding-top:clamp(40px,8vh,96px)}
 .close .logo{width:clamp(96px,10vw,136px);height:auto;aspect-ratio:1}
 .close h2{margin-top:36px}.close p{margin-top:18px;font-size:clamp(18px,1.7vw,24px);line-height:1.42;color:var(--muted)}
-.foot{max-width:1360px;margin:0 auto;padding:40px var(--side) 56px;display:flex;flex-wrap:wrap;align-items:center;gap:20px 36px;border-top:1px solid var(--outline);font-size:15px;color:var(--muted)}
+.foot{max-width:1360px;margin:0 auto;padding:56px var(--side) 48px;border-top:1px solid var(--outline);font-size:15px;color:var(--muted)}
+.foot-top{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));gap:36px clamp(24px,4vw,64px);align-items:start}
 .foot .brand{color:var(--ink);font-size:20px}.foot .logo{width:34px;height:34px}
-.foot nav{display:flex;flex-wrap:wrap;gap:8px 28px;margin-left:auto;font-weight:500}
-.foot nav a:hover{color:var(--ink)}
+.foot-brand p{margin-top:14px;font-size:17px;max-width:18em}
+.foot nav{display:grid;justify-items:start;gap:2px;font-weight:500}
+.foot nav p{margin-bottom:8px;font-weight:600;color:var(--ink)}
+.foot nav a{padding:6px 0}
+.foot a:hover{color:var(--ink)}
+.foot-end{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;margin-top:48px;padding-top:24px;border-top:1px solid var(--hair)}
+.foot-end .lang{margin-left:auto;padding:8px 0}
+.author{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--outline);text-underline-offset:3px;transition:text-decoration-color .2s}
+.author:hover{text-decoration-color:currentColor}
 
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 
 @media (max-width:920px){
   .bar{gap:12px}.bar nav{display:none}.bar .lang{margin-left:auto}
-  .hero{padding-bottom:40px}
+  .hero{min-height:0;padding-bottom:24px}
   .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:auto;gap:8px;padding-top:44px;margin-top:0}
   .tile{height:104px;max-width:none;margin:0;padding:12px;--r:0deg!important;animation:none}
   .tile-art{inset:4px;border-radius:16px}
@@ -284,15 +325,19 @@ html:not(.js) .slip button{display:none}
   .app-phone .screen{opacity:1;transform:none}
   .both{grid-template-columns:1fr}.window{transform:none}
   .holds li{grid-template-columns:auto minmax(0,1fr)}.holds p{grid-column:1 / -1}
-  .run{grid-template-columns:1fr}.slip{transform:none}
-  .foot nav{margin-left:0}
+  .band{padding-top:72px;padding-bottom:72px}
+  .run,.faq{grid-template-columns:1fr}.slip{transform:none}.faq>div:first-child{position:static}
+  .questions details p{padding-right:0}
+  .foot-top{grid-template-columns:repeat(2,minmax(0,1fr))}.foot-brand{grid-column:1 / -1}
+  .foot-end .lang{margin-left:0}
 }
-@media (max-width:420px){.bar .btn{display:none}.brand{font-size:21px}}
+@media (max-width:480px){.bar .btn{padding:0 14px}.bar .btn .long{display:none}.bar .btn .short{display:inline}.brand{font-size:21px}.bar{gap:10px}}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important}
   .js .app>*,.js .app h2 .l,.screen,.form-big,.pc,.tile,.tile .form,.tile .piece,.forms,.phone,.word,.btn,.chip,.js .dot,.logo-l,.logo-r{transition:opacity .3s ease!important}
   .js .app>*,.js .app h2 .l,.forms,.phone,.word,.btn,.chip,.tile .form,.tile .piece,.js .dot,.window{transform:none!important}
+  .turn{transition:none}
   .js .draw{stroke-dashoffset:0}
   body{transition:--g-top .4s ease,--g-bottom .4s ease,--logo .4s ease}
 }

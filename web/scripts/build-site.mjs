@@ -33,7 +33,7 @@ function write(file, content) {
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(`${OUT}assets`, { recursive: true });
-// The screens (taken by `scripts/site-screens.mjs`) and the host's headers.
+// The screens, the shared link's pictures and the touch icon (taken by `scripts/site-screens.mjs`), and the host's headers.
 cpSync(`${WEB}site/public`, OUT, { recursive: true });
 
 // The page's script, bundled on its own.
@@ -61,7 +61,7 @@ try {
   write('sitemap.xml', site.sitemap());
   for (const locale of site.LOCALES) write(site.fileOf(locale), site.pageOf(locale, assets));
   // An unknown address: the home, in English.
-  write('404.html', site.pageOf('en', assets).replace('<head>', '<head>\n<base href="/">'));
+  write('404.html', site.pageOf('en', assets).replace('<head>', '<head>\n<base href="/">').replace(/<meta name="robots" content="[^"]*">/, '<meta name="robots" content="noindex">'));
   console.log(`dist-site: ${site.LOCALES.length} pages, ${site.SITE_APPS.length} apps`);
 } finally {
   await loader.close();

@@ -45,15 +45,15 @@ The demo (its own database, reset on each load, with a fake server in the page t
 
 ## The website
 
-`site/` is the project's website, https://unlease.org: one static page per language (English at the root, French under `fr/`), no framework. `npm run build:site` writes it into `dist-site/` from data (`site/src`): the apps and their drawings (`apps.ts`, `art.ts`: each app is one ink, a giant form and three cut-paper pieces round its phone), the words (`copy.ts`), the stylesheet (`styles.ts`), the page (`page.ts`) and the little script that names the scene in view, moves the pieces and keeps the theme (`client.ts`). Nothing is set inline and nothing is fetched from elsewhere, so its policy (`site/public/_headers`) refuses both. Every address in a page is relative: serve `dist-site/` from any path with any static server to look at it (`python3 -m http.server -d dist-site`).
+`site/` is the project's website, https://unlease.org: one static page per language (English at the root, French under `fr/`), no framework. `npm run build:site` writes it into `dist-site/` from data (`site/src`): the apps and their drawings (`apps.ts`, `art.ts`: each app is one ink, a giant form and three cut-paper pieces round its phone), the words (`copy.ts`), the stylesheet (`styles.ts`), the page (`page.ts`) and the little script that names the scene in view, moves the pieces and keeps the theme (`client.ts`). Nothing is set inline and nothing is fetched from elsewhere, so its policy (`site/public/_headers`) refuses both; the one inline block is the page's JSON-LD (the site, the suite as free software, its author, the questions the page answers), data no policy runs. Every address in a page is relative: serve `dist-site/` from any path with any static server to look at it (`python3 -m http.server -d dist-site`).
 
-The phones show the demo itself, each app in the colour the site gives it: `npm run site-screens` takes them again (28 pictures: each app by day and at night, in English and in French) into `site/public/screens/`. Run it when an app's home changes. Each release publishes the website beside the demo (`.github/workflows/sites.yml`).
+The phones show the demo itself, each app in the colour the site gives it: `npm run site-screens` takes them again (28 pictures: each app by day and at night, in English and in French) into `site/public/screens/`, with the picture a shared link shows (`card-en.jpg`, `card-fr.jpg`, drawn from the opening) and the home-screen icon (`touch-icon.png`) into `site/public/`. Run it when an app's home or the opening changes (`-- cards` for the pictures alone). Each release publishes the website beside the demo (`.github/workflows/sites.yml`).
 
 | Script | |
 | --- | --- |
 | `npm run build` | type-check, then build every app to `dist/notes/`, `dist/pages/` and `dist/contacts/` (and the root's files) |
 | `npm run build:site` | build the website to `dist-site/` |
-| `npm run site-screens` | take the website's phone screens again from the demo |
+| `npm run site-screens` | take the website's phone screens again from the demo, and its shared-link pictures |
 | `npm run build:demo` | the demo as a static site, in `dist-demo/` |
 | `npm test` | Vitest, a project per app: `notes` (Carnet's tests, the shell's and the demo's, Carnet installed), `pages` (Pages' tests, Pages installed with Carnet's data) |
 | `npm run lint` | ESLint, zero warnings |

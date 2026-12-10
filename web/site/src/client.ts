@@ -142,13 +142,39 @@ document.querySelector('.theme')?.addEventListener('click', event => {
     .ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] }, { duration: 650, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: '::view-transition-new(root)' }));
 });
 
+// The commands, copied as they are written; where the clipboard refuses, they are selected instead.
 const copy = document.querySelector<HTMLButtonElement>('[data-copy]');
+const label = copy?.querySelector('span');
+const commands = document.querySelector<HTMLElement>('.slip pre');
+const said = document.querySelector<HTMLElement>('.slip .said');
+let back = 0;
+// While a line runs past the slip's edge, the edge fades: there is more to the right.
+const edge = (): void => {
+  commands?.classList.toggle('runs-on', commands.scrollLeft + commands.clientWidth < commands.scrollWidth - 2);
+};
+commands?.addEventListener('scroll', edge, { passive: true });
+addEventListener('resize', edge, { passive: true });
+edge();
 copy?.addEventListener('click', () => {
-  const said = copy.textContent;
-  void navigator.clipboard.writeText(document.querySelector<HTMLElement>('.slip pre')?.innerText ?? '').then(() => {
-    copy.textContent = copy.dataset.copied ?? said;
-    setTimeout(() => {
-      copy.textContent = said;
-    }, 1600);
-  });
+  if (label === null || label === undefined || commands === null) return;
+  const was = copy.dataset.label ?? label.textContent ?? '';
+  copy.dataset.label = was;
+  const tell = (text: string, done: boolean): void => {
+    label.textContent = done ? text : was;
+    if (said !== null) said.textContent = text;
+    copy.classList.toggle('done', done);
+    clearTimeout(back);
+    back = window.setTimeout(() => {
+      label.textContent = was;
+      copy.classList.remove('done');
+      if (said !== null) said.textContent = '';
+    }, 1800);
+  };
+  navigator.clipboard.writeText(commands.innerText).then(
+    () => tell(copy.dataset.copied ?? was, true),
+    () => {
+      getSelection()?.selectAllChildren(commands);
+      tell(copy.dataset.failed ?? was, false);
+    },
+  );
 });

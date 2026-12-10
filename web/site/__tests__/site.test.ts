@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { COPY, LOCALES } from '../src/copy';
+import { AUTHOR, SITE_URL, cardFile } from '../src/links';
+import { structuredData } from '../src/page';
 import { SITE_APPS, bootScript, fileOf, iconFile, looks, pageOf, sitemap, stylesheet, type Assets } from '../src/site';
 
 const ASSETS: Assets = { css: 'assets/site.css', script: 'assets/site.js', boot: 'assets/boot.js', font: 'assets/signika.woff2', icon: 'favicon.svg' };
 const SCREENS = Object.keys(import.meta.glob('../public/screens/*.webp')).map(file => file.slice(file.lastIndexOf('/') + 1));
+const PUBLIC = Object.keys(import.meta.glob('../public/*.{jpg,png}')).map(file => file.slice(file.lastIndexOf('/') + 1));
 
 describe('the website', () => {
   it('shows every ready app of the suite, in each language', () => {
@@ -27,8 +30,9 @@ describe('the website', () => {
       expect(html).not.toMatch(/\sstyle="/);
       expect(html).not.toMatch(/<style/);
       expect(html).not.toMatch(/\son[a-z]+="/);
-      // Every script is a file of the site's own.
+      // Every script is a file of the site's own; the one inline block is data, which no policy runs.
       for (const [, attributes, body] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
+        if (attributes === ' type="application/ld+json"') continue;
         expect(attributes).toMatch(/\ssrc="(\.\.\/)?assets\//);
         expect(body).toBe('');
       }
@@ -64,6 +68,8 @@ describe('the website', () => {
       const copy = COPY[locale];
       expect(copy.holds.items).toHaveLength(COPY.en.holds.items.length);
       expect(copy.run.steps).toHaveLength(COPY.en.run.steps.length);
+      expect(copy.faq.items).toHaveLength(COPY.en.faq.items.length);
+      expect(copy.foot.made).toContain('{name}');
       expect(copy.other.locale).not.toBe(locale);
     }
     // French keeps a no-break space before a colon.
@@ -76,5 +82,29 @@ describe('the website', () => {
     expect(iconFile()).toContain('<svg xmlns=');
     expect(bootScript()).toContain('prefers-color-scheme');
     expect(sitemap()).toContain('/fr/</loc>');
+    expect(sitemap()).toContain('hreflang="x-default"');
+  });
+
+  it('tells search engines and shared links what it is, and who makes it', () => {
+    for (const locale of LOCALES) {
+      const html = pageOf(locale, ASSETS);
+      const copy = COPY[locale];
+      expect(html).toContain(`<meta property="og:image" content="${SITE_URL}/${cardFile(locale)}">`);
+      expect(PUBLIC).toContain(cardFile(locale));
+      expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
+      expect(html).toContain(`<link rel="author" href="${AUTHOR.url}">`);
+      expect(html).toContain(`href="${AUTHOR.url}" rel="author">${AUTHOR.name}</a>`);
+      // Short enough for a results page to show whole.
+      expect(copy.title.length).toBeLessThanOrEqual(70);
+      expect(copy.description.length).toBeLessThanOrEqual(160);
+      // The data block parses, holds the questions the page answers, and nothing in it can close it.
+      const data = structuredData(locale);
+      expect(data).not.toContain('<');
+      const graph = (JSON.parse(data) as { '@graph': { '@type': string; mainEntity?: unknown[]; name?: string }[] })['@graph'];
+      expect(graph.find(node => node['@type'] === 'FAQPage')?.mainEntity).toHaveLength(copy.faq.items.length);
+      expect(graph.find(node => node['@type'] === 'Person')?.name).toBe(AUTHOR.name);
+      for (const [question] of copy.faq.items) expect(html).toContain(question);
+    }
+    expect(PUBLIC).toContain('touch-icon.png');
   });
 });
