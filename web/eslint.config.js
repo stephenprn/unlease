@@ -34,8 +34,8 @@ const NO_DB = { group: ['**/app/db/*', '**/app/db'], message: 'ui goes through a
 
 /** The shell knows no app: an app brings itself through its module (`shared/src/modules`). */
 const NO_APPS = [
-  { group: ['@notes/*', '@pages/*', '@contacts/*', '@calendar/*', '@clock/*', '@wallet/*', '@radar/*', '@tasks/*', '@demo/*'], message: 'The shell imports no app: the app brings it through its module (shared/src/modules).' },
-  { group: ['@unlease/notes/*', '@unlease/pages/*', '@unlease/contacts/*', '@unlease/calendar/*', '@unlease/clock/*', '@unlease/wallet/*', '@unlease/radar/*', '@unlease/tasks/*'], message: 'The shell imports no app\'s package: only core and design.' },
+  { group: ['@notes/*', '@pages/*', '@contacts/*', '@calendar/*', '@clock/*', '@radar/*', '@tasks/*', '@demo/*'], message: 'The shell imports no app: the app brings it through its module (shared/src/modules).' },
+  { group: ['@unlease/notes/*', '@unlease/pages/*', '@unlease/contacts/*', '@unlease/calendar/*', '@unlease/clock/*', '@unlease/radar/*', '@unlease/tasks/*'], message: 'The shell imports no app\'s package: only core and design.' },
 ];
 
 /** Carnet knows nothing of Pages, but the one route it calls (« Garder une copie »). */
@@ -72,20 +72,10 @@ const CLOCK_READS = [
 /** No app imports Clock's web app: nothing of it is another app's to show. */
 const NO_CLOCK = [{ group: ['@clock/*'], message: 'No app imports Clock\'s web app.' }];
 
-/** Wallet reads Contacts' and Agenda's packages (the people papers concern, the days it writes), never another app's web app; no app imports Wallet: its records open only in it. */
-const WALLET_READS = [
-  { group: ['@notes/*', '@pages/*', '@calendar/*', '@clock/*', '@demo/*'], message: 'Wallet imports no other app\'s web app but Contacts\' records (@contacts/data: the people papers concern).' },
-  { group: ['@unlease/notes/*', '@unlease/pages/*', '@unlease/clock/*'], message: 'Wallet imports no other app\'s package but Contacts\' and Agenda\'s.' },
-];
-const NO_WALLET = [
-  { group: ['@wallet/*'], message: 'No app imports Wallet\'s web app: its records open only in it.' },
-  { group: ['@unlease/wallet/*'], message: 'No other app reads Wallet\'s package: its records are sealed.' },
-];
-
 /** Radar reads Agenda's package (days and hours in a zone) and no other app's; no app imports Radar's. */
 const RADAR_READS = [
-  { group: ['@notes/*', '@pages/*', '@contacts/*', '@calendar/*', '@clock/*', '@wallet/*', '@demo/*'], message: 'Radar imports no other app\'s web app.' },
-  { group: ['@unlease/notes/*', '@unlease/pages/*', '@unlease/contacts/*', '@unlease/clock/*', '@unlease/wallet/*'], message: 'Radar imports no other app\'s package but Agenda\'s.' },
+  { group: ['@notes/*', '@pages/*', '@contacts/*', '@calendar/*', '@clock/*', '@demo/*'], message: 'Radar imports no other app\'s web app.' },
+  { group: ['@unlease/notes/*', '@unlease/pages/*', '@unlease/contacts/*', '@unlease/clock/*'], message: 'Radar imports no other app\'s package but Agenda\'s.' },
 ];
 const NO_RADAR = [
   { group: ['@radar/*', '@unlease/radar/*'], message: 'No other app reads Radar: its subjects are its own.' },
@@ -93,8 +83,8 @@ const NO_RADAR = [
 
 /** Tasks reads no other app's package nor web app; another web app opens Tasks by its address, never by its code. */
 const TASKS_READS = [
-  { group: ['@notes/*', '@pages/*', '@contacts/*', '@calendar/*', '@clock/*', '@wallet/*', '@radar/*', '@demo/*'], message: 'Tasks imports no other app\'s web app.' },
-  { group: ['@unlease/notes/*', '@unlease/pages/*', '@unlease/contacts/*', '@unlease/calendar/*', '@unlease/clock/*', '@unlease/wallet/*', '@unlease/radar/*'], message: 'Tasks imports no other app\'s package.' },
+  { group: ['@notes/*', '@pages/*', '@contacts/*', '@calendar/*', '@clock/*', '@radar/*', '@demo/*'], message: 'Tasks imports no other app\'s web app.' },
+  { group: ['@unlease/notes/*', '@unlease/pages/*', '@unlease/contacts/*', '@unlease/calendar/*', '@unlease/clock/*', '@unlease/radar/*'], message: 'Tasks imports no other app\'s package.' },
 ];
 const NO_TASKS_WEB = [{ group: ['@tasks/*'], message: 'No other web app imports Tasks\' web app: it opens Tasks by its address (suitePlace).' }];
 
@@ -109,7 +99,7 @@ export default defineConfig(
   { files: ['public/sw.js', 'root/sw.js'], languageOptions: { globals: globals.serviceworker } },
   tseslint.configs.recommended,
   {
-    files: ['shared/**/*.{ts,tsx}', 'notes/src/**/*.{ts,tsx}', 'pages/src/**/*.{ts,tsx}', 'contacts/src/**/*.{ts,tsx}', 'calendar/src/**/*.{ts,tsx}', 'clock/src/**/*.{ts,tsx}', 'wallet/src/**/*.{ts,tsx}', 'radar/src/**/*.{ts,tsx}', 'tasks/src/**/*.{ts,tsx}', 'demo/**/*.{ts,tsx}'],
+    files: ['shared/**/*.{ts,tsx}', 'notes/src/**/*.{ts,tsx}', 'pages/src/**/*.{ts,tsx}', 'contacts/src/**/*.{ts,tsx}', 'calendar/src/**/*.{ts,tsx}', 'clock/src/**/*.{ts,tsx}', 'radar/src/**/*.{ts,tsx}', 'tasks/src/**/*.{ts,tsx}', 'demo/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat['recommended-latest']],
     languageOptions: { globals: globals.browser },
     rules: {
@@ -124,18 +114,16 @@ export default defineConfig(
   // Later entries win for the same file: each area's whole set, its ui's with the database's rule.
   restricted(NO_APPS, ['shared/src/**/*.{ts,tsx}']),
   restricted([...NO_APPS, NO_DB], ['shared/src/ui/**/*.{ts,tsx}']),
-  restricted([...NO_PAGES, ...NO_CONTACTS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR, ...NO_TASKS_WEB], ['notes/src/**/*.{ts,tsx}']),
-  restricted([...NO_PAGES, ...NO_CONTACTS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['notes/src/ui/**/*.{ts,tsx}']),
-  restricted([...NO_OTHER_APPS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR, ...NO_TASKS_WEB], ['contacts/src/**/*.{ts,tsx}']),
-  restricted([...NO_OTHER_APPS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['contacts/src/ui/**/*.{ts,tsx}']),
-  restricted([...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR, ...NO_TASKS_WEB], ['pages/src/**/*.{ts,tsx}']),
-  restricted([...NO_CALENDAR, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['pages/src/ui/**/*.{ts,tsx}']),
-  restricted([...CALENDAR_READS, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR, ...NO_TASKS_WEB], ['calendar/src/**/*.{ts,tsx}']),
-  restricted([...CALENDAR_READS, ...NO_CLOCK, ...NO_WALLET, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['calendar/src/ui/**/*.{ts,tsx}']),
-  restricted([...CLOCK_READS, ...NO_WALLET, ...NO_RADAR, ...NO_TASKS_WEB], ['clock/src/**/*.{ts,tsx}']),
-  restricted([...CLOCK_READS, ...NO_WALLET, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['clock/src/ui/**/*.{ts,tsx}']),
-  restricted([...WALLET_READS, ...NO_RADAR, ...NO_TASKS_WEB], ['wallet/src/**/*.{ts,tsx}']),
-  restricted([...WALLET_READS, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['wallet/src/ui/**/*.{ts,tsx}']),
+  restricted([...NO_PAGES, ...NO_CONTACTS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB], ['notes/src/**/*.{ts,tsx}']),
+  restricted([...NO_PAGES, ...NO_CONTACTS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['notes/src/ui/**/*.{ts,tsx}']),
+  restricted([...NO_OTHER_APPS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB], ['contacts/src/**/*.{ts,tsx}']),
+  restricted([...NO_OTHER_APPS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['contacts/src/ui/**/*.{ts,tsx}']),
+  restricted([...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB], ['pages/src/**/*.{ts,tsx}']),
+  restricted([...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['pages/src/ui/**/*.{ts,tsx}']),
+  restricted([...CALENDAR_READS, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB], ['calendar/src/**/*.{ts,tsx}']),
+  restricted([...CALENDAR_READS, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['calendar/src/ui/**/*.{ts,tsx}']),
+  restricted([...CLOCK_READS, ...NO_RADAR, ...NO_TASKS_WEB], ['clock/src/**/*.{ts,tsx}']),
+  restricted([...CLOCK_READS, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['clock/src/ui/**/*.{ts,tsx}']),
   restricted([...RADAR_READS, ...NO_TASKS_WEB], ['radar/src/**/*.{ts,tsx}']),
   restricted([...RADAR_READS, ...NO_TASKS_WEB, NO_DB], ['radar/src/ui/**/*.{ts,tsx}']),
   restricted(TASKS_READS, ['tasks/src/**/*.{ts,tsx}']),

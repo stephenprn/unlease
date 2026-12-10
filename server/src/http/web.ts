@@ -18,8 +18,7 @@ import type { Context, MiddlewareHandler } from 'hono';
  * As `web/root/_headers` (a test keeps them alike): the API may be another origin (chosen in the
  * app), so `connect-src` allows any https one, but no plain-http or local one: the apps served here
  * reach their API as 'self', and Vite's dev server sends no policy. `script-src` lets WebAssembly
- * compile (`'wasm-unsafe-eval'`: Wallet's Argon2id, as Bitwarden's web vault does), never a string run
- * as JavaScript.
+ * compile (`'wasm-unsafe-eval'`: the lock's PBKDF2, `hash-wasm`), never a string run as JavaScript.
  */
 export const HEADERS: Readonly<Record<string, string>> = {
   'Content-Security-Policy':
@@ -54,15 +53,15 @@ const TYPES: Readonly<Record<string, string>> = {
 };
 
 /** The apps with a web app of their own, in the suite's order (their ids, as `appsOn` names them). */
-export const WEB_APPS = ['notes', 'pages', 'contacts', 'calendar', 'clock', 'wallet', 'radar', 'tasks'] as const;
+export const WEB_APPS = ['notes', 'pages', 'contacts', 'calendar', 'clock', 'radar', 'tasks'] as const;
 
 type WebApp = (typeof WEB_APPS)[number];
 
 /** Each one's folder in the build and path on the server: its id, but Agenda's `agenda` (as the web build's `WEB_PATHS`). */
-const PATHS: Readonly<Record<WebApp, string>> = { notes: 'notes', pages: 'pages', contacts: 'contacts', calendar: 'agenda', clock: 'clock', wallet: 'wallet', radar: 'radar', tasks: 'tasks' };
+const PATHS: Readonly<Record<WebApp, string>> = { notes: 'notes', pages: 'pages', contacts: 'contacts', calendar: 'agenda', clock: 'clock', radar: 'radar', tasks: 'tasks' };
 
 /** Their names change with their content (Vite's hashes, the fonts' versions). */
-const IMMUTABLE = /^\/(?:notes|pages|contacts|agenda|clock|wallet|radar|tasks)\/(?:assets|fonts)\//;
+const IMMUTABLE = /^\/(?:notes|pages|contacts|agenda|clock|radar|tasks)\/(?:assets|fonts)\//;
 
 /** The site's root holds one file: the worker that retires the single app's (`web/root/sw.js`). */
 const ROOT_FILES: ReadonlySet<string> = new Set(['/sw.js']);

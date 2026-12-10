@@ -2,7 +2,6 @@
 import type { Dictionary } from '@unlease/core/i18n';
 
 export const FR_PHONE: Dictionary = {
-  'Past': 'Passés',
   'Pinned': 'Épinglées',
   'Others': 'Autres',
   'Untitled note': 'Note sans titre',

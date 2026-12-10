@@ -122,7 +122,7 @@ describe('the colours and the ground in Réglages', () => {
 
 describe('each app’s look', () => {
   const shared = (): Record<string, unknown> => JSON.parse(localStorage.getItem(`${getDeviceName()}.settings`) ?? '{}') as Record<string, unknown>;
-  const own = (app: 'notes' | 'pages' | 'calendar' | 'contacts' | 'clock' | 'wallet'): Record<string, unknown> | null => JSON.parse(localStorage.getItem(lookKey(app)) ?? 'null') as Record<string, unknown> | null;
+  const own = (app: 'notes' | 'pages' | 'calendar' | 'contacts' | 'clock'): Record<string, unknown> | null => JSON.parse(localStorage.getItem(lookKey(app)) ?? 'null') as Record<string, unknown> | null;
 
   beforeEach(() => {
     localStorage.clear();
@@ -176,7 +176,6 @@ describe('each app’s look', () => {
       ['Agenda', 'true'],
       ['Contacts', 'true'],
       ['Clock', 'true'],
-      ['Wallet', 'true'],
       ['Radar', 'true'],
       ['Tasks', 'true'],
     ]);
@@ -185,8 +184,7 @@ describe('each app’s look', () => {
     expect(own('pages')).toMatchObject({ theme: 'dark' });
     expect(own('contacts')).toMatchObject({ theme: 'dark' });
     expect(own('clock')).toMatchObject({ theme: 'dark' });
-    expect(own('wallet')).toMatchObject({ theme: 'dark' });
     expect(own('calendar')).toBeNull();
-    expect(useUiStore.getState().snack).toMatchObject({ message: 'Pages, Contacts, Clock, Wallet, Radar et Tasks prendront cette apparence à leur prochaine ouverture.', tone: 'success' });
+    expect(useUiStore.getState().snack).toMatchObject({ message: 'Pages, Contacts, Clock, Radar et Tasks prendront cette apparence à leur prochaine ouverture.', tone: 'success' });
   });
 });

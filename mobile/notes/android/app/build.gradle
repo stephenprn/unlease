@@ -122,7 +122,7 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
-    // The suite's lock behind the fingerprint (src/lock): Wallet's version.
+    // The suite's lock behind the fingerprint (src/lock).
     implementation("androidx.biometric:biometric:1.1.0")
     // The reminders' refresh with the app closed (src/reminders); Notifee's own version.
     implementation("androidx.work:work-runtime:2.8.0")

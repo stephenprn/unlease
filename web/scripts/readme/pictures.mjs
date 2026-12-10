@@ -18,7 +18,7 @@ const SITE = { light: '#ffffff', dark: '#0d1117' };
 export const WIDTH = 920;
 
 /** What the README says each app replaces. */
-const REPLACES = { notes: 'Google Keep', pages: 'Google Docs, Notion', calendar: 'Google Calendar', contacts: 'Google Contacts', clock: 'Google Clock', wallet: 'Google Wallet' };
+const REPLACES = { notes: 'Google Keep', pages: 'Google Docs, Notion', calendar: 'Google Calendar', contacts: 'Google Contacts', clock: 'Google Clock', tasks: 'Google Tasks' };
 
 /** The page's frame: the palette's roles for the scheme as custom properties, the font, the shared pieces. */
 function frame(design, scheme, body, threads = []) {
@@ -186,7 +186,7 @@ export function bannerPage(design, brand, scheme, shots) {
     ['calendar', 'agenda-week'],
     ['contacts', 'contacts-list'],
     ['clock', 'clock-alarms'],
-    ['wallet', 'wallet-cards'],
+    ['tasks', 'tasks-day'],
   ]
     .map(
       ([app, shot]) =>

@@ -52,7 +52,6 @@ const PAGES_RES = resolve('mobile/pages/android/app/src/main/res');
 const CONTACTS_RES = resolve('mobile/contacts/android/app/src/main/res');
 const CALENDAR_RES = resolve('mobile/calendar/android/app/src/main/res');
 const CLOCK_RES = resolve('mobile/clock/android/app/src/main/res');
-const WALLET_RES = resolve('mobile/wallet/android/app/src/main/res');
 const RADAR_RES = resolve('mobile/radar/android/app/src/main/res');
 const TASKS_RES = resolve('mobile/tasks/android/app/src/main/res');
 
@@ -65,7 +64,6 @@ const PAGE = markPath('MARK_PAGE');
 const CONTACT = markPath('MARK_CONTACT');
 const CALENDAR = markPath('MARK_CALENDAR');
 const CLOCK = markPath('MARK_CLOCK');
-const WALLET = markPath('MARK_WALLET');
 const RADAR = markPath('MARK_RADAR');
 const TASKS = markPath('MARK_TASKS');
 const BOUNDS = markBox('MARK_BOUNDS');
@@ -101,7 +99,6 @@ const page = shapeOf(PAGE);
 const contact = shapeOf(CONTACT);
 const calendar = shapeOf(CALENDAR);
 const clock = shapeOf(CLOCK);
-const wallet = shapeOf(WALLET);
 const radar = shapeOf(RADAR);
 const tasks = shapeOf(TASKS);
 const vector = (dp, viewport, body) =>
@@ -290,20 +287,6 @@ launcherPalettes(CLOCK_RES, writeClock, clock);
 writeClock('drawable/ic_stat_timer.xml', vector(24, 24, glyphPaths('timer', 1, 0, 0, '#FFFFFFFF')));
 writeClock('drawable/ic_stat_stopwatch.xml', vector(24, 24, glyphPaths('stopwatch', 1, 0, 0, '#FFFFFFFF')));
 shortcutIcons(writeClock, { alarm: 'bellPlus', timer: 'timer', stopwatch: 'stopwatch', settings: 'settings' });
-
-// Wallet: its launcher (a card slid out of its pocket), its reminders' status bar icon, and its shortcuts (the cards at the till, the search).
-const writeWallet = writeIn(WALLET_RES);
-launcher(writeWallet, wallet);
-launcherPalettes(WALLET_RES, writeWallet, wallet);
-{
-  const scale = 20 / Math.max(BOUNDS.width, BOUNDS.height);
-  const tx = 12 - (BOUNDS.x + BOUNDS.width / 2) * scale;
-  const ty = 12 - (BOUNDS.y + BOUNDS.height / 2) * scale;
-  writeWallet('drawable/ic_stat_wallet.xml', vector(24, 24, wallet(scale.toFixed(4), tx.toFixed(2), ty.toFixed(2), '  ', '#FFFFFFFF')));
-}
-// Its Quick Settings tile (tile/CardsTileService): the cards' glyph, which Android tints.
-writeWallet('drawable/ic_tile_cards.xml', vector(24, 24, glyphPaths('card', 1, 0, 0, '#FFFFFFFF')));
-shortcutIcons(writeWallet, { cards: 'card', search: 'search' });
 
 // Radar: its launcher (a signal coming in), its news' status bar icon and its shortcut (follow a subject).
 const writeRadar = writeIn(RADAR_RES);

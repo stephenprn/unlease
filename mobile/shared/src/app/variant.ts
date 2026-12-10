@@ -15,7 +15,6 @@ export const SUITE_PACKAGES: Readonly<Record<AppId, string>> = {
   calendar: 'com.stephenprn.agenda',
   contacts: 'com.stephenprn.contacts',
   clock: 'com.stephenprn.clock',
-  wallet: 'com.stephenprn.wallet',
   radar: 'com.stephenprn.radar',
   tasks: 'com.stephenprn.tasks',
 };

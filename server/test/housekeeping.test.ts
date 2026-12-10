@@ -135,6 +135,25 @@ describe('a note the bin emptied', () => {
   });
 });
 
+describe('a record of a type no app here declares', () => {
+  it('keeps the files it names, live, since this server cannot say which they are', async () => {
+    const old = T0 - 30 * DAY;
+    for (const id of ['sealed-1', 'sealed-2', 'orphan']) {
+      await server.blobs.save({ id, mime: 'application/octet-stream', width: 1, height: 1, bytes: 1, displayMime: 'application/octet-stream', displayBytes: 1, source: 'upload' }, { display: Buffer.from([1]), original: null });
+    }
+    server.db.prepare('UPDATE blobs SET created_at = ?').run(old);
+    // Stored by another release of the server: a push would refuse a type this one does not know.
+    server.records.put({ type: 'elsewhereThing', id: 'kept', fields: { title: 'x', files: ['sealed-1'], deletedAt: null }, clocks: {} });
+    server.records.put({ type: 'elsewhereThing', id: 'gone', fields: { picture: { file: 'sealed-2' }, deletedAt: old }, clocks: {} });
+    expect((await housekeeping.run()).blobsRemoved).toBe(0);
+    server.time.value += UNUSED_GRACE_DAYS * DAY;
+    expect((await housekeeping.run()).blobsRemoved).toBe(2);
+    expect(server.blobs.get('sealed-1')).toBeDefined();
+    expect(server.blobs.get('sealed-2')).toBeUndefined();
+    expect(server.blobs.get('orphan')).toBeUndefined();
+  });
+});
+
 describe('database snapshots', () => {
   it('give each copy a dataset name of its own, so restoring one makes every device send back what it holds', async () => {
     const daily = new Housekeeping({ db: server.db, sync: server.sync, records: server.records, blobs: server.blobs, apps: server.apps, dataDir: server.dir, now: server.now });

@@ -64,7 +64,6 @@ jobs:
           - { app: contacts, name: Contacts }
           - { app: calendar, name: Agenda }
           - { app: clock, name: Clock }
-          - { app: wallet, name: Wallet }
           - { app: radar, name: Radar }
           - { app: tasks, name: Tasks }
     defaults:

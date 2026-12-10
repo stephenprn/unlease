@@ -13,7 +13,6 @@ phone layer. Three folders:
 | `contacts/` | Contacts (`com.stephenprn.contacts`, `unlease-contacts://`): the address book, favourites, labels, birthdays, calls, SMS and WhatsApp, imports (Google's export, the phone's own contacts, a `.vcf` shared to it), the bin, two widgets (quick calls, a new contact) | `(cd contacts && npm install)` |
 | `radar/` | Radar (`com.stephenprn.radar`, `unlease-radar://`): the subjects followed, a subject at a time with its latest briefing and its sources (searched by the server), its news armed to ring at its hour (Notifee, on the shared reminders' refresh), the bin | `(cd radar && npm install)` |
 | `tasks/` | Tasks (`com.stephenprn.tasks`, `unlease-tasks://`): « Ma journée » planned and looked back on, the lists, « Suivies », « Récurrentes », the history, a task's form (`task/<id>`, `new?…` from Carnet's « Ajouter à Tasks », `plan`, `review`); a task's time, the morning's and the evening's prompts armed on the shared alarm book (« Fait » and « Demain » answered with the app closed); two widgets (Ma journée, Liste) | `(cd tasks && npm install)` |
-| `wallet/` | Wallet (`com.stephenprn.wallet`, `unlease-wallet://`): cards, identity papers and documents, sealed on the phone (`@unlease/wallet/crypto`, the keys in Android's Keystore, the papers behind the fingerprint or screen lock), the barcode at the till, kept out of screenshots and the recent apps | `(cd wallet && npm install)` |
 
 ## Dev builds
 

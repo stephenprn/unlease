@@ -1,7 +1,7 @@
 /**
  * A place behind the suite's lock (`@shared/app/lock`): Carnet's protected notes, a protected page.
  * The lock above, what it keeps as shapes only under it (a wall of cards, a page's lines), fading down
- * the screen, as Wallet's locked places. Where this phone keeps the fingerprint, it is asked at once;
+ * the screen. Where this phone keeps the fingerprint, it is asked at once;
  * else the password (or, forgotten, the server's token, which then asks a new password). Opened, the
  * panel clears (250 decelerate; Remove animations: cut) and the place's content takes its place.
  */

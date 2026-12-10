@@ -39,7 +39,6 @@ export const APPS = {
   calendar: { name: 'Agenda', slug: 'agenda', scheme: 'unlease-agenda', status: 'ready', reads: ['contacts', 'notes', 'pages', 'tasks'] },
   contacts: { name: 'Contacts', slug: 'contacts', scheme: 'unlease-contacts', status: 'ready', reads: [] },
   clock: { name: 'Clock', slug: 'clock', scheme: 'unlease-clock', status: 'ready', reads: ['calendar'] },
-  wallet: { name: 'Wallet', slug: 'wallet', scheme: 'unlease-wallet', status: 'ready', reads: ['contacts', 'calendar'] },
   radar: { name: 'Radar', slug: 'radar', scheme: 'unlease-radar', status: 'ready', reads: [] },
   tasks: { name: 'Tasks', slug: 'tasks', scheme: 'unlease-tasks', status: 'ready', reads: [] },
 } as const satisfies Readonly<Record<string, AppInfo>>;

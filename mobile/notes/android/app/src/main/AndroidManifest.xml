@@ -48,7 +48,6 @@
         <package android:name="com.stephenprn.contacts${suiteSuffix}" />
         <package android:name="com.stephenprn.agenda${suiteSuffix}" />
         <package android:name="com.stephenprn.clock${suiteSuffix}" />
-        <package android:name="com.stephenprn.wallet${suiteSuffix}" />
         <package android:name="com.stephenprn.radar${suiteSuffix}" />
         <package android:name="com.stephenprn.tasks${suiteSuffix}" />
     </queries>

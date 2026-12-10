@@ -1,11 +1,11 @@
-# Cloudflare Pages response headers, for the whole site (every app, under /notes/, /pages/, /contacts/, /agenda/, /clock/, /wallet/, /radar/ and /tasks/).
+# Cloudflare Pages response headers, for the whole site (every app, under /notes/, /pages/, /contacts/, /agenda/, /clock/, /radar/ and /tasks/).
 # The API host is chosen in the app's settings, so connect-src allows any
 # https origin, never a plain-http or local one (the dev server sends no
 # policy, and a server serving the apps is 'self'); images come from the
 # server as blob: URLs, or from the pages a link points to (https:). A page's
 # videos play from blob: URLs or their https address, its PDFs show in a
 # blob: frame, and its videos by address in their site's own player.
-# WebAssembly may compile ('wasm-unsafe-eval': Wallet's Argon2id), never a
+# WebAssembly may compile ('wasm-unsafe-eval': the lock's PBKDF2), never a
 # string as JavaScript.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' blob: data: https:; media-src 'self' blob: https:; frame-src blob: https://www.youtube-nocookie.com https://player.vimeo.com https://www.dailymotion.com; font-src 'self'; connect-src 'self' https:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
@@ -46,12 +46,6 @@
 /clock/fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
-/wallet/assets/*
-  Cache-Control: public, max-age=31536000, immutable
-
-/wallet/fonts/*
-  Cache-Control: public, max-age=31536000, immutable
-
 /radar/assets/*
   Cache-Control: public, max-age=31536000, immutable
 
@@ -79,9 +73,6 @@
 
 /clock/sw.js
   Service-Worker-Allowed: /clock
-
-/wallet/sw.js
-  Service-Worker-Allowed: /wallet
 
 /radar/sw.js
   Service-Worker-Allowed: /radar

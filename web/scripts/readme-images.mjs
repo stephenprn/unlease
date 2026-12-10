@@ -4,7 +4,7 @@
  *    six together) and a closer look at each, cut to what it shows and taken at twice the size;
  *  - pictures drawn in the apps' own materials (`readme/pictures.mjs`): the banner and the close-ups laid
  *    on the ground, how the apps link, how Unlease runs, what leaves the server, the install;
- *  - the apps' marks, and the six in a row (the README's header).
+ *  - the apps' marks, and all of them in a row (the README's header).
  * Run it again when a screen or a fact they show changes.
  *
  *   npm run readme-images                                  # starts Vite itself
@@ -25,7 +25,7 @@ const QUALITY = 86;
 const SCHEMES = ['light', 'dark'];
 
 /** The banner's screens: each app's home. */
-const HOMES = { 'carnet-board': '/notes', 'pages-home': '/pages', 'agenda-week': '/agenda/week', 'contacts-list': '/contacts', 'clock-alarms': '/clock', 'wallet-cards': '/wallet' };
+const HOMES = { 'carnet-board': '/notes', 'pages-home': '/pages', 'agenda-week': '/agenda/week', 'contacts-list': '/contacts', 'clock-alarms': '/clock', 'tasks-day': '/tasks' };
 /** Pictures in `docs/images/` this script does not make: the Android apps, captured on a phone. */
 const HANDMADE = ['android-light.jpg', 'android-dark.jpg'];
 /** The drawn pictures, by file name. */
@@ -70,11 +70,6 @@ const CLOSEUPS = {
   },
   clock: {
     path: '/clock',
-    size: { width: 1440, height: 1000 },
-    roots: page => [page.locator('main').first()],
-  },
-  wallet: {
-    path: '/wallet',
     size: { width: 1440, height: 1000 },
     roots: page => [page.locator('main').first()],
   },
@@ -253,7 +248,7 @@ async function main() {
     }
 
     // Each app's mark, and all of them in a row (the README's header).
-    const apps = ['notes', 'pages', 'calendar', 'contacts', 'clock', 'wallet', 'radar', 'tasks'];
+    const apps = ['notes', 'pages', 'calendar', 'contacts', 'clock', 'radar', 'tasks'];
     const inner = svg => svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
     for (const app of apps) writeFileSync(`${OUT}marks/${APPS[app].slug}.svg`, `${brand.iconSvg(app)}\n`);
     const row = apps.map((app, at) => `<g transform="translate(${at * 600} 0)">${inner(brand.iconSvg(app))}</g>`).join('');

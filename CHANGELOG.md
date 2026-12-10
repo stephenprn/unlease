@@ -4,6 +4,14 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ## [Unreleased]
 
+### Changed
+
+- The server keeps the files of records it cannot read: a record of a type none of its apps declares (stored by a release that ran an app this one does not) keeps every file it names, in the hourly clean-up and in S3, where such files were removed two days after an update or a step back.
+
+### Removed
+
+- **Breaking:** Wallet is gone: its Android app, its web app (`/wallet`) and its part of the server are no longer built, and the suite is seven apps. If you kept cards or papers in it, do this **before updating the server**, with Wallet 0.5.0: copy out what you want to keep (a card's number, a paper's or a document's scans, shared or downloaded from its page), since no app opens them afterwards; then erase it all with « Effacer des données » in Wallet's Réglages and let it sync, so no card, paper or file is left behind; then uninstall its Android app and remove its web app from the browsers that installed it. After the update the server answers none of Wallet's routes and the launcher no longer lists it. What you did not erase is not deleted: its records stay in the database and in your backups, its sealed files on the disk, in Seafile (`Wallet/`) and in S3, sealed as they were and read by nothing; only a server put back on 0.5.0 ([docs/UPGRADING.md](docs/UPGRADING.md#going-back)) shows them again.
+
 ## [0.5.0] - 2026-12-07
 
 ### Added

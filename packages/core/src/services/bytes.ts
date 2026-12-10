@@ -1,8 +1,7 @@
 /**
- * Bytes as the suite's secrets carry them (Wallet's sealed values, the lock's password check): UTF-8
- * for words (written here, since Hermes, the browser and Node do not all share a `TextDecoder`),
- * base64url without padding for what travels in a record, Crockford's base32 for what a person types
- * back (Wallet's recovery code).
+ * Bytes as the suite's secrets carry them (the lock's password check): UTF-8 for words (written
+ * here, since Hermes, the browser and Node do not all share a `TextDecoder`), base64url without
+ * padding for what travels in a record.
  */
 
 export function utf8(text: string): Uint8Array {
@@ -100,61 +99,5 @@ export function fromBase64Url(text: string): Uint8Array | null {
   }
   // Leftover bits must be zero, so one text reads one way only.
   if ((value & ((1 << bits) - 1)) !== 0) return null;
-  return out;
-}
-
-export function concatBytes(...parts: readonly Uint8Array[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-  let at = 0;
-  for (const part of parts) {
-    out.set(part, at);
-    at += part.length;
-  }
-  return out;
-}
-
-/** Crockford's base32: no I, L, O or U, so a code copied by hand reads one way. */
-const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-
-export function toBase32(bytes: Uint8Array): string {
-  let out = '';
-  let bits = 0;
-  let value = 0;
-  for (const byte of bytes) {
-    value = (value << 8) | byte;
-    bits += 8;
-    while (bits >= 5) {
-      bits -= 5;
-      out += B32[(value >> bits) & 31]!;
-    }
-    value &= (1 << bits) - 1;
-  }
-  if (bits > 0) out += B32[(value << (5 - bits)) & 31]!;
-  return out;
-}
-
-/** Typed back as a person copies it: lower case, spaces and dashes, O for 0, I and L for 1. null when it is not base32. */
-export function fromBase32(typed: string, length: number): Uint8Array | null {
-  const text = typed
-    .toUpperCase()
-    .replace(/[\s-]/g, '')
-    .replace(/O/g, '0')
-    .replace(/[IL]/g, '1');
-  if (text.length !== Math.ceil((length * 8) / 5)) return null;
-  const out = new Uint8Array(length);
-  let bits = 0;
-  let value = 0;
-  let at = 0;
-  for (const char of text) {
-    const index = B32.indexOf(char);
-    if (index < 0) return null;
-    value = (value << 5) | index;
-    bits += 5;
-    if (bits >= 8) {
-      bits -= 8;
-      if (at < length) out[at++] = (value >> bits) & 255;
-    }
-    value &= (1 << bits) - 1;
-  }
   return out;
 }

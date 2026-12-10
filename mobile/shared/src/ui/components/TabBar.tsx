@@ -1,5 +1,5 @@
 /**
- * An app's places at the screen's foot (Material's navigation bar: Clock's four, Wallet's three).
+ * An app's places at the screen's foot (Material's navigation bar: Clock's four).
  * Pinned over the ground, it paints the ground's slice under it and keeps its top line drawn, as a
  * phone's footer does. The chosen place lies on the primary's wash at the row radius, as the
  * drawer's chosen row and Agenda's chosen day do: one wash under the glyph and the name together,

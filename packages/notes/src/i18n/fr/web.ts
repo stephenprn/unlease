@@ -4,7 +4,6 @@ import type { Dictionary } from '@unlease/core/i18n';
 export const FR_WEB: Dictionary = {
   'No server is connected': 'Aucun serveur n’est connecté',
   'Upcoming': 'À venir',
-  'Past': 'Passés',
   'Pinned': 'Épinglées',
   'Others': 'Autres',
   'Untitled note': 'Note sans titre',

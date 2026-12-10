@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/images/marks.svg" alt="The marks of Carnet, Pages, Agenda, Contacts, Clock, Wallet, Radar and Tasks" height="64">
+  <img src="docs/images/marks.svg" alt="The marks of Carnet, Pages, Agenda, Contacts, Clock, Radar and Tasks" height="64">
 </p>
 
 <h1 align="center">Unlease</h1>
 
 <p align="center">
   <b>Stop leasing your data to Google, and unleash yourself.</b><br>
-  Notes, documents, a calendar, contacts, an alarm clock, a wallet, the news you follow and your to-do lists on your own server, in place of Google Keep, Docs, Calendar, Contacts, Clock, Wallet, Alerts and Tasks.<br>
+  Notes, documents, a calendar, contacts, an alarm clock, the news you follow and your to-do lists on your own server, in place of Google Keep, Docs, Calendar, Contacts, Clock, Alerts and Tasks.<br>
   One Docker container, apps for the web and Android, offline first.
 </p>
 
@@ -26,17 +26,17 @@
 </p>
 
 <p align="center">
-  <a href="https://demo.unlease.org/?lang=en"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.jpg"><img src="docs/images/banner-light.jpg" alt="The six apps side by side: Carnet's wall of notes, Pages' recent pages, a week in Agenda, the list in Contacts, the alarms in Clock and the cards in Wallet"></picture></a>
+  <a href="https://demo.unlease.org/?lang=en"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.jpg"><img src="docs/images/banner-light.jpg" alt="Six of the apps side by side: Carnet's wall of notes, Pages' recent pages, a week in Agenda, the list in Contacts, the alarms in Clock and the day in Tasks"></picture></a>
 </p>
 
-Unlease is eight apps you run yourself, in place of Google's: **Carnet** for Keep, **Pages** for Docs and Notion, **Agenda** for Calendar, **Contacts** for Contacts, **Clock** for Clock, **Wallet** for Wallet, **Radar** for Alerts and News and **Tasks** for Tasks. Your notes, documents, calendar, address book, alarms, cards, papers, the subjects you follow and your to-do lists live in one place you own and on every device you use, and they keep working without a network. Take one app or all eight: each stands on its own, and together they see into each other. A page cites a checklist, your contacts' birthdays show in your calendar, a task's day sits beside your meetings, and your alarm shows the day ahead.
+Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Keep, **Pages** for Docs and Notion, **Agenda** for Calendar, **Contacts** for Contacts, **Clock** for Clock, **Radar** for Alerts and News and **Tasks** for Tasks. Your notes, documents, calendar, address book, alarms, the subjects you follow and your to-do lists live in one place you own and on every device you use, and they keep working without a network. Take one app or all seven: each stands on its own, and together they see into each other. A page cites a checklist, your contacts' birthdays show in your calendar, a task's day sits beside your meetings, and your alarm shows the day ahead.
 
-- **Modular.** Run one app or all eight, and turn each on or off later in the Administration (its data is kept). On Android, install only the apps you want: each is its own APK.
+- **Modular.** Run one app or all seven, and turn each on or off later in the Administration (its data is kept). On Android, install only the apps you want: each is its own APK.
 - **One container on your homelab.** One Docker image for amd64 and arm64: a NAS, a Raspberry Pi 4 or 5, a small VPS. 1 GB of memory is comfortable. All your data is one SQLite file plus your photos, copied every day.
 - **Offline first.** The Android apps keep everything on the phone and sync with your server when they reach it. Installed from your server, the web apps keep an offline copy too.
 - **A server is optional.** Without one, an app keeps everything on that phone or in that browser, and you connect it to a server whenever you like.
 - **Claude is optional.** With your own API key, the links you save are read, summarised and filed, and you can ask about your pages or your week, within a monthly budget you set. Without one, everything else works.
-- **Private.** No analytics, no tracker, no Google service. Backups go to your own S3 storage as Markdown, JSON, vCard and iCalendar, which you can read without Unlease. Wallet goes further: your cards and papers are encrypted on your devices, so your server only ever holds what it cannot read.
+- **Private.** No analytics, no tracker, no Google service. Backups go to your own S3 storage as Markdown, JSON, vCard and iCalendar, which you can read without Unlease.
 
 | What you need | Needed? | What it gives you |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Unlease is eight apps you run yourself, in place of Google's: **Carnet** for Kee
 | A Claude API key | No | Links read and filed, answers about your pages and your week |
 | S3 storage, Seafile | No | Backups away from home; photos and files in your Seafile library |
 
-**Try it first:** [the demo](https://demo.unlease.org/?lang=en) runs the eight web apps in your browser, with made-up notes, pages, people, events, alarms, cards, news and tasks, in English or French. Nothing leaves your browser, and every reload starts afresh. The pictures below come from it.
+**Try it first:** [the demo](https://demo.unlease.org/?lang=en) runs the seven web apps in your browser, with made-up notes, pages, people, events, alarms, news and tasks, in English or French. Nothing leaves your browser, and every reload starts afresh. The pictures below come from it.
 
 > [!WARNING]
 > Unlease is young (0.x). Until 1.0, a minor version (0.2 to 0.3) may break things, and the [changelog](CHANGELOG.md) says what to do. The Android apps are APKs from the [releases](https://github.com/stephenprn/unlease/releases/latest), not on a store.
@@ -151,26 +151,6 @@ Unlease is eight apps you run yourself, in place of Google's: **Carnet** for Kee
 
 </details>
 
-### <img src="docs/images/marks/wallet.svg" width="28" height="28" align="top" alt=""> Wallet
-
-**Replaces Google Wallet.** Your loyalty cards, tickets, coupons, identity papers and important documents, encrypted on your devices before they reach your server: the cards ready at the till, today's ticket on top, the papers behind your fingerprint.
-
-<p align="center">
-  <a href="https://demo.unlease.org/wallet/?lang=en"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/wallet-dark.jpg"><img src="docs/images/wallet-light.jpg" alt="The cards in Wallet: today's two train tickets on top, a concert ticket coming up, then the cards, each a tile of its own colour: an emergency card, loyalty cards with their points, a gift card with its balance and a coupon about to expire, and the archive at the foot"></picture></a>
-</p>
-
-<details>
-<summary><b>Everything Wallet does</b></summary>
-
-- **End-to-end encrypted**: a passphrase of yours, with a recovery kit to print, seals every card and paper on the device; your server, Seafile and your backups only hold sealed bytes, and a script opens a backup with the recovery kit, without the apps.
-- **Cards at the till**: loyalty cards with their points, gift cards with their balance and PIN, badge cards and an emergency card, the most used first; opened, the barcode shows black on white with the screen brightened (13 formats), the number under it.
-- **Tickets and coupons**: a train, plane, coach, boat or event ticket keeps its barcode, hours, seat, gate and booking reference, today's on top and the next ones under « Coming up », one tap from Agenda; a coupon keeps its offer and code until used. Past tickets, used coupons and expired cards go to the archive by themselves. An Apple Wallet pass (`.pkpass`), as airlines, railways and shops send them, fills one in; it is read on your device, its issuer never contacted.
-- **Papers**: identity card, passport, driving licence, health insurance card and residence permit, both sides, with their expiry dates. « Copy to send » makes a watermarked PDF that names who it is for; « Fill in with Claude » reads a paper's, a ticket's or a card's fields when you ask, keeping nothing.
-- **Documents** filed by type (taxes, bills, housing, health…), with how long each must be kept in France, and those you may now throw away.
-- **On Android**: the cards open at once, the papers with your fingerprint or screen lock; it locks again when it leaves the screen, and stays out of screenshots and the recent apps. Reminders ring before a paper or a coupon ends and before a ticket leaves; a Quick Settings tile opens the cards; a `.pkpass` from your mail, or a ticket's PDF shared to it, opens a new card's form. In a browser the passphrase opens it for a visit.
-
-</details>
-
 ### <img src="docs/images/marks/radar.svg" width="28" height="28" align="top" alt=""> Radar
 
 **Replaces Google Alerts and Google News.** The subjects you follow (« Pixel 11 GrapheneOS », « Euro 2026 »): Claude reads what is new on each across news sites, blogs, forums and social networks, in every language, and sums it up in a few lines with its sources, at the hour you choose. It needs your server and a Claude key.
@@ -213,18 +193,18 @@ Unlease is eight apps you run yourself, in place of Google's: **Carnet** for Kee
 
 </details>
 
-| | Carnet | Pages | Agenda | Contacts | Clock | Wallet | Radar | Tasks |
-| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| On the web | `/notes` | `/pages` | `/agenda` | `/contacts` | `/clock` (alarms ring on the phone) | `/wallet` | `/radar` (news rings on the phone) | `/tasks` (reminders ring on the phone) |
-| On Android | `carnet-vX.Y.Z.apk` | `pages-vX.Y.Z.apk` | `agenda-vX.Y.Z.apk` | `contacts-vX.Y.Z.apk` | `clock-vX.Y.Z.apk` | `wallet-vX.Y.Z.apk` | `radar-vX.Y.Z.apk` | `tasks-vX.Y.Z.apk` |
-| Without a server | ✓ | ✓ | ✓ | ✓ | ✓ (no weather) | ✓ | – | ✓ |
-| Home-screen widgets | 6 | – | 5 | 2 | 5 | – | – | 2 |
-| Moves in from | Google Keep (Takeout) | – | Google Calendar (iCalendar) | Google Contacts (vCard, CSV), the phone | – | Apple Wallet passes (.pkpass) | – | Google Tasks (Takeout) |
-| With Claude | reads and files links | answers about your pages | answers about your week | – | – | fills in a card, a ticket or a paper | searches and sums up the news | – |
+| | Carnet | Pages | Agenda | Contacts | Clock | Radar | Tasks |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| On the web | `/notes` | `/pages` | `/agenda` | `/contacts` | `/clock` (alarms ring on the phone) | `/radar` (news rings on the phone) | `/tasks` (reminders ring on the phone) |
+| On Android | `carnet-vX.Y.Z.apk` | `pages-vX.Y.Z.apk` | `agenda-vX.Y.Z.apk` | `contacts-vX.Y.Z.apk` | `clock-vX.Y.Z.apk` | `radar-vX.Y.Z.apk` | `tasks-vX.Y.Z.apk` |
+| Without a server | ✓ | ✓ | ✓ | ✓ | ✓ (no weather) | – | ✓ |
+| Home-screen widgets | 6 | – | 5 | 2 | 5 | – | 2 |
+| Moves in from | Google Keep (Takeout) | – | Google Calendar (iCalendar) | Google Contacts (vCard, CSV), the phone | – | – | Google Tasks (Takeout) |
+| With Claude | reads and files links | answers about your pages | answers about your week | – | – | searches and sums up the news | – |
 
 ## How the apps behave
 
-The eight apps are one suite: on the phone and on the web they look, move and answer alike, so what you learn in one works in the others.
+The seven apps are one suite: on the phone and on the web they look, move and answer alike, so what you learn in one works in the others.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/android-dark.jpg"><img src="docs/images/android-light.jpg" alt="The four Android apps side by side: Carnet's wall of notes, a page in Pages, a week in Agenda and the list in Contacts"></picture>

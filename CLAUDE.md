@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Unlease (stop leasing your data to Google, and unleash yourself) is a self-hosted suite that replaces Google's apps one at a time, their data linked. Open source (MIT, github.com/stephenprn/unlease), meant to run on anyone's infrastructure: one server and one Docker image run the suite, and the person installing it picks which apps it runs (setup, then Administration). The apps share one setup, one look, the server's settings (Claude, S3, Seafile) and data that points from one into another. French or English UI. Eight apps are ready:
+Unlease (stop leasing your data to Google, and unleash yourself) is a self-hosted suite that replaces Google's apps one at a time, their data linked. Open source (MIT, github.com/stephenprn/unlease), meant to run on anyone's infrastructure: one server and one Docker image run the suite, and the person installing it picks which apps it runs (setup, then Administration). The apps share one setup, one look, the server's settings (Claude, S3, Seafile) and data that points from one into another. French or English UI. Seven apps are ready:
 
 | App | id | Replaces | Shows of the others |
 | --- | --- | --- | --- |
@@ -9,7 +9,6 @@ Unlease (stop leasing your data to Google, and unleash yourself) is a self-hoste
 | **Contacts** | `contacts` | Google Contacts | |
 | **Agenda** | `calendar` | Google Calendar | contacts' birthdays, Carnet's reminders, the days written in pages |
 | **Clock** | `clock` | Google's Clock (alarms, timers, stopwatch, world clocks) | the weather and Agenda's day as it rings |
-| **Wallet** | `wallet` | Google Wallet (cards, identity papers, documents, sealed on the devices) | names contacts, writes Agenda's days |
 | **Radar** | `radar` | Google Alerts and News (subjects followed, Claude's summaries with their sources) | opens Agenda's form for a date to come |
 | **Tasks** | `tasks` | Google Tasks (to-do lists, the day planned and looked back on, tasks that come back, a history) | its tasks with a day show in Agenda; Carnet's « Ajouter à Tasks » opens its form; Carnet's reminders became tasks |
 
@@ -19,14 +18,14 @@ One repository holds everything:
 | --- | --- |
 | `packages/core` | The platform every app shares: sync (records, clocks, merge, protocol), ids, references, rich text, i18n, formatting, search, the apps' registry |
 | `packages/design` | The design system's data: palette, appearance, shapes, pebbles, outlines, glyphs, emblems, marks, Signika's widths |
-| `packages/notes`, `contacts`, `calendar`, `pages`, `clock`, `wallet`, `radar`, `tasks` | Each app's domain: its record types, models, services, its server routes' contracts, its French |
-| `web` | A web app per app on the shell they share: `shared` (`@shared/*`), `notes`, `pages`, `contacts`, `calendar`, `clock`, `wallet`, `radar`, `tasks` (`@<app>/*`), `demo` (the demo and its fake server). Vite, React, zustand, IndexedDB; one install, one lint, two builds |
+| `packages/notes`, `contacts`, `calendar`, `pages`, `clock`, `radar`, `tasks` | Each app's domain: its record types, models, services, its server routes' contracts, its French |
+| `web` | A web app per app on the shell they share: `shared` (`@shared/*`), `notes`, `pages`, `contacts`, `calendar`, `clock`, `radar`, `tasks` (`@<app>/*`), `demo` (the demo and its fake server). Vite, React, zustand, IndexedDB; one install, one lint, two builds |
 | `mobile/shared` | What every Android app shares (`@shared/*`, no install of its own): storage, sync, setup, Administration, components, theme, native specs and Kotlin, fonts, textures. React Native 0.88 bare CLI, op-sqlite, zustand, React Navigation, Reanimated |
-| `mobile/notes`, `pages`, `contacts`, `calendar`, `clock`, `wallet`, `radar`, `tasks` | An APK each (`com.stephenprn.carnet`, `.pages`, `.contacts`, `.agenda`, `.clock`, `.wallet`, `.radar`, `.tasks`); Notifee in all but Pages; Clock's alarm engine in Kotlin |
+| `mobile/notes`, `pages`, `contacts`, `calendar`, `clock`, `radar`, `tasks` | An APK each (`com.stephenprn.carnet`, `.pages`, `.contacts`, `.agenda`, `.clock`, `.radar`, `.tasks`); Notifee in all but Pages; Clock's alarm engine in Kotlin |
 | `server` | Node 24, Hono, node:sqlite, sharp, Anthropic SDK: the platform (`src/`, with `src/claude` and `src/reading` shared by every app) and each app's module (`src/apps/<app>`, listed in `src/apps/registry.ts`) |
 | `tools` | Generators (icons, fonts, textures, widgets, emoji), the dictionaries' check, the release's version script |
 
-Below, `core/x`, `design/x`, `notes/x`, `contacts/x`, `calendar/x`, `pages/x`, `clock/x`, `wallet/x`, `radar/x` and `tasks/x` are `packages/<name>/src/x`, imported as `@unlease/<name>/x` (a path alias in every program's tsconfig, bundler and test runner). The root is an npm workspace for `web` and `server` (one lockfile, installed at the root); each phone app is its own install (React Native pins its React, ESLint, Jest and Babel).
+Below, `core/x`, `design/x`, `notes/x`, `contacts/x`, `calendar/x`, `pages/x`, `clock/x`, `radar/x` and `tasks/x` are `packages/<name>/src/x`, imported as `@unlease/<name>/x` (a path alias in every program's tsconfig, bundler and test runner). The root is an npm workspace for `web` and `server` (one lockfile, installed at the root); each phone app is its own install (React Native pins its React, ESLint, Jest and Babel).
 
 Docs: `docs/ARCHITECTURE.md` (what the suite shares and what each app owns, adding an app, data across apps, the sync, Carnet's link reading, the phone's specifics), `docs/SELF-HOSTING.md`, `docs/RELEASING.md`, `mobile/README.md` (dev builds, adb recipes), `DESIGN.md` (the design system: read it before any interface work).
 
@@ -60,7 +59,7 @@ Java 17 for Gradle (`JAVA_HOME` pointing at a JDK 17). Generators run from the r
 
 ## The suite
 
-- **Dependencies point down:** `core <- design <- notes, contacts, tasks <- calendar <- pages, clock, wallet, radar <- the programs`, enforced by the root ESLint. Core and design know no app; an app's package sits after the apps whose data it shows and never imports one above it (Carnet imports only the types of `pages/sync/copies`; Carnet's and Contacts' packages never import each other nor Agenda's: a note names the contacts and events it mentions through `notes/services/noteMentions`, which the program feeds). The packages import no third-party module, platform or framework (no React, React Native, zustand, SQLite driver, Node or DOM API): they compile into Hermes, the browser and Node.
+- **Dependencies point down:** `core <- design <- notes, contacts, tasks <- calendar <- pages, clock, radar <- the programs`, enforced by the root ESLint. Core and design know no app; an app's package sits after the apps whose data it shows and never imports one above it (Carnet imports only the types of `pages/sync/copies`; Carnet's and Contacts' packages never import each other nor Agenda's: a note names the contacts and events it mentions through `notes/services/noteMentions`, which the program feeds). The packages import no third-party module, platform or framework (no React, React Native, zustand, SQLite driver, Node or DOM API): they compile into Hermes, the browser and Node.
 - **The shell never imports an app** (`web/shared`, `mobile/shared`, the server's platform outside `src/apps/`): an app brings its routes, screens, navigation, spotlight documents and Administration sections to it.
 - **Every app of the suite is in `core/apps.ts`** (`APPS`: id, name, slug, scheme, status, the apps it reads; `APP_WORDS` in `core/appWords.ts`), ready or announced, on or off. The names are written out there only (`SUITE_NAME`; each app's `APP_NAME` in `<app>/brand`): the literals are a lint error elsewhere. "Carnet" is also an ordinary French word: where content means a notebook, disable the rule on that line with the reason.
 - **An app is added in five places** (`docs/ARCHITECTURE.md#adding-an-app`): `core/apps.ts` (with `status: 'soon'` first), its package, its `ServerApp` in `server/src/apps/registry.ts`, its web app in `web/<app>` (its entry, `installApp`, its build in `web/scripts/build.mjs`, `web/build/brand.ts`, the server's `WEB_APPS`), its APK in `mobile/<app>` (and the release's matrix, `tools/release/version.mjs`).

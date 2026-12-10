@@ -53,7 +53,6 @@ describe('the first run', () => {
       ['calendar', false, false, false],
       ['contacts', false, false, false],
       ['clock', false, false, false],
-      ['wallet', false, false, false],
       ['radar', false, false, false],
       ['tasks', false, false, false],
     ]);

@@ -21,7 +21,6 @@
       "@unlease/contacts/*": ["../../packages/contacts/src/*"],
       "@unlease/calendar/*": ["../../packages/calendar/src/*"],
       "@unlease/pages/*": ["../../packages/pages/src/*"],
-      "@unlease/wallet/*": ["../../packages/wallet/src/*"],
       "@unlease/radar/*": ["../../packages/radar/src/*"],
       "@unlease/tasks/*": ["../../packages/tasks/src/*"],
       // The shared code (../shared) has no install: what it imports resolves to this app's copies,
