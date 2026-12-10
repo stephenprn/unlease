@@ -94,7 +94,7 @@ ${LOCALES.map(each => `<link rel="alternate" hreflang="${each}" href="${SITE_URL
 </head>
 <body data-scene="home">
 ${FILTERS}
-<div class="ground"><i class="flood"></i><svg class="shade" aria-hidden="true" filter="url(#dust-dark)"><rect width="100%" height="100%" fill="url(#fade-shade)"/></svg><svg class="light" aria-hidden="true" filter="url(#dust-light)"><rect width="100%" height="100%" fill="url(#fade-light)"/></svg></div>
+<div class="ground"><svg class="shade" aria-hidden="true" filter="url(#dust-dark)"><rect width="100%" height="100%" fill="url(#fade-shade)"/></svg><svg class="light" aria-hidden="true" filter="url(#dust-light)"><rect width="100%" height="100%" fill="url(#fade-light)"/></svg></div>
 <header class="bar">
   <a class="brand" href="#top">${logo()}${SUITE_NAME}</a>
   <nav><a href="#${first.key}">${copy.nav.apps}</a><a href="#holds">${copy.nav.holds}</a><a href="#run">${copy.nav.run}</a><a href="${REPOSITORY}">${copy.nav.source}</a></nav>
@@ -104,14 +104,12 @@ ${FILTERS}
 </header>
 <nav class="rail" aria-label="${escape(copy.nav.label)}">${SITE_APPS.map(app => `<a href="#${app.key}" aria-label="${app.name}"></a>`).join('')}</nav>
 <main id="top">
-<div class="opening" data-scene-of="home">
-<section class="hero">
+<section class="hero" data-scene-of="home">
   <h1 aria-label="${escape(copy.hero.whole)}"><span aria-hidden="true">${copy.hero.stop}</span><span class="line" aria-hidden="true">${copy.hero.your} <span class="swap"><svg class="swap-bg" filter="url(#cut-s)"><rect width="100%" height="100%" rx="14"/></svg><span class="words"><span class="word">${copy.hero.data}</span></span></span></span></h1>
   <p class="sub">${copy.hero.sub}</p>
   <div class="actions"><a class="btn sheet" href="${demo}">${copy.demo}</a><a class="more" href="#run">${copy.runIt} ${glyph('arrowRight')}</a></div>
   <nav class="tiles" aria-label="${escape(copy.nav.label)}">${SITE_APPS.map(app => card(app, copy)).join('')}</nav>
 </section>
-</div>
 <div class="apps">
   ${SITE_APPS.map(app => section(app, copy, locale)).join('\n')}
   <div class="stage" aria-hidden="true">

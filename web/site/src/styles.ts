@@ -40,10 +40,6 @@ body:not([data-scene='home']){--muted:color-mix(in srgb,var(--ink) 76%,transpare
 /* The ground: the scene's ink, a grainy shade rising from one corner and a grainy light from the other. */
 .ground{position:fixed;inset:0;z-index:-1;background:linear-gradient(var(--g-top),var(--g-bottom))}
 .ground svg{position:absolute;inset:0;width:100%;height:100%}
-/* The first app's ink opening from its card as the opening is scrolled away: the page is that colour before its section arrives. */
-.flood{position:absolute;inset:0;display:none;background:${inks(SITE_APPS[0]!.seed).light.field};clip-path:circle(calc(var(--t,0) * var(--t,0) * 150vmax) at var(--fx,12%) var(--fy,82%))}
-[data-theme='dark'] .flood{background:${inks(SITE_APPS[0]!.seed).dark.field}}
-body[data-flood][data-scene='home'] .flood,body[data-flood][data-scene='${SITE_APPS[0]!.key}'] .flood{display:block}
 .ground .shade{opacity:var(--speck);mix-blend-mode:multiply}
 .ground .light{opacity:var(--glow)}
 .ground::after{content:'';position:absolute;inset:0;background:url(ground-grain.png) 0 0/256px 256px;opacity:var(--grain)}
@@ -70,8 +66,6 @@ ${each(app => {
 .bar{position:fixed;inset:0 0 auto;z-index:10;height:72px;padding:0 var(--side);display:flex;align-items:center;gap:24px}
 .bar::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(var(--g-top),var(--g-bottom)) fixed;border-bottom:1px solid var(--hair);opacity:0;transition:opacity .3s}
 .scrolled .bar::before{opacity:1}
-/* While the opening leaves, nothing runs under the bar and the ink opens behind it: still no container. */
-.scrolled body[data-flood][data-scene='home'] .bar::before{opacity:0}
 .brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:23px;letter-spacing:-.4px}
 /* The suite's sign: its tile takes the ink of the app in view, its middle link gives way as the page opens. */
 .logo{width:40px;height:40px;display:block;overflow:visible}
@@ -100,11 +94,8 @@ ${each(app => {
 .more:hover .glyph,.btn:hover .glyph{transform:translateX(4px)}
 
 /* The opening: the sentence names what you stop leasing, app by app, and the suite stands under it as a hand of cards.
-   Scrolled away (--t, 0 to 1), it stays in place while its words lift off and its cards sink, and the first app's ink opens. */
-@media (min-width:921px) and (min-height:600px){.pin .opening{height:calc(100svh + 70vh)}.pin .hero{position:sticky;top:0;height:100svh}.pin .apps{margin-top:-28vh}}
-.hero h1,.hero .sub,.hero .actions{opacity:calc(1 - var(--t,0) * 2.4);translate:0 calc(var(--t,0) * -70px)}
-.tiles{translate:0 calc(var(--t,0) * 112%)}
-.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(104px,15vh,160px) var(--side) 0;overflow:hidden}
+   The cards run past the window's foot and end on their own cut edges a little further down: no straight line under them. */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(104px,15vh,160px) var(--side) 0}
 h1{font-size:clamp(44px,7.6vw,112px);font-weight:700;letter-spacing:-.04em;line-height:1}
 .line{display:flex;justify-content:center;align-items:center;gap:.2em;margin-top:.06em}
 .swap{position:relative;display:inline-block;height:1.16em;padding:0 .2em;white-space:nowrap;color:var(--on-action);transform:rotate(-2.5deg);transition:width .5s var(--out),color .45s ease}
@@ -119,9 +110,9 @@ ${SITE_APPS.map(app => `.swap[data-app='${app.key}']{--chip-ink:${inks(app.seed)
 .hero .sub{margin-top:clamp(18px,3vh,30px);font-size:clamp(18px,1.7vw,24px);line-height:1.42;color:var(--muted)}
 .actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px 28px;margin-top:clamp(22px,3.2vh,34px)}
 .tiles{align-self:stretch;margin-top:auto;padding-top:clamp(44px,8vh,84px);display:flex;justify-content:center;align-items:flex-start;height:clamp(250px,37vh,350px);box-sizing:content-box}
-.tile{position:relative;flex:1 1 0;max-width:214px;height:calc(100% + 80px);margin:0 3px;padding:20px 20px 0;text-align:left;color:${INK};transform-origin:50% 22%;transform:translateY(var(--y,0px)) rotate(var(--r));transition:transform .6s var(--spring)}
+.tile{position:relative;flex:1 1 0;max-width:214px;height:calc(100% + 110px);margin:0 3px;padding:20px 20px 0;text-align:left;color:${INK};transform-origin:50% 22%;transform:translateY(var(--y,0px)) rotate(var(--r));transition:transform .6s var(--spring)}
 .tile-bg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.tile-art{position:absolute;inset:8px 8px 0;overflow:hidden;border-radius:24px 24px 0 0}
+.tile-art{position:absolute;inset:8px;overflow:hidden;border-radius:24px}
 .tile .form{position:absolute;left:-18%;top:34%;width:150%;transition:transform .8s var(--spring)}
 .tile .piece{position:absolute;left:30%;top:23%;width:62%;transform:rotate(9deg);transition:transform .7s var(--spring)}
 .tile .piece svg{display:block;width:100%;height:auto}
