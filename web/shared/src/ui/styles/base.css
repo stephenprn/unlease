@@ -34,11 +34,15 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+  /* The drawer sent away (its scrim, a row, Escape): it moves the instant it is asked, quick first and slowing off the screen's edge; an accelerating exit barely moves for its first half and reads as the page hanging. */
+  --ease-dismiss: cubic-bezier(0.2, 0.7, 0.3, 1);
   --duration-short: 150ms;
   --duration-medium: 250ms;
   --duration-long: 300ms;
   /* A sheet or the drawer leaving: quicker than the 300ms it took to come in. */
   --duration-exit: 200ms;
+  /* The drawer sent away on --ease-dismiss: out of sight in its first 100ms. */
+  --duration-dismiss: 220ms;
   /* Paper off the wall: the shared lifts (design/palette.ts LIFTS). */
   --shadow-raised: var(--lift-raised);
   --shadow-float: var(--lift-float);

@@ -12,6 +12,8 @@ All notable changes to Unlease are written here: the server and every app share 
 
 - The web demo, https://demo.unlease.org, is published on Cloudflare Pages beside the website, at the same address. If you publish a fork's demo, set it up again: `docs/RELEASING.md` has the four steps (two secrets, one run, a domain).
 
+- The side menu closes the moment you tap outside it, choose a place or press Back, on Android and on the web: it used to hang still for a moment, then snap away.
+
 - The server keeps the files of records it cannot read: a record of a type none of its apps declares (stored by a release that ran an app this one does not) keeps every file it names, in the hourly clean-up and in S3, where such files were removed two days after an update or a step back.
 
 ### Removed

@@ -10,6 +10,12 @@ export const standard = Easing.bezier(0.2, 0, 0, 1);
 export const decelerate = Easing.bezier(0.05, 0.7, 0.1, 1);
 /** M3 emphasized accelerate: things leaving. */
 export const accelerate = Easing.bezier(0.3, 0, 0.8, 0.15);
+/**
+ * The drawer pushed back by a tap (its scrim, a row, Back): it moves the instant it is asked, quick
+ * first and slowing off the screen's edge, as Android's own drawer settles. An accelerating exit
+ * barely moves for its first half and reads as the app hanging.
+ */
+export const dismiss = Easing.bezier(0.2, 0.7, 0.3, 1);
 
 export const duration = {
   short: 150,
@@ -18,6 +24,8 @@ export const duration = {
   long: 300,
   /** A sheet, the drawer or the slip leaving: M3's exit, shorter than any arrival. */
   exit: 200,
+  /** The drawer pushed back by a tap (`dismiss`): gone from sight in its first 100. */
+  dismiss: 220,
   /** The snip: one stroke of the scissors along the cut line. */
   transfer: 900,
   /** A menu growing from the corner it was opened from, a card settling into its place: quicker than a sheet. */

@@ -695,7 +695,7 @@ Two forms, and only two: the sheet and the pebble (`design/shapes.ts`, `outline.
 Material 3's curves and one set of durations on both clients (`mobile/shared/src/ui/theme/motion.ts`; `--ease-*`, `--duration-*` in `web/shared/src/ui/styles/base.css`).
 
 - **Durations:** 150 for feedback, 250 for a state change, 300 for something large arriving (a sheet, the drawer, the slip). Never longer, but for the snip, the pebble's spring back, an empty state's collage and a collection's ghost being laid down.
-- **Curves:** arrivals on emphasized decelerate; state changes on standard; departures on emphasized accelerate and shorter (150, or 200 for a sheet, the drawer and the slip). A press tint fades out in 150 once the finger lifts.
+- **Curves:** arrivals on emphasized decelerate; state changes on standard; departures on emphasized accelerate and shorter (150, or 200 for a sheet and the slip). The drawer is the exception: sent away by a tap it leaves on `dismiss` (0.2, 0.7, 0.3, 1) in 220, moving from the first frame and out of sight in about 100, as Android's own drawer does; an accelerating exit stands still under the finger for its first half and reads as lag. A press tint fades out in 150 once the finger lifts.
 - **Nothing grows from nothing:** an arrival starts at 0.9 or more.
 - **Overlays** grow from where they were opened and play their exit, their host staying mounted while it runs.
 - **The pebble's give** is the signature interaction: 90 in, 380 back on a spring (`--ease-spring`, `cubic-bezier(0.42, 1.67, 0.21, 0.9)`; the phone's `PathInterpolator` with the same numbers). Sheets never change shape.
@@ -894,7 +894,7 @@ The same in every app, on both clients.
 - **Scroll lock** is held until the overlay's exit has played.
 - **Back** closes, in order: a sheet, dialog, popover or menu; the drawer; a selection; a search.
 
-**Drawer:** the ground (two tones, grain), flush to the left edge, full height (under the status bar, over the gesture bar), square, its open side a straight outline-colour edge, Float lift, 312 wide (86% max). Web under 1100px: the same (`Layer` kind `start`, no outline). Out in 300 (decelerate), back in 200; it follows the finger and closes with the hand's speed.
+**Drawer:** the ground (two tones, grain), flush to the left edge, full height (under the status bar, over the gesture bar), square, its open side a straight outline-colour edge, Float lift, 312 wide (86% max). Web under 1100px: the same (`Layer` kind `start`, no outline). Out in 300 (decelerate), back in 220 on `dismiss`, started on the UI thread before the app re-renders; it follows the finger and closes with the hand's speed.
 
 **Sheet**
 - The ground's paper, 28 on its top corners, outline lip, grain, Float lift, a 36 by 5 handle, over the scrim. No ×: drag down, scrim or Back.

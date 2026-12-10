@@ -20,7 +20,7 @@ import { t } from '@unlease/core/i18n';
 
 import { BrandMark } from '../icons/BrandMark';
 import { haptic } from '../../platform/haptics';
-import { accelerate, decelerate, duration, FLING_SPEED, listPressDelay, spatialSlow, throwTo } from '../theme/motion';
+import { decelerate, dismiss, duration, FLING_SPEED, listPressDelay, spatialSlow, throwTo } from '../theme/motion';
 import { corners } from '../theme/shape';
 import { useTheme, useThemedStyles } from '../theme/ThemeProvider';
 import type { Theme } from '../theme/theme';
@@ -74,32 +74,48 @@ function NavDrawerComponent({ open, app, onClose, children }: NavDrawerProps) {
   // Whether letting go now would close it: crossing that point clicks, as the sheet's does.
   const past = useSharedValue(false);
   const thrown = useRef(false);
+  // Already on its way out: a tap starts it at once, before the screen under it renders again.
+  const leaving = useRef(false);
 
   const settled = useCallback(() => {
     thrown.current = false;
   }, []);
 
+  const leave = useCallback(() => {
+    if (thrown.current || leaving.current) return;
+    leaving.current = true;
+    shownValue.value = withTiming(0, { duration: duration.dismiss, easing: dismiss });
+  }, [shownValue]);
+
+  // Asked to close from inside (the scrim, a row, Back): it slides away on the UI thread first, then
+  // the app hears of it, so the frames the screen under it takes to render never hold it in place.
+  const close = useCallback(() => {
+    leave();
+    onClose();
+  }, [leave, onClose]);
+
   useEffect(() => {
     if (!open) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      onClose();
+      close();
       return true;
     });
     return () => subscription.remove();
-  }, [open, onClose]);
+  }, [open, close]);
 
   useEffect(() => {
     if (open) {
       // What was being typed steps aside: the keyboard would sit over the drawer.
       Keyboard.dismiss();
       thrown.current = false;
+      leaving.current = false;
       drag.value = withSpring(0, spatialSlow);
       shownValue.value = withTiming(1, { duration: duration.long, easing: decelerate });
       return;
     }
-    if (thrown.current) return;
-    shownValue.value = withTiming(0, { duration: duration.exit, easing: accelerate });
-  }, [open, shownValue, drag]);
+    // Closed by the app itself (a place chosen elsewhere): it leaves the same way.
+    leave();
+  }, [open, shownValue, drag, leave]);
 
   const onSheetLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -168,7 +184,7 @@ function NavDrawerComponent({ open, app, onClose, children }: NavDrawerProps) {
     >
       {open ? <StatusBar barStyle={theme.barStyle} /> : null}
       <Animated.View style={[StyleSheet.absoluteFill, scrimStyle]}>
-        <Tappable accessibilityLabel={t('Close the menu')} noTint onPress={onClose} style={styles.scrim} />
+        <Tappable accessibilityLabel={t('Close the menu')} noTint onPress={close} style={styles.scrim} />
       </Animated.View>
       <GestureDetector gesture={pan}>
         <Animated.View onLayout={onSheetLayout} style={[styles.sheet, { paddingTop: insets.top + 16 }, sheetStyle]} accessibilityViewIsModal={open}>
@@ -180,7 +196,7 @@ function NavDrawerComponent({ open, app, onClose, children }: NavDrawerProps) {
             <BrandMark app={app} size={40} />
             <AppText variant="display">{APPS[app].name}</AppText>
           </View>
-          <CloseContext.Provider value={onClose}>
+          <CloseContext.Provider value={close}>
             {/* It runs down to the screen's edge, the room over the gesture bar inside it. */}
             <EdgeScrollView contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}>
               {children}

@@ -109,6 +109,12 @@
   --scrim-out-ease: var(--ease-accelerate);
 }
 
+/* The drawer leaves the instant it is asked, its scrim with it. */
+.start {
+  --scrim-out: var(--duration-dismiss);
+  --scrim-out-ease: var(--ease-dismiss);
+}
+
 /* habits-garden's sheet: the ground's own paper, an outline lip on top and sides, its two top corners uneven. */
 .sheetPanel {
   position: relative;
@@ -762,7 +768,7 @@
 }
 
 .layer[data-state='closed'] .startPanel {
-  animation: slide-out-left var(--duration-exit) var(--ease-accelerate) forwards;
+  animation: slide-out-left var(--duration-dismiss) var(--ease-dismiss) forwards;
 }
 
 .layer[data-state='closed'] .popover {
