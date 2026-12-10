@@ -8,7 +8,7 @@
  *   node scripts/build-site.mjs
  */
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -35,8 +35,10 @@ function write(file, content) {
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(`${OUT}assets`, { recursive: true });
-// The screens, the shared link's pictures and the touch icon (taken by `scripts/site-screens.mjs`), and the host's headers.
-cpSync(`${WEB}site/public`, OUT, { recursive: true });
+// The shared link's pictures and the touch icon (taken by `scripts/site-screens.mjs`), and the host's headers.
+// The screens go under `assets/`, named after what they hold (below): a screen taken again gets a new
+// address, so no browser keeps showing the one before it.
+cpSync(`${WEB}site/public`, OUT, { recursive: true, filter: source => !source.includes('/screens') });
 
 // The page's script, bundled on its own.
 const bundle = await build({
@@ -59,6 +61,11 @@ try {
   const drawn = Object.entries(textures()).map(([name, bytes]) => [`${name}.png`, asset(name, 'png', bytes).slice('assets/'.length)]);
   let sheet = site.stylesheet().replace('signika-variable.woff2', font.slice('assets/'.length)).replaceAll('ground-grain.png', grain.slice('assets/'.length));
   for (const [name, built] of drawn) sheet = sheet.replaceAll(name, built);
+  for (const file of readdirSync(`${WEB}site/public/screens`)) {
+    const built = asset(file.replace(/\.webp$/, ''), 'webp', readFileSync(`${WEB}site/public/screens/${file}`)).slice('assets/'.length);
+    sheet = sheet.replaceAll(`../screens/${file}`, built);
+  }
+  if (sheet.includes('../screens/')) throw new Error('the stylesheet names a screen that site/public/screens does not hold');
   const css = asset('site', 'css', sheet);
   const assets = { css, script, font, boot: asset('boot', 'js', site.bootScript()), icon: 'favicon.svg' };
   write('favicon.svg', site.iconFile());
