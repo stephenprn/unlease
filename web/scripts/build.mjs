@@ -1,6 +1,7 @@
 /**
  * Builds every web app, each on its own (`UNLEASE_APP=<app> vite build`), into `dist/notes/`,
- * `dist/pages/`, `dist/contacts/`, `dist/agenda/` (Agenda's, from `calendar/`) and `dist/clock/`, then the few files the site's root holds: the response headers and rewrites of a
+ * `dist/pages/`, `dist/contacts/`, `dist/agenda/` (Agenda's, from `calendar/`), `dist/clock/`, `dist/radar/` and
+ * `dist/tasks/`, then the few files the site's root holds: the response headers and rewrites of a
  * static host (`root/_headers`, `root/_redirects`) and the retired worker of the single app this
  * was before (`root/sw.js`). With `--demo`: the demo (`dist-demo/`, `?demo` always on), whose root
  * sends to Carnet and whose 404 page sends an app's address to that app's page (for a host with one

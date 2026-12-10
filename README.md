@@ -47,6 +47,7 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 | Internet access | No | Only for what reads the web: links, Claude, public holidays, weather, place suggestions |
 | A Claude API key | No | Links read and filed, answers about your pages and your week |
 | S3 storage, Seafile | No | Backups away from home; photos and files in your Seafile library |
+| Immich, Seerr | No | Your Immich albums in pages and its faces as contacts' photos; films and series sent to Seerr from Carnet |
 
 **Try it first:** [the demo](https://demo.unlease.org/?lang=en) runs the seven web apps in your browser, with made-up notes, pages, people, events, alarms, news and tasks, in English or French. Nothing leaves your browser, and every reload starts afresh. The pictures below come from it.
 
@@ -68,7 +69,7 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 
 - **Notes and checklists**, Keep's way: a wall of cards, pinned and archived, labels, colours and papers, photos, drawings, undo and a bin; « Add to Tasks » makes a note a task, with its day and time. A link written in a note opens from the note's bar while your cursor is on it, without the text jumping. Moves in from a Google Keep export (Takeout).
 - **Collections of links**: share a link from any app, or paste it, and Claude writes what matters (title, price, key facts, its pictures kept) and files it in the right collection, so your lists stay useful after the pages disappear.
-- **Modules on links**, switched on per collection: promo codes, the same item cheaper elsewhere or second-hand, a recipe for N people with its shopping list and a cook mode, ratings, a series' recap up to where you stopped, the way to a place, a copy of an article kept as a page in Pages, a question to Claude.
+- **Modules on links**, switched on per collection: promo codes, the same item cheaper elsewhere or second-hand, a recipe for N people with its shopping list and a cook mode, ratings, a series' recap up to where you stopped, a film or series in your Seerr, the same story in other outlets, the way to a place, an event's date and place into Agenda, a copy of an article kept as a page in Pages, a question to Claude.
 - **On Android**: the share sheet, with your collections in its first row; « Note in Carnet » on any selected text; shortcuts on the icon and a Quick Settings tile for a new note; six home-screen widgets, among them a label's lists to tick and add to from the home screen.
 
 </details>
@@ -84,7 +85,7 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 <details>
 <summary><b>Everything Pages does</b></summary>
 
-- **Nested pages** of headings, lists, tasks, toggles, callouts, code, tables with typed columns, side-by-side columns, pictures, videos, PDFs, files and drawings, with templates for a new page.
+- **Nested pages** of headings, lists, tasks, toggles, callouts, code, tables with typed columns, side-by-side columns, pictures, videos, PDFs, files, drawings and photos from Immich, with templates for a new page.
 - **Your other apps inside**: Carnet's notes, collections and links cited inline or embedded as a list or a table; people and events mentioned with `@`; dates that show in Agenda.
 - **Questions to Claude** about a page, its sub-pages or all your pages, each answer pointing at the passages it rests on. Off until you turn it on; a page you keep private is never sent.
 - **Version history**: your server keeps each page's past versions (every one for a day, then one a day for 90 days), to read and restore.
@@ -122,7 +123,7 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 <details>
 <summary><b>Everything Contacts does</b></summary>
 
-- **An address book**: names, numbers, e-mails, addresses, birthdays, labels and favourites, imported from Google Contacts (vCard or CSV) or from the phone's own contacts; duplicates found and merged.
+- **An address book**: names, numbers, e-mails, addresses, birthdays, labels and favourites, imported from Google Contacts (vCard or CSV) or from the phone's own contacts; duplicates found and merged; a photo taken from the faces Immich recognised.
 - **The door code** of a building or its intercom, kept with the address and shown on its card for the day you go there; it stays in Unlease, never in the phone's own contacts.
 - **One tap** to call, text or open WhatsApp; birthday notifications and wishes; gift ideas kept in Carnet.
 - **Where each person appears**: the pages and notes that mention them, the events you share.
@@ -208,7 +209,7 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 The seven apps are one suite: on the phone and on the web they look, move and answer alike, so what you learn in one works in the others.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/android-dark.jpg"><img src="docs/images/android-light.jpg" alt="The four Android apps side by side: Carnet's wall of notes, a page in Pages, a week in Agenda and the list in Contacts"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/android-dark.jpg"><img src="docs/images/android-light.jpg" alt="Four of the Android apps side by side: Carnet's wall of notes, a page in Pages, a week in Agenda and the list in Contacts"></picture>
 </p>
 
 - **Bars meet what scrolls with a clean line.** A header or a form's buttons draw one hairline once content runs under them, none at rest; a soft fade only says a sideways row or a small panel holds more.
@@ -232,7 +233,7 @@ Each app keeps its own data, all of it on your one server, so each can show what
 
 ## How it runs
 
-One Docker container serves the sync, the API and the web apps on one port, behind the HTTPS you already have. The Android apps keep everything on the phone and sync when they can. Everything the server holds sits in one volume: the database, your photos and files, and a copy of the database every day. Claude, S3 and Seafile are optional, set from the apps' Administration.
+One Docker container serves the sync, the API and the web apps on one port, behind the HTTPS you already have. The Android apps keep everything on the phone and sync when they can. Everything the server holds sits in one volume: the database, your photos and files, and a copy of the database every day. Claude, S3, Seafile, Immich and Seerr are optional, set from the apps' Administration.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-dark.jpg">
@@ -261,7 +262,7 @@ You need a machine with Docker. One container runs the whole suite, whatever app
    ```
 
 2. **Add HTTPS** in front of port 8080, through the reverse proxy or tunnel you already run: [SELF-HOSTING.md](docs/SELF-HOSTING.md#https-in-front) has Caddy, nginx, Traefik and Cloudflare Tunnel.
-3. **Run the setup**: open your address in a browser. It asks once, for every app: the token (`grep UNLEASE_TOKEN .env`), which apps to run, and optionally Claude, backups to S3 and files in Seafile. [Before you start](docs/SELF-HOSTING.md#before-you-start) lists everything it may ask and where you find it.
+3. **Run the setup**: open your address in a browser. It asks once, for every app: the token (`grep UNLEASE_TOKEN .env`), which apps to run, and optionally Claude, backups to S3, files in Seafile, Immich and Seerr. [Before you start](docs/SELF-HOSTING.md#before-you-start) lists everything it may ask and where you find it.
 4. **Install the apps**: the web apps are already at your address. On Android, download the APK of each app you chose from the [latest release](https://github.com/stephenprn/unlease/releases/latest), open it on the phone (allow installing from your browser or file manager) and enter your server's address and token. Updates are new APKs from the releases, installed over the old ones.
 
 <details>
