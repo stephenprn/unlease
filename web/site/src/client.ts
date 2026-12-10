@@ -83,23 +83,27 @@ if (swap !== null && words !== null && deck !== null) {
 
   const stand = (index: number): void => tiles.forEach((tile, each) => tile.classList.toggle('up', each === index));
 
+  // One word in, every other word out, in the same moment: nothing waits for a frame the browser
+  // may hold back (a window behind others, a busy page), so words never pile up in the tag.
   const say = (next: number): void => {
     const name = names[next];
     if (next === at || name === undefined) return;
-    const old = words.querySelector('.word:not(.after)');
+    for (const gone of words.querySelectorAll('.word.after')) gone.remove();
+    const leaving = [...words.querySelectorAll('.word')];
     const word = document.createElement('span');
     word.className = 'word before';
     word.textContent = name.word;
     words.append(word);
+    // Reading its width lays the word out where it starts; dropping `before` then plays its entrance.
     swap.style.width = `${word.offsetWidth + parseFloat(getComputedStyle(swap).paddingLeft) * 2}px`;
+    word.classList.remove('before');
+    for (const old of leaving) old.classList.add('after');
+    setTimeout(() => {
+      for (const old of leaving) old.remove();
+    }, 600);
     swap.dataset.app = name.app;
     if (name.app === '') delete body.dataset.card;
     else body.dataset.card = name.app;
-    requestAnimationFrame(() => {
-      word.classList.remove('before');
-      old?.classList.add('after');
-    });
-    setTimeout(() => old?.remove(), 600);
     if (!narrow.matches) stand(next - 1);
     at = next;
   };
