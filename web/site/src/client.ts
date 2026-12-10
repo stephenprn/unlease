@@ -114,6 +114,8 @@ if (swap !== null && words !== null && deck !== null) {
   };
   let shown = -1;
   let settle = 0;
+  // Where the browser says when a scroll has come to rest; elsewhere, a short pause stands for it.
+  const rests = 'onscrollend' in deck;
   const settled = (): void => {
     if (narrow.matches) say(middle() + 1);
   };
@@ -123,9 +125,9 @@ if (swap !== null && words !== null && deck !== null) {
       if (!narrow.matches) return;
       const now = middle();
       if (now !== shown) stand((shown = now));
-      if (!('onscrollend' in window)) {
+      if (!rests) {
         clearTimeout(settle);
-        settle = window.setTimeout(settled, 140);
+        settle = setTimeout(settled, 140);
       }
     },
     { passive: true },
