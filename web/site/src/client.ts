@@ -1,6 +1,6 @@
 /**
  * What the page does once it runs: it names its scene (the part crossing the middle of the window
- * gives the page its ink), lets the pieces travel a little with the scroll and the pointer, turns
+ * gives the page its ink; the scroll's motion is the stylesheet's), decodes the phones' screens ahead, turns
  * the opening's sentence from app to app with its card, keeps the theme, copies the commands.
  * Nothing is fetched and nothing is counted.
  */
@@ -12,7 +12,12 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const middle = new IntersectionObserver(
   entries => {
-    for (const entry of entries) if (entry.isIntersecting && entry.target instanceof HTMLElement) body.dataset.scene = entry.target.dataset.sceneOf ?? 'home';
+    for (const entry of entries) {
+      if (!entry.isIntersecting || !(entry.target instanceof HTMLElement)) continue;
+      // Written only when it changes: every rule that reads the scene is looked at again on each write.
+      const scene = entry.target.dataset.sceneOf ?? 'home';
+      if (body.dataset.scene !== scene) body.dataset.scene = scene;
+    }
   },
   { rootMargin: '-50% 0px -50% 0px' },
 );
@@ -26,44 +31,36 @@ const arrive = new IntersectionObserver(
 );
 for (const app of document.querySelectorAll('.app')) arrive.observe(app);
 
-// The pieces travel with the scroll and the pointer, the near ones more than the far ones.
-const scene = document.querySelector<HTMLElement>('.stage .scene');
-let asked = false;
-let pointerX = 0;
-let pointerY = 0;
+// Once content runs under the bar, the bar shows its ground. The scene's motion with the scroll is
+// the stylesheet's (view timelines): nothing here runs per frame but this one class, set on change.
+let scrolled = false;
+const bar = (): void => {
+  const now = scrollY > 8;
+  if (now !== scrolled) root.classList.toggle('scrolled', (scrolled = now));
+};
+addEventListener('scroll', bar, { passive: true });
+bar();
 
-function drift(): void {
-  asked = false;
-  root.classList.toggle('scrolled', scrollY > 8);
-  if (scene === null || still) return;
-  const now = document.getElementById(body.dataset.scene ?? '');
-  if (now !== null) {
-    const box = now.getBoundingClientRect();
-    scene.style.setProperty('--p', String(Math.max(-1, Math.min(1, (innerHeight / 2 - (box.top + box.height / 2)) / box.height))));
+// The phones' screens decode while the page is idle, so a scene's screen never waits on its picture
+// the moment it is shown. Only where the stage is drawn (a wide window): on a phone each section's
+// screen comes into view in its own time, and decoding them all at once would only cost memory.
+const decoded: HTMLImageElement[] = [];
+const decodeScreens = (): void => {
+  if (!matchMedia('(min-width: 921px)').matches) return;
+  for (const screen of document.querySelectorAll<HTMLElement>('.stage .screen')) {
+    const address = /url\("?([^")]+)"?\)/.exec(getComputedStyle(screen).backgroundImage)?.[1];
+    if (address === undefined || decoded.some(image => image.src === address)) continue;
+    const image = new Image();
+    image.src = address;
+    decoded.push(image);
+    image.decode().catch(() => undefined);
   }
-  scene.style.setProperty('--mx', pointerX.toFixed(3));
-  scene.style.setProperty('--my', pointerY.toFixed(3));
-}
-
-function ask(): void {
-  if (asked) return;
-  asked = true;
-  requestAnimationFrame(drift);
-}
-
-addEventListener('scroll', ask, { passive: true });
-addEventListener('resize', ask, { passive: true });
-ask();
-addEventListener(
-  'pointermove',
-  event => {
-    if (event.pointerType !== 'mouse') return;
-    pointerX = (event.clientX / innerWidth) * 2 - 1;
-    pointerY = (event.clientY / innerHeight) * 2 - 1;
-    ask();
-  },
-  { passive: true },
-);
+};
+const idle = (task: () => void): void => {
+  if ('requestIdleCallback' in window) requestIdleCallback(task, { timeout: 3000 });
+  else setTimeout(task, 1200);
+};
+addEventListener('load', () => idle(decodeScreens), { once: true });
 
 // The opening's sentence: what you stop leasing, one app after the other; its card stands up with
 // it, and the suite's sign takes its ink. On a narrow screen the cards are a deck swiped sideways:
@@ -185,6 +182,7 @@ document.querySelector('.theme')?.addEventListener('click', event => {
   const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
   const flip = (): void => {
     root.dataset.theme = next;
+    idle(decodeScreens);
     try {
       localStorage.setItem(THEME_KEY, next);
     } catch {

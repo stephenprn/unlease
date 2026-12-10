@@ -172,7 +172,7 @@ ${LOCALES.filter(each => each !== locale).map(each => `<meta property="og:locale
 </head>
 <body data-scene="home">
 <a class="skip" href="#top">${copy.skip}</a>
-<div class="ground" aria-hidden="true"><i class="home"></i><i class="shade"></i><i class="light"></i></div>
+<div class="ground" aria-hidden="true"><i class="home"></i><i class="tex"><i class="shade"></i><i class="light"></i></i></div>
 <header class="bar">
   <a class="brand" href="#top">${logo()}${SUITE_NAME}</a>
   <nav aria-label="${escape(SUITE_NAME)}"><a href="#${first.key}">${copy.nav.apps}</a><a href="#holds">${copy.nav.holds}</a><a href="#run">${copy.nav.run}</a><a href="#faq">${copy.nav.faq}</a><a href="${REPOSITORY}">${copy.nav.source}</a></nav>
@@ -263,7 +263,7 @@ export function cardPage(locale: Locale, css: string): string {
 <html lang="${locale}" data-theme="light">
 <head><meta charset="utf-8"><style>${css}${CARD_STYLE}</style></head>
 <body class="og" data-scene="home">
-<div class="ground" aria-hidden="true"><i class="home"></i><i class="shade"></i><i class="light"></i></div>
+<div class="ground" aria-hidden="true"><i class="home"></i><i class="tex"><i class="shade"></i><i class="light"></i></i></div>
 <section class="hero">
   <p class="brand">${logo()}${SUITE_NAME}</p>
   <h1><span>${copy.hero.stop}</span><span class="line">${copy.hero.your} <span class="swap"><span class="words"><span class="word">${copy.hero.data}</span></span></span></span></h1>

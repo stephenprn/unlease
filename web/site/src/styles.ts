@@ -43,12 +43,14 @@ body:not([data-scene='home']){--muted:color-mix(in srgb,var(--ink) 76%,transpare
 /* The ground: the scene's ink, a grainy shade rising from one corner and a grainy light from the other.
    Still layers of their own: scrolling never paints them again, and a scene only fades its colour. */
 .ground{position:fixed;inset:0;z-index:-1;background-color:var(--g-top);transition:background-color .6s ease;contain:strict}
-.ground>i,.ground::after{position:absolute;inset:0;will-change:transform}
-.ground .home{background:linear-gradient(var(--home-top),var(--home-bottom));transition:opacity .6s ease}
+.ground i{position:absolute;inset:0}
+/* Three layers in all: the scene's colour (a flat fill, cheap to fade), the home's gradient (fades by opacity alone), and the textures, drawn once into a layer of their own. */
+.ground .home{background:linear-gradient(var(--home-top),var(--home-bottom));transition:opacity .6s ease;will-change:opacity}
+.ground .tex{will-change:transform}
 body:not([data-scene='home']) .ground .home{opacity:0}
 .ground .shade{background:radial-gradient(90% 90% at 104% 108%,rgba(0,0,0,.62),transparent 78%);opacity:var(--speck);-webkit-mask:url(speck.png) 0 0/256px 256px;mask:url(speck.png) 0 0/256px 256px}
 .ground .light{background:radial-gradient(80% 80% at -6% -10%,rgba(255,255,255,.6),transparent 85%);opacity:var(--glow);-webkit-mask:url(speck.png) 128px 64px/256px 256px;mask:url(speck.png) 128px 64px/256px 256px}
-.ground::after{content:'';background:url(ground-grain.png) 0 0/256px 256px;opacity:var(--grain)}
+.ground .tex::after{content:'';position:absolute;inset:0;background:url(ground-grain.png) 0 0/256px 256px;opacity:var(--grain)}
 p,h1,h2,h3,ul,ol,figure{margin:0;padding:0}ul,ol{list-style:none}a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit}
 a:focus-visible,button:focus-visible,summary:focus-visible,pre:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:8px}
@@ -177,7 +179,7 @@ ${each(app => {
 .stage{z-index:0;grid-column:2;grid-row:1 / span ${SITE_APPS.length};position:sticky;top:0;height:100vh;align-self:start;display:grid;place-items:center;padding-top:72px;--f:var(--g-top)}
 .scene{position:relative;width:min(100%,560px);height:min(80vh,760px);display:grid;place-items:center}
 .clip{position:absolute;inset:0;clip-path:inset(-100vh -100vw -100vh -34%)}
-.forms{position:absolute;inset:0;will-change:transform;transform:translate3d(calc(var(--mx,0) * -10px),calc(var(--my,0) * -10px + var(--p,0) * -40px),0) rotate(calc(var(--p,0) * 5deg));transition:transform .5s var(--out)}
+.forms{position:absolute;inset:0}
 /* The giant forms are printed, not drawn: the paper shows through their ink here and there. */
 .form-big{position:absolute;opacity:0;transform:scale(.84) rotate(-18deg);transition:opacity .25s ease,transform .5s var(--out);-webkit-mask:url(tooth.png) 0 0/256px 256px;mask:url(tooth.png) 0 0/256px 256px}
 ${each(app => `.form-${app.key}{width:${app.formAt.size}%;left:${app.formAt.x}%;top:${app.formAt.y}%}
@@ -190,22 +192,33 @@ body[data-scene='${app.key}'] .form-${app.key}{opacity:.6;transform:none;transit
 ${SITE_APPS.flatMap(app =>
   app.pieces.map(
     (piece, index) => `.pc-${app.key}-${index}{left:${piece.x}%;top:${piece.y}%;width:${piece.width}%;--rot:${piece.turn}deg}
-body[data-scene='${app.key}'] .pc-${app.key}-${index}{opacity:1;visibility:visible;will-change:transform;transform:translate3d(calc(var(--mx,0) * var(--d) * 1px),calc(var(--my,0) * var(--d) * 1px + var(--p,0) * var(--d) * -2.4px),0) rotate(var(--rot));transition:opacity .3s ease ${160 + index * 90}ms,transform .9s var(--spring) ${160 + index * 90}ms,visibility 0s}`,
+body[data-scene='${app.key}'] .pc-${app.key}-${index}{opacity:1;visibility:visible;transform:rotate(var(--rot));transition:opacity .3s ease ${160 + index * 90}ms,transform .9s var(--spring) ${160 + index * 90}ms,visibility 0s}`,
   ),
 ).join('\n')}
 @keyframes bob{from{translate:0 -5px}to{translate:0 6px}}
+/* The scroll carries the scene's form and pieces, each by its depth: animations on the sections' view
+   timelines, which the compositor plays as the page scrolls, with no script and no restyle per frame.
+   \`translate\` and \`rotate\` here, so the entrances keep \`transform\` to themselves. Without view
+   timelines the scene simply holds still. */
+@supports (animation-timeline:view()){
+  .apps{timeline-scope:${SITE_APPS.map(app => `--${app.key}`).join(',')}}
+  /* Only the scene in view moves: each animated element is a layer of its own for the GPU, so the six
+     scenes out of sight carry none. */
+  ${each(app => `#${app.key}{view-timeline:--${app.key} block}body[data-scene='${app.key}'] .form-${app.key}{animation:sway linear both;animation-timeline:--${app.key}}${[0, 1, 2].map(index => `body[data-scene='${app.key}'] .pc-${app.key}-${index}`).join(',')}{animation:drift linear both;animation-timeline:--${app.key}}`)}
+  @keyframes sway{from{translate:0 40px;rotate:-5deg}to{translate:0 -40px;rotate:5deg}}
+  @keyframes drift{from{translate:0 calc(var(--d) * 2.4px)}to{translate:0 calc(var(--d) * -2.4px)}}
+}
 /* Only the pieces in view float: a loop keeps running, and costing, on what cannot be seen. */
 ${scenes('.pc-$-0>svg')},${scenes('.pc-$-1>svg')},${scenes('.pc-$-2>svg')}{animation:bob 5s ease-in-out infinite alternate}.pc.d1>svg{animation-duration:7s}.pc.d3>svg{animation-duration:4.2s;animation-delay:-2s}.pc.d4>svg{animation-duration:6s;animation-delay:-1s}
 /* What moves inside a drawing: the alarm's hands, the sun's rays, the news coming in, a tick and a line drawing themselves, a week's days. */
 .hand{transform-box:view-box;transform-origin:120px 142px}
 @keyframes turn{to{transform:rotate(360deg)}}
-@keyframes spin{to{rotate:360deg}}
 .hour{transform:rotate(-58deg)}.minute{transform:rotate(64deg)}
 body[data-scene='clock'] .pc .minute,.tile:hover .minute,.tile.up .minute{animation:turn 5s linear infinite}
 body[data-scene='clock'] .pc .hour,.tile:hover .hour,.tile.up .hour{animation:turn 60s linear infinite}
 .rays{transform-box:view-box;transform-origin:200px 200px}
 .tile:hover .rays,.tile.up .rays{animation:turn 40s linear infinite}
-body[data-scene='clock'] .form-clock{animation:spin 70s linear infinite}
+body[data-scene='clock'] .form-clock .rays{animation:turn 40s linear infinite}
 @keyframes wave{0%{opacity:0;transform:scale(.86)}35%{opacity:1}100%{opacity:1;transform:none}}
 .wave{transform-box:view-box;transform-origin:70px 330px}
 body[data-scene='radar'] .wave{animation:wave 2.6s var(--out) infinite}
@@ -218,7 +231,7 @@ ${[0, 1, 2, 3, 4, 5, 6].map(day => `.n${day}{transition-delay:${150 + day * 70}m
 @keyframes today{50%{transform:scale(1.12)}}
 body[data-scene='agenda'] .n3{animation:today 2.4s ease-in-out 1.2s infinite}
 /* The phone is sized by its screen, which keeps the capture's own proportions: nothing of the app is cropped. */
-.phone{position:relative;z-index:2;will-change:transform;width:calc(min(74vh,700px) * .4614);border-radius:calc(min(74vh,700px)*.064);padding:calc(min(74vh,700px)*.012);background:${INK};box-shadow:var(--lift);transform:translate3d(calc(var(--mx,0) * 6px),calc(var(--my,0) * 6px),0) rotate(calc(var(--p,0) * -2deg));transition:transform .5s var(--out)}
+.phone{position:relative;z-index:2;width:calc(min(74vh,700px) * .4614);border-radius:calc(min(74vh,700px)*.064);padding:calc(min(74vh,700px)*.012);background:${INK};box-shadow:var(--lift)}
 [data-theme='dark'] .phone{background:#0B0A0A;outline:1px solid rgba(249,244,237,.16)}
 .screens{position:relative;aspect-ratio:1280/2856;border-radius:calc(min(74vh,700px)*.052);overflow:hidden;background:var(--paper)}
 .screen{position:absolute;inset:0;background-size:cover;background-position:top;opacity:0;transform:translateY(24px) scale(.98);transition:opacity .35s ease,transform .5s var(--out)}
@@ -256,6 +269,8 @@ ${LOCALES.map(locale => { const at = locale === 'en' ? '' : `[lang='${locale}'] 
 
 /* What it holds to: four lines. */
 .band{max-width:1360px;margin:0 auto;padding:clamp(88px,14vh,160px) var(--side)}
+/* Below the apps, each section is laid out and painted only near the window; its last size holds its place. */
+.band,.foot{content-visibility:auto;contain-intrinsic-size:auto 900px}
 .band>h2,.run h2,.both h2{font-size:clamp(40px,5.4vw,76px);font-weight:700;letter-spacing:-.035em;line-height:1;max-width:12em;text-wrap:balance}
 .holds{margin-top:clamp(36px,6vh,64px);border-top:1px solid var(--outline)}
 .holds li{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr);gap:16px 28px;align-items:center;padding:clamp(20px,3.2vh,32px) 0;border-bottom:1px solid var(--outline)}
@@ -356,6 +371,7 @@ html:not(.js) .slip button{display:none}
   .js .app>*,.js .app h2 .l,.screen,.form-big,.pc,.tile,.tile .form,.tile .piece,.forms,.phone,.word,.btn,.chip,.js .dot,.logo-l,.logo-r{transition:opacity .3s ease!important}
   .js .app>*,.js .app h2 .l,.forms,.phone,.word,.btn,.chip,.tile .form,.tile .piece,.js .dot,.window{transform:none!important}
   .turn{transition:none}
+  .form-big,.pc{animation:none!important}
   .js .draw{stroke-dashoffset:0}
 }
 `;
