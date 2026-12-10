@@ -214,9 +214,10 @@ ${scenes('.form-$ .dot')},.js .tile .dot,.js .app-phone .dot{transform:none}
 ${[0, 1, 2, 3, 4, 5, 6].map(day => `.n${day}{transition-delay:${150 + day * 70}ms}`).join('')}
 @keyframes today{50%{transform:scale(1.12)}}
 body[data-scene='agenda'] .n3{animation:today 2.4s ease-in-out 1.2s infinite}
-.phone{position:relative;z-index:2;will-change:transform;height:min(74vh,700px);aspect-ratio:1280/2856;border-radius:calc(min(74vh,700px)*.064);padding:calc(min(74vh,700px)*.012);background:${INK};box-shadow:var(--lift);transform:translate3d(calc(var(--mx,0) * 6px),calc(var(--my,0) * 6px),0) rotate(calc(var(--p,0) * -2deg));transition:transform .5s var(--out)}
+/* The phone is sized by its screen, which keeps the capture's own proportions: nothing of the app is cropped. */
+.phone{position:relative;z-index:2;will-change:transform;width:calc(min(74vh,700px) * .4614);border-radius:calc(min(74vh,700px)*.064);padding:calc(min(74vh,700px)*.012);background:${INK};box-shadow:var(--lift);transform:translate3d(calc(var(--mx,0) * 6px),calc(var(--my,0) * 6px),0) rotate(calc(var(--p,0) * -2deg));transition:transform .5s var(--out)}
 [data-theme='dark'] .phone{background:#0B0A0A;outline:1px solid rgba(249,244,237,.16)}
-.screens{position:relative;height:100%;border-radius:calc(min(74vh,700px)*.052);overflow:hidden;background:var(--paper)}
+.screens{position:relative;aspect-ratio:1280/2856;border-radius:calc(min(74vh,700px)*.052);overflow:hidden;background:var(--paper)}
 .screen{position:absolute;inset:0;background-size:cover;background-position:top;opacity:0;transform:translateY(24px) scale(.98);transition:opacity .35s ease,transform .5s var(--out)}
 ${each(app =>
   LOCALES.map(locale => {
@@ -335,7 +336,7 @@ html:not(.js) .slip button{display:none}
   .app{min-height:100vh;min-height:100svh;padding:72px 0 64px;justify-content:flex-start}
   .app-phone{display:grid;place-items:center;position:relative;align-self:stretch;height:500px;margin-bottom:40px;--f:var(--a-field)}
   .app-phone .form-big{position:absolute;opacity:.6;transform:none;filter:none;width:118%;left:8%;top:6%}
-  .app-phone .phone{height:470px;border-radius:30px;padding:6px;transform:none}.app-phone .screens{border-radius:25px}
+  .app-phone .phone{width:217px;border-radius:30px;padding:6px;transform:none}.app-phone .screens{border-radius:25px}
   .app-phone .screen{opacity:1;transform:none}
   .both{grid-template-columns:1fr}.window{transform:none}
   .holds li{grid-template-columns:auto minmax(0,1fr)}.holds p{grid-column:1 / -1}
