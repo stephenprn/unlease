@@ -1,15 +1,19 @@
 /**
  * The website's screens, into `site/public/screens/`, from the dev-only demo (`?demo`), by day and at
  * night, in English and in French:
- *  - `phones`: each app on a phone-sized window, in the colours the site gives it (`site/src/apps.ts`:
- *    a colour and a ground a person could pick in Réglages);
+ *  - `phones`: each app on the phone, from captures taken on an Android phone (`--from <folder>`, one
+ *    PNG per app, theme and language: `<path>-<light|dark>-<en|fr>.png`, `path` as in `looks()`),
+ *    scaled to `PHONE_WIDTH` and written as WebP. Take them with the `.dev` apps on a local server
+ *    filled with the demo (`tools/demo/seed-server.ts`), each app in the colours the site gives it
+ *    (`site/src/apps.ts`: a colour and a ground a person can pick in Réglages), the status bar in
+ *    SystemUI's demo mode (`mobile/README.md`);
  *  - `wide`: the first app in a desktop window (`wide-…`), for « on your phone, and in any browser »;
  *  - `cards`: the picture a shared link shows, per language (`site/public/card-*.jpg`), and the icon a
  *    phone keeps on its home screen (`site/public/touch-icon.png`), from the site's own drawing.
  * Run it again when an app's home changes.
  *
- *   npm run site-screens -w web               # both
- *   npm run site-screens -w web -- wide       # one kind, the other kept
+ *   npm run site-screens -w web -- wide cards                      # the kinds named, the others kept
+ *   npm run site-screens -w web -- phones --from ~/captures        # the phone's captures
  *   CHROMIUM_PATH=/path/to/chromium npm run site-screens -w web   # another Chromium than Playwright's own
  */
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -24,13 +28,15 @@ const drawn = textures();
 
 const WEB = fileURLToPath(new URL('..', import.meta.url));
 const OUT = `${WEB}site/public/screens/`;
-const SIZE = { width: 390, height: 844 };
+/** The width the phone's captures are kept at: twice the largest phone the page draws. */
+const PHONE_WIDTH = 780;
+const FROM = process.argv.includes('--from') ? process.argv[process.argv.indexOf('--from') + 1] : null;
 const WIDE = { width: 1280, height: 800 };
 const PUBLIC = `${WEB}site/public/`;
-const KINDS = ['phones', 'wide', 'cards'].filter(kind => process.argv.length < 3 || process.argv.includes(kind));
+const KINDS = ['phones', 'wide', 'cards'].filter(kind => process.argv.includes(kind));
+if (KINDS.length === 0) throw new Error('name the kinds to take: phones (with --from), wide, cards');
+if (KINDS.includes('phones') && !FROM) throw new Error('phones are captured on a phone: --from <folder of PNG captures>');
 const QUALITY = 0.8;
-/** Where an app's most telling screen is, when it is not its home. */
-const PLACES = { pages: '/pages/demo-page-lisbonne' };
 
 const server = await createServer({ root: WEB, logLevel: 'error', server: { port: 0, host: '127.0.0.1' } });
 await server.listen();
@@ -68,19 +74,21 @@ try {
   }
   // A page of the browser's own turns each capture into WebP: no image library needed.
   const press = await browser.newPage();
-  const toWebp = png =>
+  const toWebp = (png, width = 0) =>
     press.evaluate(
-      async ([data, quality]) => {
+      async ([data, quality, wanted]) => {
         const image = new Image();
         image.src = `data:image/png;base64,${data}`;
         await image.decode();
         const canvas = document.createElement('canvas');
-        canvas.width = image.width;
-        canvas.height = image.height;
-        canvas.getContext('2d').drawImage(image, 0, 0);
+        canvas.width = wanted || image.width;
+        canvas.height = Math.round((image.height * canvas.width) / image.width);
+        const context = canvas.getContext('2d');
+        context.imageSmoothingQuality = 'high';
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
         return canvas.toDataURL('image/webp', quality).split(',')[1];
       },
-      [png.toString('base64'), QUALITY],
+      [png.toString('base64'), QUALITY, width],
     );
   for (const locale of LOCALES) {
     for (const theme of ['light', 'dark']) {
@@ -96,24 +104,9 @@ try {
         await context.close();
       }
       for (const look of KINDS.includes('phones') ? looks() : []) {
-        const context = await browser.newContext({ viewport: SIZE, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: theme, locale: locale === 'fr' ? 'fr-FR' : 'en-GB' });
-        const page = await context.newPage();
-        const address = `${origin}${PLACES[look.path] ?? `/${look.path}/`}?demo&lang=${locale}`;
-        await page.goto(address, { waitUntil: 'networkidle' });
-        // The app's own look, as its Réglages would store it, beside the device's settings.
-        await page.evaluate(
-          ([id, value]) => {
-            const settings = Object.keys(localStorage).find(key => key.endsWith('.settings'));
-            if (!settings) throw new Error('no device settings in this page');
-            localStorage.setItem(`${settings.slice(0, -'.settings'.length)}.look.${id}`, value);
-          },
-          [look.id, JSON.stringify({ theme, appearance: { primary: look.primary, accent: look.accent, ground: { kind: 'preset', key: look.ground }, grain: true, ownColor: null, ownGradient: null } })],
-        );
-        await page.reload({ waitUntil: 'networkidle' });
-        await page.waitForTimeout(1500);
-        writeFileSync(`${OUT}${look.path}-${theme}-${locale}.webp`, Buffer.from(await toWebp(await page.screenshot()), 'base64'));
-        console.log(`${look.path}-${theme}-${locale}.webp`);
-        await context.close();
+        const name = `${look.path}-${theme}-${locale}`;
+        writeFileSync(`${OUT}${name}.webp`, Buffer.from(await toWebp(readFileSync(`${FROM}/${name}.png`), PHONE_WIDTH), 'base64'));
+        console.log(`${name}.webp`);
       }
     }
   }
