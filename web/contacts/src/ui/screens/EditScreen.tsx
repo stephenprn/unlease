@@ -23,7 +23,7 @@ import { addressPlace } from '@unlease/contacts/services/addresses';
 import { birthdayFieldText, birthdayMonthFirst, formatBirthday, readBirthday, readTypedBirthday, writeBirthday } from '@unlease/contacts/services/birthdays';
 import { birthdayProblem, emailProblem, emptyContactProblem } from '@unlease/contacts/services/checks';
 import { settleDate, typeDate } from '@unlease/core/services/dateTyping';
-import { numberParts, writtenNumber, type NumberParts } from '@unlease/contacts/services/phones';
+import { fitNumber, insertedAtOnce, numberParts, pastedNumber, writtenNumber, type NumberParts } from '@unlease/contacts/services/phones';
 
 import { draftOf, emptyDraft, isEmptyDraft, newAddress, newEmail, newPhone, type ContactDraft } from '../../app/drafts';
 import { keepPhoto, pickPhoto } from '../../app/media/photos';
@@ -200,14 +200,24 @@ function ContactForm({ id, initial: given, initialNote, title }: { id: string | 
   const dirty = JSON.stringify({ draft, codes, note, birthday: birthdayText }) !== start;
   const codeOf = (rowId: string): string | null => (rowId in codes ? codes[rowId]! : fallback);
   const setCode = (rowId: string, region: string | null): void => setCodes(current => ({ ...current, [rowId]: region }));
+  // A number pasted is fitted to the field at once: its own code to the picker, the rest cleaned (`fitNumber`).
+  const typeNumber = (phone: PhoneEntry, number: string): void => {
+    if (!insertedAtOnce(phone.number, number)) {
+      set({ phones: replaced(draft.phones, phone.id, { number }) });
+      return;
+    }
+    const fitted = fitNumber(number, codeOf(phone.id));
+    if (fitted.region !== codeOf(phone.id)) setCode(phone.id, fitted.region);
+    set({ phones: replaced(draft.phones, phone.id, { number: fitted.rest }) });
+  };
   // A number typed with its own code (« +44 20… ») gives it to the picker when the field is left.
   const takeCode = (phone: PhoneEntry): void => {
-    const typed = phone.number.trim();
+    const typed = pastedNumber(phone.number);
     if (!typed.startsWith('+') && !/^00[1-9]/.test(typed)) return;
-    const parts = numberParts(typed, codeOf(phone.id));
-    if (!parts.region) return;
-    setCode(phone.id, parts.region);
-    set({ phones: replaced(draft.phones, phone.id, { number: parts.rest }) });
+    const fitted = fitNumber(typed, codeOf(phone.id));
+    if (fitted.region === codeOf(phone.id) && fitted.rest === typed) return;
+    setCode(phone.id, fitted.region);
+    set({ phones: replaced(draft.phones, phone.id, { number: fitted.rest }) });
   };
   const unsaved = useUnsaved(dirty, { page: id ? paths.contact(id) : paths.contacts });
 
@@ -256,7 +266,7 @@ function ContactForm({ id, initial: given, initialNote, title }: { id: string | 
             kind="tel"
             className={styles.entryNumber}
             value={phone.number}
-            onChange={number => set({ phones: replaced(draft.phones, phone.id, { number }) })}
+            onChange={number => typeNumber(phone, number)}
             onBlur={() => takeCode(phone)}
             ariaLabel={t('Number {index}', { index: index + 1 })}
             placeholder={tc('phone', 'Number')}

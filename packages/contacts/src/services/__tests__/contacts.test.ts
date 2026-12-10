@@ -5,7 +5,7 @@ import { emptyContact, type Contact } from '../../models/contacts';
 import { addressLine, mapsUrl } from '../addresses';
 import { ageToday, birthdayFieldText, birthdayGroups, birthdayMonthFirst, birthdayWhen, formatBirthday, readBirthday, readTypedBirthday, upcomingBirthdays } from '../birthdays';
 import { contactName, groupLetter, initials, sortContacts } from '../names';
-import { callNumber, composeNumber, dialNumber, internationalDigits, numberParts, regionOf, samePhone, shownNumber, smsHref, telHref, whatsappUrl, writtenNumber } from '../phones';
+import { callNumber, composeNumber, dialNumber, fitNumber, insertedAtOnce, internationalDigits, numberParts, pastedNumber, regionOf, samePhone, shownNumber, smsHref, telHref, whatsappUrl, writtenNumber } from '../phones';
 import { searchContacts } from '../search';
 
 const person = (fields: Partial<Contact>): Contact => ({ ...emptyContact(fields.id ?? 'x', fields.createdAt ?? 0), ...fields });
@@ -74,6 +74,33 @@ describe('phones', () => {
     expect(dialNumber('3631', 'FR')).toBe('3631');
     expect(telHref('06 12 34 56 78', 'FR')).toBe('tel:+33612345678');
     expect(smsHref('06 12 34 56 78', 'FR')).toBe('sms:+33612345678');
+  });
+
+  it('fits a pasted number to the field beside its code', () => {
+    // Its own code goes to the picker, whatever was picked.
+    expect(fitNumber('+33 6 12 34 56 78', 'BE')).toEqual({ region: 'FR', rest: '6 12 34 56 78' });
+    expect(fitNumber('0033 6 12 34 56 78', 'FR')).toEqual({ region: 'FR', rest: '6 12 34 56 78' });
+    expect(fitNumber('+33 (0)6 12 34 56 78', 'FR')).toEqual({ region: 'FR', rest: '6 12 34 56 78' });
+    expect(fitNumber('+44 20 7946 0958', 'FR')).toEqual({ region: 'GB', rest: '20 7946 0958' });
+    // Copied from WhatsApp or Android's contacts: hidden direction marks and a narrow space.
+    expect(fitNumber('\u202a+33\u00a06 12 34 56 78\u202c', 'FR')).toEqual({ region: 'FR', rest: '6 12 34 56 78' });
+    expect(fitNumber('tel:+33612345678', null)).toEqual({ region: 'FR', rest: '6 12 34 56 78' });
+    // A national number loses the prefix its code replaces; bare digits come in pairs where numbers are written so.
+    expect(fitNumber('06 12 34 56 78', 'FR')).toEqual({ region: 'FR', rest: '6 12 34 56 78' });
+    expect(fitNumber('0612345678', 'FR')).toEqual({ region: 'FR', rest: '6 12 34 56 78' });
+    expect(fitNumber('06 12 34 56 78', 'IT')).toEqual({ region: 'IT', rest: '06 12 34 56 78' });
+    expect(fitNumber('(416) 555-0100', 'CA')).toEqual({ region: 'CA', rest: '(416) 555-0100' });
+    // What cannot be placed stays as written, the picker as it was.
+    expect(fitNumber('06 12 34 56 78', null)).toEqual({ region: null, rest: '06 12 34 56 78' });
+    expect(fitNumber('+376 312 345', 'FR')).toEqual({ region: 'FR', rest: '+376 312 345' });
+    expect(fitNumber('*123#', 'FR')).toEqual({ region: 'FR', rest: '*123#' });
+    expect(fitNumber('3615', 'FR')).toEqual({ region: 'FR', rest: '3615' });
+    expect(pastedNumber('  \u200e+33 6 12  34 56 78\u200f ')).toBe('+33 6 12 34 56 78');
+    expect(insertedAtOnce('', '+33 6 12 34 56 78')).toBe(true);
+    expect(insertedAtOnce('06 1', '06 12')).toBe(false);
+    expect(insertedAtOnce('06 12', '06 1')).toBe(false);
+    // Pasted over the whole field, shorter than what it replaced.
+    expect(insertedAtOnce('06 12 34 56 78', '+33612345678')).toBe(true);
   });
 
   it('splits a number for the form and writes it back with its code', () => {

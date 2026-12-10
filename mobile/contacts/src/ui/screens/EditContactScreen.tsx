@@ -25,7 +25,7 @@ import { ADDRESS_KINDS, CONTACTS_TEXT_LIMITS, CONTACT_LIMITS, EMAIL_KINDS, PHONE
 import { birthdayFieldText, birthdayMonthFirst, formatBirthday, readBirthday, readTypedBirthday, writeBirthday } from '@unlease/contacts/services/birthdays';
 import { birthdayProblem, emailProblem, emptyContactProblem } from '@unlease/contacts/services/checks';
 import { addressPlace, phoneKindName, placeKindName } from '@unlease/contacts/services/addresses';
-import { CALLING_CODES, numberParts, writtenNumber, type NumberParts } from '@unlease/contacts/services/phones';
+import { CALLING_CODES, fitNumber, insertedAtOnce, numberParts, pastedNumber, writtenNumber, type NumberParts } from '@unlease/contacts/services/phones';
 import type { Place } from '@unlease/core/sync/places';
 import { useContact } from '@app/hooks/useContacts';
 import { handedDraft } from '@app/handedContact';
@@ -238,14 +238,24 @@ export function EditContactScreen({ navigation, route }: ScreenProps<'Edit'>) {
   const updateEntry = <L extends 'phones' | 'emails' | 'addresses'>(list: L, id: string, patch: Partial<ContactDraft[L][number]>): void =>
     setDraft(before => ({ ...before, [list]: (before[list] as readonly { id: string }[]).map(entry => (entry.id === id ? { ...entry, ...patch } : entry)) }));
   const removeEntry = (list: 'phones' | 'emails' | 'addresses', id: string): void => setDraft(before => ({ ...before, [list]: (before[list] as readonly { id: string }[]).filter(entry => entry.id !== id) }));
+  // A number pasted is fitted to the field at once: its own code to the chip, the rest cleaned (`fitNumber`).
+  const typeNumber = (phone: PhoneEntry, number: string): void => {
+    if (!insertedAtOnce(phone.number, number)) {
+      updateEntry('phones', phone.id, { number });
+      return;
+    }
+    const fitted = fitNumber(number, codeOf(phone.id));
+    if (fitted.region !== codeOf(phone.id)) setCodes(before => ({ ...before, [phone.id]: fitted.region }));
+    updateEntry('phones', phone.id, { number: fitted.rest });
+  };
   // A number typed with its own code (« +44 20… ») gives it to the chip when the field is left.
   const takeCode = (phone: PhoneEntry): void => {
-    const number = phone.number.trim();
+    const number = pastedNumber(phone.number);
     if (!number.startsWith('+') && !/^00[1-9]/.test(number)) return;
-    const parts = numberParts(number, codeOf(phone.id));
-    if (!parts.region) return;
-    setCodes(before => ({ ...before, [phone.id]: parts.region }));
-    updateEntry('phones', phone.id, { number: parts.rest });
+    const fitted = fitNumber(number, codeOf(phone.id));
+    if (fitted.region === codeOf(phone.id) && fitted.rest === number) return;
+    setCodes(before => ({ ...before, [phone.id]: fitted.region }));
+    updateEntry('phones', phone.id, { number: fitted.rest });
   };
 
   const save = (): void => {
@@ -333,7 +343,7 @@ export function EditContactScreen({ navigation, route }: ScreenProps<'Edit'>) {
                     kind="tel"
                     field={form.field(`phone:${phone.id}`)}
                     value={phone.number}
-                    onChangeText={value => updateEntry('phones', phone.id, { number: value })}
+                    onChangeText={value => typeNumber(phone, value)}
                     onBlur={() => takeCode(phone)}
                     placeholder={tc('phone', 'Number')}
                     accessibilityLabel={tc('phone', 'Number')}

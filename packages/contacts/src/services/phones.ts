@@ -155,6 +155,58 @@ export function composeNumber(region: string | null, rest: string): string {
 }
 
 /**
+ * Marks a copied number carries that no one sees: WhatsApp and Android's contacts wrap a number in
+ * direction marks (U+202A … U+202C), and a soft hyphen or a zero-width space can ride along.
+ */
+const INVISIBLE = /[\u00ad\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g;
+
+/** A number copied from elsewhere, tidied: its invisible marks and a `tel:` address left out, its odd spaces plain. */
+export function pastedNumber(text: string): string {
+  return text
+    .replace(INVISIBLE, '')
+    .replace(/[\u00a0\u2000-\u200a\u202f\u205f\u3000]/g, ' ')
+    .trim()
+    .replace(/^tel:\s*/i, '')
+    .replace(/\s+/g, ' ');
+}
+
+/** Regions whose national numbers are written in pairs after their first digit: `6 12 34 56 78`. */
+const PAIRED = new Set(['FR', 'MC', 'RE', 'GP', 'MQ', 'GF']);
+
+/**
+ * A number pasted into a contact form's field (or the field just left), fitted to it: the field holds
+ * what comes after the code picked beside it. One that says its code (`+33 6…`, `0033 6…`, `+33 (0)6…`,
+ * copied from WhatsApp with its hidden marks) gives that code to the picker and keeps the rest; a
+ * national one (`06 12 34 56 78`) loses the prefix the picked code replaces. Bare digits in a region
+ * written in pairs come grouped (`612345678` -> `6 12 34 56 78`). A code this list does not know, a
+ * short number or `*123#` stays as written, its picker as it was.
+ */
+export function fitNumber(typed: string, region: string | null): NumberParts {
+  const clean = pastedNumber(typed);
+  const parts = numberParts(composeNumber(region, clean), region);
+  // An unknown code keeps the picker as it was: the whole number stays in the field.
+  if (parts.region === null) return { region, rest: clean };
+  const rest = parts.rest.replace(/^\(\s*0\s*\)[\s.\-/]*/, '');
+  const grouped = PAIRED.has(parts.region) && /^[1-9]\d{8}$/.test(rest) ? rest.replace(/^(\d)(\d\d)(\d\d)(\d\d)(\d\d)$/, '$1 $2 $3 $4 $5') : rest;
+  return { region: parts.region, rest: grouped };
+}
+
+/**
+ * Whether a field's change put several characters in at once (a paste, an autofill, a suggestion
+ * taken) rather than a key typed: such a number is fitted at once (`fitNumber`), a typed one when
+ * its field is left.
+ */
+export function insertedAtOnce(before: string, after: string): boolean {
+  // What changed lies between what both share at their start and at their end: a paste over a selection counts too.
+  const most = Math.min(before.length, after.length);
+  let start = 0;
+  while (start < most && before[start] === after[start]) start += 1;
+  let end = 0;
+  while (end < most - start && before[before.length - 1 - end] === after[after.length - 1 - end]) end += 1;
+  return after.length - start - end >= 2;
+}
+
+/**
  * The number a contact form writes for a row that opened as `opened` (its stored number and its
  * parts): as stored while its code and its rest are as they opened, so a number nobody touched is
  * never rewritten; else `composeNumber` (a new row, a number edited, a code picked).
