@@ -15,11 +15,11 @@ import { showSnack, showUndo } from '@shared/app/store/ui';
 import { Button } from '@shared/ui/components/Button';
 import { Confirm } from '@shared/ui/components/Dialog';
 import { EmptyState } from '@shared/ui/components/EmptyState';
-import { Icon } from '@shared/ui/components/Icon';
 import { IconButton } from '@shared/ui/components/IconButton';
 import { PageHead } from '@shared/ui/navigation/PageHead';
 import { deleteForGood, emptyBin, restoreSubject } from '../../app/store/actions';
 import { useRadarStore } from '../../app/store/library';
+import { SubjectMark } from '../features/SubjectMark';
 import styles from '../radar.module.css';
 
 export function BinScreen() {
@@ -46,7 +46,7 @@ export function BinScreen() {
           <ul className={styles.binList}>
             {binned.map(subject => (
               <li key={subject.id} className={`${styles.binRow} paper`}>
-                <Icon name="newspaper" size={24} />
+                <SubjectMark subject={subject} size={24} />
                 <span className={styles.resultText}>
                   <span className="t-body-strong">{subject.title}</span>
                   <span className="t-meta">{t('Binned {when}', { when: formatRelative(subject.trashedAt ?? now, now) })}</span>

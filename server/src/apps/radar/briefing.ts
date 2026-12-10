@@ -8,6 +8,7 @@ import type { BetaContentBlock, MessageCreateParamsNonStreaming } from '@anthrop
 import type { Locale } from '@unlease/core/i18n';
 import { instantToWall } from '@unlease/calendar/services/time';
 import { BRIEFING_LIMITS, type Briefing, type BriefingDate, type BriefingPoint, type BriefingSource } from '@unlease/radar/models/briefing';
+import { SUBJECT_LIMITS } from '@unlease/radar/models/subject';
 import type { Effort } from '../../config';
 import { FALLBACK_BETA, LANGUAGE_NAMES, ModelError, MODULE_MAX_TOKENS, supportsServerFallback, webFetchTool, webSearchTool, type ClaudeClient } from '../../claude/client';
 import type { CallUsage } from '../../claude/usage';
@@ -27,6 +28,8 @@ export interface RadarSearch {
   readonly now: number;
   /** The person's zone (`Europe/Paris`); '' the server's. */
   readonly timeZone: string;
+  /** The subject has no emoji yet: Claude picks one with the search. */
+  readonly pickEmoji: boolean;
 }
 
 /** What a briefing says, before it is a record. */
@@ -37,6 +40,8 @@ export interface Found {
   readonly points: readonly BriefingPoint[];
   readonly sources: readonly BriefingSource[];
   readonly dates: readonly BriefingDate[];
+  /** The subject's emoji, when one was asked and the answer holds one. */
+  readonly emoji: string | null;
 }
 
 const wall = (instant: number, zone: string): string => instantToWall(instant, zone).replace('T', ' ');
@@ -57,6 +62,7 @@ export function buildRadarRequest(search: RadarSearch, model: string, effort: Ef
     };
     lines.push(`<previous>\n${JSON.stringify(previous)}\n</previous>`);
   }
+  if (search.pickEmoji) lines.push('Emoji: pick one.');
   return {
     model,
     max_tokens: MODULE_MAX_TOKENS,
@@ -117,6 +123,19 @@ export function foundAddresses(content: readonly BetaContentBlock[]): Set<string
   return found;
 }
 
+/** Emoji that say nothing of a subject: news itself, a search. */
+const BLAND_EMOJI = new Set(['📰', '🗞️', '🗞', '🔍', '🔎']);
+const segmenter = new Intl.Segmenter('en', { granularity: 'grapheme' });
+
+/** One emoji, as a subject's: a single grapheme that draws as a picture (a flag's pair, a keycap and a sequence included), never a bland one. */
+export function readEmoji(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const emoji = value.trim();
+  if (!emoji || emoji.length > SUBJECT_LIMITS.emoji || BLAND_EMOJI.has(emoji)) return null;
+  if ([...segmenter.segment(emoji)].length !== 1) return null;
+  return /\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|\u20e3/u.test(emoji) ? emoji : null;
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const words = (value: unknown, max: number): string => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -128,7 +147,8 @@ const HOUR = /^([01]\d|2[0-3]):[0-5]\d$/;
  * none is left under them. Null when the answer cannot be read.
  */
 export function readFound(answer: Record<string, unknown>, found: ReadonlySet<string>, today: string): Found | null {
-  if (answer.news === false) return { news: false, important: false, headline: '', points: [], sources: [], dates: [] };
+  const emoji = readEmoji(answer.emoji);
+  if (answer.news === false) return { news: false, important: false, headline: '', points: [], sources: [], dates: [], emoji };
   const headline = words(answer.headline, BRIEFING_LIMITS.headline);
   if (!headline || !Array.isArray(answer.points)) return null;
   const sources: BriefingSource[] = [];
@@ -166,7 +186,7 @@ export function readFound(answer: Record<string, unknown>, found: ReadonlySet<st
     // Only dates to come.
     if (day && title && day >= today) dates.push({ day, time: typeof entry.time === 'string' && HOUR.test(entry.time) ? entry.time : null, title });
   }
-  return { news: true, important: answer.important === true, headline, points, sources, dates };
+  return { news: true, important: answer.important === true, headline, points, sources, dates, emoji };
 }
 
 export interface Searched {

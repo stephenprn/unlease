@@ -8,7 +8,7 @@ import { editedAt, type Fields, type SyncRecord } from '@unlease/core/sync/recor
 import { DAY_PATTERN } from '@unlease/calendar/models/events';
 import { BRIEFING_LIMITS, type Briefing, type BriefingDate, type BriefingPoint, type BriefingSource } from '../models/briefing';
 import { DEFAULT_NOTIFY_AT, type RadarSettings } from '../models/settings';
-import { HOUR_PATTERN, isRefreshRate, SUBJECT_FIELD_DEFAULTS, SUBJECT_STATUSES, type Subject, type SubjectStatus } from '../models/subject';
+import { HOUR_PATTERN, isRefreshRate, SUBJECT_FIELD_DEFAULTS, SUBJECT_LIMITS, SUBJECT_STATUSES, type Subject, type SubjectStatus } from '../models/subject';
 // Declares Radar's record types to the sync before any record is read.
 import './types';
 
@@ -27,6 +27,7 @@ export function subjectFromRecord(record: SyncRecord): Subject {
   return {
     id: record.id,
     title: asString(f.title),
+    emoji: typeof f.emoji === 'string' && f.emoji.trim() ? f.emoji.trim().slice(0, SUBJECT_LIMITS.emoji) : null,
     every: isRefreshRate(f.every) ? f.every : SUBJECT_FIELD_DEFAULTS.every,
     notifyAt: asHour(f.notifyAt),
     notify: typeof f.notify === 'boolean' ? f.notify : SUBJECT_FIELD_DEFAULTS.notify,
@@ -51,6 +52,7 @@ export function subjectFromRecord(record: SyncRecord): Subject {
 export function subjectFields(subject: Pick<Subject, 'title' | 'every' | 'notifyAt' | 'notify' | 'paused' | 'endsOn' | 'lang' | 'createdAt'>): Fields {
   return {
     title: subject.title,
+    emoji: null,
     every: subject.every,
     notifyAt: subject.notifyAt,
     notify: subject.notify,

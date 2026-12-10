@@ -8,7 +8,6 @@ import { useMemo, useState, type AnimationEvent } from 'react';
 
 import { t } from '@unlease/core/i18n';
 import { subjectStates } from '@unlease/radar/services/subjects';
-import type { GlyphName } from '@unlease/design/glyphs';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { Icon } from '@shared/ui/components/Icon';
@@ -18,6 +17,7 @@ import shell from '@shared/ui/navigation/shell.module.css';
 import { goBack, parseRoute, type Arrival, type Route } from '@shared/ui/router';
 import { briefingList, subjectList, useRadarStore } from '../app/store/library';
 import { openNewSubject } from './features/open';
+import { SubjectMark } from './features/SubjectMark';
 import { SubjectEditor } from './features/SubjectEditor';
 import { HOME, isRadarPlace, paths } from './routes';
 import { BinScreen } from './screens/BinScreen';
@@ -75,9 +75,6 @@ export function radarStillThere(route: Route): boolean {
   return subject !== undefined && subject.deletedAt === null && subject.trashedAt === null;
 }
 
-/** A subject's mark in the navigation: what state it is in. */
-const stateGlyph = (paused: boolean, resting: boolean): GlyphName => (paused ? 'pause' : resting ? 'flag' : 'newspaper');
-
 export function RadarNav({ route, onNavigate }: { route: Route; onNavigate: () => void }) {
   const now = useMinute();
   const subjects = useRadarStore(state => state.subjects);
@@ -92,8 +89,15 @@ export function RadarNav({ route, onNavigate }: { route: Route; onNavigate: () =
           key={subject.id}
           to={paths.subject(subject.id)}
           label={subject.title}
-          leading={<NavGlyph name={stateGlyph(subject.paused, resting)} />}
-          trailing={unread ? <span className={styles.navDot} role="img" aria-label={t('New')} /> : undefined}
+          leading={<SubjectMark subject={subject} recede={resting} />}
+          trailing={
+            unread || resting ? (
+              <span className={styles.navState}>
+                {resting ? <Icon name={subject.paused ? 'pause' : 'flag'} size={18} /> : null}
+                {unread ? <span className={styles.navDot} role="img" aria-label={t('New')} /> : null}
+              </span>
+            ) : undefined
+          }
           current={shownId === subject.id}
           onNavigate={onNavigate}
         />

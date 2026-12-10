@@ -81,8 +81,11 @@ export function saveSubject(id: string, draft: SubjectDraft, now: number = Date.
   if (draft.notifyAt !== subject.notifyAt) patch.notifyAt = draft.notifyAt;
   if (draft.notify !== subject.notify) patch.notify = draft.notify;
   if (draft.endsOn !== subject.endsOn) patch.endsOn = draft.endsOn;
-  // New words are searched again at once: the last briefing was about the old ones.
-  if (patch.title !== undefined) patch.refreshAsked = now;
+  // New words are searched again at once, and given an emoji again: the last briefing and its emoji were about the old ones.
+  if (patch.title !== undefined) {
+    patch.refreshAsked = now;
+    patch.emoji = null;
+  }
   if (Object.keys(patch).length > 0) writeLocal([{ type: SUBJECT_TYPE, id, patch }, ...zoneChange()], now);
 }
 

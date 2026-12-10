@@ -36,6 +36,7 @@ import type { Theme } from '@shared/ui/theme/theme';
 import { SHAPES } from '@unlease/design/shapes';
 
 import { BriefingView } from '../features/BriefingView';
+import { SubjectMark } from '../features/SubjectMark';
 import { Drawer, type DrawerPlace } from '../navigation/Drawer';
 import type { ScreenProps } from '../navigation/types';
 
@@ -53,7 +54,8 @@ function Chips({ states, shown, onShow, onNew }: { states: readonly SubjectState
       {states.map(({ subject, unread }) => {
         const on = subject.id === shown;
         return (
-          <Tappable key={subject.id} style={[styles.chip, on ? styles.chipOn : null]} onPress={() => onShow(subject.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={unread ? `${subject.title}, ${t('New')}` : subject.title}>
+          <Tappable key={subject.id} style={[styles.chip, subject.emoji ? styles.chipMarked : null, on ? styles.chipOn : null]} onPress={() => onShow(subject.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={unread ? `${subject.title}, ${t('New')}` : subject.title}>
+            {subject.emoji ? <SubjectMark subject={subject} size={20} /> : null}
             <AppText variant={on ? 'labelStrong' : 'label'} color={on ? theme.color.onActionContainer : theme.color.ink} numberOfLines={1} style={styles.chipName}>
               {subject.title}
             </AppText>
@@ -277,7 +279,7 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
               {found.map(hit => (
                 <ListRow
                   key={hit.subject.id}
-                  icon="newspaper"
+                  leading={<SubjectMark subject={hit.subject} color={theme.color.ink} />}
                   title={hit.subject.title}
                   supporting={hit.briefing ? `${briefingWhen(hit.briefing.at, now)} · ${hit.briefing.headline}` : undefined}
                   onPress={() => {
@@ -355,6 +357,8 @@ function makeStyles(theme: Theme) {
     grow: { flex: 1, minWidth: 0 },
     chips: { paddingHorizontal: 12, gap: 8 },
     chip: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, maxWidth: 230, paddingHorizontal: 16, borderWidth: 1, borderColor: theme.color.hairline, backgroundColor: theme.color.paper, boxShadow: theme.lift.card, ...corners(SHAPES.chip) },
+    // An emoji leads it a little closer to the edge, as an icon leads a chip.
+    chipMarked: { paddingLeft: 12, gap: 6 },
     chipOn: { backgroundColor: theme.color.actionContainer, borderColor: 'transparent' },
     chipName: { flexShrink: 1 },
     chipNew: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: theme.color.dashed, ...corners(SHAPES.chip) },

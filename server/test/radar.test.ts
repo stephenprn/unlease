@@ -5,7 +5,7 @@ import { BRIEFING_TYPE, SUBJECT_TYPE } from '@unlease/radar/sync/types';
 import { claudeMessage, createTestServer, rec, T0, type TestServer } from './helpers';
 import { tidyRadar } from '../src/apps/radar/bin';
 import { radarMarkdown } from '../src/apps/radar/markdown';
-import { readFound } from '../src/apps/radar/briefing';
+import { readEmoji, readFound } from '../src/apps/radar/briefing';
 
 let server: TestServer;
 
@@ -54,7 +54,7 @@ const NEWS = {
 describe('Radar on the server', () => {
   it('searches a new subject at once and writes what it found, its sources checked against the searches', async () => {
     server = createTestServer();
-    server.claude.reply(searched(NEWS, ['https://www.gazzetta.example/spareggi', 'https://reddit.example/r/soccer/1/']));
+    server.claude.reply(searched({ ...NEWS, emoji: '⚽' }, ['https://www.gazzetta.example/spareggi', 'https://reddit.example/r/soccer/1/']));
     addSubject(server, 's1');
     server.radar.searcher.start();
     await server.radar.searcher.idle();
@@ -63,8 +63,9 @@ describe('Radar on the server', () => {
     expect(server.claude.userText()).toContain('<subject>Euro 2026</subject>');
     expect(server.claude.userText()).toContain('Language: French.');
     expect(server.claude.userText()).toContain('first search');
+    expect(server.claude.userText()).toContain('Emoji: pick one.');
     const subject = subjectFromRecord(server.records.get(SUBJECT_TYPE, 's1')!);
-    expect(subject).toMatchObject({ status: 'idle', error: null, checkedAt: T0 });
+    expect(subject).toMatchObject({ status: 'idle', error: null, checkedAt: T0, emoji: '⚽' });
     const briefings = server.records.ofType(BRIEFING_TYPE).map(briefingFromRecord);
     expect(briefings).toHaveLength(1);
     const [briefing] = briefings;
@@ -77,7 +78,7 @@ describe('Radar on the server', () => {
 
   it('writes no briefing when nothing is new, and tells Claude what the person already knows', async () => {
     server = createTestServer();
-    server.claude.reply(searched(NEWS, ['https://www.gazzetta.example/spareggi', 'https://reddit.example/r/soccer/1']), claudeMessage({ news: false }));
+    server.claude.reply(searched({ ...NEWS, emoji: '⚽' }, ['https://www.gazzetta.example/spareggi', 'https://reddit.example/r/soccer/1']), claudeMessage({ news: false, emoji: '🏆' }));
     addSubject(server, 's1');
     server.radar.searcher.start();
     await server.radar.searcher.idle();
@@ -89,6 +90,9 @@ describe('Radar on the server', () => {
     await server.radar.searcher.stop();
 
     expect(server.claude.requests).toHaveLength(2);
+    // Its emoji was picked on the first search: the second asks for none, and keeps it.
+    expect(server.claude.userText(1)).not.toContain('Emoji:');
+    expect(subjectFromRecord(server.records.get(SUBJECT_TYPE, 's1')!).emoji).toBe('⚽');
     expect(server.claude.userText(1)).toContain('<previous>');
     expect(server.claude.userText(1)).toContain('Le tirage des barrages');
     expect(server.records.ofType(BRIEFING_TYPE)).toHaveLength(1);
@@ -142,6 +146,32 @@ describe('Radar on the server', () => {
     expect(tidyRadar(server.records, server.sync, T0 + 2 * 86_400_000)).toBe(0);
     expect(tidyRadar(server.records, server.sync, T0 + 8 * 86_400_000)).toBe(2);
     expect(server.records.ofType(BRIEFING_TYPE).map(briefingFromRecord)[0]!.deletedAt).not.toBeNull();
+  });
+
+  it('keeps a subject’s emoji only while it has none and its words are those searched', async () => {
+    server = createTestServer();
+    server.claude.reply(searched({ news: false, emoji: '📱' }, []));
+    addSubject(server, 's1', { title: 'Pixel 11 GrapheneOS' });
+    server.radar.searcher.start();
+    // Renamed while it is searched: the emoji answers the old words, so it waits for the next search.
+    server.sync.push([rec(SUBJECT_TYPE as never, 's1', { title: 'Pixel 12' }, T0 + 1)]);
+    await server.radar.searcher.idle();
+    await server.radar.searcher.stop();
+    expect(subjectFromRecord(server.records.get(SUBJECT_TYPE, 's1')!).emoji).toBeNull();
+  });
+
+  it('reads one emoji that pictures the subject, and nothing else', () => {
+    server = createTestServer();
+    expect(readEmoji('⚽')).toBe('⚽');
+    expect(readEmoji(' 🏎️ ')).toBe('🏎️');
+    expect(readEmoji('🇮🇹')).toBe('🇮🇹');
+    expect(readEmoji('👩‍💻')).toBe('👩‍💻');
+    expect(readEmoji('⚽🏆')).toBeNull();
+    expect(readEmoji('📰')).toBeNull();
+    expect(readEmoji('football')).toBeNull();
+    expect(readEmoji('A')).toBeNull();
+    expect(readEmoji(7)).toBeNull();
+    expect(readFound({ news: false, emoji: '🚀' }, new Set(), '2026-10-18')).toMatchObject({ news: false, emoji: '🚀' });
   });
 
   it('reads an answer that says nothing is new, and refuses one with no point resting on a source', () => {

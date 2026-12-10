@@ -25,6 +25,11 @@ export interface Subject {
   readonly id: string;
   /** What is followed, as the person wrote it: « pixel 11 grapheneos ». */
   readonly title: string;
+  /**
+   * The emoji it is told apart by in a list (⚽, 📱), picked by Claude on a search while it has none,
+   * written under the server's clock; null until then (a glyph stands in), and again once its words change.
+   */
+  readonly emoji: string | null;
   readonly every: RefreshRate;
   /** The hour its news rings (`08:00`); null: the default hour (`RadarSettings.notifyAt`). */
   readonly notifyAt: string | null;
@@ -59,11 +64,14 @@ export interface Subject {
 
 export const SUBJECT_LIMITS = {
   title: 120,
+  /** An emoji's code units: a family or a flag runs to a dozen. */
+  emoji: 32,
   error: 300,
 } as const;
 
 /** What a field reads as before it is first written (`defineRecordTypes`' defaults). */
 export const SUBJECT_FIELD_DEFAULTS = {
+  emoji: null,
   every: 'day',
   notifyAt: null,
   notify: true,

@@ -37,6 +37,7 @@ import { markRead, refreshSubject, setNotify, setPaused, trashSubject } from '..
 import { useRadarStore } from '../../app/store/library';
 import { BriefingView } from '../features/BriefingView';
 import { openEditSubject, openNewSubject } from '../features/open';
+import { SubjectMark } from '../features/SubjectMark';
 import { HOME, paths } from '../routes';
 import styles from '../radar.module.css';
 
@@ -57,6 +58,7 @@ function Chips({ states, shown }: { states: readonly SubjectState[]; shown: stri
         {states.map(({ subject, unread }) => (
           <li key={subject.id}>
             <Link to={paths.subject(subject.id)} replace className={`${styles.chip} t-label`} ariaCurrent={subject.id === shown ? 'page' : undefined}>
+              {subject.emoji ? <SubjectMark subject={subject} size={20} /> : null}
               <span className={styles.chipName}>{subject.title}</span>
               {unread ? <span className={styles.chipDot} role="img" aria-label={t('New')} /> : null}
             </Link>
@@ -238,7 +240,7 @@ function Results({ query, now }: { query: string; now: number }) {
           {found.map(hit => (
             <li key={hit.subject.id}>
               <Link to={paths.subject(hit.subject.id)} className={styles.result}>
-                <Icon name="newspaper" size={24} />
+                <SubjectMark subject={hit.subject} size={24} />
                 <span className={styles.resultText}>
                   <span className="t-body-strong">{hit.subject.title}</span>
                   {hit.briefing ? <span className={`${styles.resultLine} t-meta`}>{`${briefingWhen(hit.briefing.at, now)} · ${hit.briefing.headline}`}</span> : null}

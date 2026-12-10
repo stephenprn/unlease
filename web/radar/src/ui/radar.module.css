@@ -885,3 +885,50 @@
     animation-name: fadeIn;
   }
 }
+
+/* A subject's mark (`SubjectMark`): its emoji filling the slot a glyph would, or the newspaper glyph until it has one. */
+.subjectMark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  /* An emoji draws a little larger than its font size: 0.8 of the slot fills it as a glyph does. */
+  font-size: 18px;
+  line-height: 1;
+}
+
+.subjectMark[data-size='20'] {
+  width: 20px;
+  height: 20px;
+  font-size: 16px;
+}
+
+.subjectMark[data-size='24'] {
+  font-size: 20px;
+}
+
+/* An emoji leads a chip a little closer to its edge, as an icon leads a chip. */
+.chip:has(> .subjectMark) {
+  padding-left: 12px;
+  gap: 6px;
+}
+
+/* Paused or over: it steps back, its state said at the row's end. */
+.subjectMark[data-recede] {
+  opacity: 0.45;
+}
+
+.subjectEmoji {
+  line-height: 1;
+}
+
+/* A resting subject's state at its row's end, before its dot. */
+.navState {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-muted);
+}

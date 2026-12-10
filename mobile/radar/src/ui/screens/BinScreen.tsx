@@ -10,7 +10,8 @@ import { deleteForGood, emptyBin, restoreSubject } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { showSnack } from '@shared/app/store/uiStore';
-import { BinList, BinRow, Dialog, Ground, Icon, IconButton, TopBar } from '@shared/ui/components';
+import { BinList, BinRow, Dialog, Ground, IconButton, TopBar } from '@shared/ui/components';
+import { SubjectMark } from '../features/SubjectMark';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 
@@ -40,7 +41,7 @@ export function BinScreen({ navigation }: ScreenProps<'Bin'>) {
             <BinRow
               title={subject.title}
               meta={t('Binned {when}', { when: formatRelative(subject.trashedAt ?? now, now) })}
-              leading={<Icon name="newspaper" size={24} color={theme.color.inkMuted} />}
+              leading={<SubjectMark subject={subject} color={theme.color.inkMuted} />}
               onRestore={() => showUndo(t('Subject restored'), restoreSubject(id))}
               onDelete={() => setAsking(id)}
             />

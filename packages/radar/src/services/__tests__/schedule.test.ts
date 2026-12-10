@@ -13,6 +13,7 @@ function subject(patch: Partial<Subject> = {}): Subject {
   return {
     id: 's1',
     title: 'Euro 2026',
+    emoji: null,
     every: 'day',
     notifyAt: null,
     notify: true,

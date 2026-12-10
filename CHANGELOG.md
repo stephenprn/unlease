@@ -7,6 +7,7 @@ All notable changes to Unlease are written here: the server and every app share 
 ### Added
 
 - **A website, https://unlease.org**, in English and in French, by day and at night: what the suite is, each app in its own colour beside the demo's own screens, what it holds to and how to run it. One static page per language, with no tracker, no cookie and nothing loaded from another site.
+- **Each Radar subject has its own emoji**, picked by Claude during the search it already runs (⚽ for a club, 📱 for a phone, 🎬 for a festival), so your subjects tell themselves apart in the menu, the chips, search and the bin, on Android and on the web. Subjects you follow already get theirs at their next search; renaming one lets Claude pick again. A paused or finished subject keeps its emoji, dimmed, with its state at the end of its row. Update the server first: an older one ignores the emoji.
 
 ### Changed
 

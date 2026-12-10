@@ -138,7 +138,7 @@ export class RadarSearcher {
     try {
       const { found, usage: spent } = await searchSubject(
         client.holding(hold),
-        { title: subject.title, lang: subject.lang, since: subject.checkedAt, previous, now: started, timeZone: settings.timeZone },
+        { title: subject.title, lang: subject.lang, since: subject.checkedAt, previous, now: started, timeZone: settings.timeZone, pickEmoji: subject.emoji === null },
         deadline,
       );
       recordUsage(true, null, spent);
@@ -160,11 +160,24 @@ export class RadarSearcher {
     }
   }
 
-  /** The briefing when there is news, and the subject's state, in one write. */
+  /**
+   * The briefing when there is news, and the subject's state, in one write. Claude's emoji goes in
+   * only while the subject still has none: words changed during the search asked for a new one.
+   */
   private write(subject: Subject, found: Found, at: number): void {
     const done = this.options.now();
     const subjectPatch = { status: 'idle', error: null, checkedAt: at, ...(found.news ? { newsAt: done } : {}) };
-    const edits: ServerEdit[] = [{ type: SUBJECT_TYPE, id: subject.id, patch: current => (typeof current.fields.deletedAt === 'number' ? null : subjectPatch) }];
+    const edits: ServerEdit[] = [
+      {
+        type: SUBJECT_TYPE,
+        id: subject.id,
+        patch: current => {
+          if (typeof current.fields.deletedAt === 'number') return null;
+          const emojiFits = found.emoji !== null && (current.fields.emoji ?? null) === null && current.fields.title === subject.title;
+          return emojiFits ? { ...subjectPatch, emoji: found.emoji } : subjectPatch;
+        },
+      },
+    ];
     if (found.news) {
       const fields = briefingFields({
         subjectId: subject.id,

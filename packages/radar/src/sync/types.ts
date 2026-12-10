@@ -26,6 +26,8 @@ export const RADAR_RECORD_TYPES = defineRecordTypes({
     app: 'radar',
     fields: {
       title: str(SUBJECT_LIMITS.title),
+      // Written by the server while null (Claude's pick); a device sets it back to null when the words change.
+      emoji: nullableStr(SUBJECT_LIMITS.emoji),
       every: oneOf(REFRESH_RATES),
       notifyAt: nullableHour,
       notify: bool,

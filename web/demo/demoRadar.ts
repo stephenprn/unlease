@@ -34,10 +34,10 @@ export function radarChanges(now: number): { readonly time: number; readonly cha
     {
       time: now - 20 * DAY,
       changes: [
-        subject('demo-radar-juniper', 20 * DAY, 'Juniper OS 7 on the Lumen 4', {}, { checkedAt: now - 2 * HOUR, triedAt: now - 2 * HOUR, newsAt: now - 2 * HOUR, readAt: now - 2 * DAY }),
-        subject('demo-radar-northwind', 18 * DAY, 'Northwind FC', { every: '12h', notifyAt: '19:00' }, { checkedAt: now - 5 * HOUR, triedAt: now - 5 * HOUR, newsAt: now - DAY, readAt: now - 20 * HOUR }),
-        subject('demo-radar-bridge', 15 * DAY, 'Harbor Bridge works', { every: 'week', endsOn: day(60) }, { checkedAt: now - 3 * DAY, triedAt: now - 3 * DAY, newsAt: now - 3 * DAY, readAt: now - 3 * DAY + HOUR }),
-        subject('demo-radar-festival', 12 * DAY, 'Tidewater Film Festival', { paused: true }, { checkedAt: now - 9 * DAY, triedAt: now - 9 * DAY, newsAt: now - 9 * DAY, readAt: now - 9 * DAY }),
+        subject('demo-radar-juniper', 20 * DAY, 'Juniper OS 7 on the Lumen 4', {}, { emoji: '📱', checkedAt: now - 2 * HOUR, triedAt: now - 2 * HOUR, newsAt: now - 2 * HOUR, readAt: now - 2 * DAY }),
+        subject('demo-radar-northwind', 18 * DAY, 'Northwind FC', { every: '12h', notifyAt: '19:00' }, { emoji: '⚽', checkedAt: now - 5 * HOUR, triedAt: now - 5 * HOUR, newsAt: now - DAY, readAt: now - 20 * HOUR }),
+        subject('demo-radar-bridge', 15 * DAY, 'Harbor Bridge works', { every: 'week', endsOn: day(60) }, { emoji: '🌉', checkedAt: now - 3 * DAY, triedAt: now - 3 * DAY, newsAt: now - 3 * DAY, readAt: now - 3 * DAY + HOUR }),
+        subject('demo-radar-festival', 12 * DAY, 'Tidewater Film Festival', { paused: true }, { emoji: '🎬', checkedAt: now - 9 * DAY, triedAt: now - 9 * DAY, newsAt: now - 9 * DAY, readAt: now - 9 * DAY }),
       ],
     },
     {
