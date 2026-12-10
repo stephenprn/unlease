@@ -1456,6 +1456,18 @@ Carnet's six (Actions rapides, Classer un lien, Collection, Notes d'un label, Li
 - **The quick window:** a translucent window over the home screen that is its own scrim (150, decelerate; `SheetScrim` off), the app's own sheet rising in it: "Classer un lien" (`LinkCaptureSheet`), a list's new items, a new note, a picker as list rows. A link added closes it at once; a slip says where it went (1.6s).
 - **A new note there** (`QuickNoteSheet`): « Nouvelle note » or « Nouvelle liste », the editor's fields as the form's (« Titre », then « Note » or the items one after another, the keyboard kept), the photos picked or taken first as a strip of 72-high frames above them, and what it wears at its foot as on its editor (the label's); « Enregistrer » in its foot. Saved, the slip says « Note enregistrée » or « Liste enregistrée »; closed on something typed, it asks first.
 
+## The Website
+
+The project's website (`web/site`, https://unlease.org) persuades where the apps operate, so it keeps the suite's materials and bends its rules. What follows holds there alone; nothing of it comes back into an app.
+
+- **What it keeps:** Signika alone, weight carrying rank; the grainy two-tone ground at home, by day and at night; terracotta for the one action outside an app's section; the continuous corner on every control (`.sheet`); Onde for every glyph; the suite's colour roles, fitted from a seed as for a colour a person picks (`primaryRoles`, `markColors`); the curves and the spring of the pebble's give (`--out`, `--spring`).
+- **One ink per app.** Each app has a seed (Carnet green, Pages blue, Agenda coral, Contacts teal, Clock apricot, Radar lilac, Tasks pink: `site/src/apps.ts`). In its section the whole ground takes the app's leaf by day and its container at night, and its phone shows the demo in that colour. Text stays ink on the field by day, cream at night; a muted line is the same ink at 76%, never grey.
+- **Drawings are cut paper.** An app has one giant form behind its phone (a leaf, a line of writing, a week of days, two people, a sun, waves, a tick) and three pieces of its world around it, in its deep and pale tones, paper, ink and one second ink borrowed from another app. One sign per drawing: the form and the pieces never show the same thing twice. Edges are hand-cut by a filter (`cut`, `cut-s`: a slow wobble), never drawn irregular; no blob, no pebble larger than an icon.
+- **Icons are tiles.** An app's icon on the site is its sign (the subject cut out of its mark) in paper on a tile of its deep tone, with the continuous corner. The suite's own sign is the same tile with a chain of three links, the middle one giving way; its tile takes the ink of the app in view or of the card chosen, terracotta at rest, never black.
+- **The opening** is one sentence whose last word turns from app to app on a tag of the app's ink, over the suite as a hand of seven leaning cards; the card in turn stands up straight. A card is its app's colour, its form, one piece, its name.
+- **Motion is part of the offer.** A scene's pieces arrive on the spring, float a little, and travel with the scroll and the pointer by depth; a form may draw itself or turn slowly; the alarm's hands turn. Reduce Motion keeps the fades and holds everything still.
+- **Nothing inline, nothing from elsewhere.** No `style=`, no inline script, no other origin: the page's policy refuses them. A filter is named by attribute on the SVG it cuts, never in the stylesheet.
+
 ## The Quiet Interface
 
 People read about a fifth of a screen's words (NN/g): every word, line and border earns its place, or goes. These rules bind every app on both clients; where an older passage of this document asks for more words, these win.

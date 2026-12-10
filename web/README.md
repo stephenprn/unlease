@@ -41,16 +41,24 @@ The demo (its own database, reset on each load, with a fake server in the page t
 - `?demo=empty` nothing, no server
 - add `&apps=notes` for a server running Carnet alone, `&reading=off` for one without a Claude key, `&lang=en` or `&lang=fr` for its interface's language (else the browser's; kept as you go from one app to another); its notes, pages, events and people are in English whatever the language (`demo/demoData.ts`, `demo/demoCalendar.ts`)
 
-`npm run build:demo` builds every app as a static site into `dist-demo/` (`notes/`, `pages/`, `contacts/`, `agenda/`), where every load is the demo, its root sending to Carnet and its `404.html` sending an app's address to that app's page; `-- --base /sub/path/` for a host that serves it under a path. Each release publishes it on GitHub Pages (`.github/workflows/pages.yml`), at `https://demo.unlease.org` (a fork without a domain of its own: under `/<repository>/` on its `github.io` site).
+`npm run build:demo` builds every app as a static site into `dist-demo/` (`notes/`, `pages/`, `contacts/`, `agenda/`), where every load is the demo, its root sending to Carnet and its `404.html` sending an app's address to that app's page; `-- --base /sub/path/` for a host that serves it under a path. Each release publishes it on Cloudflare Pages (`.github/workflows/sites.yml`), at `https://demo.unlease.org` (a fork without a domain of its own: at its project's `pages.dev` address).
+
+## The website
+
+`site/` is the project's website, https://unlease.org: one static page per language (English at the root, French under `fr/`), no framework. `npm run build:site` writes it into `dist-site/` from data (`site/src`): the apps and their drawings (`apps.ts`, `art.ts`: each app is one ink, a giant form and three cut-paper pieces round its phone), the words (`copy.ts`), the stylesheet (`styles.ts`), the page (`page.ts`) and the little script that names the scene in view, moves the pieces and keeps the theme (`client.ts`). Nothing is set inline and nothing is fetched from elsewhere, so its policy (`site/public/_headers`) refuses both. Every address in a page is relative: serve `dist-site/` from any path with any static server to look at it (`python3 -m http.server -d dist-site`).
+
+The phones show the demo itself, each app in the colour the site gives it: `npm run site-screens` takes them again (28 pictures: each app by day and at night, in English and in French) into `site/public/screens/`. Run it when an app's home changes. Each release publishes the website beside the demo (`.github/workflows/sites.yml`).
 
 | Script | |
 | --- | --- |
 | `npm run build` | type-check, then build every app to `dist/notes/`, `dist/pages/` and `dist/contacts/` (and the root's files) |
+| `npm run build:site` | build the website to `dist-site/` |
+| `npm run site-screens` | take the website's phone screens again from the demo |
 | `npm run build:demo` | the demo as a static site, in `dist-demo/` |
 | `npm test` | Vitest, a project per app: `notes` (Carnet's tests, the shell's and the demo's, Carnet installed), `pages` (Pages' tests, Pages installed with Carnet's data) |
 | `npm run lint` | ESLint, zero warnings |
 | `npm run typecheck` | both TypeScript programs (apps, build tooling) |
-| `npm run verify` | all of the above, then both builds |
+| `npm run verify` | all of the above, then the builds (the apps', the website's) |
 | `npm run screenshots` | every surface, light and dark, 1440 and 390 px, into `../.impeccable/review/web/` (Playwright; run `npx playwright install chromium` once) |
 | `npm run readme-images` | the README's pictures, light and dark, into `../docs/images/`: the demo's screens and the diagrams drawn from the design system (`scripts/readme/pictures.mjs`); `-- links run` redraws only those |
 

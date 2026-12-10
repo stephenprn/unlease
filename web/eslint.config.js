@@ -94,12 +94,12 @@ const TESTS = ['**/__tests__/**'];
 const restricted = (patterns, files) => ({ files, ignores: TESTS, rules: { 'no-restricted-imports': ['error', { patterns }] } });
 
 export default defineConfig(
-  { ignores: ['dist/', 'dist-demo/', 'node_modules/', 'coverage/'] },
+  { ignores: ['dist/', 'dist-demo/', 'dist-site/', 'node_modules/', 'coverage/'] },
   js.configs.recommended,
   { files: ['public/sw.js', 'root/sw.js'], languageOptions: { globals: globals.serviceworker } },
   tseslint.configs.recommended,
   {
-    files: ['shared/**/*.{ts,tsx}', 'notes/src/**/*.{ts,tsx}', 'pages/src/**/*.{ts,tsx}', 'contacts/src/**/*.{ts,tsx}', 'calendar/src/**/*.{ts,tsx}', 'clock/src/**/*.{ts,tsx}', 'radar/src/**/*.{ts,tsx}', 'tasks/src/**/*.{ts,tsx}', 'demo/**/*.{ts,tsx}'],
+    files: ['shared/**/*.{ts,tsx}', 'notes/src/**/*.{ts,tsx}', 'pages/src/**/*.{ts,tsx}', 'contacts/src/**/*.{ts,tsx}', 'calendar/src/**/*.{ts,tsx}', 'clock/src/**/*.{ts,tsx}', 'radar/src/**/*.{ts,tsx}', 'tasks/src/**/*.{ts,tsx}', 'demo/**/*.{ts,tsx}', 'site/**/*.ts'],
     extends: [reactHooks.configs.flat['recommended-latest']],
     languageOptions: { globals: globals.browser },
     rules: {

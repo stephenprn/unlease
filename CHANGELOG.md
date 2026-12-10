@@ -4,7 +4,13 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ## [Unreleased]
 
+### Added
+
+- **A website, https://unlease.org**, in English and in French, by day and at night: what the suite is, each app in its own colour beside the demo's own screens, what it holds to and how to run it. One static page per language, with no tracker, no cookie and nothing loaded from another site.
+
 ### Changed
+
+- The web demo, https://demo.unlease.org, is published on Cloudflare Pages beside the website, at the same address. If you publish a fork's demo, set it up again: `docs/RELEASING.md` has the four steps (two secrets, one run, a domain).
 
 - The server keeps the files of records it cannot read: a record of a type none of its apps declares (stored by a release that ran an app this one does not) keeps every file it names, in the hourly clean-up and in S3, where such files were removed two days after an update or a step back.
 

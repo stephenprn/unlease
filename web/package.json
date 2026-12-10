@@ -1,7 +1,7 @@
 {
   "name": "@unlease/web",
   "version": "0.5.0",
-  "description": "Unlease's web apps, one per app (Carnet in notes/, Pages in pages/) on the shell they share (shared/), in React and Vite.",
+  "description": "Unlease's web apps, one per app (Carnet in notes/, Pages in pages/) on the shell they share (shared/), in React and Vite, and its website (site/).",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -14,12 +14,14 @@
     "dev": "vite",
     "build": "npm run typecheck && node scripts/build.mjs",
     "build:demo": "node scripts/build.mjs --demo",
+    "build:site": "node scripts/build-site.mjs",
     "test": "vitest run",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.node.json --noEmit",
-    "verify": "npm run typecheck && npm run lint && npm run test && node scripts/build.mjs",
+    "verify": "npm run typecheck && npm run lint && npm run test && node scripts/build.mjs && node scripts/build-site.mjs",
     "screenshots": "node scripts/screenshots.mjs",
-    "readme-images": "node scripts/readme-images.mjs"
+    "readme-images": "node scripts/readme-images.mjs",
+    "site-screens": "node scripts/site-screens.mjs"
   },
   "engines": {
     "node": ">=22.12"

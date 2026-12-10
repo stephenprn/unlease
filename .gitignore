@@ -92,6 +92,7 @@ server/data/
 server/dist/
 web/dist/
 web/dist-demo/
+web/dist-site/
 web/test-output/
 web/*.tsbuildinfo
 .impeccable/review/

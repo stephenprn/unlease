@@ -55,20 +55,24 @@ export default defineConfig(({ command, mode }) => {
       emptyOutDir: true,
     },
     test: {
-      projects: WEB_APPS.map(each => ({
-        extends: true,
-        test: {
-          name: each,
-          root: web,
-          environment: 'jsdom',
-          // The shell's tests run with Carnet.
-          include: each === 'notes' ? ['notes/**/*.test.{ts,tsx}', 'shared/**/*.test.{ts,tsx}', 'demo/**/*.test.{ts,tsx}'] : [`${each}/**/*.test.{ts,tsx}`],
-          setupFiles: TEST_SETUP,
-          env: { UNLEASE_TEST_APP: each },
-          css: { modules: { classNameStrategy: 'non-scoped' } },
-          testTimeout: 15_000,
-        },
-      })),
+      projects: [
+        ...WEB_APPS.map(each => ({
+          extends: true,
+          test: {
+            name: each,
+            root: web,
+            environment: 'jsdom',
+            // The shell's tests run with Carnet.
+            include: each === 'notes' ? ['notes/**/*.test.{ts,tsx}', 'shared/**/*.test.{ts,tsx}', 'demo/**/*.test.{ts,tsx}'] : [`${each}/**/*.test.{ts,tsx}`],
+            setupFiles: TEST_SETUP,
+            env: { UNLEASE_TEST_APP: each },
+            css: { modules: { classNameStrategy: 'non-scoped' as const } },
+            testTimeout: 15_000,
+          },
+        })),
+        // The website is text written from data: no browser, no app installed.
+        { extends: true, test: { name: 'site', root: web, environment: 'node', include: ['site/**/*.test.ts'] } },
+      ],
     },
   };
 });

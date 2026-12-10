@@ -41,5 +41,5 @@
       "@test/*": ["./shared/test/*"]
     }
   },
-  "include": ["shared", "notes/src", "pages/src", "contacts/src", "calendar/src", "clock/src", "radar/src", "tasks/src", "demo"]
+  "include": ["shared", "notes/src", "pages/src", "contacts/src", "calendar/src", "clock/src", "radar/src", "tasks/src", "demo", "site"]
 }

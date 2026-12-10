@@ -1,0 +1,281 @@
+/**
+ * The website's stylesheet, written out from the apps' data: each app's inks by day and at night,
+ * where its form and its pieces lie, which screen its phone shows. One file for both languages and
+ * both themes; nothing here is set inline, so the page's policy can refuse every inline style.
+ *
+ * The page is one scene at a time (`body[data-scene]`, set by the script from the part crossing the
+ * middle of the window): the scene gives the ground its ink, shows its app's form, pieces and screen,
+ * and colours the suite's sign. Without the script the page reads whole on the home's ground.
+ */
+import { SITE_APPS, INK, NIGHT_INK, PAPER, inks, type SiteApp } from './apps';
+import { LOCALES } from './copy';
+
+const DAY = `--ink:${INK};--muted:#5A574E;--paper:#F8F5E6;--action:#A75C2A;--on-action:#F9F4ED;--link:#8C491A;--hair:rgba(32,30,29,.14);--outline:rgba(32,30,29,.22);--slip:#2E2B25;--home-top:#F4F0E2;--home-bottom:#E8D9B5;--sign:${PAPER};--grain:.9;--speck:.2;--glow:.5;--lift:0 4px 10px rgba(46,43,37,.12),0 14px 30px rgba(46,43,37,.14);color-scheme:light`;
+const NIGHT = `--ink:#F9F4ED;--muted:#B4B0AC;--paper:#34312E;--action:#F6A06B;--on-action:${NIGHT_INK};--link:#FFC6A5;--hair:rgba(249,244,237,.13);--outline:rgba(249,244,237,.19);--slip:#44403D;--home-top:#292725;--home-bottom:#11100F;--sign:${NIGHT_INK};--grain:.5;--speck:.5;--glow:.1;--lift:0 6px 20px rgba(0,0,0,.6);color-scheme:dark`;
+/** How each card of the opening leans, in the suite's order. */
+const TILTS = [-3, 2, -1.5, 2.5, -2.5, 1.5, -2];
+
+const each = (rule: (app: SiteApp, index: number) => string): string => SITE_APPS.map(rule).join('\n');
+const scenes = (rest: string): string => SITE_APPS.map(app => `body[data-scene='${app.key}'] ${rest.replaceAll('$', app.key)}`).join(',');
+
+export function styles(): string {
+  return `
+@font-face{font-family:Signika;src:url(signika-variable.woff2) format('woff2');font-weight:300 700;font-display:swap}
+@property --g-top{syntax:'<color>';inherits:true;initial-value:#F4F0E2}
+@property --g-bottom{syntax:'<color>';inherits:true;initial-value:#E8D9B5}
+@property --logo{syntax:'<color>';inherits:true;initial-value:#A75C2A}
+:root{${DAY};--on-slip:#F9F4ED;--on-slip-muted:#C0B6A5;--slip-action:#BFE08A;--out:cubic-bezier(.05,.7,.1,1);--spring:cubic-bezier(.42,1.67,.21,.9);--side:clamp(20px,5vw,72px)}
+:root[data-theme='dark']{${NIGHT}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;overflow-x:clip;font-family:Signika,ui-sans-serif,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;--g-top:var(--home-top);--g-bottom:var(--home-bottom);--logo:var(--action);--btn:var(--action);--on-btn:var(--on-action);transition:--g-top .7s ease,--g-bottom .7s ease,--logo .5s ease}
+${each(app => {
+  const ink = inks(app.seed);
+  return `body[data-scene='${app.key}']{--g-top:${ink.light.field};--g-bottom:${ink.light.field}}[data-theme='dark'] body[data-scene='${app.key}']{--g-top:${ink.dark.field};--g-bottom:${ink.dark.field}}
+body[data-scene='${app.key}'],body[data-scene='home'][data-card='${app.key}']{--logo:${ink.light.logo}}[data-theme='dark'] body[data-scene='${app.key}'],[data-theme='dark'] body[data-scene='home'][data-card='${app.key}']{--logo:${ink.dark.logo}}`;
+})}
+body:not([data-scene='home']){--muted:color-mix(in srgb,var(--ink) 76%,transparent);--btn:var(--ink);--on-btn:var(--g-top);--hair:color-mix(in srgb,var(--ink) 18%,transparent)}
+::selection{background:var(--ink);color:var(--g-top)}
+.defs{position:absolute;width:0;height:0}
+/* The ground: the scene's ink, a grainy shade rising from one corner and a grainy light from the other. */
+.ground{position:fixed;inset:0;z-index:-1;background:linear-gradient(var(--g-top),var(--g-bottom))}
+.ground svg{position:absolute;inset:0;width:100%;height:100%}
+.ground .shade{opacity:var(--speck);mix-blend-mode:multiply}
+.ground .light{opacity:var(--glow)}
+.ground::after{content:'';position:absolute;inset:0;background:url(ground-grain.png) 0 0/256px 256px;opacity:var(--grain)}
+p,h1,h2,h3,ul,ol,figure{margin:0;padding:0}ul,ol{list-style:none}a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:8px}
+.glyph{width:24px;height:24px;display:block;flex:none}
+.icon{display:block;flex:none}
+.sheet{border-radius:var(--r)}
+@supports (corner-shape:squircle){.sheet{corner-shape:squircle;border-radius:calc(var(--r)*1.7)}}
+/* The inks of a drawing: its app's deep and pale tones, paper, ink, a second ink, and the ground showing through. */
+svg .a{fill:var(--a)}svg .b{fill:var(--b)}svg .p{fill:var(--p)}svg .k{fill:var(--k)}svg .pop{fill:var(--pop)}svg .f{fill:var(--f)}
+svg .sa,svg .sb,svg .sk,svg .sp,svg .sf,svg .nk,svg .hand{fill:none;stroke-linecap:round}
+svg .sa{stroke:var(--a)}svg .sb{stroke:var(--b)}svg .sk,svg .nk,svg .hand{stroke:var(--k)}svg .sp{stroke:var(--p)}svg .sf{stroke:var(--f)}
+svg .ga{color:var(--a)}svg .gk{color:var(--k)}svg .gp{color:var(--p)}
+svg .o2{opacity:.2}svg .o3{opacity:.32}svg .o5{opacity:.55}
+svg text{font-family:Signika,sans-serif}
+${each(app => {
+  const ink = inks(app.seed);
+  return `.art-${app.key}{--a:${ink.light.a};--b:${ink.light.b};--p:${PAPER};--k:${INK};--pop:${app.pop};--f:${ink.light.field}}[data-theme='dark'] .apps .art-${app.key}{--a:${ink.dark.a};--b:${ink.dark.b};--f:${ink.dark.field}}`;
+})}
+
+/* The bar: the ground's own slice, one hairline once content runs under it. */
+.bar{position:fixed;inset:0 0 auto;z-index:10;height:72px;padding:0 var(--side);display:flex;align-items:center;gap:24px;background:linear-gradient(var(--g-top),var(--g-bottom)) fixed;border-bottom:1px solid transparent;transition:border-color .25s}
+.scrolled .bar{border-color:var(--hair)}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:23px;letter-spacing:-.4px}
+/* The suite's sign: its tile takes the ink of the app in view, its middle link gives way as the page opens. */
+.logo{width:40px;height:40px;display:block;overflow:visible}
+.logo-tile{fill:var(--logo)}.logo-chain{stroke:var(--sign)}
+.logo-l,.logo-r,.logo-spark{transform-box:view-box;transition:transform .5s var(--spring),opacity .3s}
+.logo-l{transform-origin:21px 52px;transform:translate(-4px,3px) rotate(-15deg)}
+.logo-r{transform-origin:79px 52px;transform:translate(4px,3px) rotate(15deg)}
+.logo-spark{transform-origin:50px 38px}
+.brand:hover .logo-l{transform:translate(-6px,5px) rotate(-24deg)}.brand:hover .logo-r{transform:translate(6px,5px) rotate(24deg)}
+.brand:hover .logo-spark{transform:scale(1.3)}
+@keyframes snap{0%,45%{transform:none}}
+@keyframes spark{0%,58%{opacity:0;transform:scale(.3)}}
+.logo-l,.logo-r{animation:snap 1.4s var(--spring) backwards}.logo-spark{animation:spark 1.6s var(--spring) backwards}
+.bar nav{display:flex;gap:32px;margin-left:auto;font-size:16px;font-weight:500;color:var(--muted)}
+.bar nav a:hover,.lang:hover{color:var(--ink)}
+.lang{font-size:15px;font-weight:600;color:var(--muted)}
+.theme{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;border-radius:13px;cursor:pointer;color:var(--ink)}
+.theme:hover{background:var(--hair)}
+.theme .moon,[data-theme='dark'] .theme .sun{display:none}[data-theme='dark'] .theme .moon{display:block}
+.btn{--r:14px;display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 28px;font-weight:600;font-size:18px;white-space:nowrap;background:var(--btn);color:var(--on-btn);transition:transform .35s var(--spring),background-color .5s,color .5s}
+.btn:hover{transform:scale(1.04) rotate(-1.2deg)}
+.btn:active{transform:scale(.96)}
+.bar .btn{--r:12px;height:42px;padding:0 18px;font-size:15px}
+.more{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:18px;color:var(--link)}
+.more .glyph,.btn .glyph{width:20px;height:20px;transition:transform .25s var(--out)}
+.more:hover .glyph,.btn:hover .glyph{transform:translateX(4px)}
+
+/* The opening: the sentence names what you stop leasing, app by app, and the suite stands under it as a hand of cards. */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(104px,15vh,160px) var(--side) 0;overflow:hidden}
+h1{font-size:clamp(44px,7.6vw,112px);font-weight:700;letter-spacing:-.04em;line-height:1}
+.line{display:flex;justify-content:center;align-items:center;gap:.2em;margin-top:.06em}
+.swap{position:relative;display:inline-block;height:1.16em;padding:0 .2em;white-space:nowrap;color:var(--on-action);transform:rotate(-2.5deg);transition:width .5s var(--out),color .45s ease}
+.swap-bg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.swap-bg rect{fill:var(--chip-ink,var(--action));transition:fill .45s ease}
+.words{position:absolute;inset:0;overflow:hidden}
+.word{display:block;position:relative;line-height:1.1;transition:transform .5s var(--out),opacity .3s ease}
+.swap:not(.live) .words{position:relative}
+.swap.live .word{position:absolute;left:.2em;top:0}
+.word.before{transform:translateY(70%);opacity:0}.word.after{transform:translateY(-70%);opacity:0}
+${SITE_APPS.map(app => `.swap[data-app='${app.key}']{--chip-ink:${inks(app.seed).light.field};color:${INK}}`).join('')}
+.hero .sub{margin-top:clamp(18px,3vh,30px);font-size:clamp(18px,1.7vw,24px);line-height:1.42;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px 28px;margin-top:clamp(22px,3.2vh,34px)}
+.tiles{align-self:stretch;margin-top:auto;padding-top:clamp(44px,8vh,84px);display:flex;justify-content:center;align-items:flex-start;height:clamp(250px,37vh,350px);box-sizing:content-box}
+.tile{position:relative;flex:1 1 0;max-width:214px;height:calc(100% + 80px);margin:0 3px;padding:20px 20px 0;text-align:left;color:${INK};transform-origin:50% 22%;transform:translateY(var(--y,0px)) rotate(var(--r));transition:transform .6s var(--spring)}
+.tile-bg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tile-art{position:absolute;inset:8px 8px 0;overflow:hidden;border-radius:24px 24px 0 0}
+.tile .form{position:absolute;left:-18%;top:34%;width:150%;transition:transform .8s var(--spring)}
+.tile .piece{position:absolute;left:30%;top:23%;width:62%;transform:rotate(9deg);transition:transform .7s var(--spring)}
+.tile .piece svg{display:block;width:100%;height:auto}
+.tile .piece .live{position:absolute;inset:0}
+.tile .who{position:relative;display:flex;align-items:center;gap:10px;font-size:clamp(15px,1.45vw,21px);font-weight:650;letter-spacing:-.01em}
+.tile .icon{width:clamp(28px,2.5vw,36px);height:auto;aspect-ratio:1}
+.tile .was{position:relative;display:block;margin-top:6px;font-size:14px;font-weight:500;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .4s var(--out)}
+.tile:hover,.tile:focus-visible,.tile.up{--y:-40px;--r:0deg;z-index:2}
+.tile:hover .was,.tile:focus-visible .was,.tile.up .was{opacity:.8;transform:none}
+.tile:hover .form,.tile.up .form{transform:rotate(-6deg) scale(1.06)}
+.tile:hover .piece,.tile.up .piece{transform:translateY(-12%) rotate(-3deg) scale(1.06)}
+${SITE_APPS.map((_, index) => `.tile:nth-child(${index + 1}){--r:${TILTS[index % TILTS.length]}deg;animation-delay:${250 + index * 70}ms}`).join('')}
+@keyframes deal{from{transform:translateY(75%) rotate(calc(var(--r) * 6))}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.tile{animation:deal .9s var(--spring) backwards}
+.hero h1,.hero .sub,.hero .actions{animation:rise .6s var(--out) backwards}
+.hero .sub{animation-delay:.08s}.hero .actions{animation-delay:.16s}
+
+/* The suite, app by app: the page takes the app's ink, the words scroll, the phone stays among its pieces. */
+.apps{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(24px,7vw,120px);max-width:1360px;margin:0 auto;padding:0 var(--side)}
+.app{grid-column:1;position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:112px 0 72px}
+.app h2{font-size:clamp(64px,9.4vw,132px);font-weight:700;letter-spacing:-.04em;line-height:.92}
+.l{display:inline-block}
+.js .app h2 .l{opacity:0;transform:translateY(.42em) rotate(9deg);transition:opacity .3s ease,transform .7s var(--spring)}
+.js .app.in h2 .l{opacity:1;transform:none}
+${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(nth => `.js .app.in h2 .l:nth-child(${nth}){transition-delay:${(nth - 1) * 38}ms}`).join('')}
+.instead{margin-top:16px;display:flex;align-items:center;gap:12px;font-size:19px;font-weight:500;color:var(--muted)}
+.instead .icon{width:34px;height:34px}
+.lead{margin-top:26px;max-width:20em;font-size:clamp(20px,1.9vw,27px);line-height:1.38;text-wrap:pretty}
+.points{margin-top:30px;display:grid;gap:12px}
+.points li{display:flex;align-items:center;gap:16px;font-size:18px;line-height:1.35}
+.chip{--r:13px;width:46px;height:46px;display:grid;place-items:center;flex:none;background:var(--chip);color:var(--on-chip);transition:transform .4s var(--spring)}
+.points li:hover .chip{transform:rotate(-8deg) scale(1.1)}
+.app .btn{margin-top:36px;--btn:var(--ink);--on-btn:var(--a-field)}
+.js .app>:not(h2){opacity:0;transform:translateY(22px);transition:opacity .5s var(--out),transform .6s var(--out)}
+.js .app.in>:not(h2){opacity:1;transform:none}
+${[2, 3, 4, 5, 6].map(nth => `.js .app.in>:nth-child(${nth}){transition-delay:${120 + (nth - 1) * 60}ms}`).join('')}
+${each(app => {
+  const ink = inks(app.seed);
+  return `#${app.key}{--a-field:${ink.light.field};--chip:${ink.light.chip};--on-chip:${ink.light.onChip}}[data-theme='dark'] #${app.key}{--a-field:${ink.dark.field};--chip:${ink.dark.chip};--on-chip:${ink.dark.onChip}}`;
+})}
+
+.stage{z-index:0;grid-column:2;grid-row:1 / span ${SITE_APPS.length};position:sticky;top:0;height:100vh;align-self:start;display:grid;place-items:center;padding-top:72px;--f:var(--g-top)}
+.scene{position:relative;width:min(100%,560px);height:min(80vh,760px);display:grid;place-items:center}
+.clip{position:absolute;inset:0;clip-path:inset(-100vh -100vw -100vh -34%)}
+.forms{position:absolute;inset:0;transform:translate3d(calc(var(--mx,0) * -10px),calc(var(--my,0) * -10px + var(--p,0) * -40px),0) rotate(calc(var(--p,0) * 5deg));transition:transform .5s var(--out)}
+.form-big{position:absolute;opacity:0;transform:scale(.84) rotate(-18deg);transition:opacity .25s ease,transform .5s var(--out)}
+${each(app => `.form-${app.key}{width:${app.formAt.size}%;left:${app.formAt.x}%;top:${app.formAt.y}%}
+body[data-scene='${app.key}'] .form-${app.key}{opacity:.6;transform:none;transition:opacity .4s ease .05s,transform 1.1s var(--spring) .05s}`)}
+.pc{position:absolute;z-index:1;opacity:0;pointer-events:none;transform:translate3d(0,40px,0) rotate(calc(var(--rot) + 16deg)) scale(.7);transition:opacity .2s ease,transform .4s var(--out)}
+.pc.front{z-index:3}
+.pc>svg{display:block;width:100%;height:auto}
+.pc>.live{position:absolute;inset:0}
+.pc.d1{--d:8}.pc.d2{--d:14}.pc.d3{--d:22}.pc.d4{--d:32}
+${SITE_APPS.flatMap(app =>
+  app.pieces.map(
+    (piece, index) => `.pc-${app.key}-${index}{left:${piece.x}%;top:${piece.y}%;width:${piece.width}%;--rot:${piece.turn}deg}
+body[data-scene='${app.key}'] .pc-${app.key}-${index}{opacity:1;transform:translate3d(calc(var(--mx,0) * var(--d) * 1px),calc(var(--my,0) * var(--d) * 1px + var(--p,0) * var(--d) * -2.4px),0) rotate(var(--rot));transition:opacity .3s ease ${160 + index * 90}ms,transform .9s var(--spring) ${160 + index * 90}ms}`,
+  ),
+).join('\n')}
+@keyframes bob{from{translate:0 -5px}to{translate:0 6px}}
+.pc>svg{animation:bob 5s ease-in-out infinite alternate}.pc.d1>svg{animation-duration:7s}.pc.d3>svg{animation-duration:4.2s;animation-delay:-2s}.pc.d4>svg{animation-duration:6s;animation-delay:-1s}
+/* What moves inside a drawing: the alarm's hands, the sun's rays, the news coming in, a tick and a line drawing themselves, a week's days. */
+.hand{transform-box:view-box;transform-origin:120px 142px}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes spin{to{rotate:360deg}}
+.hour{transform:rotate(-58deg)}.minute{transform:rotate(64deg)}
+body[data-scene='clock'] .pc .minute,.tile:hover .minute,.tile.up .minute{animation:turn 5s linear infinite}
+body[data-scene='clock'] .pc .hour,.tile:hover .hour,.tile.up .hour{animation:turn 60s linear infinite}
+.rays{transform-box:view-box;transform-origin:200px 220px}
+.tile:hover .rays,.tile.up .rays{animation:turn 40s linear infinite}
+body[data-scene='clock'] .form-clock{animation:spin 70s linear infinite}
+@keyframes wave{0%{opacity:0;transform:scale(.86)}35%{opacity:1}100%{opacity:1;transform:none}}
+.wave{transform-box:view-box;transform-origin:70px 330px}
+body[data-scene='radar'] .wave{animation:wave 2.6s var(--out) infinite}
+body[data-scene='radar'] .w1{animation-delay:.25s}body[data-scene='radar'] .w2{animation-delay:.5s}
+.js .draw{stroke-dasharray:1;stroke-dashoffset:1}
+${scenes('.form-$ .draw')},.js .tile .draw,.js .app-phone .draw{stroke-dashoffset:0;transition:stroke-dashoffset 1.1s var(--out) .3s}
+.js .dot{transform-box:fill-box;transform-origin:center;transform:scale(.3);transition:transform .7s var(--spring)}
+${scenes('.form-$ .dot')},.js .tile .dot,.js .app-phone .dot{transform:none}
+${[0, 1, 2, 3, 4, 5, 6].map(day => `.n${day}{transition-delay:${150 + day * 70}ms}`).join('')}
+@keyframes today{50%{transform:scale(1.12)}}
+body[data-scene='agenda'] .n3{animation:today 2.4s ease-in-out 1.2s infinite}
+.phone{position:relative;z-index:2;height:min(74vh,700px);aspect-ratio:390/844;border-radius:calc(min(74vh,700px)*.064);padding:calc(min(74vh,700px)*.012);background:${INK};box-shadow:var(--lift);transform:translate3d(calc(var(--mx,0) * 6px),calc(var(--my,0) * 6px),0) rotate(calc(var(--p,0) * -2deg));transition:transform .5s var(--out)}
+[data-theme='dark'] .phone{background:#0B0A0A;outline:1px solid rgba(249,244,237,.16)}
+.screens{position:relative;height:100%;border-radius:calc(min(74vh,700px)*.052);overflow:hidden;background:var(--paper)}
+.screen{position:absolute;inset:0;background-size:cover;background-position:top;opacity:0;transform:translateY(24px) scale(.98);transition:opacity .35s ease,transform .5s var(--out)}
+${each(app =>
+  LOCALES.map(locale => {
+    const at = locale === 'en' ? '' : `[lang='${locale}'] `;
+    return `${at}.shot-${app.key}{background-image:url(../screens/${app.path}-light-${locale}.webp)}${at.trim()}[data-theme='dark'] .shot-${app.key}{background-image:url(../screens/${app.path}-dark-${locale}.webp)}`;
+  }).join(''),
+)}
+${scenes(".screen[data-app='$']")},body[data-scene='home'] .screen[data-app='${SITE_APPS[0]!.key}'],html:not(.js) .screen[data-app='${SITE_APPS[0]!.key}']{opacity:1;transform:none}
+.rail{position:fixed;right:clamp(10px,1.6vw,24px);top:50%;z-index:5;transform:translateY(-50%);display:grid;gap:4px;opacity:0;transition:opacity .3s}
+body:not([data-scene='home']) .rail{opacity:1}
+.rail a{display:grid;place-items:center;width:20px;height:20px}
+.rail a::before{content:'';width:8px;height:8px;border-radius:4px;background:var(--ink);opacity:.32;transition:height .35s var(--spring),opacity .25s}
+.rail a:hover::before{opacity:.7}
+${scenes(".rail a[href='#$']::before")}{height:20px;opacity:1}
+.app-phone{display:none}
+@media (max-width:1240px){.pc:not(.front){display:none}}
+
+/* What it holds to: four lines. */
+.band{max-width:1360px;margin:0 auto;padding:clamp(88px,14vh,160px) var(--side)}
+.band>h2,.run h2{font-size:clamp(40px,5.4vw,76px);font-weight:700;letter-spacing:-.035em;line-height:1;max-width:12em;text-wrap:balance}
+.holds{margin-top:clamp(36px,6vh,64px);border-top:1px solid var(--outline)}
+.holds li{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr);gap:16px 28px;align-items:center;padding:clamp(20px,3.2vh,32px) 0;border-bottom:1px solid var(--outline)}
+.holds .chip{width:56px;height:56px;--r:16px;color:${INK}}
+.holds li:hover .chip{transform:rotate(-8deg) scale(1.1)}
+.holds h3{font-size:clamp(28px,3.4vw,46px);font-weight:700;letter-spacing:-.025em;line-height:1.05}
+.holds p{font-size:19px;line-height:1.5;color:var(--muted);max-width:30em}
+${SITE_APPS.map(app => `.ink-${app.key}{background:${inks(app.seed).light.field}}`).join('')}
+
+/* Run it: the steps, and the commands on the slip. */
+.run{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px clamp(32px,6vw,96px);align-items:start}
+.steps{margin-top:36px;display:grid;gap:18px;counter-reset:step}
+.steps li{display:flex;gap:16px;align-items:baseline;font-size:20px;line-height:1.4;counter-increment:step}
+.steps li::before{content:counter(step);font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);width:1ch}
+.run .actions{justify-content:flex-start;margin-top:40px}
+.slip{--r:22px;background:var(--slip);color:var(--on-slip);box-shadow:var(--lift);padding:22px 26px 26px;overflow:hidden;transform:rotate(1.2deg)}
+.slip header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;font-size:15px;color:var(--on-slip-muted)}
+.slip button{font-weight:600;font-size:15px;color:var(--slip-action);background:none;border:0;padding:8px 4px;cursor:pointer}
+.slip button:focus-visible{outline-color:var(--slip-action)}
+html:not(.js) .slip button{display:none}
+.slip pre{margin:0;font:14px/1.75 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.slip .dim{color:var(--on-slip-muted)}
+/* The close: the sign large, the name's promise, the two ways in. */
+.close{display:grid;justify-items:center;text-align:center;padding-top:clamp(40px,8vh,96px)}
+.close .logo{width:clamp(96px,10vw,136px);height:auto;aspect-ratio:1}
+.close h2{margin-top:36px}.close p{margin-top:18px;font-size:clamp(18px,1.7vw,24px);line-height:1.42;color:var(--muted)}
+.foot{max-width:1360px;margin:0 auto;padding:40px var(--side) 56px;display:flex;flex-wrap:wrap;align-items:center;gap:20px 36px;border-top:1px solid var(--outline);font-size:15px;color:var(--muted)}
+.foot .brand{color:var(--ink);font-size:20px}.foot .logo{width:34px;height:34px}
+.foot nav{display:flex;flex-wrap:wrap;gap:8px 28px;margin-left:auto;font-weight:500}
+.foot nav a:hover{color:var(--ink)}
+
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+
+@media (max-width:920px){
+  .bar{gap:12px}.bar nav{display:none}.bar .lang{margin-left:auto}
+  .hero{padding-bottom:40px}
+  .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:auto;gap:8px;padding-top:44px;margin-top:0}
+  .tile{height:104px;max-width:none;margin:0;padding:12px;--r:0deg!important;animation:none}
+  .tile-art{inset:4px;border-radius:16px}
+  .tile .who{flex-direction:column;align-items:flex-start;gap:8px;font-size:15px}
+  .tile .form{left:40%;top:30%;width:100%}.tile .piece,.tile .was{display:none}
+  .tile:hover,.tile.up{--y:-6px}
+  .apps{display:block}.stage,.rail{display:none}
+  .app{min-height:100vh;min-height:100svh;padding:96px 0 64px;justify-content:flex-start}
+  .app-phone{display:grid;place-items:center;position:relative;align-self:stretch;height:500px;margin-bottom:40px;--f:var(--a-field)}
+  .app-phone .form-big{position:absolute;opacity:.6;transform:none;filter:none;width:118%;left:8%;top:6%}
+  .app-phone .phone{height:470px;border-radius:30px;padding:6px;transform:none}.app-phone .screens{border-radius:25px}
+  .app-phone .screen{opacity:1;transform:none}
+  .holds li{grid-template-columns:auto minmax(0,1fr)}.holds p{grid-column:1 / -1}
+  .run{grid-template-columns:1fr}.slip{transform:none}
+  .foot nav{margin-left:0}
+}
+@media (max-width:420px){.bar .btn{display:none}.brand{font-size:21px}}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important}
+  .js .app>*,.js .app h2 .l,.screen,.form-big,.pc,.tile,.tile .form,.tile .piece,.forms,.phone,.word,.btn,.chip,.js .dot,.logo-l,.logo-r{transition:opacity .3s ease!important}
+  .js .app>*,.js .app h2 .l,.forms,.phone,.word,.btn,.chip,.tile .form,.tile .piece,.js .dot{transform:none!important}
+  .js .draw{stroke-dashoffset:0}
+  body{transition:--g-top .4s ease,--g-bottom .4s ease,--logo .4s ease}
+}
+`;
+}
