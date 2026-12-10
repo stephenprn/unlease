@@ -18,6 +18,10 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
+import { textures } from './site-textures.mjs';
+
+const drawn = textures();
+
 const WEB = fileURLToPath(new URL('..', import.meta.url));
 const OUT = `${WEB}site/public/screens/`;
 const SIZE = { width: 390, height: 844 };
@@ -42,7 +46,9 @@ try {
     // The stylesheet names the font and the grain beside it: here they come from the web apps' own files.
     const css = stylesheet()
       .replace('signika-variable.woff2', `data:font/woff2;base64,${readFileSync(`${WEB}public/fonts/signika-variable.woff2`).toString('base64')}`)
-      .replace('ground-grain.png', `data:image/png;base64,${readFileSync(`${WEB}public/ground-grain.png`).toString('base64')}`);
+      .replaceAll('ground-grain.png', `data:image/png;base64,${readFileSync(`${WEB}public/ground-grain.png`).toString('base64')}`)
+      .replaceAll('speck.png', `data:image/png;base64,${drawn.speck.toString('base64')}`)
+      .replaceAll('tooth.png', `data:image/png;base64,${drawn.tooth.toString('base64')}`);
     const context = await browser.newContext({ viewport: { width: CARD.width, height: CARD.height }, deviceScaleFactor: 1, colorScheme: 'light' });
     const page = await context.newPage();
     for (const locale of LOCALES) {

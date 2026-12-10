@@ -39,14 +39,12 @@ describe('the website', () => {
     }
   });
 
-  it('names only filters and fades the page defines', () => {
-    const html = pageOf('en', ASSETS);
-    const defined = new Set([...html.matchAll(/<(?:filter|radialGradient) id="([^"]+)"/g)].map(match => match[1]));
-    const named = [...html.matchAll(/url\(#([^)]+)\)/g)].map(match => match[1]);
-    expect(named.length).toBeGreaterThan(0);
-    for (const id of named) expect(defined).toContain(id);
-    // The stylesheet is a file apart: a filter named there would be looked for beside it.
-    expect(stylesheet()).not.toMatch(/url\(#/);
+  it('draws without a filter, which a phone would draw again on every frame', () => {
+    for (const locale of LOCALES) {
+      const html = pageOf(locale, ASSETS);
+      expect(html).not.toMatch(/<filter|\sfilter="|url\(#/);
+    }
+    expect(stylesheet()).not.toMatch(/url\(#|[{;]filter:(?!none)|background-attachment|@property/);
   });
 
   it('has a screen for every app, theme and language its stylesheet shows', () => {

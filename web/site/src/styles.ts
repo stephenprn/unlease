@@ -6,6 +6,11 @@
  * The page is one scene at a time (`body[data-scene]`, set by the script from the part crossing the
  * middle of the window): the scene gives the ground its ink, shows its app's form, pieces and screen,
  * and colours the suite's sign. Without the script the page reads whole on the home's ground.
+ *
+ * Drawn for a phone's frame budget: no filter anywhere, the ground a few still layers that never
+ * repaint as the page scrolls, a scene's colour changed on the one layer that holds it (never through
+ * an inherited property, which restyles the whole page on every frame of its transition), and what
+ * loops only while its scene is in view.
  */
 import { SITE_APPS, INK, NIGHT_INK, PAPER, inks, type SiteApp } from './apps';
 import { LOCALES } from './copy';
@@ -21,14 +26,11 @@ const scenes = (rest: string): string => SITE_APPS.map(app => `body[data-scene='
 export function styles(): string {
   return `
 @font-face{font-family:Signika;src:url(signika-variable.woff2) format('woff2');font-weight:300 700;font-display:swap}
-@property --g-top{syntax:'<color>';inherits:true;initial-value:#F4F0E2}
-@property --g-bottom{syntax:'<color>';inherits:true;initial-value:#E8D9B5}
-@property --logo{syntax:'<color>';inherits:true;initial-value:#A75C2A}
 :root{${DAY};--on-slip:#F9F4ED;--on-slip-muted:#C0B6A5;--slip-action:#BFE08A;--out:cubic-bezier(.05,.7,.1,1);--spring:cubic-bezier(.42,1.67,.21,.9);--side:clamp(20px,5vw,72px)}
 :root[data-theme='dark']{${NIGHT}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:clip;scroll-padding-top:72px}
-body{margin:0;overflow-x:clip;font-family:Signika,ui-sans-serif,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;--g-top:var(--home-top);--g-bottom:var(--home-bottom);--logo:var(--action);--btn:var(--action);--on-btn:var(--on-action);transition:--g-top .7s ease,--g-bottom .7s ease,--logo .5s ease}
+body{margin:0;overflow-x:clip;font-family:Signika,ui-sans-serif,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;--g-top:var(--home-top);--g-bottom:var(--home-bottom);--logo:var(--action);--btn:var(--action);--on-btn:var(--on-action)}
 ${each(app => {
   const ink = inks(app.seed);
   return `body[data-scene='${app.key}']{--g-top:${ink.light.field};--g-bottom:${ink.light.field}}[data-theme='dark'] body[data-scene='${app.key}']{--g-top:${ink.dark.field};--g-bottom:${ink.dark.field}}
@@ -37,12 +39,15 @@ body[data-scene='${app.key}'],body[data-scene='home'][data-card='${app.key}']{--
 body:not([data-scene='home']){--muted:color-mix(in srgb,var(--ink) 76%,transparent);--btn:var(--ink);--on-btn:var(--g-top);--hair:color-mix(in srgb,var(--ink) 18%,transparent)}
 ::selection{background:var(--ink);color:var(--g-top)}
 .defs{position:absolute;width:0;height:0}
-/* The ground: the scene's ink, a grainy shade rising from one corner and a grainy light from the other. */
-.ground{position:fixed;inset:0;z-index:-1;background:linear-gradient(var(--g-top),var(--g-bottom))}
-.ground svg{position:absolute;inset:0;width:100%;height:100%}
-.ground .shade{opacity:var(--speck);mix-blend-mode:multiply}
-.ground .light{opacity:var(--glow)}
-.ground::after{content:'';position:absolute;inset:0;background:url(ground-grain.png) 0 0/256px 256px;opacity:var(--grain)}
+/* The ground: the scene's ink, a grainy shade rising from one corner and a grainy light from the other.
+   Still layers of their own: scrolling never paints them again, and a scene only fades its colour. */
+.ground{position:fixed;inset:0;z-index:-1;background-color:var(--g-top);transition:background-color .6s ease;contain:strict}
+.ground>i,.ground::after{position:absolute;inset:0;will-change:transform}
+.ground .home{background:linear-gradient(var(--home-top),var(--home-bottom));transition:opacity .6s ease}
+body:not([data-scene='home']) .ground .home{opacity:0}
+.ground .shade{background:radial-gradient(90% 90% at 104% 108%,rgba(0,0,0,.62),transparent 78%);opacity:var(--speck);-webkit-mask:url(speck.png) 0 0/256px 256px;mask:url(speck.png) 0 0/256px 256px}
+.ground .light{background:radial-gradient(80% 80% at -6% -10%,rgba(255,255,255,.6),transparent 85%);opacity:var(--glow);-webkit-mask:url(speck.png) 128px 64px/256px 256px;mask:url(speck.png) 128px 64px/256px 256px}
+.ground::after{content:'';background:url(ground-grain.png) 0 0/256px 256px;opacity:var(--grain)}
 p,h1,h2,h3,ul,ol,figure{margin:0;padding:0}ul,ol{list-style:none}a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit}
 a:focus-visible,button:focus-visible,summary:focus-visible,pre:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:8px}
@@ -67,21 +72,23 @@ ${each(app => {
 
 /* The bar: nothing but its controls at the page's top; once content runs under it, the ground's own slice and one hairline. */
 .bar{position:fixed;inset:0 0 auto;z-index:10;height:72px;padding:0 var(--side);display:flex;align-items:center;gap:24px}
-.bar::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(var(--g-top),var(--g-bottom)) fixed;border-bottom:1px solid var(--hair);opacity:0;transition:opacity .3s}
-.scrolled .bar::before{opacity:1}
+.bar::before,.bar::after{content:'';position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .3s,background-color .6s ease}
+.bar::before{background-color:var(--g-top);border-bottom:1px solid var(--hair)}
+.bar::after{background:url(ground-grain.png) 0 0/256px 256px}
+.scrolled .bar::before{opacity:1}.scrolled .bar::after{opacity:var(--grain)}
 .brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:23px;letter-spacing:-.4px}
 /* The suite's sign: its tile takes the ink of the app in view, its middle link gives way as the page opens. */
 .logo{width:40px;height:40px;display:block;overflow:visible}
-.logo-tile{fill:var(--logo)}.logo-chain{stroke:var(--sign)}
-.logo-l,.logo-r,.logo-spark{transform-box:view-box;transition:transform .5s var(--spring),opacity .3s}
-.logo-l{transform-origin:21px 52px;transform:translate(-4px,3px) rotate(-15deg)}
-.logo-r{transform-origin:79px 52px;transform:translate(4px,3px) rotate(15deg)}
-.logo-spark{transform-origin:50px 38px}
-.brand:hover .logo-l{transform:translate(-6px,5px) rotate(-24deg)}.brand:hover .logo-r{transform:translate(6px,5px) rotate(24deg)}
-.brand:hover .logo-spark{transform:scale(1.3)}
-@keyframes snap{0%,45%{transform:none}}
+.logo-tile{fill:var(--logo);transition:fill .5s ease}.logo-chain{stroke:var(--sign)}
+/* The halves move along the chain (their own axis), the snap grows from the break. */
+.logo-l,.logo-r{transition:transform .5s var(--spring)}
+.logo-spark{transform-box:fill-box;transform-origin:50% 100%;transition:transform .5s var(--spring),opacity .3s}
+.brand:hover .logo-l{transform:translate(-3px,0)}.brand:hover .logo-r{transform:translate(3px,0)}
+.brand:hover .logo-spark{transform:scale(1.25)}
+@keyframes snap-l{0%,45%{transform:translate(5.5px,0)}}
+@keyframes snap-r{0%,45%{transform:translate(-5.5px,0)}}
 @keyframes spark{0%,58%{opacity:0;transform:scale(.3)}}
-.logo-l,.logo-r{animation:snap 1.4s var(--spring) backwards}.logo-spark{animation:spark 1.6s var(--spring) backwards}
+.logo-l{animation:snap-l 1.4s var(--spring) backwards}.logo-r{animation:snap-r 1.4s var(--spring) backwards}.logo-spark{animation:spark 1.6s var(--spring) backwards}
 .bar nav{display:flex;gap:clamp(18px,2.2vw,32px);margin-left:auto;font-size:16px;font-weight:500;color:var(--muted)}
 .bar nav a{padding:10px 0}
 .bar nav a:hover,.lang:hover{color:var(--ink)}
@@ -103,9 +110,8 @@ ${each(app => {
 .hero{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(104px,15vh,160px) var(--side) 0}
 h1{font-size:clamp(44px,7.6vw,112px);font-weight:700;letter-spacing:-.04em;line-height:1}
 .line{display:flex;justify-content:center;align-items:center;gap:.2em;margin-top:.06em}
-.swap{position:relative;display:inline-block;height:1.16em;padding:0 .2em;white-space:nowrap;color:var(--on-action);transform:rotate(-2.5deg);transition:width .5s var(--out),color .45s ease}
-.swap-bg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.swap-bg rect{fill:var(--chip-ink,var(--action));transition:fill .45s ease}
+.swap{position:relative;display:inline-block;height:1.16em;padding:0 .2em;white-space:nowrap;color:var(--on-action);background:var(--chip-ink,var(--action));border-radius:.17em;transform:rotate(-2.5deg);transition:width .5s var(--out),color .45s ease,background-color .45s ease}
+@supports (corner-shape:squircle){.swap{corner-shape:squircle;border-radius:.3em}}
 .words{position:absolute;inset:0;overflow:hidden}
 .word{display:block;position:relative;line-height:1.1;transition:transform .5s var(--out),opacity .3s ease}
 .swap:not(.live) .words{position:relative}
@@ -119,9 +125,10 @@ ${SITE_APPS.map(app => `.swap[data-app='${app.key}']{--chip-ink:${inks(app.seed)
 .facts li{display:flex;align-items:center;gap:6px}
 .facts .glyph{width:18px;height:18px;color:var(--link)}
 .tiles{align-self:stretch;margin-top:auto;padding-top:clamp(44px,8vh,84px);display:flex;justify-content:center;align-items:flex-start;height:clamp(250px,37vh,350px);box-sizing:content-box}
-.tile{position:relative;flex:1 1 0;max-width:214px;height:calc(100% + 110px);margin:0 3px;padding:20px 20px 0;text-align:left;color:${INK};transform-origin:50% 22%;transform:translateY(var(--y,0px)) rotate(var(--r));transition:transform .6s var(--spring)}
-.tile-bg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.tile-art{position:absolute;inset:8px;overflow:hidden;border-radius:24px}
+/* A card is its app's colour, clipped to its own corners: the drawing inside ends where the card does. */
+.tile{--r:0deg;position:relative;flex:1 1 0;max-width:214px;height:calc(100% + 110px);margin:0 3px;padding:24px 22px 0;overflow:hidden;border-radius:30px;background:var(--f);text-align:left;color:${INK};transform-origin:50% 22%;transform:translateY(var(--y,0px)) rotate(var(--r));transition:transform .6s var(--spring)}
+@supports (corner-shape:squircle){.tile{corner-shape:squircle;border-radius:52px}}
+.tile-art{position:absolute;inset:0}
 .tile .form{position:absolute;left:-18%;top:34%;width:150%;transition:transform .8s var(--spring)}
 .tile .piece{position:absolute;left:30%;top:23%;width:62%;transform:rotate(9deg);transition:transform .7s var(--spring)}
 .tile .piece svg{display:block;width:100%;height:auto}
@@ -167,11 +174,12 @@ ${each(app => {
 .stage{z-index:0;grid-column:2;grid-row:1 / span ${SITE_APPS.length};position:sticky;top:0;height:100vh;align-self:start;display:grid;place-items:center;padding-top:72px;--f:var(--g-top)}
 .scene{position:relative;width:min(100%,560px);height:min(80vh,760px);display:grid;place-items:center}
 .clip{position:absolute;inset:0;clip-path:inset(-100vh -100vw -100vh -34%)}
-.forms{position:absolute;inset:0;transform:translate3d(calc(var(--mx,0) * -10px),calc(var(--my,0) * -10px + var(--p,0) * -40px),0) rotate(calc(var(--p,0) * 5deg));transition:transform .5s var(--out)}
-.form-big{position:absolute;opacity:0;transform:scale(.84) rotate(-18deg);transition:opacity .25s ease,transform .5s var(--out)}
+.forms{position:absolute;inset:0;will-change:transform;transform:translate3d(calc(var(--mx,0) * -10px),calc(var(--my,0) * -10px + var(--p,0) * -40px),0) rotate(calc(var(--p,0) * 5deg));transition:transform .5s var(--out)}
+/* The giant forms are printed, not drawn: the paper shows through their ink here and there. */
+.form-big{position:absolute;opacity:0;transform:scale(.84) rotate(-18deg);transition:opacity .25s ease,transform .5s var(--out);-webkit-mask:url(tooth.png) 0 0/256px 256px;mask:url(tooth.png) 0 0/256px 256px}
 ${each(app => `.form-${app.key}{width:${app.formAt.size}%;left:${app.formAt.x}%;top:${app.formAt.y}%}
 body[data-scene='${app.key}'] .form-${app.key}{opacity:.6;transform:none;transition:opacity .4s ease .05s,transform 1.1s var(--spring) .05s}`)}
-.pc{position:absolute;z-index:1;opacity:0;pointer-events:none;transform:translate3d(0,40px,0) rotate(calc(var(--rot) + 16deg)) scale(.7);transition:opacity .2s ease,transform .4s var(--out)}
+.pc{position:absolute;z-index:1;opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(0,40px,0) rotate(calc(var(--rot) + 16deg)) scale(.7);transition:opacity .2s ease,transform .4s var(--out),visibility 0s .4s}
 .pc.front{z-index:3}
 .pc>svg{display:block;width:100%;height:auto}
 .pc>.live{position:absolute;inset:0}
@@ -179,11 +187,12 @@ body[data-scene='${app.key}'] .form-${app.key}{opacity:.6;transform:none;transit
 ${SITE_APPS.flatMap(app =>
   app.pieces.map(
     (piece, index) => `.pc-${app.key}-${index}{left:${piece.x}%;top:${piece.y}%;width:${piece.width}%;--rot:${piece.turn}deg}
-body[data-scene='${app.key}'] .pc-${app.key}-${index}{opacity:1;transform:translate3d(calc(var(--mx,0) * var(--d) * 1px),calc(var(--my,0) * var(--d) * 1px + var(--p,0) * var(--d) * -2.4px),0) rotate(var(--rot));transition:opacity .3s ease ${160 + index * 90}ms,transform .9s var(--spring) ${160 + index * 90}ms}`,
+body[data-scene='${app.key}'] .pc-${app.key}-${index}{opacity:1;visibility:visible;will-change:transform;transform:translate3d(calc(var(--mx,0) * var(--d) * 1px),calc(var(--my,0) * var(--d) * 1px + var(--p,0) * var(--d) * -2.4px),0) rotate(var(--rot));transition:opacity .3s ease ${160 + index * 90}ms,transform .9s var(--spring) ${160 + index * 90}ms,visibility 0s}`,
   ),
 ).join('\n')}
 @keyframes bob{from{translate:0 -5px}to{translate:0 6px}}
-.pc>svg{animation:bob 5s ease-in-out infinite alternate}.pc.d1>svg{animation-duration:7s}.pc.d3>svg{animation-duration:4.2s;animation-delay:-2s}.pc.d4>svg{animation-duration:6s;animation-delay:-1s}
+/* Only the pieces in view float: a loop keeps running, and costing, on what cannot be seen. */
+${scenes('.pc-$-0>svg')},${scenes('.pc-$-1>svg')},${scenes('.pc-$-2>svg')}{animation:bob 5s ease-in-out infinite alternate}.pc.d1>svg{animation-duration:7s}.pc.d3>svg{animation-duration:4.2s;animation-delay:-2s}.pc.d4>svg{animation-duration:6s;animation-delay:-1s}
 /* What moves inside a drawing: the alarm's hands, the sun's rays, the news coming in, a tick and a line drawing themselves, a week's days. */
 .hand{transform-box:view-box;transform-origin:120px 142px}
 @keyframes turn{to{transform:rotate(360deg)}}
@@ -205,7 +214,7 @@ ${scenes('.form-$ .dot')},.js .tile .dot,.js .app-phone .dot{transform:none}
 ${[0, 1, 2, 3, 4, 5, 6].map(day => `.n${day}{transition-delay:${150 + day * 70}ms}`).join('')}
 @keyframes today{50%{transform:scale(1.12)}}
 body[data-scene='agenda'] .n3{animation:today 2.4s ease-in-out 1.2s infinite}
-.phone{position:relative;z-index:2;height:min(74vh,700px);aspect-ratio:390/844;border-radius:calc(min(74vh,700px)*.064);padding:calc(min(74vh,700px)*.012);background:${INK};box-shadow:var(--lift);transform:translate3d(calc(var(--mx,0) * 6px),calc(var(--my,0) * 6px),0) rotate(calc(var(--p,0) * -2deg));transition:transform .5s var(--out)}
+.phone{position:relative;z-index:2;will-change:transform;height:min(74vh,700px);aspect-ratio:390/844;border-radius:calc(min(74vh,700px)*.064);padding:calc(min(74vh,700px)*.012);background:${INK};box-shadow:var(--lift);transform:translate3d(calc(var(--mx,0) * 6px),calc(var(--my,0) * 6px),0) rotate(calc(var(--p,0) * -2deg));transition:transform .5s var(--out)}
 [data-theme='dark'] .phone{background:#0B0A0A;outline:1px solid rgba(249,244,237,.16)}
 .screens{position:relative;height:100%;border-radius:calc(min(74vh,700px)*.052);overflow:hidden;background:var(--paper)}
 .screen{position:absolute;inset:0;background-size:cover;background-position:top;opacity:0;transform:translateY(24px) scale(.98);transition:opacity .35s ease,transform .5s var(--out)}
@@ -310,15 +319,20 @@ html:not(.js) .slip button{display:none}
 
 @media (max-width:920px){
   .bar{gap:12px}.bar nav{display:none}.bar .lang{margin-left:auto}
-  .hero{min-height:0;padding-bottom:24px}
-  .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:auto;gap:8px;padding-top:44px;margin-top:0}
-  .tile{height:104px;max-width:none;margin:0;padding:12px;--r:0deg!important;animation:none}
-  .tile-art{inset:4px;border-radius:16px}
-  .tile .who{flex-direction:column;align-items:flex-start;gap:8px;font-size:15px}
-  .tile .form{left:40%;top:30%;width:100%}.tile .piece,.tile .was{display:none}
-  .tile:hover,.tile.up{--y:-6px}
+  .hero{min-height:0;padding-bottom:0}
+  /* The hand becomes a deck dealt across the screen: swiped one card at a time, the one in the middle
+     standing up straight with its name and what it replaces, the others leaning back on each side. */
+  .tiles{position:relative;align-self:stretch;height:auto;margin:0 calc(var(--side) * -1);padding:32px calc(50vw - min(34vw,150px)) 12px;display:flex;justify-content:flex-start;align-items:center;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-tap-highlight-color:transparent}
+  .tiles::-webkit-scrollbar{display:none}
+  .tile{flex:0 0 min(68vw,300px);max-width:none;height:auto;aspect-ratio:4/5;margin:0 -7px;padding:22px 22px 0;scroll-snap-align:center;scroll-snap-stop:always;animation:none;transform:rotate(var(--r)) scale(.86);transition:transform .45s var(--spring)}
+  .tile.up{--r:0deg;transform:none;z-index:2}
+  .tile:hover{--y:0px}
+  .tile .who{font-size:23px;gap:12px}.tile .icon{width:40px}
+  .tile .was{font-size:16px;opacity:.8;transform:none}
+  .tile .form{left:-16%;top:44%;width:148%}
+  .tile .piece{left:30%;top:34%;width:60%}
   .apps{display:block}.stage,.rail{display:none}
-  .app{min-height:100vh;min-height:100svh;padding:96px 0 64px;justify-content:flex-start}
+  .app{min-height:100vh;min-height:100svh;padding:72px 0 64px;justify-content:flex-start}
   .app-phone{display:grid;place-items:center;position:relative;align-self:stretch;height:500px;margin-bottom:40px;--f:var(--a-field)}
   .app-phone .form-big{position:absolute;opacity:.6;transform:none;filter:none;width:118%;left:8%;top:6%}
   .app-phone .phone{height:470px;border-radius:30px;padding:6px;transform:none}.app-phone .screens{border-radius:25px}
@@ -339,7 +353,6 @@ html:not(.js) .slip button{display:none}
   .js .app>*,.js .app h2 .l,.forms,.phone,.word,.btn,.chip,.tile .form,.tile .piece,.js .dot,.window{transform:none!important}
   .turn{transition:none}
   .js .draw{stroke-dashoffset:0}
-  body{transition:--g-top .4s ease,--g-bottom .4s ease,--logo .4s ease}
 }
 `;
 }

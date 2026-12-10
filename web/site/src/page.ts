@@ -7,7 +7,7 @@
 import { RELEASES_PAGE, SELF_HOSTING_GUIDE, SUITE_NAME } from '@unlease/core/apps';
 
 import { SITE_APPS, inks, PAPER, type Piece, type PieceWords, type SiteApp } from './apps';
-import { FILTERS, glyph, logo, subject, type GlyphName } from './art';
+import { glyph, logo, subject, type GlyphName } from './art';
 import { COPY, LOCALES, type Copy, type Locale } from './copy';
 import { AUTHOR, CARD, CHANGELOG_URL, DEMO_URL, DOCS_URL, LICENSE_URL, PRIVACY_URL, REPOSITORY, SITE_URL, TOUCH_ICON, cardFile } from './links';
 
@@ -36,16 +36,15 @@ const THEME_COLORS = { light: '#F4F0E2', dark: '#292725' } as const;
 
 const icon = (app: SiteApp): string =>
   `<svg class="icon" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="30" fill="${inks(app.seed).tile}"/><path transform="translate(50 52) scale(1.36) translate(-50 -52)" d="${subject(app.mark)}" fill="${PAPER}" fill-rule="evenodd"/></svg>`;
-const form = (app: SiteApp, cls: string, filtered: boolean): string => `<svg class="${cls} art-${app.key}" viewBox="0 0 400 400" aria-hidden="true"${filtered ? ' filter="url(#cut)"' : ''}>${app.form}</svg>`;
-const piece = (drawn: Piece, words: PieceWords, filtered: boolean): string =>
-  `<svg viewBox="0 0 ${drawn.box[0]} ${drawn.box[1]}" aria-hidden="true"${filtered ? ' filter="url(#cut-s)"' : ''}>${drawn.art(words)}</svg>${drawn.live ? `<svg class="live" viewBox="0 0 ${drawn.box[0]} ${drawn.box[1]}" aria-hidden="true">${drawn.live}</svg>` : ''}`;
+const form = (app: SiteApp, cls: string): string => `<svg class="${cls} art-${app.key}" viewBox="0 0 400 400" aria-hidden="true">${app.form}</svg>`;
+const piece = (drawn: Piece, words: PieceWords): string =>
+  `<svg viewBox="0 0 ${drawn.box[0]} ${drawn.box[1]}" aria-hidden="true">${drawn.art(words)}</svg>${drawn.live ? `<svg class="live" viewBox="0 0 ${drawn.box[0]} ${drawn.box[1]}" aria-hidden="true">${drawn.live}</svg>` : ''}`;
 const letters = (word: string): string => [...word].map(letter => `<span class="l">${letter}</span>`).join('');
 
 function card(app: SiteApp, copy: Copy): string {
   const words = copy.apps[app.id];
   return `<a class="tile art-${app.key}" href="#${app.key}" data-app="${app.key}" data-word="${escape(words.word)}">
-  <svg class="tile-bg" aria-hidden="true" filter="url(#cut-s)"><rect class="f" width="100%" height="100%" rx="30"/></svg>
-  <span class="tile-art">${form(app, 'form', false)}<span class="piece">${piece(app.pieces[app.cardPiece], { fresh: copy.fresh }, false)}</span></span>
+  <span class="tile-art">${form(app, 'form')}<span class="piece">${piece(app.pieces[app.cardPiece], { fresh: copy.fresh })}</span></span>
   <span class="who">${icon(app)}${app.name}</span><span class="was">${copy.inPlaceOf(words.insteadShort)}</span>
 </a>`;
 }
@@ -53,7 +52,7 @@ function card(app: SiteApp, copy: Copy): string {
 function section(app: SiteApp, copy: Copy, locale: Locale): string {
   const words = copy.apps[app.id];
   return `<section class="app" id="${app.key}" data-scene-of="${app.key}">
-  <figure class="app-phone">${form(app, 'form-big', false)}<div class="phone"><div class="screens"><div class="screen shot-${app.key}" role="img" aria-label="${escape(copy.onPhone(app.name))}"></div></div></div></figure>
+  <figure class="app-phone">${form(app, 'form-big')}<div class="phone"><div class="screens"><div class="screen shot-${app.key}" role="img" aria-label="${escape(copy.onPhone(app.name))}"></div></div></div></figure>
   <h2 aria-label="${app.name}">${letters(app.name)}</h2>
   <p class="instead">${icon(app)}${copy.inPlaceOf(words.instead)}</p>
   <p class="lead">${words.lead}</p>
@@ -173,8 +172,7 @@ ${LOCALES.filter(each => each !== locale).map(each => `<meta property="og:locale
 </head>
 <body data-scene="home">
 <a class="skip" href="#top">${copy.skip}</a>
-${FILTERS}
-<div class="ground"><svg class="shade" aria-hidden="true" filter="url(#dust-dark)"><rect width="100%" height="100%" fill="url(#fade-shade)"/></svg><svg class="light" aria-hidden="true" filter="url(#dust-light)"><rect width="100%" height="100%" fill="url(#fade-light)"/></svg></div>
+<div class="ground" aria-hidden="true"><i class="home"></i><i class="shade"></i><i class="light"></i></div>
 <header class="bar">
   <a class="brand" href="#top">${logo()}${SUITE_NAME}</a>
   <nav aria-label="${escape(SUITE_NAME)}"><a href="#${first.key}">${copy.nav.apps}</a><a href="#holds">${copy.nav.holds}</a><a href="#run">${copy.nav.run}</a><a href="#faq">${copy.nav.faq}</a><a href="${REPOSITORY}">${copy.nav.source}</a></nav>
@@ -185,7 +183,7 @@ ${FILTERS}
 <nav class="rail" aria-label="${escape(copy.nav.rail)}">${SITE_APPS.map(app => `<a href="#${app.key}" aria-label="${app.name}"></a>`).join('')}</nav>
 <main id="top">
 <section class="hero" data-scene-of="home">
-  <h1 aria-label="${escape(copy.hero.whole)}"><span aria-hidden="true">${copy.hero.stop}</span><span class="line" aria-hidden="true">${copy.hero.your} <span class="swap"><svg class="swap-bg" filter="url(#cut-s)"><rect width="100%" height="100%" rx="14"/></svg><span class="words"><span class="word">${copy.hero.data}</span></span></span></span></h1>
+  <h1 aria-label="${escape(copy.hero.whole)}"><span aria-hidden="true">${copy.hero.stop}</span><span class="line" aria-hidden="true">${copy.hero.your} <span class="swap"><span class="words"><span class="word">${copy.hero.data}</span></span></span></span></h1>
   <p class="sub">${copy.hero.sub}</p>
   <div class="actions"><a class="btn sheet" href="${demo}">${copy.demo}</a><a class="more" href="#run">${copy.runIt} ${glyph('arrowRight')}</a></div>
   <ul class="facts">${copy.hero.facts.map(fact => `<li>${glyph('check')}${fact}</li>`).join('')}</ul>
@@ -195,8 +193,8 @@ ${FILTERS}
   ${SITE_APPS.map(app => section(app, copy, locale)).join('\n')}
   <div class="stage" aria-hidden="true">
     <div class="scene">
-      <div class="clip"><div class="forms">${SITE_APPS.map(app => form(app, `form-big form-${app.key}`, true)).join('')}</div></div>
-      ${SITE_APPS.flatMap(app => app.pieces.map((drawn, index) => `<div class="pc pc-${app.key}-${index} art-${app.key} d${drawn.depth}${drawn.front ? ' front' : ''}">${piece(drawn, { fresh: copy.fresh }, true)}</div>`)).join('')}
+      <div class="clip"><div class="forms">${SITE_APPS.map(app => form(app, `form-big form-${app.key}`)).join('')}</div></div>
+      ${SITE_APPS.flatMap(app => app.pieces.map((drawn, index) => `<div class="pc pc-${app.key}-${index} art-${app.key} d${drawn.depth}${drawn.front ? ' front' : ''}">${piece(drawn, { fresh: copy.fresh })}</div>`)).join('')}
       <div class="phone"><div class="screens">${SITE_APPS.map(app => `<div class="screen shot-${app.key}" data-app="${app.key}"></div>`).join('')}</div></div>
     </div>
   </div>
@@ -233,7 +231,7 @@ ${FILTERS}
   <div class="questions">${copy.faq.items.map(([question, answer]) => `<details><summary><h3>${question}</h3><span class="turn">${glyph('plus')}</span></summary><p>${answer}</p></details>`).join('')}</div>
 </section>
 <section class="band close" id="close" data-scene-of="home">
-  ${logo('cut-s')}
+  ${logo()}
   <h2>${copy.close.title}</h2>
   <p>${copy.close.text}</p>
   <div class="actions"><a class="btn sheet" href="${demo}">${copy.demo}</a><a class="more" href="#run">${copy.runIt} ${glyph('arrowRight')}</a></div>
@@ -265,11 +263,10 @@ export function cardPage(locale: Locale, css: string): string {
 <html lang="${locale}" data-theme="light">
 <head><meta charset="utf-8"><style>${css}${CARD_STYLE}</style></head>
 <body class="og" data-scene="home">
-${FILTERS}
-<div class="ground"><svg class="shade" filter="url(#dust-dark)"><rect width="100%" height="100%" fill="url(#fade-shade)"/></svg><svg class="light" filter="url(#dust-light)"><rect width="100%" height="100%" fill="url(#fade-light)"/></svg></div>
+<div class="ground" aria-hidden="true"><i class="home"></i><i class="shade"></i><i class="light"></i></div>
 <section class="hero">
   <p class="brand">${logo()}${SUITE_NAME}</p>
-  <h1><span>${copy.hero.stop}</span><span class="line">${copy.hero.your} <span class="swap"><svg class="swap-bg" filter="url(#cut-s)"><rect width="100%" height="100%" rx="14"/></svg><span class="words"><span class="word">${copy.hero.data}</span></span></span></span></h1>
+  <h1><span>${copy.hero.stop}</span><span class="line">${copy.hero.your} <span class="swap"><span class="words"><span class="word">${copy.hero.data}</span></span></span></span></h1>
   <p class="sub">${copy.hero.sub}</p>
   <div class="tiles">${SITE_APPS.map(app => card(app, copy)).join('')}</div>
 </section>

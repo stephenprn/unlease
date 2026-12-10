@@ -1,7 +1,7 @@
 /**
  * Builds the website (https://unlease.org) into `dist-site/`: one static page per language (English
  * at the root, French under `fr/`), drawn from the suite's own design data (`site/src`), with its
- * stylesheet, its script, the font, the grain, each app's screens and the host's headers. No
+ * stylesheet, its script, the font, the grain and its textures (`site-textures.mjs`), each app's screens and the host's headers. No
  * framework and nothing fetched from elsewhere; every address in a page is relative, so the folder
  * reads from any path, a disk included.
  *
@@ -13,6 +13,8 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { build, createServer } from 'vite';
+
+import { textures } from './site-textures.mjs';
 
 const WEB = fileURLToPath(new URL('..', import.meta.url));
 const OUT = `${WEB}dist-site/`;
@@ -54,7 +56,10 @@ try {
   const font = asset('signika', 'woff2', readFileSync(`${WEB}public/fonts/signika-variable.woff2`));
   const grain = asset('grain', 'png', readFileSync(`${WEB}public/ground-grain.png`));
   // The stylesheet names its neighbours in `assets/` by their built names.
-  const css = asset('site', 'css', site.stylesheet().replace('signika-variable.woff2', font.slice('assets/'.length)).replace('ground-grain.png', grain.slice('assets/'.length)));
+  const drawn = Object.entries(textures()).map(([name, bytes]) => [`${name}.png`, asset(name, 'png', bytes).slice('assets/'.length)]);
+  let sheet = site.stylesheet().replace('signika-variable.woff2', font.slice('assets/'.length)).replaceAll('ground-grain.png', grain.slice('assets/'.length));
+  for (const [name, built] of drawn) sheet = sheet.replaceAll(name, built);
+  const css = asset('site', 'css', sheet);
   const assets = { css, script, font, boot: asset('boot', 'js', site.bootScript()), icon: 'favicon.svg' };
   write('favicon.svg', site.iconFile());
   write('robots.txt', site.robots());

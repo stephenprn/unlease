@@ -66,16 +66,22 @@ addEventListener(
 );
 
 // The opening's sentence: what you stop leasing, one app after the other; its card stands up with
-// it, and the suite's sign takes its ink.
+// it, and the suite's sign takes its ink. On a narrow screen the cards are a deck swiped sideways:
+// the card in the middle names the word, and the sentence turns the deck until a finger takes it.
 const swap = document.querySelector<HTMLElement>('.swap');
 const words = document.querySelector<HTMLElement>('.words');
+const deck = document.querySelector<HTMLElement>('.tiles');
 const tiles = [...document.querySelectorAll<HTMLElement>('.tile')];
+const narrow = matchMedia('(max-width: 920px)');
 
-if (swap !== null && words !== null) {
+if (swap !== null && words !== null && deck !== null) {
   const whole = words.textContent ?? '';
   const names = [{ word: whole, app: '' }, ...tiles.map(tile => ({ word: tile.dataset.word ?? '', app: tile.dataset.app ?? '' }))];
   let at = 0;
   let held = false;
+  let touched = false;
+
+  const stand = (index: number): void => tiles.forEach((tile, each) => tile.classList.toggle('up', each === index));
 
   const say = (next: number): void => {
     const name = names[next];
@@ -94,19 +100,67 @@ if (swap !== null && words !== null) {
       old?.classList.add('after');
     });
     setTimeout(() => old?.remove(), 600);
-    tiles.forEach((tile, index) => tile.classList.toggle('up', index === next - 1));
+    if (!narrow.matches) stand(next - 1);
     at = next;
   };
+
+  // The deck: which card sits in the middle, from where it has scrolled (no layout read per frame).
+  const middle = (): number => {
+    const first = tiles[0];
+    const second = tiles[1];
+    if (first === undefined || second === undefined) return 0;
+    const step = second.offsetLeft - first.offsetLeft;
+    return Math.max(0, Math.min(tiles.length - 1, Math.round(deck.scrollLeft / step)));
+  };
+  let shown = -1;
+  let settle = 0;
+  const settled = (): void => {
+    if (narrow.matches) say(middle() + 1);
+  };
+  deck.addEventListener(
+    'scroll',
+    () => {
+      if (!narrow.matches) return;
+      const now = middle();
+      if (now !== shown) stand((shown = now));
+      if (!('onscrollend' in window)) {
+        clearTimeout(settle);
+        settle = window.setTimeout(settled, 140);
+      }
+    },
+    { passive: true },
+  );
+  deck.addEventListener('scrollend', settled);
+  for (const kind of ['pointerdown', 'touchstart', 'wheel'] as const) deck.addEventListener(kind, () => (touched = true), { passive: true, once: true });
+  const deal = (): void => {
+    if (!narrow.matches) {
+      stand(at - 1);
+      return;
+    }
+    shown = middle();
+    stand(shown);
+  };
+  narrow.addEventListener('change', deal);
+  deal();
 
   swap.style.width = `${swap.offsetWidth}px`;
   swap.classList.add('live');
   if (!still) {
     setInterval(() => {
-      if (!held && body.dataset.scene === 'home' && !document.hidden) say((at + 1) % names.length);
-    }, 2100);
+      if (held || body.dataset.scene !== 'home' || document.hidden) return;
+      if (!narrow.matches) {
+        say((at + 1) % names.length);
+        return;
+      }
+      if (touched) return;
+      // The next card comes to the middle; its word follows once it has settled there.
+      const next = tiles[(middle() + 1) % tiles.length];
+      if (next !== undefined) deck.scrollTo({ left: next.offsetLeft - (deck.clientWidth - next.offsetWidth) / 2, behavior: 'smooth' });
+    }, 2400);
   }
   tiles.forEach((tile, index) => {
     const take = (): void => {
+      if (narrow.matches) return;
       held = true;
       say(index + 1);
     };
