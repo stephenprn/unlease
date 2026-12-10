@@ -81,10 +81,10 @@ export function saveSubject(id: string, draft: SubjectDraft, now: number = Date.
   if (draft.notifyAt !== subject.notifyAt) patch.notifyAt = draft.notifyAt;
   if (draft.notify !== subject.notify) patch.notify = draft.notify;
   if (draft.endsOn !== subject.endsOn) patch.endsOn = draft.endsOn;
-  // New words are searched again at once, and given an emoji again: the last briefing and its emoji were about the old ones.
+  // New words are searched again at once, and Claude gives them an emoji again (never over one the person picked): the last briefing and its emoji were about the old ones.
   if (patch.title !== undefined) {
     patch.refreshAsked = now;
-    patch.emoji = null;
+    if (!subject.emojiPicked) patch.emoji = null;
   }
   if (Object.keys(patch).length > 0) writeLocal([{ type: SUBJECT_TYPE, id, patch }, ...zoneChange()], now);
 }
@@ -106,6 +106,11 @@ export function markRead(id: string, now: number = Date.now()): void {
 
 export function setPaused(id: string, paused: boolean, now: number = Date.now()): Undo {
   return writeWithUndo([{ type: SUBJECT_TYPE, id, patch: { paused } }], now);
+}
+
+/** The person's own emoji for it, kept from then on; null hands the choice back to Claude, made on its next search. */
+export function setSubjectEmoji(id: string, emoji: string | null, now: number = Date.now()): Undo {
+  return writeWithUndo([{ type: SUBJECT_TYPE, id, patch: { emoji, emojiPicked: emoji !== null } }], now);
 }
 
 export function setNotify(id: string, notify: boolean, now: number = Date.now()): Undo {

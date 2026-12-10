@@ -160,6 +160,17 @@ describe('Radar on the server', () => {
     expect(subjectFromRecord(server.records.get(SUBJECT_TYPE, 's1')!).emoji).toBeNull();
   });
 
+  it('never asks for nor writes an emoji over one the person picked', async () => {
+    server = createTestServer();
+    server.claude.reply(searched({ news: false, emoji: '🏆' }, []));
+    addSubject(server, 's1', { emoji: '🦁', emojiPicked: true });
+    server.radar.searcher.start();
+    await server.radar.searcher.idle();
+    await server.radar.searcher.stop();
+    expect(server.claude.userText()).not.toContain('Emoji:');
+    expect(subjectFromRecord(server.records.get(SUBJECT_TYPE, 's1')!)).toMatchObject({ emoji: '🦁', emojiPicked: true });
+  });
+
   it('reads one emoji that pictures the subject, and nothing else', () => {
     server = createTestServer();
     expect(readEmoji('⚽')).toBe('⚽');

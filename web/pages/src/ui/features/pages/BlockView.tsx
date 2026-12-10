@@ -33,7 +33,7 @@ import { applyDrop } from './drops';
 import { afterTyping, richKey } from './editing';
 import { closeBlockMenu, editorRoot, editorState, flushAll, focusBlock, selectableOutline, selectBlocks, setMenu, useEditorStore, type RichHandle } from './editorStore';
 import { useDrawnBlocks } from './drawnBlocks';
-import { EmojiButton } from './EmojiPicker';
+import { EmojiButton } from '@shared/ui/components/EmojiPicker';
 import { MediaBlock } from './MediaBlock';
 import { usePageContext } from './PageContext';
 import styles from './pages.module.css';
@@ -207,7 +207,7 @@ function Callout({ block, depth }: { block: Block; depth: number }) {
   const { page, readOnly } = usePageContext();
   return (
     <div className={styles.callout} data-outline="panel" data-line={isLineColor(block.color) ? block.color : undefined}>
-      <EmojiButton value={block.icon ?? '💡'} label={t('Change the callout’s icon')} disabled={readOnly} onChange={icon => updateBlock(page, block.id, { icon })} allowNone={false} />
+      <EmojiButton value={block.icon ?? '💡'} label={t('Change the callout’s icon')} disabled={readOnly} onChange={icon => updateBlock(page, block.id, { icon })} allowNone={false} className={styles.calloutIcon} />
       <div className={styles.main}>
         <BlockText block={block} />
         <Children id={block.id} depth={depth} flush />

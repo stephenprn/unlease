@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fold, loadEmojiCatalogue, searchEmoji, typedEmoji } from '../features/pages/emojiSearch';
+import { fold, loadEmojiCatalogue, searchEmoji, typedEmoji } from '@shared/ui/components/emojiSearch';
 
 describe('emoji search', () => {
   it('folds accents, case and ligatures', () => {

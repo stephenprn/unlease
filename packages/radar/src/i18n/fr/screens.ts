@@ -18,6 +18,11 @@ export const FR_SCREENS: Dictionary = {
   'Checked {when}: nothing new since the last summary': 'Vérifié {when} : rien de neuf depuis le dernier résumé',
   'Claude is reading the news on this subject, in every language…': 'Claude lit l’actualité de ce sujet, dans toutes les langues…',
   'Claude is searching; the news shows here in a minute or two.': 'Claude cherche ; les nouvelles s’affichent ici dans une minute ou deux.',
+  // A subject's emoji, before its title
+  'Change the subject’s emoji': 'Changer l’emoji du sujet',
+  'Subject’s emoji': 'Emoji du sujet',
+  'Let Claude choose': 'Laisser Claude choisir',
+  'Claude picks its emoji on its next search.': 'Claude choisira son emoji à la prochaine recherche.',
   'Claude searches a little before, so the news is fresh when it rings.': 'Claude cherche un peu avant, pour que les nouvelles soient fraîches quand elles sonnent.',
   'Claude searches your subjects once a key is set in the Administration.': 'Claude cherchera vos sujets dès qu’une clé sera ajoutée dans l’Administration.',
   'Dates to come': 'Dates à venir',

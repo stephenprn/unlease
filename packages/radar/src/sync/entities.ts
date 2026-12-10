@@ -28,6 +28,7 @@ export function subjectFromRecord(record: SyncRecord): Subject {
     id: record.id,
     title: asString(f.title),
     emoji: typeof f.emoji === 'string' && f.emoji.trim() ? f.emoji.trim().slice(0, SUBJECT_LIMITS.emoji) : null,
+    emojiPicked: f.emojiPicked === true,
     every: isRefreshRate(f.every) ? f.every : SUBJECT_FIELD_DEFAULTS.every,
     notifyAt: asHour(f.notifyAt),
     notify: typeof f.notify === 'boolean' ? f.notify : SUBJECT_FIELD_DEFAULTS.notify,
@@ -53,6 +54,7 @@ export function subjectFields(subject: Pick<Subject, 'title' | 'every' | 'notify
   return {
     title: subject.title,
     emoji: null,
+    emojiPicked: false,
     every: subject.every,
     notifyAt: subject.notifyAt,
     notify: subject.notify,

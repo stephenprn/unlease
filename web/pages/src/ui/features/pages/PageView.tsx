@@ -41,7 +41,7 @@ import { readBlocks, htmlToDrafts, writeBlocks } from './clipboard';
 import { historyKey, selectionKey } from './editing';
 import { DateEditor, openDateEditor } from './DateEditor';
 import { applyPendingFocus, clearBlockSelection, closeEditor, editableOutline, editorRoot, editorState, flushAll, focusBlock, openBlockMenu, openEditor, registerFlusher, registerFocuser, selectableOutline, selectBlocks, type FocusAt } from './editorStore';
-import { EmojiButton } from './EmojiPicker';
+import { EmojiButton } from '@shared/ui/components/EmojiPicker';
 import { FormatBar } from './FormatBar';
 import { HoverBar } from './HoverBar';
 import { InlineEmojiPicker } from './InlineEmoji';

@@ -37,7 +37,7 @@ import { pickImmichFor } from './ImmichBlock';
 import { LineColorPicker } from '@shared/ui/components/LineColorPicker';
 import { openCaption } from './Caption';
 import { DateSheetHost, openDateSheet } from './DateSheet';
-import { EmojiSheet } from './EmojiSheet';
+import { EmojiSheet } from '@shared/ui/components/EmojiSheet';
 import { flushAll, focusBlock, richHandle, visibleOutline } from './editorStore';
 import { placeAtom, typedEnd } from './inline';
 import { pickAndAttach } from './MediaBlock';

@@ -184,34 +184,6 @@
   line-height: 1;
 }
 
-.emojiButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--cut-small);
-  background: transparent;
-  font-size: 20px;
-  transition: background-color var(--duration-short) var(--ease-standard);
-}
-
-@media (hover: hover) {
-  .emojiButton:not(:disabled):hover {
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
-  }
-}
-
-.emojiButton:not(:disabled):active {
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-}
-
-.emojiButton:disabled {
-  cursor: default;
-}
-
 .pageIcon {
   width: 72px;
   height: 72px;
@@ -849,7 +821,7 @@
   background: var(--tint);
 }
 
-.callout > .emojiButton {
+.callout > .calloutIcon {
   flex: none;
   width: 30px;
   height: 26px;
@@ -2809,147 +2781,6 @@ thead .rowEnd {
   font-size: 13px;
 }
 
-/* ── the emoji picker ────────────────────────────────────────────────── */
-
-/* The search on top, the emoji under it in their own scroll, "Retirer l’icône" at the foot: 12 in from every edge of the popover (its own 8 above and below), so what lies in its corners keeps an even margin there. */
-.emojiPanel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 4px 12px;
-}
-
-/* The search: a field (the field's paper and edge), its glyph inside at the start. */
-.emojiSearch {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 12px;
-  border-radius: var(--cut-field);
-  background: var(--field-veil);
-  -webkit-backdrop-filter: var(--field-frost);
-  backdrop-filter: var(--field-frost);
-  box-shadow: inset 0 0 0 1.5px var(--edge);
-  color: var(--ink-muted);
-}
-
-.emojiSearch:focus-within {
-  box-shadow: inset 0 0 0 2px var(--focus);
-}
-
-.emojiSearch > svg {
-  flex: none;
-}
-
-.emojiField {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: 15px;
-}
-
-.emojiField::placeholder {
-  color: var(--ink-faint);
-  opacity: 1;
-}
-
-.emojiField:focus-visible {
-  outline: none;
-}
-
-.emojiField::-webkit-search-cancel-button {
-  display: none;
-}
-
-/* Five rows and a half in view, so the next one shows that more lie below. */
-.emojiScroll {
-  height: 268px;
-  margin: 0 -6px;
-  padding: 0 6px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  outline: none;
-}
-
-.emojiGroup + .emojiGroup {
-  margin-top: 10px;
-}
-
-/* A group renders once it nears the view: the whole catalogue costs nothing until scrolled to. */
-.emojiGroup {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 320px;
-}
-
-.emojiGroupName {
-  padding: 6px 2px 4px;
-  color: var(--ink-muted);
-}
-
-.emojiNothing {
-  padding: 16px 4px;
-}
-
-.emojiGrid {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 2px;
-}
-
-.emojiChoice {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 1;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: 22px;
-  line-height: 1;
-}
-
-@media (hover: hover) {
-  .emojiChoice:hover {
-    --pebble-fill: color-mix(in srgb, var(--ink) 6%, transparent);
-  }
-}
-
-.emojiChoice:active {
-  --pebble-fill: color-mix(in srgb, var(--ink) 10%, transparent);
-}
-
-/* The current one lies on a matcha pebble. */
-.emojiChoice[aria-pressed='true'] {
-  --pebble-fill: var(--action-container);
-}
-
-.emojiNone {
-  align-self: flex-start;
-  height: 34px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--cut-tab);
-  background: transparent;
-  color: var(--link);
-  font-weight: 600;
-  font-size: 14px;
-}
-
-@media (hover: hover) {
-  .emojiNone:hover {
-    background: color-mix(in srgb, var(--link) 8%, transparent);
-  }
-}
-
-.emojiNone:active {
-  background: color-mix(in srgb, var(--link) 12%, transparent);
-}
-
 /* ── dragging ────────────────────────────────────────────────────────── */
 
 .dragGhost {
@@ -3249,7 +3080,6 @@ thead .rowEnd {
     max-width: 240px;
   }
   /* A popover's panel becomes a sheet, which keeps 16 at its sides already: the panel adds none (else its fields stood 28 in). */
-  .emojiPanel,
   .columnPanel,
   .optionsPanel,
   .languagePanel,

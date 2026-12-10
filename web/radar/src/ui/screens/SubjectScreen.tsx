@@ -26,6 +26,7 @@ import { useQuery } from '@shared/app/store/search';
 import { useServerFeature } from '@shared/app/store/serverSettings';
 import { showSnack, showUndo } from '@shared/app/store/ui';
 import { Button, Spinner } from '@shared/ui/components/Button';
+import { EmojiButton } from '@shared/ui/components/EmojiPicker';
 import { EmptyLine } from '@shared/ui/components/EmptyLine';
 import { EmptyState } from '@shared/ui/components/EmptyState';
 import { Icon } from '@shared/ui/components/Icon';
@@ -33,7 +34,7 @@ import { IconButton } from '@shared/ui/components/IconButton';
 import { Menu, type MenuItem } from '@shared/ui/components/Menu';
 import { OutlinedBox } from '@shared/ui/components/Outline';
 import { Link, navigate } from '@shared/ui/router';
-import { markRead, refreshSubject, setNotify, setPaused, trashSubject } from '../../app/store/actions';
+import { markRead, refreshSubject, setNotify, setPaused, setSubjectEmoji, trashSubject } from '../../app/store/actions';
 import { useRadarStore } from '../../app/store/library';
 import { BriefingView } from '../features/BriefingView';
 import { openEditSubject, openNewSubject } from '../features/open';
@@ -103,6 +104,23 @@ function StatusLine({ subject, briefings, now, onRetry }: { subject: Subject; br
     <p className={`${styles.status} t-meta`} role="status">
       {t('Checked {when}: nothing new since the last summary', { when: formatRelative(subject.checkedAt, now) })}
     </p>
+  );
+}
+
+/**
+ * The subject's emoji before its title, quiet until the pointer comes over it: a press opens the
+ * picker. One the person picked can be handed back to Claude, who picks again on the next search.
+ */
+function SubjectEmoji({ subject }: { subject: Subject }) {
+  const pick = (emoji: string | null): void => {
+    if (emoji === subject.emoji && emoji !== null) return;
+    setSubjectEmoji(subject.id, emoji);
+    if (emoji === null) showSnack(t('Claude picks its emoji on its next search.'));
+  };
+  return (
+    <EmojiButton value={subject.emoji} label={t('Change the subject’s emoji')} allowNone={subject.emojiPicked} noneLabel={t('Let Claude choose')} onChange={pick} className={styles.headEmoji}>
+      {subject.emoji ? <span className={styles.headEmojiChar}>{subject.emoji}</span> : <Icon name="newspaper" size={26} />}
+    </EmojiButton>
   );
 }
 
@@ -198,7 +216,10 @@ function SubjectView({ state, now }: { state: SubjectState; now: number }) {
     <div className={styles.subject}>
       <header className={styles.subjectHead}>
         <div className={styles.subjectTitles}>
-          <h1 className={`${styles.subjectTitle} t-display`}>{subject.title}</h1>
+          <div className={styles.subjectTitleRow}>
+            <SubjectEmoji subject={subject} />
+            <h1 className={`${styles.subjectTitle} t-display`}>{subject.title}</h1>
+          </div>
           <p className="t-meta">{followWords(subject, ringHour(subject, settings), over)}</p>
         </div>
         <div className={styles.subjectActions}>

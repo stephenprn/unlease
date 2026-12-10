@@ -65,14 +65,6 @@ export const FR_PHONE_PAGES: Dictionary = {
   'Delete column': 'Supprimer la colonne',
 
   // EmojiSheet
-  'Loading…': 'Chargement…',
-  'No emoji for “{query}”.': 'Aucun emoji pour « {query} ».',
-  'The emoji list couldn’t load. Paste one.': 'La liste des emoji n’a pas pu se charger. Collez-en un.',
-  'Frequently used': 'Courants',
-  'Icon': 'Icône',
-  'Search: sun, soleil…': 'Chercher : soleil, sun…',
-  'Search for an emoji by name, or paste one': 'Chercher un emoji par son nom, ou en coller un',
-  'Remove icon': 'Retirer l’icône',
 
   // MediaBlock
   'Add an image': 'Ajouter une image',

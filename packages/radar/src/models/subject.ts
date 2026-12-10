@@ -27,9 +27,12 @@ export interface Subject {
   readonly title: string;
   /**
    * The emoji it is told apart by in a list (⚽, 📱), picked by Claude on a search while it has none,
-   * written under the server's clock; null until then (a glyph stands in), and again once its words change.
+   * written under the server's clock; null until then (a glyph stands in), and again once its words
+   * change. The person may pick it instead (`emojiPicked`).
    */
   readonly emoji: string | null;
+  /** The person picked its emoji: Claude never replaces it, and new words keep it. */
+  readonly emojiPicked: boolean;
   readonly every: RefreshRate;
   /** The hour its news rings (`08:00`); null: the default hour (`RadarSettings.notifyAt`). */
   readonly notifyAt: string | null;
@@ -72,6 +75,7 @@ export const SUBJECT_LIMITS = {
 /** What a field reads as before it is first written (`defineRecordTypes`' defaults). */
 export const SUBJECT_FIELD_DEFAULTS = {
   emoji: null,
+  emojiPicked: false,
   every: 'day',
   notifyAt: null,
   notify: true,

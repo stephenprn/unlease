@@ -1,21 +1,22 @@
 /**
- * A page's or a callout's icon: an emoji, found by its name (in French or in English, as Réglages
- * says), picked from the everyday ones or from the whole catalogue by group, or pasted in (any
- * emoji the system draws). A page can also go without.
+ * An emoji picked for something (a page's or a callout's icon in Pages, a subject in Radar): found
+ * by its name (in French or in English, as Réglages says), picked from the everyday ones or from the
+ * whole catalogue by group, or pasted in (any emoji the system draws). What allows it can go
+ * without, under the words its app gives (`noneLabel`).
  */
 import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 
 import { pebbleTurn } from '@unlease/design/pebbles';
 import { t } from '@unlease/core/i18n';
 
-import { selectLanguages, useSettingsStore } from '@shared/app/store/settings';
-import { EmptyLine } from '@shared/ui/components/EmptyLine';
-import { Icon } from '@shared/ui/components/Icon';
-import { Popover } from '@shared/ui/components/Popover';
-import { useScrollEdgesOn } from '@shared/ui/components/scrollEdges';
-import { useMedia } from '@shared/ui/useMedia';
+import { selectLanguages, useSettingsStore } from '../../app/store/settings';
+import { useMedia } from '../useMedia';
+import { EmptyLine } from './EmptyLine';
+import { Icon } from './Icon';
+import { Popover } from './Popover';
+import { useScrollEdgesOn } from './scrollEdges';
 import { EVERYDAY_EMOJI, emojiName, emojiNameLanguage, loadEmojiCatalogue, searchEmoji, typedEmoji, type EmojiCatalogue } from './emojiSearch';
-import styles from './pages.module.css';
+import styles from './emoji.module.css';
 
 /** A fine pointer: the field takes the focus as the picker opens (a finger would get a keyboard over it). */
 export const FINE = '(pointer: fine)';
@@ -28,6 +29,8 @@ export interface EmojiButtonProps {
   readonly onChange: (icon: string | null) => void;
   readonly disabled?: boolean;
   readonly allowNone?: boolean;
+  /** The words of the way to go without (« Retirer l’icône » by default). */
+  readonly noneLabel?: string;
   readonly className?: string;
 }
 
@@ -39,8 +42,8 @@ function EmojiChoice({ emoji, name, current, turn, onPick }: { emoji: string; na
   );
 }
 
-/** The picker's content: its search, the emojis, and « Retirer l’icône » when `allowNone`. */
-export function EmojiPanel({ value, allowNone, field, scroll, onPick }: { value: string | null; allowNone: boolean; field: RefObject<HTMLInputElement | null>; scroll: RefObject<HTMLDivElement | null>; onPick: (icon: string | null) => void }) {
+/** The picker's content: its search, the emojis, and « Retirer l’icône » (or `noneLabel`) when `allowNone`. */
+export function EmojiPanel({ value, allowNone, noneLabel, field, scroll, onPick }: { value: string | null; allowNone: boolean; noneLabel?: string; field: RefObject<HTMLInputElement | null>; scroll: RefObject<HTMLDivElement | null>; onPick: (icon: string | null) => void }) {
   const languages = useSettingsStore(selectLanguages);
   const [query, setQuery] = useState('');
   const [catalogue, setCatalogue] = useState<EmojiCatalogue | null>(null);
@@ -144,14 +147,14 @@ export function EmojiPanel({ value, allowNone, field, scroll, onPick }: { value:
       </div>
       {allowNone && value ? (
         <button type="button" className={styles.emojiNone} onClick={() => onPick(null)}>
-          {t('Remove icon')}
+          {noneLabel ?? t('Remove icon')}
         </button>
       ) : null}
     </div>
   );
 }
 
-function EmojiButtonComponent({ value, children, label, onChange, disabled, allowNone = true, className }: EmojiButtonProps) {
+function EmojiButtonComponent({ value, children, label, onChange, disabled, allowNone = true, noneLabel, className }: EmojiButtonProps) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -167,7 +170,7 @@ function EmojiButtonComponent({ value, children, label, onChange, disabled, allo
         {children ?? <span className={styles.emoji}>{value}</span>}
       </button>
       <Popover open={open} anchor={button} onDismiss={() => setOpen(false)} label={label} width={348} align="start" initialFocus={fine ? field : scroll}>
-        <EmojiPanel value={value} allowNone={allowNone} field={field} scroll={scroll} onPick={pick} />
+        <EmojiPanel value={value} allowNone={allowNone} noneLabel={noneLabel} field={field} scroll={scroll} onPick={pick} />
       </Popover>
     </>
   );

@@ -30,7 +30,7 @@ import type { Theme } from '@shared/ui/theme/theme';
 import { toggleFlag } from './blockKeys';
 import { openDateSheet } from './DateSheet';
 import { flushAll, focusBlock, holdCaret, richHandle, setEmojiQuery, useEditorStore, visibleOutline } from './editorStore';
-import { emojiCatalogue, emojiLanguages, loadedEmojiCatalogue } from './EmojiCatalogue';
+import { emojiCatalogue, emojiLanguages, loadedEmojiCatalogue } from '@shared/ui/components/emojiCatalogue';
 import { dateBesideCaret, dateInRange, isEmojiWord, withEmoji } from './inline';
 import { useMentionRows } from './mentionRows';
 import { usePageContext } from './PageContext';

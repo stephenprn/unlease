@@ -170,12 +170,8 @@ export const FR_WEB_PAGES: Dictionary = {
 
   // Emoji picker
   'Search: sun, soleil…': 'Chercher : soleil, sun…',
-  'Search: sun, heart…': 'Chercher : sun, heart…',
-  'Search: soleil, cœur…': 'Chercher : soleil, cœur…',
   'Search for an emoji by name, or paste one': 'Chercher un emoji par son nom, ou en coller un',
-  'Emoji for “{query}”': 'Emoji pour « {query} »',
   'No emoji for “{query}”.': 'Aucun emoji pour « {query} ».',
-  'The emoji list couldn’t load. Paste one, or try again online.': 'La liste des emoji n’a pas pu se charger. Collez-en un, ou réessayez en ligne.',
   'Frequently used': 'Courants',
   'Remove icon': 'Retirer l’icône',
 

@@ -25,7 +25,7 @@ import { EmptyLine } from '@shared/ui/components/EmptyLine';
 import { Icon } from '@shared/ui/components/Icon';
 import { KIND_ICONS } from '@notes/ui/features/links/kindIcon';
 import { declineEmoji, focusBlock, richHandle, setMenu, setMenuKeys, useEditorStore, type MenuState } from './editorStore';
-import { emojiCatalogueNow, emojiName, loadEmojiCatalogue, searchEmoji, type Emoji, type EmojiCatalogue } from './emojiSearch';
+import { emojiCatalogueNow, emojiName, loadEmojiCatalogue, searchEmoji, type Emoji, type EmojiCatalogue } from '@shared/ui/components/emojiSearch';
 import { Floating } from '@shared/ui/components/Floating';
 import { useScrollEdgesOn } from '@shared/ui/components/scrollEdges';
 import inline from './inline.module.css';

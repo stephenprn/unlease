@@ -49,7 +49,7 @@ import {
   type MenuState,
   type RichHandle,
 } from './editorStore';
-import { loadEmojiCatalogue } from './emojiSearch';
+import { loadEmojiCatalogue } from '@shared/ui/components/emojiSearch';
 import { openFormat } from './formatState';
 import { caretOnEdgeLine, caretRect, selectionOffsets } from './richDom';
 import { openDrawingEditor } from './DrawingBlock';

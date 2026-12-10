@@ -14,7 +14,7 @@ import { overlayRoot } from '@shared/ui/components/layers';
 import { Popover } from '@shared/ui/components/Popover';
 import { useMedia } from '@shared/ui/useMedia';
 import { focusBlock, richHandle } from './editorStore';
-import { EmojiPanel, FINE } from './EmojiPicker';
+import { EmojiPanel, FINE } from '@shared/ui/components/EmojiPicker';
 import styles from './inline.module.css';
 import { caretRect } from './richDom';
 

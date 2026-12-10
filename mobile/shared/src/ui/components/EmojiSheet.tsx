@@ -1,8 +1,10 @@
 /**
- * The emoji picker for a page's or a callout's icon, on the phone: a tall sheet with a search on
+ * The emoji picker on the phone (a page's or a callout's icon in Pages, a subject in Radar): a tall sheet with a search on
  * top (French and English names and keywords), then the everyday ones and Unicode's groups, or what
  * the search found; a pasted emoji is offered as it is. Each emoji lies on its own pebble, the
  * current one on matcha. The grid is a list of rows, so the whole catalogue scrolls smoothly.
+ * Imported by its path, never through the components' index: only the apps that pick emoji bundle
+ * the catalogue.
  */
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions, type ListRenderItemInfo } from 'react-native';
@@ -11,15 +13,22 @@ import { pebbleTurn } from '@unlease/design/pebbles';
 import { t } from '@unlease/core/i18n';
 import { emojiName, EVERYDAY_EMOJI, searchEmoji, typedEmoji, type EmojiCatalogue } from '@unlease/design/emojiSearch';
 
-import { AppText, Button, EmptyLine, Sheet, SHEET_INSET, SheetFlatList, Tappable, TextField } from '@shared/ui/components';
-import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
-import type { Theme } from '@shared/ui/theme/theme';
-import { emojiCatalogue, emojiLanguages, loadedEmojiCatalogue } from './EmojiCatalogue';
+import { useTheme, useThemedStyles } from '../theme/ThemeProvider';
+import type { Theme } from '../theme/theme';
+import { AppText } from './AppText';
+import { Button } from './Button';
+import { EmptyLine } from './EmptyLine';
+import { Sheet, SHEET_INSET, SheetFlatList } from './Sheet';
+import { Tappable } from './Tappable';
+import { TextField } from './TextField';
+import { emojiCatalogue, emojiLanguages, loadedEmojiCatalogue } from './emojiCatalogue';
 
 export interface EmojiSheetProps {
   readonly visible: boolean;
   /** Offers « Retirer l’icône » (a page's icon may go; a callout's may not). */
   readonly allowNone: boolean;
+  /** The words of the way to go without (« Retirer l’icône » by default). */
+  readonly noneLabel?: string;
   readonly onPick: (emoji: string | null) => void;
   readonly onDismiss: () => void;
   /** The icon worn now: it lies on matcha, and « Retirer l’icône » shows only while there is one. */
@@ -60,7 +69,7 @@ const EmojiCell = memo(function EmojiCell({ emoji, name, turn, current, onPick }
   );
 });
 
-function EmojiSheetComponent({ visible, allowNone, onPick, onDismiss, value = null, title }: EmojiSheetProps) {
+function EmojiSheetComponent({ visible, allowNone, noneLabel, onPick, onDismiss, value = null, title }: EmojiSheetProps) {
   const styles = useThemedStyles(makeStyles);
   const { width, height } = useWindowDimensions();
   const [query, setQuery] = useState('');
@@ -164,7 +173,7 @@ function EmojiSheetComponent({ visible, allowNone, onPick, onDismiss, value = nu
               if (first) pick(first);
             }}
           />
-          {allowNone && value !== null ? <Button kind="text" label={t('Remove icon')} onPress={() => pick(null)} style={styles.none} /> : null}
+          {allowNone && value !== null ? <Button kind="text" label={noneLabel ?? t('Remove icon')} onPress={() => pick(null)} style={styles.none} /> : null}
         </View>
         <SheetFlatList
           data={rows}

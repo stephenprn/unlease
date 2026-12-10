@@ -23,12 +23,13 @@ import { searchRadar } from '@unlease/radar/services/search';
 import { RADAR_SETTINGS_PLACES } from '@unlease/radar/services/settingsPlaces';
 import { subjectStates, type SubjectState } from '@unlease/radar/services/subjects';
 import { followWords, searchError } from '@unlease/radar/services/words';
-import { markRead, refreshSubject, setNotify, setPaused, trashSubject } from '@app/store/actions';
+import { markRead, refreshSubject, setNotify, setPaused, setSubjectEmoji, trashSubject } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { useServerFeature } from '@shared/app/hooks/useServerFeature';
 import { selectDrawerOpen, setDrawerOpen, showSnack, useUiStore } from '@shared/app/store/uiStore';
 import { AppText, Button, EdgeScrollView, EmptyLine, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Icon, IconButton, ListRow, Menu, Organic, ReadingTrack, SearchHeader, SyncLine, Tappable, usePullToSync } from '@shared/ui/components';
+import { EmojiSheet } from '@shared/ui/components/EmojiSheet';
 import { SettingsMatches, settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
@@ -135,6 +136,36 @@ function Earlier({ briefing, subject, now, timeZone }: { briefing: Briefing; sub
   );
 }
 
+/**
+ * The subject's emoji before its title: a press opens the picker. One the person picked can be
+ * handed back to Claude, who picks again on the next search.
+ */
+function SubjectEmoji({ subject }: { subject: Subject }) {
+  const theme = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const [open, setOpen] = useState(false);
+  const pick = (emoji: string | null): void => {
+    setOpen(false);
+    if (emoji === subject.emoji && emoji !== null) return;
+    setSubjectEmoji(subject.id, emoji);
+    if (emoji === null) showSnack(t('Claude picks its emoji on its next search.'));
+  };
+  return (
+    <>
+      <Tappable pebble={0} accessibilityRole="button" accessibilityLabel={t('Change the subject’s emoji')} hitSlop={4} onPress={() => setOpen(true)} style={styles.headEmoji}>
+        {subject.emoji ? (
+          <AppText style={styles.headEmojiChar} allowFontScaling={false}>
+            {subject.emoji}
+          </AppText>
+        ) : (
+          <Icon name="newspaper" size={26} color={theme.color.inkMuted} />
+        )}
+      </Tappable>
+      <EmojiSheet visible={open} value={subject.emoji} allowNone={subject.emojiPicked} noneLabel={t('Let Claude choose')} title={t('Subject’s emoji')} onPick={pick} onDismiss={() => setOpen(false)} />
+    </>
+  );
+}
+
 function SubjectView({ state, now, onEdit, onBinned }: { state: SubjectState; now: number; onEdit: () => void; onBinned: () => void }) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -157,9 +188,12 @@ function SubjectView({ state, now, onEdit, onBinned }: { state: SubjectState; no
   return (
     <View style={styles.subject}>
       <View style={styles.head}>
-        <AppText variant="display" accessibilityRole="header">
-          {subject.title}
-        </AppText>
+        <View style={styles.titleRow}>
+          <SubjectEmoji subject={subject} />
+          <AppText variant="display" accessibilityRole="header" style={styles.title}>
+            {subject.title}
+          </AppText>
+        </View>
         <AppText variant="meta" color={theme.color.inkMuted}>
           {followWords(subject, ringHour(subject, settings), isOver(subject, now, settings.timeZone))}
         </AppText>
@@ -366,6 +400,11 @@ function makeStyles(theme: Theme) {
     notice: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 12, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: theme.color.paperHigh, ...corners(SHAPES.tab) },
     subject: { gap: 12 },
     head: { paddingHorizontal: 24, paddingTop: 8, gap: 2 },
+    // The emoji leads the title's first line (35 high, centred on the 44 button), the title wrapping beside it.
+    titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 4, marginLeft: -8 },
+    title: { flex: 1, paddingTop: 4 },
+    headEmoji: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    headEmojiChar: { fontSize: 28, lineHeight: 34, textAlign: 'center', color: theme.color.ink },
     actions: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 10 },
     status: { marginHorizontal: 24 },
     failed: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 24 },
