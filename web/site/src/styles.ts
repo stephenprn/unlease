@@ -15,8 +15,8 @@
 import { SITE_APPS, INK, NIGHT_INK, PAPER, inks, type SiteApp } from './apps';
 import { LOCALES } from './copy';
 
-const DAY = `--ink:${INK};--muted:#5A574E;--paper:#F8F5E6;--action:#A75C2A;--on-action:#F9F4ED;--link:#8C491A;--hair:rgba(32,30,29,.14);--outline:rgba(32,30,29,.22);--slip:#2E2B25;--home-top:#F4F0E2;--home-bottom:#E8D9B5;--sign:${PAPER};--grain:.9;--speck:.2;--glow:.5;--lift:0 4px 10px rgba(46,43,37,.12),0 14px 30px rgba(46,43,37,.14);color-scheme:light`;
-const NIGHT = `--ink:#F9F4ED;--muted:#B4B0AC;--paper:#34312E;--action:#F6A06B;--on-action:${NIGHT_INK};--link:#FFC6A5;--hair:rgba(249,244,237,.13);--outline:rgba(249,244,237,.19);--slip:#44403D;--home-top:#292725;--home-bottom:#11100F;--sign:${NIGHT_INK};--grain:.5;--speck:.5;--glow:.1;--lift:0 6px 20px rgba(0,0,0,.6);color-scheme:dark`;
+const DAY = `--ink:${INK};--muted:#5A574E;--paper:#F8F5E6;--action:#A75C2A;--on-action:#F9F4ED;--link:#8C491A;--hair:rgba(32,30,29,.14);--outline:rgba(32,30,29,.22);--slip:#2E2B25;--home-top:#F4F0E2;--home-bottom:#E8D9B5;--grain:.9;--speck:.2;--glow:.5;--lift:0 4px 10px rgba(46,43,37,.12),0 14px 30px rgba(46,43,37,.14);color-scheme:light`;
+const NIGHT = `--ink:#F9F4ED;--muted:#B4B0AC;--paper:#34312E;--action:#F6A06B;--on-action:${NIGHT_INK};--link:#FFC6A5;--hair:rgba(249,244,237,.13);--outline:rgba(249,244,237,.19);--slip:#44403D;--home-top:#292725;--home-bottom:#11100F;--grain:.5;--speck:.5;--glow:.1;--lift:0 6px 20px rgba(0,0,0,.6);color-scheme:dark`;
 /** How each card of the opening leans, in the suite's order. */
 const TILTS = [-3, 2, -1.5, 2.5, -2.5, 1.5, -2];
 
@@ -30,7 +30,7 @@ export function styles(): string {
 :root[data-theme='dark']{${NIGHT}}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:clip;scroll-padding-top:72px}
-body{margin:0;overflow-x:clip;font-family:Signika,ui-sans-serif,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;--g-top:var(--home-top);--g-bottom:var(--home-bottom);--logo:var(--action);--btn:var(--action);--on-btn:var(--on-action)}
+body{margin:0;overflow-x:clip;font-family:Signika,ui-sans-serif,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;--g-top:var(--home-top);--g-bottom:var(--home-bottom);--logo:#A75C2A;--btn:var(--action);--on-btn:var(--on-action)}
 ${each(app => {
   const ink = inks(app.seed);
   return `body[data-scene='${app.key}']{--g-top:${ink.light.field};--g-bottom:${ink.light.field}}[data-theme='dark'] body[data-scene='${app.key}']{--g-top:${ink.dark.field};--g-bottom:${ink.dark.field}}
@@ -77,18 +77,15 @@ ${each(app => {
 .bar::after{background:url(ground-grain.png) 0 0/256px 256px}
 .scrolled .bar::before{opacity:1}.scrolled .bar::after{opacity:var(--grain)}
 .brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:23px;letter-spacing:-.4px}
-/* The suite's sign: its tile takes the ink of the app in view, its middle link gives way as the page opens. */
+/* The suite's sign: its tile takes the deep ink of the app in view, its chain is always paper. */
 .logo{width:40px;height:40px;display:block;overflow:visible}
-.logo-tile{fill:var(--logo);transition:fill .5s ease}.logo-chain{stroke:var(--sign)}
-/* The halves move along the chain (their own axis), the snap grows from the break. */
+.logo-tile{fill:var(--logo);transition:fill .5s ease}.logo-chain{stroke:${PAPER}}
+/* The halves part along the chain: once as the page opens, a little further under the pointer. */
 .logo-l,.logo-r{transition:transform .5s var(--spring)}
-.logo-spark{transform-box:fill-box;transform-origin:50% 100%;transition:transform .5s var(--spring),opacity .3s}
 .brand:hover .logo-l{transform:translate(-3px,0)}.brand:hover .logo-r{transform:translate(3px,0)}
-.brand:hover .logo-spark{transform:scale(1.25)}
-@keyframes snap-l{0%,45%{transform:translate(5.5px,0)}}
-@keyframes snap-r{0%,45%{transform:translate(-5.5px,0)}}
-@keyframes spark{0%,58%{opacity:0;transform:scale(.3)}}
-.logo-l{animation:snap-l 1.4s var(--spring) backwards}.logo-r{animation:snap-r 1.4s var(--spring) backwards}.logo-spark{animation:spark 1.6s var(--spring) backwards}
+@keyframes part-l{0%,40%{transform:translate(6px,0)}}
+@keyframes part-r{0%,40%{transform:translate(-6px,0)}}
+.logo-l{animation:part-l 1.2s var(--spring) backwards}.logo-r{animation:part-r 1.2s var(--spring) backwards}
 .bar nav{display:flex;gap:clamp(18px,2.2vw,32px);margin-left:auto;font-size:16px;font-weight:500;color:var(--muted)}
 .bar nav a{padding:10px 0}
 .bar nav a:hover,.lang:hover{color:var(--ink)}
@@ -200,7 +197,7 @@ ${scenes('.pc-$-0>svg')},${scenes('.pc-$-1>svg')},${scenes('.pc-$-2>svg')}{anima
 .hour{transform:rotate(-58deg)}.minute{transform:rotate(64deg)}
 body[data-scene='clock'] .pc .minute,.tile:hover .minute,.tile.up .minute{animation:turn 5s linear infinite}
 body[data-scene='clock'] .pc .hour,.tile:hover .hour,.tile.up .hour{animation:turn 60s linear infinite}
-.rays{transform-box:view-box;transform-origin:200px 220px}
+.rays{transform-box:view-box;transform-origin:200px 200px}
 .tile:hover .rays,.tile.up .rays{animation:turn 40s linear infinite}
 body[data-scene='clock'] .form-clock{animation:spin 70s linear infinite}
 @keyframes wave{0%{opacity:0;transform:scale(.86)}35%{opacity:1}100%{opacity:1;transform:none}}

@@ -30,21 +30,21 @@ export const sheet = (width: number, height: number, radius = 26): string => `<r
 /** The subject cut out of a mark's card (everything after the card's own outline): an app's sign. */
 export const subject = (mark: string): string => mark.split(/(?=M)/).slice(1).join('');
 
-/** The suite's sign, drawn along a line through the tile's centre: each half is a flat link and half of the middle one, seen edge on. */
-const SIGN = { angle: -42, gap: 6, at: 12, length: 36, height: 24, stroke: 7.5, tilt: 8, into: 10 } as const;
-const half = (): string =>
-  `<g transform="rotate(${SIGN.tilt} ${SIGN.gap} 0)"><rect x="${SIGN.at}" y="${-SIGN.height / 2}" width="${SIGN.length}" height="${SIGN.height}" rx="${SIGN.height / 2}"/><path d="M${SIGN.gap} 0H${SIGN.at + SIGN.into}"/></g>`;
-const SPARKS = 'M0 -11v-8M-8 -9l-5 -5M8 -9l5 -5';
-const CHAIN = `transform="translate(50 50) rotate(${SIGN.angle})" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${SIGN.stroke}"`;
+/** The suite's sign: half a link on each side of a break, facing each other, drawn on the tile's middle line. */
+const SIGN = { height: 30, stroke: 9, gap: 9, reach: 36 } as const;
+const R = SIGN.height / 2;
+const LEFT = `M${50 - SIGN.gap} ${50 - R}H${50 - SIGN.reach + R}a${R} ${R} 0 0 0 0 ${SIGN.height}H${50 - SIGN.gap}`;
+const RIGHT = `M${50 + SIGN.gap} ${50 - R}H${50 + SIGN.reach - R}a${R} ${R} 0 0 1 0 ${SIGN.height}H${50 + SIGN.gap}`;
+const CHAIN = `fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${SIGN.stroke}"`;
 
 /**
- * The suite's sign: a chain on a tile, its middle link giving way between two whole ones, every link
- * inside the tile. The tile takes the ink of the app in view (`--logo`), never black; the page plays
- * the break once as it opens.
+ * The suite's sign: a chain broken in two, half a link on each side, in paper on a tile like every
+ * app's icon. The tile takes the deep ink of the app in view (`--logo`), never black; the halves
+ * part once as the page opens.
  */
 export const logo = (): string =>
-  `<svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect class="logo-tile" width="100" height="100" rx="30"/><g class="logo-chain" ${CHAIN}><g class="logo-l"><g transform="scale(-1 1)">${half()}</g></g><g class="logo-r">${half()}</g><path class="logo-spark" stroke-width="${SIGN.stroke * 0.75}" d="${SPARKS}"/></g></svg>`;
+  `<svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect class="logo-tile" width="100" height="100" rx="30"/><g class="logo-chain" ${CHAIN}><path class="logo-l" d="${LEFT}"/><path class="logo-r" d="${RIGHT}"/></g></svg>`;
 
 /** The sign as a file of its own (the tab's icon), in the colours given. */
 export const logoFile = (tile: string, sign: string): string =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="30" fill="${tile}"/><g ${CHAIN} stroke="${sign}"><g transform="scale(-1 1)">${half()}</g>${half()}<path stroke-width="${SIGN.stroke * 0.75}" d="${SPARKS}"/></g></svg>\n`;
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="30" fill="${tile}"/><g ${CHAIN} stroke="${sign}"><path d="${LEFT}"/><path d="${RIGHT}"/></g></svg>\n`;

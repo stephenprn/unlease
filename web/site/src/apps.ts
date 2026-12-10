@@ -70,7 +70,7 @@ const around = (cx: number, cy: number, radius: number, degrees: number): string
 /** A week of days on an arc, today the large one. */
 const WEEK = [0, 1, 2, 3, 4, 5, 6].map(day => `<circle class="${day === 3 ? 'a' : 'b'} dot n${day}" cx="${around(420, 440, 360, 200 + day * 11).split(' ')[0]}" cy="${around(420, 440, 360, 200 + day * 11).split(' ')[1]}" r="${day === 3 ? 50 : 24}"/>`).join('');
 /** The sun's rays, twelve round the disc. */
-const RAYS = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(degrees => `M${around(200, 220, 158, degrees)}L${around(200, 220, 198, degrees)}`).join('');
+const RAYS = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map(degrees => `M${around(200, 200, 150, degrees)}L${around(200, 200, 184, degrees)}`).join('');
 
 const checkRow = (row: number, done: boolean, width: number): string =>
   `${done ? `<rect class="a" x="26" y="${74 + row * 52}" width="30" height="30" rx="9"/><path class="sp" stroke-width="5.5" d="M33 ${90 + row * 52}l6 6 10-12"/>` : `<rect class="nk" stroke-width="5" x="28.5" y="${76.5 + row * 52}" width="25" height="25" rx="7"/>`}${bar(done ? 'k o2' : 'k o5', 70, 83 + row * 52, width)}`;
@@ -80,7 +80,7 @@ const app = (id: AppId, rest: Omit<SiteApp, 'id' | 'key' | 'name' | 'path'>): Si
 export const SITE_APPS: readonly SiteApp[] = [
   app('notes', {
     mark: MARK_CARD, seed: SEEDS.green, accent: PALETTE_COLORS.carnet.accent, ground: 'carnet', pop: CORAL, points: ['link', 'trendDown', 'draw'], cardPiece: 0,
-    form: `<path class="a" d="M84 370C30 212 144 64 360 36C384 226 272 356 84 370Z"/><path class="sf" stroke-width="13" d="M104 350C160 246 244 138 338 60M168 252L132 190M222 184L196 124M178 250L250 258M236 178L306 180"/><path class="sa" stroke-width="24" d="M88 366C70 388 52 400 30 408"/>`,
+    form: `<path class="a" d="M84 370C30 212 144 64 360 36C384 226 272 356 84 370Z"/><path class="sf" stroke-width="13" d="M104 350C160 246 244 138 338 60M168 252L132 190M222 184L196 124M178 250L250 258M236 178L306 180"/><path class="sa" stroke-width="24" d="M88 366C72 378 56 384 36 386"/>`,
     formAt: { size: 150, x: 32, y: 26 },
     pieces: [
       { box: [200, 240], x: -18, y: 8, width: 42, turn: -9, depth: 2, art: () => `${sheet(200, 240, 28)}${bar('a', 26, 30, 96, 18)}<rect class="a" x="26" y="74" width="24" height="24" rx="7"/><path class="sp" stroke-width="5" d="M32 87l5 5 8-10"/>${bar('k o3', 62, 80, 104)}<rect class="nk" stroke-width="5" x="28.5" y="114.5" width="19" height="19" rx="5"/>${bar('k o3', 62, 118, 84)}<rect class="nk" stroke-width="5" x="28.5" y="152.5" width="19" height="19" rx="5"/>${bar('k o3', 62, 156, 112)}${bar('b', 26, 196, 70, 20)}` },
@@ -110,7 +110,7 @@ export const SITE_APPS: readonly SiteApp[] = [
   }),
   app('contacts', {
     mark: MARK_CONTACT, seed: SEEDS.teal, accent: PALETTE_COLORS.sarcelle.accent, ground: 'lagon', pop: SEEDS.pink, points: ['download', 'phoneCall', 'key'], cardPiece: 2,
-    form: `<circle class="b" cx="118" cy="150" r="62"/><path class="b" d="M10 400C10 290 58 240 118 240C178 240 226 290 226 400Z"/><circle class="a" cx="250" cy="130" r="84"/><path class="a" d="M96 420C96 290 166 236 250 236C334 236 404 290 404 420Z"/>`,
+    form: `<circle class="b" cx="118" cy="146" r="60"/><path class="b" d="M14 372C14 290 60 240 118 240C176 240 222 290 222 372Q222 392 202 392H34Q14 392 14 372Z"/><circle class="a" cx="250" cy="126" r="82"/><path class="a" d="M102 376C102 288 168 234 250 234C332 234 398 288 398 376Q398 396 378 396H122Q102 396 102 376Z"/>`,
     formAt: { size: 150, x: 32, y: 22 },
     pieces: [
       { box: [100, 100], x: -6, y: 12, width: 20, turn: 0, depth: 2, art: () => `<circle class="a" cx="50" cy="50" r="50"/>${inGlyph('phoneCall', 22, 22, 56, 'gp')}` },
@@ -120,7 +120,7 @@ export const SITE_APPS: readonly SiteApp[] = [
   }),
   app('clock', {
     mark: MARK_CLOCK, seed: APRICOT, accent: PALETTE_COLORS.mimosa.accent, ground: 'creme', pop: SEEDS.blue, points: ['alarm', 'sun', 'timer'], cardPiece: 2,
-    form: `<circle class="a" cx="200" cy="220" r="112"/><path class="sa rays" stroke-width="26" d="${RAYS}"/>`,
+    form: `<circle class="a" cx="200" cy="200" r="108"/><path class="sa rays" stroke-width="26" d="${RAYS}"/>`,
     formAt: { size: 150, x: 34, y: 6 },
     pieces: [
       { box: [190, 100], x: -18, y: 12, width: 40, turn: 0, depth: 1, art: () => `<path class="p" d="M44 100a34 34 0 0 1-4-68a48 48 0 0 1 92-10a39 39 0 0 1 24 78Z"/>` },
@@ -157,8 +157,8 @@ export const SITE_APPS: readonly SiteApp[] = [
 export interface Inks {
   /** The mark's own deep tone: the tile of the app's icon. */
   readonly tile: string;
-  readonly light: { readonly field: string; readonly a: string; readonly b: string; readonly chip: string; readonly onChip: string; readonly logo: string; readonly sign: string };
-  readonly dark: { readonly field: string; readonly a: string; readonly b: string; readonly chip: string; readonly onChip: string; readonly logo: string; readonly sign: string };
+  readonly light: { readonly field: string; readonly a: string; readonly b: string; readonly chip: string; readonly onChip: string; readonly logo: string };
+  readonly dark: { readonly field: string; readonly a: string; readonly b: string; readonly chip: string; readonly onChip: string; readonly logo: string };
 }
 
 /** An app's colours on the site, by day and at night: the roles the suite fits from its seed. */
@@ -168,15 +168,14 @@ export function inks(seed: string): Inks {
   const tile = markColors(seed).tile;
   return {
     tile,
-    light: { field: day.leaf, a: tile, b: day.actionContainer, chip: PAPER, onChip: INK, logo: tile, sign: PAPER },
+    light: { field: day.leaf, a: tile, b: day.actionContainer, chip: PAPER, onChip: INK, logo: tile },
     dark: {
       field: night.actionContainer,
       a: `color-mix(in oklab, ${night.leaf} 78%, ${night.actionContainer})`,
       b: `color-mix(in oklab, ${night.leaf} 26%, ${night.actionContainer})`,
       chip: night.leaf,
       onChip: NIGHT_INK,
-      logo: night.leaf,
-      sign: NIGHT_INK,
+      logo: tile,
     },
   };
 }
