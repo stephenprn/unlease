@@ -1,0 +1,92 @@
+# The website (https://unlease.org) and the web demo (https://demo.unlease.org), each a Cloudflare Pages project
+# fed by direct upload: `npm run build:site -w web` (web/dist-site: the website, one static page per language)
+# and `npm run build:demo -w web` (web/dist-demo: every web app with made-up content and a fake server inside
+# the page; nothing leaves the browser, and every load starts afresh).
+#   a release (release.yml, once it is published) -> both, at that release
+#   by hand (Actions > Sites > Run workflow)      -> the chosen branch's website, demo, or both
+# Once (docs/RELEASING.md): the secrets CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit) and
+# CLOUDFLARE_ACCOUNT_ID; each project is made by its first run, and its domain is set in Cloudflare.
+# The projects are named `unlease` and `unlease-demo` unless the repository's variables
+# CLOUDFLARE_SITE_PROJECT and CLOUDFLARE_DEMO_PROJECT say otherwise.
+name: Sites
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: What to publish
+        type: choice
+        default: both
+        options: [both, site, demo]
+  workflow_call:
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sites
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-latest
+    env:
+      SITE_PROJECT: ${{ vars.CLOUDFLARE_SITE_PROJECT || 'unlease' }}
+      DEMO_PROJECT: ${{ vars.CLOUDFLARE_DEMO_PROJECT || 'unlease-demo' }}
+      # A release calls this workflow without inputs: both.
+      TARGET: ${{ inputs.target || 'both' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Build the website
+        if: env.TARGET != 'demo'
+        run: npm run build:site -w web
+      # The project's first run makes it; later runs find it there, which is no failure.
+      - name: The website's project
+        if: env.TARGET != 'demo'
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create ${{ env.SITE_PROJECT }} --production-branch=main
+      # `--branch=main`: the project's production, whatever ref is built (a release runs on its tag).
+      - name: Publish the website
+        if: env.TARGET != 'demo'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy web/dist-site --project-name=${{ env.SITE_PROJECT }} --branch=main
+
+      # At its host's root (demo.unlease.org/notes/, /pages/, /agenda/…): an unknown path gets 404.html, which
+      # sends an app's address to its app's page (scripts/build.mjs).
+      - name: Build the demo
+        if: env.TARGET != 'site'
+        run: npm run build:demo -w web
+      - name: The demo's project
+        if: env.TARGET != 'site'
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create ${{ env.DEMO_PROJECT }} --production-branch=main
+      - name: Publish the demo
+        if: env.TARGET != 'site'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy web/dist-demo --project-name=${{ env.DEMO_PROJECT }} --branch=main

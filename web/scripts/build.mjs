@@ -3,8 +3,9 @@
  * `dist/pages/`, `dist/contacts/`, `dist/agenda/` (Agenda's, from `calendar/`) and `dist/clock/`, then the few files the site's root holds: the response headers and rewrites of a
  * static host (`root/_headers`, `root/_redirects`) and the retired worker of the single app this
  * was before (`root/sw.js`). With `--demo`: the demo (`dist-demo/`, `?demo` always on), whose root
- * sends to Carnet and whose 404 page sends an app's address to that app's page (GitHub Pages has
- * one 404 page for the whole site).
+ * sends to Carnet and whose 404 page sends an app's address to that app's page (for a host with one
+ * 404 page for the whole site: GitHub Pages, Cloudflare Pages); at a site's root it takes the
+ * response headers too (`root/_headers`).
  *
  *   node scripts/build.mjs [--demo] [--base /sub/path/]   (the demo is at a site's root on demo.unlease.org)
  */
@@ -54,6 +55,9 @@ if (demo) {
       `<p id="lost" hidden>Page introuvable · Page not found. <a href="${base}">Unlease</a></p>\n`,
     ),
   );
+  // The response headers of a static host that reads them (Cloudflare Pages), at a site's root alone: their
+  // paths are from it. An app's places keep going through the 404 page, as on any static host.
+  if (base === '/') copyFileSync(`${WEB}root/_headers`, `${out}_headers`);
 } else {
   for (const file of ['_headers', '_redirects', 'sw.js']) copyFileSync(`${WEB}root/${file}`, `${out}${file}`);
 }

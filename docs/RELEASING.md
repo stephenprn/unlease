@@ -19,18 +19,24 @@ A release is a version tag. One version, [Semantic Versioning](https://semver.or
    - `ci.yml` runs on the tagged commit;
    - `image.yml` pushes `ghcr.io/stephenprn/unlease:0.2.0`, `:0.2` and `:latest` (amd64 and arm64, with its provenance and an SBOM, and a signed attestation on a public repository), `android.yml` builds the four APKs (every ABI, all signed with the same upload key from the secrets: the apps share a connection through a permission only same-signed apps hold) and checks each one's certificate with `apksigner`: never a debug key, and the one `ANDROID_SIGNING_CERT_SHA256` names when it is set;
    - the GitHub release is drafted from the changelog's section (`--notes`), gets `carnet-v0.2.0.apk`, `pages-v0.2.0.apk`, `contacts-v0.2.0.apk` and `agenda-v0.2.0.apk`, a `docker-compose.yml` and an `example.env` pinned to `UNLEASE_VERSION=0.2.0` (what the install instructions download from `releases/latest/download/`), and `SHA256SUMS`, then is published;
-   - the web demo on GitHub Pages, https://demo.unlease.org, moves to the release (`pages.yml`: `npm run build:demo` for the site's path, each app under its own, `/notes/`, `/pages/`, `/contacts/` and `/agenda/`, with a `404.html` that sends a deep link to its app). A release candidate leaves it on the last release; Actions > Pages > Run workflow publishes any branch's.
+   - the website, https://unlease.org, and the web demo, https://demo.unlease.org, move to the release on Cloudflare Pages (`sites.yml`: `npm run build:site` and `npm run build:demo`, each uploaded to its own Pages project; the demo has each app under its own path, `/notes/`, `/pages/`, `/contacts/` and `/agenda/`, with a `404.html` that sends a deep link to its app). A release candidate leaves both on the last release; Actions > Sites > Run workflow publishes any branch's website, demo or both.
 
 The first time, make the image public in its GitHub package settings (packages start private), so servers pull it without logging in. `main` alone keeps publishing `:edge` (`image.yml`).
 
-The first time too, for the demo: Settings > Pages > Source **GitHub Actions**, then Settings > Environments > `github-pages` > Deployment branches and tags: add the tag rule `v*` (the environment only lets the default branch deploy, and a release runs on its tag). With the GitHub CLI:
+The first time too, for the website and the demo, which are two Cloudflare Pages projects fed by direct upload (nothing is connected to the repository on Cloudflare's side):
 
-```bash
-gh api -X POST repos/stephenprn/unlease/pages -f build_type=workflow
-gh api -X POST repos/stephenprn/unlease/environments/github-pages/deployment-branch-policies -f name='v*' -f type=tag
-```
+1. In Cloudflare, make an API token with the permission Account > Cloudflare Pages > Edit, and note the account's ID (Workers & Pages > Overview).
+2. Give both to the repository as Actions secrets:
 
-The demo's domain (`demo.unlease.org`) is the repository's Pages setting (Settings > Pages > Custom domain, with a `CNAME` record to `<owner>.github.io` at the DNS), not a file in the repository: a workflow deployment needs no `CNAME` file. Without one, a fork's demo is at `https://<owner>.github.io/<repository>/`; `pages.yml` builds for whichever path GitHub gives.
+   ```bash
+   gh secret set CLOUDFLARE_API_TOKEN
+   gh secret set CLOUDFLARE_ACCOUNT_ID
+   ```
+
+3. Run Actions > Sites > Run workflow once: it makes the two projects (`unlease` and `unlease-demo`; the repository variables `CLOUDFLARE_SITE_PROJECT` and `CLOUDFLARE_DEMO_PROJECT` name others) and publishes both, each at its `<project>.pages.dev` address.
+4. Give each project its domain in Cloudflare (Workers & Pages > the project > Custom domains): the website's and the demo's. With the domain's DNS at Cloudflare the records are made for you; elsewhere, add the `CNAME` it names.
+
+The domains are the projects' settings, not files in the repository. A fork without a domain of its own keeps the `pages.dev` addresses, and points `SITE_URL` and `DEMO_URL` (`web/site/src/links.ts`) at them.
 
 ## A release candidate
 

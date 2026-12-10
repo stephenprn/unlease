@@ -5,7 +5,7 @@
 #      checked (android.yml: never the debug key, ANDROID_SIGNING_CERT_SHA256 when set);
 #   4. the GitHub release is made from CHANGELOG.md, with the APKs, a docker-compose.yml and an example.env
 #      pinned to this version, and SHA256SUMS. A release candidate is a prerelease;
-#   5. the web demo on GitHub Pages moves to this release (pages.yml), a release candidate's excepted.
+#   5. the website and the web demo on Cloudflare Pages move to this release (sites.yml), a release candidate's excepted.
 name: Release
 
 on:
@@ -114,13 +114,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ steps.release.outputs.id }}
 
-  demo:
-    name: Web demo
-    # A release candidate keeps the demo on the last release, as it keeps `latest`.
+  sites:
+    name: Website and web demo
+    # A release candidate keeps both on the last release, as it keeps `latest`.
     if: ${{ !contains(github.ref_name, '-') }}
     needs: publish
-    uses: ./.github/workflows/pages.yml
+    uses: ./.github/workflows/sites.yml
     permissions:
       contents: read
-      pages: write
-      id-token: write
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
