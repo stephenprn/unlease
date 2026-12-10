@@ -35,6 +35,8 @@ export interface Copy {
   readonly onPhone: (name: string) => string;
   readonly fresh: string;
   readonly apps: Readonly<Record<AppId, AppCopy>>;
+  /** The same apps on a phone and in a browser. */
+  readonly both: { readonly title: string; readonly text: string; readonly points: readonly [string, string, string]; readonly address: string; readonly inBrowser: (name: string) => string };
   readonly holds: { readonly title: string; readonly items: readonly (readonly [title: string, text: string])[] };
   readonly run: { readonly title: string; readonly steps: readonly string[]; readonly guide: string; readonly phones: string; readonly where: string; readonly comment: string; readonly copy: string; readonly copied: string };
   readonly close: { readonly title: string; readonly text: string };
@@ -47,7 +49,7 @@ const en: Copy = {
   nav: { apps: 'The apps', holds: 'What it holds to', run: 'Run it yourself', source: 'GitHub', label: 'The apps' },
   theme: 'Switch between light and dark',
   other: { name: 'Français', locale: 'fr' },
-  hero: { stop: 'Stop leasing', your: 'your', data: 'data', whole: 'Stop leasing your data', sub: 'Seven everyday apps on a server you own, in place of Google’s.' },
+  hero: { stop: 'Stop leasing', your: 'your', data: 'data', whole: 'Stop leasing your data', sub: 'Seven everyday apps for Android and the web, on a server you own, in place of Google’s.' },
   demo: 'Try the demo',
   runIt: 'Run it yourself',
   inPlaceOf: name => `in place of ${name}`,
@@ -91,6 +93,13 @@ const en: Copy = {
       points: ['Plan the day in a few taps', 'In the evening, every leftover gets a place', 'Tasks that come back: the bins, the laundry, the groceries'],
     },
   },
+  both: {
+    title: 'On your phone, and in any browser.',
+    text: 'Every app is an Android app and a web app, served by your own server: the same notes, pages and days on both.',
+    points: ['An Android app each, installed from the releases', 'The web apps are already at your server’s address', 'Both keep working without a network'],
+    address: 'your-server.example',
+    inBrowser: name => `${name} in a browser, and on a phone`,
+  },
   holds: {
     title: 'Yours, and it stays that way.',
     items: [
@@ -120,7 +129,7 @@ const fr: Copy = {
   nav: { apps: 'Les apps', holds: 'Nos principes', run: 'L’installer', source: 'GitHub', label: 'Les apps' },
   theme: 'Passer du clair au sombre',
   other: { name: 'English', locale: 'en' },
-  hero: { stop: 'Cessez de louer', your: 'vos', data: 'données', whole: 'Cessez de louer vos données', sub: 'Sept apps du quotidien sur un serveur à vous, à la place de celles de Google.' },
+  hero: { stop: 'Cessez de louer', your: 'vos', data: 'données', whole: 'Cessez de louer vos données', sub: 'Sept apps du quotidien pour Android et le web, sur un serveur à vous, à la place de celles de Google.' },
   demo: 'Essayer la démo',
   runIt: 'L’installer chez soi',
   inPlaceOf: name => `à la place de ${name}`,
@@ -163,6 +172,13 @@ const fr: Copy = {
       lead: 'Vos listes de tâches, la journée que vous en tirez chaque matin, et un regard calme en arrière chaque soir.',
       points: ['Planifiez la journée en quelques gestes', 'Le soir, chaque tâche restante trouve sa place', 'Les tâches qui reviennent : les poubelles, la lessive, les courses'],
     },
+  },
+  both: {
+    title: 'Sur votre téléphone, et dans n’importe quel navigateur.',
+    text: 'Chaque app est une app Android et une app web, servie par votre propre serveur : les mêmes notes, les mêmes pages et les mêmes journées des deux côtés.',
+    points: ['Une app Android chacune, installée depuis les versions publiées', 'Les apps web sont déjà à l’adresse de votre serveur', 'Les deux continuent de marcher sans réseau'],
+    address: 'votre-serveur.example',
+    inBrowser: name => `${name} dans un navigateur, et sur un téléphone`,
   },
   holds: {
     title: 'À vous, et pour de bon.',

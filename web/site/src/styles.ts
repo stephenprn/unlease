@@ -40,6 +40,10 @@ body:not([data-scene='home']){--muted:color-mix(in srgb,var(--ink) 76%,transpare
 /* The ground: the scene's ink, a grainy shade rising from one corner and a grainy light from the other. */
 .ground{position:fixed;inset:0;z-index:-1;background:linear-gradient(var(--g-top),var(--g-bottom))}
 .ground svg{position:absolute;inset:0;width:100%;height:100%}
+/* The first app's ink opening from its card as the opening is scrolled away: the page is that colour before its section arrives. */
+.flood{position:absolute;inset:0;display:none;background:${inks(SITE_APPS[0]!.seed).light.field};clip-path:circle(calc(var(--t,0) * var(--t,0) * 150vmax) at var(--fx,12%) var(--fy,82%))}
+[data-theme='dark'] .flood{background:${inks(SITE_APPS[0]!.seed).dark.field}}
+body[data-flood][data-scene='home'] .flood,body[data-flood][data-scene='${SITE_APPS[0]!.key}'] .flood{display:block}
 .ground .shade{opacity:var(--speck);mix-blend-mode:multiply}
 .ground .light{opacity:var(--glow)}
 .ground::after{content:'';position:absolute;inset:0;background:url(ground-grain.png) 0 0/256px 256px;opacity:var(--grain)}
@@ -62,9 +66,12 @@ ${each(app => {
   return `.art-${app.key}{--a:${ink.light.a};--b:${ink.light.b};--p:${PAPER};--k:${INK};--pop:${app.pop};--f:${ink.light.field}}[data-theme='dark'] .apps .art-${app.key}{--a:${ink.dark.a};--b:${ink.dark.b};--f:${ink.dark.field}}`;
 })}
 
-/* The bar: the ground's own slice, one hairline once content runs under it. */
-.bar{position:fixed;inset:0 0 auto;z-index:10;height:72px;padding:0 var(--side);display:flex;align-items:center;gap:24px;background:linear-gradient(var(--g-top),var(--g-bottom)) fixed;border-bottom:1px solid transparent;transition:border-color .25s}
-.scrolled .bar{border-color:var(--hair)}
+/* The bar: nothing but its controls at the page's top; once content runs under it, the ground's own slice and one hairline. */
+.bar{position:fixed;inset:0 0 auto;z-index:10;height:72px;padding:0 var(--side);display:flex;align-items:center;gap:24px}
+.bar::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(var(--g-top),var(--g-bottom)) fixed;border-bottom:1px solid var(--hair);opacity:0;transition:opacity .3s}
+.scrolled .bar::before{opacity:1}
+/* While the opening leaves, nothing runs under the bar and the ink opens behind it: still no container. */
+.scrolled body[data-flood][data-scene='home'] .bar::before{opacity:0}
 .brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:23px;letter-spacing:-.4px}
 /* The suite's sign: its tile takes the ink of the app in view, its middle link gives way as the page opens. */
 .logo{width:40px;height:40px;display:block;overflow:visible}
@@ -92,7 +99,11 @@ ${each(app => {
 .more .glyph,.btn .glyph{width:20px;height:20px;transition:transform .25s var(--out)}
 .more:hover .glyph,.btn:hover .glyph{transform:translateX(4px)}
 
-/* The opening: the sentence names what you stop leasing, app by app, and the suite stands under it as a hand of cards. */
+/* The opening: the sentence names what you stop leasing, app by app, and the suite stands under it as a hand of cards.
+   Scrolled away (--t, 0 to 1), it stays in place while its words lift off and its cards sink, and the first app's ink opens. */
+@media (min-width:921px) and (min-height:600px){.pin .opening{height:calc(100svh + 70vh)}.pin .hero{position:sticky;top:0;height:100svh}.pin .apps{margin-top:-28vh}}
+.hero h1,.hero .sub,.hero .actions{opacity:calc(1 - var(--t,0) * 2.4);translate:0 calc(var(--t,0) * -70px)}
+.tiles{translate:0 calc(var(--t,0) * 112%)}
 .hero{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;text-align:center;padding:clamp(104px,15vh,160px) var(--side) 0;overflow:hidden}
 h1{font-size:clamp(44px,7.6vw,112px);font-weight:700;letter-spacing:-.04em;line-height:1}
 .line{display:flex;justify-content:center;align-items:center;gap:.2em;margin-top:.06em}
@@ -214,9 +225,25 @@ ${scenes(".rail a[href='#$']::before")}{height:20px;opacity:1}
 .app-phone{display:none}
 @media (max-width:1240px){.pc:not(.front){display:none}}
 
+/* On a phone and in a browser: the same app in a window and on the phone before it. */
+.both{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px clamp(32px,6vw,96px);align-items:center}
+.both h2{font-size:clamp(34px,4.2vw,60px)}
+.say{margin-top:22px;max-width:24em;font-size:clamp(19px,1.7vw,23px);line-height:1.45;color:var(--muted);text-wrap:pretty}
+.both .chip{color:${INK}}
+.two{position:relative;padding:0 9% 7% 0}
+.window{--r:20px;border-radius:20px;overflow:hidden;background:var(--paper);box-shadow:var(--lift);outline:1px solid var(--hair);transform:rotate(-1.2deg)}
+.address{display:flex;align-items:center;gap:7px;height:40px;padding:0 16px;border-bottom:1px solid var(--hair);font-size:13px;color:var(--muted)}
+.address i{width:10px;height:10px;border-radius:5px;background:var(--outline)}
+.address span{margin:0 auto;padding:4px 16px;border-radius:9px;background:var(--hair)}
+.wide{aspect-ratio:16/10;background-size:cover;background-position:top left}
+.two .phone{position:absolute;right:0;bottom:0;height:auto;width:25%;border-radius:calc(var(--two,560px) * .034);padding:calc(var(--two,560px) * .006);transform:rotate(3deg)}
+.two .screens{border-radius:calc(var(--two,560px) * .028)}
+.two .screen{opacity:1;transform:none}
+${LOCALES.map(locale => { const at = locale === 'en' ? '' : `[lang='${locale}'] `; return `${at}.wide{background-image:url(../screens/wide-${SITE_APPS[0]!.path}-light-${locale}.webp)}${at.trim()}[data-theme='dark'] .wide{background-image:url(../screens/wide-${SITE_APPS[0]!.path}-dark-${locale}.webp)}`; }).join('')}
+
 /* What it holds to: four lines. */
 .band{max-width:1360px;margin:0 auto;padding:clamp(88px,14vh,160px) var(--side)}
-.band>h2,.run h2{font-size:clamp(40px,5.4vw,76px);font-weight:700;letter-spacing:-.035em;line-height:1;max-width:12em;text-wrap:balance}
+.band>h2,.run h2,.both h2{font-size:clamp(40px,5.4vw,76px);font-weight:700;letter-spacing:-.035em;line-height:1;max-width:12em;text-wrap:balance}
 .holds{margin-top:clamp(36px,6vh,64px);border-top:1px solid var(--outline)}
 .holds li{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.1fr);gap:16px 28px;align-items:center;padding:clamp(20px,3.2vh,32px) 0;border-bottom:1px solid var(--outline)}
 .holds .chip{width:56px;height:56px;--r:16px;color:${INK}}
@@ -264,6 +291,7 @@ html:not(.js) .slip button{display:none}
   .app-phone .form-big{position:absolute;opacity:.6;transform:none;filter:none;width:118%;left:8%;top:6%}
   .app-phone .phone{height:470px;border-radius:30px;padding:6px;transform:none}.app-phone .screens{border-radius:25px}
   .app-phone .screen{opacity:1;transform:none}
+  .both{grid-template-columns:1fr}.window{transform:none}
   .holds li{grid-template-columns:auto minmax(0,1fr)}.holds p{grid-column:1 / -1}
   .run{grid-template-columns:1fr}.slip{transform:none}
   .foot nav{margin-left:0}
@@ -273,7 +301,7 @@ html:not(.js) .slip button{display:none}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important}
   .js .app>*,.js .app h2 .l,.screen,.form-big,.pc,.tile,.tile .form,.tile .piece,.forms,.phone,.word,.btn,.chip,.js .dot,.logo-l,.logo-r{transition:opacity .3s ease!important}
-  .js .app>*,.js .app h2 .l,.forms,.phone,.word,.btn,.chip,.tile .form,.tile .piece,.js .dot{transform:none!important}
+  .js .app>*,.js .app h2 .l,.forms,.phone,.word,.btn,.chip,.tile .form,.tile .piece,.js .dot,.window{transform:none!important}
   .js .draw{stroke-dashoffset:0}
   body{transition:--g-top .4s ease,--g-bottom .4s ease,--logo .4s ease}
 }

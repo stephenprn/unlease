@@ -26,8 +26,13 @@ const arrive = new IntersectionObserver(
 );
 for (const app of document.querySelectorAll('.app')) arrive.observe(app);
 
-// The pieces travel with the scroll and the pointer, the near ones more than the far ones.
+// The pieces travel with the scroll and the pointer, the near ones more than the far ones; the opening
+// leaves by the scroll too (`--t`), the first app's ink opening from its card.
 const scene = document.querySelector<HTMLElement>('.stage .scene');
+const opening = document.querySelector<HTMLElement>('.opening');
+const ground = document.querySelector<HTMLElement>('.ground');
+const firstCard = document.querySelector<HTMLElement>('.tile');
+if (!still) root.classList.add('pin');
 let asked = false;
 let pointerX = 0;
 let pointerY = 0;
@@ -35,7 +40,22 @@ let pointerY = 0;
 function drift(): void {
   asked = false;
   root.classList.toggle('scrolled', scrollY > 8);
-  if (scene === null || still) return;
+  if (still) return;
+  if (opening !== null && ground !== null && firstCard !== null) {
+    // Pinned, the opening leaves over the height it outlasts the window by; unpinned, over most of a window.
+    const pinned = opening.offsetHeight - innerHeight;
+    const left = Math.max(0, Math.min(1, scrollY / (pinned > 80 ? pinned : innerHeight * 0.7)));
+    opening.style.setProperty('--t', left.toFixed(4));
+    ground.style.setProperty('--t', left.toFixed(4));
+    if (left < 1) {
+      const card = firstCard.getBoundingClientRect();
+      ground.style.setProperty('--fx', `${Math.round(card.left + card.width / 2)}px`);
+      ground.style.setProperty('--fy', `${Math.round(Math.min(innerHeight, card.top + card.height / 3))}px`);
+    }
+    // The ink stays until its own section's ground has taken over, and never shows further down the page.
+    body.toggleAttribute('data-flood', left > 0 && scrollY < opening.offsetHeight + innerHeight * 0.4);
+  }
+  if (scene === null) return;
   const now = document.getElementById(body.dataset.scene ?? '');
   if (now !== null) {
     const box = now.getBoundingClientRect();
@@ -52,6 +72,8 @@ function ask(): void {
 }
 
 addEventListener('scroll', ask, { passive: true });
+addEventListener('resize', ask, { passive: true });
+ask();
 addEventListener(
   'pointermove',
   event => {

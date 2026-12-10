@@ -47,7 +47,8 @@ describe('the website', () => {
 
   it('has a screen for every app, theme and language its stylesheet shows', () => {
     const shown = [...stylesheet().matchAll(/url\(\.\.\/screens\/([^)]+)\)/g)].map(match => match[1]!);
-    expect(shown).toHaveLength(SITE_APPS.length * LOCALES.length * 2);
+    // Each app on a phone, and the first one at a desk.
+    expect(shown).toHaveLength((SITE_APPS.length + 1) * LOCALES.length * 2);
     for (const file of shown) expect(SCREENS).toContain(file);
     expect([...SCREENS].sort()).toEqual([...new Set(shown)].sort());
   });
