@@ -209,7 +209,7 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 The seven apps are one suite: on the phone and on the web they look, move and answer alike, so what you learn in one works in the others.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/android-dark.jpg"><img src="docs/images/android-light.jpg" alt="Four of the Android apps side by side: Carnet's wall of notes, a page in Pages, a week in Agenda and the list in Contacts"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/android-dark.jpg"><img src="docs/images/android-light.jpg" alt="The seven Android apps side by side, each in its own colours: Carnet's wall of notes, a page in Pages, the days ahead in Agenda, the list in Contacts, the week's alarms in Clock, a briefing in Radar and the day planned in Tasks"></picture>
 </p>
 
 - **Bars meet what scrolls with a clean line.** A header or a form's buttons draw one hairline once content runs under them, none at rest; a soft fade only says a sideways row or a small panel holds more.
