@@ -13,6 +13,7 @@
  * loops only while its scene is in view.
  */
 import { SITE_APPS, INK, NIGHT_INK, PAPER, inks, type SiteApp } from './apps';
+import { HOOKS } from './art';
 import { LOCALES } from './copy';
 
 const DAY = `--ink:${INK};--muted:#5A574E;--paper:#F8F5E6;--action:#A75C2A;--on-action:#F9F4ED;--link:#8C491A;--hair:rgba(32,30,29,.14);--outline:rgba(32,30,29,.22);--slip:#2E2B25;--home-top:#F4F0E2;--home-bottom:#E8D9B5;--grain:.9;--speck:.2;--glow:.5;--lift:0 4px 10px rgba(46,43,37,.12),0 14px 30px rgba(46,43,37,.14);color-scheme:light`;
@@ -78,14 +79,19 @@ ${each(app => {
 .scrolled .bar::before{opacity:1}.scrolled .bar::after{opacity:var(--grain)}
 .brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:23px;letter-spacing:-.4px}
 /* The suite's sign: its tile takes the deep ink of the app in view, its chain is always paper. */
-.logo{width:40px;height:40px;display:block;overflow:visible}
+.logo{width:40px;height:40px;display:block}
 .logo-tile{fill:var(--logo);transition:fill .5s ease}.logo-chain{stroke:${PAPER}}
-/* The halves part along the chain: once as the page opens, a little further under the pointer. */
-.logo-l,.logo-r{transition:transform .5s var(--spring)}
-.brand:hover .logo-l{transform:translate(-3px,0)}.brand:hover .logo-r{transform:translate(3px,0)}
-@keyframes part-l{0%,40%{transform:translate(6px,0)}}
-@keyframes part-r{0%,40%{transform:translate(-6px,0)}}
-.logo-l{animation:part-l 1.2s var(--spring) backwards}.logo-r{animation:part-r 1.2s var(--spring) backwards}
+/* The broken link's halves hang from their hooks, unevenly: swung there from the closed link as the page opens, a little lower under the pointer. */
+.logo-l,.logo-r{transform-box:view-box;transition:transform .6s var(--spring)}
+.logo-l{transform-origin:${HOOKS.left.x}px ${HOOKS.left.y}px;transform:rotate(${HOOKS.left.droop}deg)}
+.logo-r{transform-origin:${HOOKS.right.x}px ${HOOKS.right.y}px;transform:rotate(${HOOKS.right.droop}deg)}
+.brand:hover .logo-l{transform:rotate(${HOOKS.left.droop + 7}deg)}.brand:hover .logo-r{transform:rotate(${HOOKS.right.droop - 5}deg)}
+@keyframes hang{0%,35%{transform:none}}
+.logo-l{animation:hang 1.3s var(--spring) backwards}.logo-r{animation:hang 1.5s var(--spring) .08s backwards}
+.logo-spark{transform-box:fill-box;transform-origin:50% 100%;transition:transform .5s var(--spring)}
+.brand:hover .logo-spark{transform:scale(1.25)}
+@keyframes spark{0%,55%{opacity:0;transform:scale(.2)}}
+.logo-spark{animation:spark 1.5s var(--spring) backwards}
 .bar nav{display:flex;gap:clamp(18px,2.2vw,32px);margin-left:auto;font-size:16px;font-weight:500;color:var(--muted)}
 .bar nav a{padding:10px 0}
 .bar nav a:hover,.lang:hover{color:var(--ink)}
