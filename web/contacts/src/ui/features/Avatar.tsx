@@ -1,9 +1,11 @@
 /**
  * A person's face: their photo cropped to the pebble (a picture glimpsed, turned their own way for
  * life, `pebbleTurnOf`), or their initials on a tile of their own wash in the frame's continuous
- * corner (text never lies on the pebble). Without a name, the person glyph on that tile.
+ * corner (text never lies on the pebble). Without a name, the person glyph on that tile. On a
+ * phone-sized window, the phone's face: photo and initials alike in the frame's corner, the initials
+ * on their pigment (`ContactAvatar`).
  */
-import { memo, useRef } from 'react';
+import { memo, useRef, type CSSProperties } from 'react';
 
 import type { LineColor } from '@unlease/design/colors';
 import { pebbleTurnOf } from '@unlease/design/pebbles';
@@ -33,7 +35,7 @@ function AvatarComponent({ contact, size = 40, photo }: { contact: Face; size?: 
       data-pebble={url ? pebbleTurnOf(contact.id) : undefined}
       data-still={url ? true : undefined}
       data-line={url ? undefined : washOf(contact.id)}
-      style={{ width: size, height: url ? Math.round(size * 0.93) : size, fontSize: Math.round(size * (letters.length > 1 ? 0.36 : 0.42)) }}
+      style={{ '--side': `${size}px`, fontSize: Math.round(size * (letters.length > 1 ? 0.36 : 0.42)) } as CSSProperties}
       aria-hidden="true"
     >
       {url ? <img src={url} alt="" draggable={false} /> : letters ? letters : <Icon name="person" size={Math.round(size * 0.55)} />}

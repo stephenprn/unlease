@@ -11,8 +11,12 @@
  * « Annuler » (or ⌘/Ctrl+Entrée, ⌘/Ctrl+S), writes it all in one batch, the note merged with an edit
  * made elsewhere meanwhile. An e-mail or a birthday that does not read says so as the form's timing
  * says (`useForm`), an empty contact when it is saved; leaving with changes asks first (`useUnsaved`).
+ * On a phone-sized window, the phone's form: its fields on the ground (no panels), each group under
+ * its glyph and title, a number's code, field, kind and × on one line, « Enregistrer » at the top
+ * bar's end, the form's line under it, Back leaving it (asking first when something changed).
  */
-import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useContext, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { SUITE_NAME } from '@unlease/core/apps';
 import { t, tc, tx } from '@unlease/core/i18n';
@@ -47,9 +51,10 @@ import { PlaceField } from '@shared/ui/components/PlaceField';
 import { TextField } from '@shared/ui/components/TextField';
 import { useForm } from '@shared/ui/components/useForm';
 import { useUnsaved } from '@shared/ui/components/useUnsaved';
-import { PageHead } from '@shared/ui/navigation/PageHead';
+import { FormMessage } from '@shared/ui/components/FormMessage';
+import { PageHead, PageHeadSlot } from '@shared/ui/navigation/PageHead';
 import { goBack, navigate } from '@shared/ui/router';
-import { useMedia } from '@shared/ui/useMedia';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import styles from '../contacts.module.css';
 import { Avatar } from '../features/Avatar';
 import { CodePicker } from '../features/CodePicker';
@@ -64,6 +69,23 @@ const CUSTOM_NAME = tx('Custom [kind]');
 /** A panel of the form under its glyph and title; without a glyph, its fields alone (the photo above leads them), its title said to screen readers. */
 function Group({ icon, title, children }: { icon?: GlyphName; title: string; children: ReactNode }) {
   const id = useId();
+  // The phone's: on the ground, its glyph and title over its fields.
+  const narrow = useMedia(NARROW);
+  if (narrow) {
+    return (
+      <div className={styles.formGroup} role="group" aria-label={icon ? undefined : title} aria-labelledby={icon ? id : undefined}>
+        {icon ? (
+          <div className={styles.formGroupHead}>
+            <Icon name={icon} size={20} />
+            <h2 id={id} className="t-section">
+              {title}
+            </h2>
+          </div>
+        ) : null}
+        {children}
+      </div>
+    );
+  }
   if (!icon) {
     return (
       <OutlinedBox kind="panel" lift="card" className={`${styles.fieldset} ${styles.fieldsetBare} paper`} role="group" aria-label={title}>
@@ -178,6 +200,9 @@ function ContactForm({ id, initial: given, initialNote, title }: { id: string | 
   const immichOn = connected && immichUrl !== '';
   // Under a finger the face is touched, and nothing is dropped on it.
   const finger = useMedia('(pointer: coarse)');
+  // A phone-sized window's top bar holds « Enregistrer », as the phone's.
+  const bar = useContext(PageHeadSlot);
+  const formRef = useRef<HTMLFormElement>(null);
   const photoButton = useRef<HTMLButtonElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const known = useKnownAddresses(id);
@@ -419,8 +444,17 @@ function ContactForm({ id, initial: given, initialNote, title }: { id: string | 
   };
 
   return (
-    <form className={`${styles.screen} ${styles.narrowScreen} ${styles.form}`} onSubmit={form.onSubmit(save)} noValidate>
+    <form ref={formRef} className={`${styles.screen} ${styles.narrowScreen} ${styles.form}`} onSubmit={form.onSubmit(save)} noValidate>
       <PageHead title={title} />
+      {bar
+        ? createPortal(
+            <Button small busy={form.busy} className={styles.barSave} onClick={() => formRef.current?.requestSubmit()}>
+              {t('Save')}
+            </Button>,
+            bar,
+          )
+        : null}
+      {bar ? <FormMessage form={form} className={styles.barMessage} /> : null}
       <div
         className={styles.formHead}
         data-over={over || undefined}
@@ -441,7 +475,7 @@ function ContactForm({ id, initial: given, initialNote, title }: { id: string | 
           data-tip={draft.photoId ? t('Change photo') : t('Add photo')}
           onClick={() => (draft.photoId || immichOn ? setPhotoMenu(true) : fileInput.current?.click())}
         >
-          <Avatar contact={{ id: id ?? 'new', firstName: draft.firstName, lastName: draft.lastName, company: draft.company, emails: draft.emails, phones: draft.phones, photoId: draft.photoId, photoUploaded: draft.photoUploaded }} size={96} />
+          <Avatar contact={{ id: id ?? 'new', firstName: draft.firstName, lastName: draft.lastName, company: draft.company, emails: draft.emails, phones: draft.phones, photoId: draft.photoId, photoUploaded: draft.photoUploaded }} size={bar ? 104 : 96} />
           <span className={styles.photoBadge} data-pebble-under={3} aria-hidden="true">
             <Icon name="camera" size={18} />
           </span>
@@ -538,14 +572,16 @@ function ContactForm({ id, initial: given, initialNote, title }: { id: string | 
       <Group icon="note" title={t('Note')}>
         <TextField kind="prose" ariaLabel={t('Note')} value={note} onChange={setNote} multiline maxLength={CONTACTS_TEXT_LIMITS.contact.note} placeholder={t('What you want to remember')} />
       </Group>
-      <FormFoot form={form}>
-        <Button kind="text" onClick={() => goBack(id ? paths.contact(id) : paths.contacts)}>
-          {t('Cancel')}
-        </Button>
-        <Button type="submit" icon="check" busy={form.busy}>
-          {t('Save')}
-        </Button>
-      </FormFoot>
+      {bar ? null : (
+        <FormFoot form={form}>
+          <Button kind="text" onClick={() => goBack(id ? paths.contact(id) : paths.contacts)}>
+            {t('Cancel')}
+          </Button>
+          <Button type="submit" icon="check" busy={form.busy}>
+            {t('Save')}
+          </Button>
+        </FormFoot>
+      )}
       {unsaved.dialog}
     </form>
   );
@@ -554,7 +590,8 @@ function ContactForm({ id, initial: given, initialNote, title }: { id: string | 
 /** A new contact's form, from what « Créer un contact » was given (a name typed, a label's list). */
 export function NewContactScreen() {
   const [seed] = useState(takeSeed);
-  return <ContactForm id={null} initial={emptyDraft(seed?.name ?? '', seed?.labelIds ?? [])} initialNote="" title={t('Create contact')} />;
+  const initial = emptyDraft(seed?.name ?? '', seed?.labelIds ?? []);
+  return <ContactForm id={null} initial={seed?.favorite ? { ...initial, favorite: true } : initial} initialNote="" title={t('Create contact')} />;
 }
 
 /** A contact's form, as it stands when opened. */

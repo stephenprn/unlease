@@ -7,8 +7,8 @@ import { create } from 'zustand';
 
 export interface ContactsUi {
   readonly selection: ReadonlySet<string>;
-  /** What « Créer un contact » fills in first; taken once by the form. */
-  readonly seed: { readonly name: string; readonly labelIds: readonly string[] } | null;
+  /** What « Créer un contact » fills in first (made from the favourites' list: starred); taken once by the form. */
+  readonly seed: { readonly name: string; readonly labelIds: readonly string[]; readonly favorite?: boolean } | null;
   /** The contact picked or unpicked last: Maj+clic picks every one between it and the next. */
   readonly anchor: string | null;
   /** A vCard or a CSV dropped outside the import page, which reads it once there. */

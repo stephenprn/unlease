@@ -11,11 +11,14 @@
  * (the birthday and how far it is, the note); and where they are mentioned, in Agenda, Pages and
  * Carnet. On their birthday and the day after, a notice under the ways to reach them offers
  * « Souhaiter » (the wish written into WhatsApp, an e-mail, or an SMS under a finger: `WishButton`).
+ * On a phone-sized window under a finger, the phone's page: its face in the frame (120), « SMS »
+ * after « Appeler », each number's bubble writing to it, a line pressed whole following its value,
+ * the heads on the cards' words.
  */
 import { useContext, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 
-import { t } from '@unlease/core/i18n';
+import { t, tc } from '@unlease/core/i18n';
 import type { GlyphName } from '@unlease/design/glyphs';
 import { pebbleTurn } from '@unlease/design/pebbles';
 import type { AddressEntry, Contact } from '@unlease/contacts/models/contacts';
@@ -25,7 +28,7 @@ import { wishDaysLate } from '@unlease/contacts/services/wishes';
 import { plural } from '@unlease/core/services/format';
 import { resolveContact } from '@unlease/contacts/services/duplicates';
 import { contactName, workLine } from '@unlease/contacts/services/names';
-import { callNumber, shownNumber, telHref, whatsappNumber, whatsappUrl } from '@unlease/contacts/services/phones';
+import { callNumber, shownNumber, smsHref, telHref, whatsappNumber, whatsappUrl } from '@unlease/contacts/services/phones';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { restoreContacts, trashContacts } from '../../app/store/actions';
@@ -55,6 +58,15 @@ import { LabelsPopover } from '../features/SelectionBar';
 import { paths } from '../routes';
 import { useWishWays, WishButton } from '../features/WishButton';
 
+/** A phone's browser: a phone-sized window under a finger, where an SMS can be written. */
+const PHONE_FINGER = '(max-width: 719px) and (pointer: coarse)';
+
+/** The phone's SMS app, written to that number. */
+const textTo = (number: string, region: string | null): void => {
+  const href = smsHref(number, region);
+  if (href) window.location.assign(href);
+};
+
 const openOut = (url: string): void => {
   window.open(url, '_blank', 'noopener,noreferrer');
 };
@@ -65,12 +77,14 @@ const copy = (text: string): void => {
 
 /** A way to reach them: its glyph on its pebble, its name under it; greyed, saying why, when it cannot work yet. */
 function QuickAction({ icon, label, href, turn, external = false, why, onClick, expanded, anchor }: { icon: GlyphName; label: string; href?: string | null; turn: number; external?: boolean; why?: string; onClick?: () => void; expanded?: boolean; anchor?: Ref<HTMLButtonElement> }) {
+  // The phone's word under its pebble is a small label.
+  const narrow = useMedia(NARROW);
   const body = (
     <>
       <span className={styles.actionStone} data-pebble-under={pebbleTurn(turn)}>
         <Icon name={icon} size={24} />
       </span>
-      <span className={`${styles.actionName} t-label`}>{label}</span>
+      <span className={`${styles.actionName} ${narrow ? 't-label-small' : 't-label'}`}>{label}</span>
     </>
   );
   if (onClick) {
@@ -121,6 +135,8 @@ function CopyButton({ text, label, turn }: { text: string; label: string; turn: 
 
 function Coordinates({ contact }: { contact: Contact }) {
   const region = useCallingRegion();
+  // The phone's number line, under a finger: its bubble writes to it (WhatsApp is the row of ways above).
+  const texting = useMedia(PHONE_FINGER);
   if (contact.phones.length === 0 && contact.emails.length === 0) return null;
   return (
     <section className={styles.block} aria-labelledby="contact-coordinates">
@@ -139,7 +155,11 @@ function Coordinates({ contact }: { contact: Contact }) {
                 icon="phoneCall"
                 tools={
                   <>
-                    {whatsapp ? <IconButton icon="phone" label={t('WhatsApp with {number}', { number: shown })} shape={index + 1} onClick={() => openOut(whatsapp)} /> : null}
+                    {texting ? (
+                      <IconButton icon="bubble" label={t('Text {number}', { number: shown })} shape={index + 1} onClick={() => textTo(phone.number, region)} />
+                    ) : whatsapp ? (
+                      <IconButton icon="phone" label={t('WhatsApp with {number}', { number: shown })} shape={index + 1} onClick={() => openOut(whatsapp)} />
+                    ) : null}
                     <CopyButton text={shown} label={t('Copy {number}', { number: shown })} turn={index + 2} />
                   </>
                 }
@@ -282,6 +302,7 @@ export function ContactScreen({ id }: { id: string }) {
   }, [kept, id]);
   const labels = useContactsStore(s => s.labels);
   const narrow = useMedia(NARROW);
+  const texting = useMedia(PHONE_FINGER);
   const region = useCallingRegion();
   const gifts = useGiftsUnavailable();
   const [gifting, setGifting] = useState(false);
@@ -318,7 +339,7 @@ export function ContactScreen({ id }: { id: string }) {
     return turn - 1;
   };
   return (
-    <div className={`${styles.screen} ${styles.narrowScreen}`}>
+    <div className={`${styles.screen} ${styles.narrowScreen} ${styles.contactPage}`}>
       {trashed ? (
         <OutlinedBox kind="panel" className={`${styles.notice} paper`}>
           <Icon name="trash" size={22} />
@@ -329,7 +350,7 @@ export function ContactScreen({ id }: { id: string }) {
         </OutlinedBox>
       ) : null}
       <header className={styles.hero}>
-        <Avatar contact={contact} size={narrow ? 112 : 120} />
+        <Avatar contact={contact} size={120} />
         <div className={styles.heroText}>
           <h1 className={`${styles.heroName} t-display`}>{name}</h1>
           {work ? <p className={`${styles.heroWork} t-body`}>{work}</p> : null}
@@ -372,6 +393,7 @@ export function ContactScreen({ id }: { id: string }) {
       {call || email || chat || place ? (
         <nav className={styles.actions} aria-label={t('Contact {name}', { name })}>
           {call ? <QuickAction icon="phoneCall" label={t('Call')} href={telHref(call.number, region)} turn={nextTurn()} /> : null}
+          {call && texting ? <QuickAction icon="bubble" label={tc('message', 'Text')} href={smsHref(call.number, region)} turn={nextTurn()} /> : null}
           {chat ? (
             <QuickAction
               icon="phone"

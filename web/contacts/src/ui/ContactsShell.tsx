@@ -22,6 +22,7 @@ import { LabelTag } from '@shared/ui/components/LabelMark';
 import { NavAction, NavFold, NavGlyph, NavRow, navStyles } from '@shared/ui/navigation/NavParts';
 import shell from '@shared/ui/navigation/shell.module.css';
 import { Link, navigate, paths as shellPaths, type Arrival, type Route } from '@shared/ui/router';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { openNewContact } from './features/newContact';
 import { paths } from './routes';
 import { BirthdaysScreen } from './screens/BirthdaysScreen';
@@ -176,11 +177,13 @@ export function ContactsNav({ route, onNavigate }: { route: Route; onNavigate: (
   const favorites = contacts.filter(contact => contact.favorite).length;
   const soon = upcomingBirthdays(contacts, now, 30).length;
   const duplicates = useDuplicates().length;
+  // A phone-sized window's drawer is the phone's: no count by the favourites and the birthdays, « Créer un libellé » only while there are none, the duplicates only while there are some.
+  const narrow = useMedia(NARROW);
   return (
     <>
       <NavRow to={paths.contacts} label={t('Contacts')} leading={<NavGlyph name="people" />} trailing={<Count count={contacts.length} />} current={route.name === 'contacts'} onNavigate={onNavigate} />
-      <NavRow to={paths.favorites} label={t('Favourites')} leading={<NavGlyph name="star" />} trailing={<Count count={favorites} />} current={route.name === 'contactsFavorites'} onNavigate={onNavigate} />
-      <NavRow to={paths.birthdays} label={t('Birthdays')} leading={<NavGlyph name="cake" />} trailing={<Count count={soon} />} current={route.name === 'contactsBirthdays'} onNavigate={onNavigate} />
+      <NavRow to={paths.favorites} label={t('Favourites')} leading={<NavGlyph name="star" />} trailing={narrow ? null : <Count count={favorites} />} current={route.name === 'contactsFavorites'} onNavigate={onNavigate} />
+      <NavRow to={paths.birthdays} label={t('Birthdays')} leading={<NavGlyph name="cake" />} trailing={narrow ? null : <Count count={soon} />} current={route.name === 'contactsBirthdays'} onNavigate={onNavigate} />
       <NavFold
         id="contactLabels"
         title={t('Labels')}
@@ -206,16 +209,20 @@ export function ContactsNav({ route, onNavigate }: { route: Route; onNavigate: (
             onNavigate={onNavigate}
           />
         ))}
-        <NavAction
-          label={t('Create label')}
-          icon="plus"
-          onClick={() => {
-            onNavigate();
-            navigate(`${paths.labels}?new`);
-          }}
-        />
+        {narrow && labels.length > 0 ? null : (
+          <NavAction
+            label={t('Create label')}
+            icon="plus"
+            onClick={() => {
+              onNavigate();
+              navigate(`${paths.labels}?new`);
+            }}
+          />
+        )}
       </NavFold>
-      <NavRow to={paths.duplicates} label={t('Duplicates')} leading={<NavGlyph name="copy" />} trailing={<Count count={duplicates} />} current={route.name === 'contactsDuplicates'} onNavigate={onNavigate} />
+      {narrow && duplicates === 0 && route.name !== 'contactsDuplicates' ? null : (
+        <NavRow to={paths.duplicates} label={t('Duplicates')} leading={<NavGlyph name="copy" />} trailing={<Count count={duplicates} />} current={route.name === 'contactsDuplicates'} onNavigate={onNavigate} />
+      )}
     </>
   );
 }
@@ -236,7 +243,8 @@ export function ContactsHeaderActions({ route }: { route: Route }) {
   );
 }
 
-/** A phone-sized window's pebble on the list, floating at its foot: it makes a contact. */
+/** A phone-sized window's pebble on the lists, floating at their foot, as the phone's home: it makes a contact (wearing the label, or starred, of the list it is made from). */
 export function ContactsBottomBar({ route }: { route: Route; enter: Arrival | null }) {
-  return <FabMenu actions={[{ icon: 'plus', label: t('Create contact'), run: () => openNewContact() }]} visible={route.name === 'contacts'} />;
+  const run = (): void => (route.name === 'contactsLabel' ? openNewContact('', [route.id]) : openNewContact('', [], route.name === 'contactsFavorites'));
+  return <FabMenu actions={[{ icon: 'plus', label: t('Create contact'), run }]} visible={LIST_ROUTES.includes(route.name)} />;
 }

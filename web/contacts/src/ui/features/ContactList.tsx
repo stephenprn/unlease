@@ -1,15 +1,18 @@
 /**
  * The contacts as Google lists them, on a panel of paper: wide, a table (the face and the name, the
- * email, the number, the labels, then the star); narrower, the phone's rows (the face, the name, a
- * number or an email under it). Sections of their own (« Favoris », « Contacts »), letters heading
- * each group when the list is long enough to look one up. A face is the box that picks its row,
- * under a pointer and while a pick is on; the selection bar acts on what is picked.
+ * email, the number, the labels, then the star); narrower, rows (the face, the name, a number or an
+ * email under it); on a phone-sized window, the phone's (`ContactRow`): the face and the name alone
+ * (while searching, what was found besides under it), a favourite's small star at the end, and the
+ * letters down the right edge to jump (`LetterRail`). Sections of their own (« Favoris »,
+ * « Contacts »), letters heading each group when the list is long enough to look one up. A face is
+ * the box that picks its row, under a pointer and while a pick is on; the selection bar acts on what
+ * is picked.
  */
 import { memo, useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
 
 import { t } from '@unlease/core/i18n';
 import type { Contact } from '@unlease/contacts/models/contacts';
-import { groupLetter, listName, type SortOrder } from '@unlease/contacts/services/names';
+import { groupLetter, listName, workLine, type SortOrder } from '@unlease/contacts/services/names';
 
 import { setFavorite } from '../../app/store/actions';
 import { pickRange, toggleSelected, useContactsUi } from '../../app/store/contactsUi';
@@ -18,14 +21,17 @@ import { useSortOrder } from '../../app/store/prefs';
 import { useQuery } from '@shared/app/store/search';
 import { showUndo } from '@shared/app/store/ui';
 import { CheckMark } from '@shared/ui/components/Checkbox';
+import { Icon } from '@shared/ui/components/Icon';
 import { IconButton } from '@shared/ui/components/IconButton';
 import { LabelMark } from '@shared/ui/components/LabelMark';
 import { OutlinedBox } from '@shared/ui/components/Outline';
 import { Link, navigate } from '@shared/ui/router';
 import { useListMotion } from '@shared/ui/useListMotion';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import styles from '../contacts.module.css';
 import { paths } from '../routes';
 import { Avatar } from './Avatar';
+import { LetterRail } from './LetterRail';
 
 /** A favourite or no longer, with its way back. */
 export function toggleFavorite(contact: Contact): void {
@@ -33,7 +39,16 @@ export function toggleFavorite(contact: Contact): void {
   showUndo(contact.favorite ? t('Removed from favourites') : t('Added to favourites'), undo);
 }
 
-const ContactRow = memo(function ContactRow({ id, order, run }: { id: string; order: SortOrder; run: readonly string[] }) {
+/**
+ * How a row reads: wide, the table's; `narrow`, the phone's (the name alone, what was found besides
+ * under it while searching: `detail`).
+ */
+interface RowLook {
+  readonly narrow: boolean;
+  readonly detail: boolean;
+}
+
+const ContactRow = memo(function ContactRow({ id, order, run, look }: { id: string; order: SortOrder; run: readonly string[]; look: RowLook }) {
   const contact = useContactsStore(s => s.contacts[id]);
   const labels = useContactsStore(s => s.labels);
   const picked = useContactsUi(s => s.selection.has(id));
@@ -42,6 +57,8 @@ const ContactRow = memo(function ContactRow({ id, order, run }: { id: string; or
   const email = contact.emails.find(entry => entry.address.trim())?.address ?? '';
   const phone = contact.phones.find(entry => entry.number.trim())?.number ?? '';
   const worn = contact.labelIds.map(labelId => labels[labelId]).filter(label => label && label.deletedAt === null);
+  // The phone's line under the name: only while searching, their work first.
+  const sub = look.narrow ? (look.detail ? workLine(contact) || phone || email : '') : phone || email;
   return (
     <li className={styles.row} data-motion={id} data-picked={picked || undefined}>
       <button type="button" className={styles.pick} role="checkbox" aria-checked={picked} aria-label={t('Select {name}', { name })} onClick={event => (event.shiftKey ? pickRange(run, id) : toggleSelected(id))}>
@@ -52,8 +69,8 @@ const ContactRow = memo(function ContactRow({ id, order, run }: { id: string; or
       </button>
       <Link to={paths.contact(id)} className={styles.rowLink} ariaLabel={name}>
         <span className={styles.nameCell}>
-          <span className={`${styles.cell} t-body-strong`}>{name}</span>
-          <span className={`${styles.sub} ${styles.cell} t-meta`}>{phone || email}</span>
+          <span className={`${styles.cell} ${look.narrow ? 't-body' : 't-body-strong'}`}>{name}</span>
+          {sub ? <span className={`${styles.sub} ${styles.cell} t-meta`}>{sub}</span> : null}
         </span>
         <span className={`${styles.cell} t-body`}>{email}</span>
         <span className={`${styles.cell} t-body tabular`}>{phone}</span>
@@ -63,6 +80,14 @@ const ContactRow = memo(function ContactRow({ id, order, run }: { id: string; or
           ))}
         </span>
       </Link>
+      {look.narrow ? (
+        // The phone's: a favourite's small star, in the faint ink, nothing to press.
+        contact.favorite ? (
+          <span className={styles.rowStar} aria-hidden="true">
+            <Icon name="star" size={16} />
+          </span>
+        ) : null
+      ) : (
       <span className={styles.rowEnd}>
         <IconButton icon="edit" label={t('Edit {name}', { name })} className={styles.quiet} shape={1} onClick={() => navigate(paths.edit(id))} />
         <IconButton
@@ -74,6 +99,7 @@ const ContactRow = memo(function ContactRow({ id, order, run }: { id: string; or
           onClick={() => toggleFavorite(contact)}
         />
       </span>
+      )}
     </li>
   );
 });
@@ -88,7 +114,7 @@ export interface ListSection {
 }
 
 /** One section's rows, a letter heading each group. */
-function SectionRows({ section, order }: { section: ListSection; order: SortOrder }) {
+function SectionRows({ section, order, look }: { section: ListSection; order: SortOrder; look: RowLook }) {
   // Every contact under its letter, as on the phone.
   const lettered = section.letters === true;
   // Maj+clic picks a run within the section, in the order it shows.
@@ -98,7 +124,7 @@ function SectionRows({ section, order }: { section: ListSection; order: SortOrde
     return (
       <ul className={styles.group}>
         {section.contacts.map(contact => (
-          <ContactRow key={contact.id} id={contact.id} order={order} run={run} />
+          <ContactRow key={contact.id} id={contact.id} order={order} run={run} look={look} />
         ))}
       </ul>
     );
@@ -114,13 +140,13 @@ function SectionRows({ section, order }: { section: ListSection; order: SortOrde
   return (
     <>
       {groups.map(group => (
-        <div key={group.letter} className={styles.letterGroup} data-motion={`letter:${group.letter}`}>
+        <div key={group.letter} className={styles.letterGroup} data-motion={`letter:${group.letter}`} data-letter={group.letter}>
           <h3 className={styles.letter}>
             <span className={`${styles.letterName} t-section`}>{group.letter}</span>
           </h3>
           <ul className={styles.group} aria-label={group.letter}>
             {group.contacts.map(contact => (
-              <ContactRow key={contact.id} id={contact.id} order={order} run={run} />
+              <ContactRow key={contact.id} id={contact.id} order={order} run={run} look={look} />
             ))}
           </ul>
         </div>
@@ -167,10 +193,10 @@ const MOVING_AT_MOST = 40;
  * The lists' frame, wearing `data-picking` while a pick is on (every face then shows its box): the
  * first pick and the last unpick change one attribute, and no row is drawn again.
  */
-function PickFrame({ root, children }: { root: RefObject<HTMLDivElement | null>; children: ReactNode }) {
+function PickFrame({ root, railed, children }: { root: RefObject<HTMLDivElement | null>; railed: boolean; children: ReactNode }) {
   const picking = useContactsUi(s => s.selection.size > 0);
   return (
-    <div ref={root} className={styles.lists} data-picking={picking || undefined}>
+    <div ref={root} className={styles.lists} data-picking={picking || undefined} data-railed={railed || undefined}>
       {children}
     </div>
   );
@@ -179,13 +205,30 @@ function PickFrame({ root, children }: { root: RefObject<HTMLDivElement | null>;
 export function ContactList({ sections }: { sections: readonly ListSection[] }) {
   const order = useSortOrder();
   const query = useQuery();
+  const narrow = useMedia(NARROW);
+  const searching = query.trim().length > 0;
+  const look = useMemo<RowLook>(() => ({ narrow, detail: searching }), [narrow, searching]);
   const shown = sections.filter(section => section.contacts.length > 0);
   const root = useRef<HTMLDivElement>(null);
+  // The phone's rail, from two letters: the letters of the lettered sections, in their order.
+  const letters = useMemo(() => {
+    if (!narrow) return [];
+    const seen: string[] = [];
+    for (const section of sections) {
+      if (section.letters !== true) continue;
+      for (const contact of section.contacts) {
+        const letter = groupLetter(contact, order);
+        if (seen.at(-1) !== letter) seen.push(letter);
+      }
+    }
+    return seen;
+  }, [narrow, sections, order]);
+  const railed = letters.length >= 2;
   // A contact deleted, unstarred from the favourites or binned with others fades where it was, the rest (and the letters) close ranks; one put back settles in. A search typed, another order or another list is drawn anew.
   useListMotion(root, { scene: `${query}|${order}|${sections.map(section => section.id).join(',')}`, most: MOVING_AT_MOST, late: true });
   useStuckBands(root);
   return (
-    <PickFrame root={root}>
+    <PickFrame root={root} railed={railed}>
       {shown.map((section, index) => (
         <section key={section.id} aria-label={section.title ?? t('Contacts')} data-motion={`section:${section.id}`}>
           {section.title ? (
@@ -203,10 +246,11 @@ export function ContactList({ sections }: { sections: readonly ListSection[] }) 
                 <span>{t('Labels')}</span>
               </div>
             ) : null}
-            <SectionRows section={section} order={order} />
+            <SectionRows section={section} order={order} look={look} />
           </OutlinedBox>
         </section>
       ))}
+      {railed ? <LetterRail letters={letters} list={root} /> : null}
     </PickFrame>
   );
 }

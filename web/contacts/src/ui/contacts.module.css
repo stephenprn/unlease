@@ -55,11 +55,27 @@
   user-select: none;
   /* Capped at 0.3 of the side (`CORNER_CAP`), so a small face stays a sheet. */
   border-radius: min(var(--cut-frame), 30%);
+  width: var(--side, 40px);
+  height: var(--side, 40px);
 }
 
-/* A photo is a picture glimpsed: it takes the pebble (its clip), not the tile's corner. */
+/* A photo is a picture glimpsed: it takes the pebble (its clip), not the tile's corner, a little shorter than wide. */
 .avatar[data-pebble] {
+  height: round(calc(var(--side, 40px) * 0.93), 1px);
   border-radius: 0;
+}
+
+/* On a phone-sized window, the phone's face (`ContactAvatar`): photo and initials alike in the frame's corner, the initials on their pigment. */
+@media (max-width: 719px) {
+  .avatar {
+    background: var(--fill, var(--paper-high));
+    color: var(--on, var(--ink));
+  }
+  .avatar[data-pebble] {
+    height: var(--side, 40px);
+    clip-path: none;
+    border-radius: min(var(--cut-frame), 30%);
+  }
 }
 
 .avatar img {
@@ -390,6 +406,160 @@ h3.letter::before {
   }
 }
 
+/*
+ * On a phone-sized window, the phone's rows (`sheetLayout`): 6 in from the sheet, the face 10 in from
+ * the row, the name 16 after it; a favourite's small star at the end in the faint ink. With the
+ * letters' rail beside it, the sheet stops 32 from the screen's edge (the rail's 28 and the rows' gap).
+ */
+.rowStar {
+  display: none;
+}
+
+@media (max-width: 719px) {
+  .table {
+    --row-inset: 6px;
+  }
+  .row {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    column-gap: 14px;
+    padding: 4px 8px;
+  }
+  .rowStar {
+    display: inline-flex;
+    padding-right: 4px;
+    color: var(--ink-faint);
+    --icon-solid: 1;
+  }
+  .lists[data-railed] .table {
+    margin-right: 20px;
+  }
+}
+
+/* The letters' rail (`LetterRail`): a 28 strip at the right edge, centred under the header. */
+.rail {
+  position: fixed;
+  top: var(--header-height, 64px);
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.railTrack {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 28px;
+  max-height: 80%;
+  padding: 6px 0;
+  border-radius: var(--cut-chip);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+/* Under the finger the strip sinks into a well: it is held. */
+.railTrack::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  opacity: 0;
+  transition: opacity var(--duration-short) var(--ease-accelerate);
+}
+
+.railTrack[data-held]::before {
+  opacity: 1;
+  transition-timing-function: var(--ease-decelerate);
+}
+
+.railTrack:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.railLetter {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  line-height: 15px;
+  color: var(--ink-muted);
+}
+
+.railLetter[data-lit] {
+  color: var(--action);
+}
+
+/* The letter held, large beside the finger, following it. */
+.railBubbleSlot {
+  position: absolute;
+  top: 0;
+  right: 44px;
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
+}
+
+.railBubble {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--cut-panel);
+  background: var(--action);
+  color: var(--on-action);
+  animation: rail-bubble-in var(--duration-short) var(--ease-decelerate);
+}
+
+@keyframes rail-bubble-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .railBubble {
+    animation: none;
+  }
+}
+
+@media (min-width: 720px) {
+  .rail {
+    display: none;
+  }
+}
+
+/* A narrowed list's head on a phone-sized window (the phone's): its tag, its name, how many; on the faces' column (20 from the edge). */
+.narrowHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 8px 0;
+}
+
+.narrowTitle {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ── a contact ────────────────────────────────────────────────────────── */
 
 /* A part of the page: its head over its panel (or its cards), 8 apart; the parts 16 apart (`.screen`). */
@@ -544,6 +714,41 @@ h3.letter::before {
 .action[aria-disabled='true'] .actionStone {
   --pebble-fill: var(--paper-high);
   color: var(--ink-faint);
+}
+
+/*
+ * On a phone-sized window, the phone's page: the ways to reach them share the width (80 at most each),
+ * the heads stand in line with what the cards hold (16 in), and a line whose value leaves the app is
+ * pressed whole, as the phone's row (its tools keep their own press).
+ */
+@media (max-width: 719px) {
+  .actions {
+    grid-auto-columns: minmax(0, 80px);
+    padding-inline: 0;
+  }
+  .contactPage .sectionHead {
+    padding-left: 16px;
+  }
+  .detail {
+    border-radius: var(--cut-tab);
+    transition: background-color var(--duration-short) var(--ease-standard);
+  }
+  .detail .out::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .detail .out {
+    border-radius: 0;
+  }
+  .detailTools {
+    position: relative;
+    z-index: 1;
+  }
+  .detail:has(.out:active) {
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+  }
 }
 
 /* A panel of details: lines 6 in, none pressed as a whole (their values and tools are what acts). */
@@ -999,6 +1204,86 @@ h3.letter::before {
   }
 }
 
+/*
+ * The phone's form on a phone-sized window (`EditContactScreen`): the groups on the ground 24 apart,
+ * 16 from the screen's sides, each under its glyph and title; a number's code (72), field, kind (104)
+ * and × on one line, an e-mail's field, kind and × too; « Enregistrer » at the top bar's end.
+ */
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.formGroupHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+  color: var(--ink-muted);
+}
+
+.formGroupHead > h2 {
+  margin: 0;
+}
+
+.barSave {
+  flex: none;
+  margin-right: 8px;
+}
+
+@media (max-width: 719px) {
+  .form {
+    gap: 24px;
+    padding-inline: 16px;
+  }
+  .entry {
+    grid-template-columns: minmax(0, 1fr) 104px 44px;
+    column-gap: 6px;
+  }
+  .entry:not(.phoneEntry) > .kindButton {
+    grid-column: 2;
+  }
+  .entry:not(.phoneEntry) > .entryRemove {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .entry:not(.phoneEntry) > .entryCustom {
+    grid-column: 1 / 3;
+  }
+  .phoneEntry {
+    grid-template-columns: 72px minmax(0, 1fr) 104px 44px;
+    grid-template-areas:
+      'code number kind remove'
+      'custom custom custom .';
+  }
+  .formGroup .kindButton {
+    padding: 0 6px 0 12px;
+    gap: 2px;
+  }
+  .addressHead {
+    grid-template-columns: 104px minmax(0, 1fr) 44px;
+  }
+  .formGroup .switchRow {
+    margin: 4px -10px 0;
+    border-radius: var(--cut-tab);
+  }
+  .formGroupHead + .address {
+    padding-top: 0;
+    border-top: 0;
+  }
+  /* The phone's chips speak in label: « +352 » and « Personnel » whole in their widths. */
+  .formGroup .kindName {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 18px;
+    letter-spacing: 0.1px;
+  }
+  .formGroup .birthdayField {
+    max-width: none;
+  }
+}
+
 /* A kind: drawn as a field (its edge, its paper), its menu under it. */
 .kindButton {
   display: flex;
@@ -1149,6 +1434,37 @@ a.simpleRow:active {
   background: color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
+/*
+ * The phone's rows on the ground (the birthdays on a phone-sized window): the head on the faces'
+ * column (20 from the edge), the rows 8 from it, the face 20 in, the name at 76; today's day in the
+ * primary.
+ */
+.groundBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.groundBlock > .sectionHead {
+  min-height: 32px;
+  padding-left: 8px;
+}
+
+.groundBlock .simpleRow {
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 16px;
+  margin: 0 -4px;
+  padding: 8px 12px;
+}
+
+.groundBlock .wishRow > .wishEnd {
+  margin-right: 4px;
+}
+
+.groundBlock [data-today] {
+  color: var(--action);
+}
+
 /* ── the colours of a label ───────────────────────────────────────────── */
 
 .swatches {
@@ -1262,6 +1578,19 @@ a.simpleRow:active {
   color: var(--focus);
 }
 
+/* A duplicate as the phone's row (a phone-sized window): « Gardé » at its end in the primary. */
+.memberRow {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  column-gap: 16px;
+  min-height: 56px;
+  padding: 6px 10px;
+  border-radius: var(--cut-tab);
+}
+
+.memberKept {
+  color: var(--action);
+}
+
 .groupTools {
   display: flex;
   justify-content: flex-end;
@@ -1356,6 +1685,28 @@ a.simpleRow:active {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/*
+ * On a phone-sized window, as the phone's home: the favourites' head on the faces' column (20 from
+ * the edge), the week's birthdays a row of the list (8 from the edge, the cake centred in the faces'
+ * 40, the words at 76).
+ */
+@media (max-width: 719px) {
+  .block > .sectionHead:has(+ .faces) {
+    min-height: 32px;
+    padding-left: 8px;
+  }
+  .faces {
+    margin-left: -6px;
+  }
+  .birthdayLine {
+    gap: 16px;
+    margin: 0 -4px;
+  }
+  .birthdayLine > svg:first-child {
+    margin: 0 9px;
+  }
 }
 
 @media (hover: hover) {

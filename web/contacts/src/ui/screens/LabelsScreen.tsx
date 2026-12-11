@@ -1,7 +1,8 @@
 /**
  * The labels (Google's « libellés »): make one, rename one where its name is written, change its
  * colour from its tag, delete one (it comes off every contact that wore it; the slip takes it back).
- * Each wears its paper tag, as Carnet's labels do, and its count leads to its contacts.
+ * Each wears its paper tag, as Carnet's labels do, and its count leads to its contacts (in words on a
+ * phone-sized window, « 3 contacts », as the phone's).
  */
 import { memo, useRef, useState } from 'react';
 
@@ -25,11 +26,13 @@ import page from '@shared/ui/features/settings/settings.module.css';
 import { PageHead } from '@shared/ui/navigation/PageHead';
 import { Link, useLocation } from '@shared/ui/router';
 import { useListMotion } from '@shared/ui/useListMotion';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { LabelColorPicker } from '../features/LabelColorPicker';
 import { paths } from '../routes';
 
 const LabelRow = memo(function LabelRow({ id, uses }: { id: string; uses: number }) {
   const label = useContactsStore(s => s.labels[id]);
+  const narrow = useMedia(NARROW);
   const [draft, setDraft] = useState<string | null>(null);
   const [coloring, setColoring] = useState(false);
   const tag = useRef<HTMLButtonElement>(null);
@@ -62,8 +65,8 @@ const LabelRow = memo(function LabelRow({ id, uses }: { id: string; uses: number
           }
         }}
       />
-      <Link to={paths.label(id)} className={`${page.labelCount} t-meta-strong tabular`} ariaLabel={t('{contacts} with {name}', { contacts: plural(uses, 'contact'), name: label.name })} tip={t('See the contacts')}>
-        {uses}
+      <Link to={paths.label(id)} className={`${page.labelCount} ${narrow ? 't-meta' : 't-meta-strong tabular'}`} ariaLabel={t('{contacts} with {name}', { contacts: plural(uses, 'contact'), name: label.name })} tip={t('See the contacts')}>
+        {narrow ? plural(uses, 'contact') : uses}
       </Link>
       <IconButton icon="trash" label={t('Delete {name}', { name: label.name })} shape={2} onClick={() => showUndo(t('Label “{name}” deleted', { name: label.name }), deleteLabel(id))} />
       <Popover open={coloring} anchor={tag} onDismiss={() => setColoring(false)} label={t('Colour of {name}', { name: label.name })} width={300}>
