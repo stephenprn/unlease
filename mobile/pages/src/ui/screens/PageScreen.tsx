@@ -25,7 +25,7 @@ import { useLibraryStore } from '@app/store/libraryStore';
 import { canRedo, canUndo, redoPage, undoPage } from '@app/store/pageHistory';
 import { createPage, duplicateBlocks, insertBlock, renamePage, restorePage, setPageLocked, setPagePrivate, splitTitle, trashPage } from '@app/store/pages';
 import { expandAll, rememberPage, requestTitleFocus, takeTitleFocus } from '@app/store/pagesUi';
-import { closeLock, lockState, useLockOpen, useSecureWhile } from '@shared/app/lock';
+import { lockByHand, lockState, useLockOpen, useSecureWhile } from '@shared/app/lock';
 import { showSnack } from '@shared/app/store/uiStore';
 import { contactPlace, eventPlace, notesPlace, openInApp } from '@shared/app/openApp';
 import { useMinute } from '@shared/app/hooks/useMinute';
@@ -555,7 +555,7 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
               <>
                 <IconButton icon="undo" label={t('Undo')} shape={1} disabled={!canUndo(id)} onPress={() => step('undo')} />
                 <IconButton icon="undo" label={t('Redo')} shape={2} disabled={!canRedo(id)} onPress={() => step('redo')} style={styles.mirrored} />
-                {locker !== null ? <IconButton icon="lock" label={t('Lock')} shape={3} onPress={closeLock} /> : null}
+                {locker !== null ? <IconButton icon="lock" label={t('Lock')} shape={3} onPress={lockByHand} /> : null}
                 {ask && !kept ? (
                   <IconButton
                     icon="sparkle"

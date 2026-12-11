@@ -20,7 +20,7 @@ import type { BoardFilter } from '@unlease/notes/services/boardFilter';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { pickInto } from '@app/media';
 import { createNote, deleteForever, emptyTrash, restoreNotes, setArchived, setLocked, setPinned, trashLines, trashNotes, addCheck } from '@app/store/actions';
-import { closeLock, useFingerprintOn, useLockOpen, useLockState, useSecureWhile } from '@shared/app/lock';
+import { lockByHand, useFingerprintOn, useLockOpen, useLockState, useSecureWhile } from '@shared/app/lock';
 import { LockPanel } from '@shared/ui/features/lock';
 import { newTaskPlace, openInApp } from '@shared/app/openApp';
 import { useLibraryStore } from '@app/store/libraryStore';
@@ -300,7 +300,7 @@ export function BoardScreen({ navigation, route }: ScreenProps<'Board'>) {
               onPress={() => {
                 clearSelection();
                 setQuery('');
-                closeLock();
+                lockByHand();
               }}
             />
           ) : null}

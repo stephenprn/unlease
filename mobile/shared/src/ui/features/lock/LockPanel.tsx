@@ -1,8 +1,8 @@
 /**
  * A place behind the suite's lock (`@shared/app/lock`): Carnet's protected notes, a protected page.
  * The lock above, what it keeps as shapes only under it (a wall of cards, a page's lines), fading down
- * the screen. Where this phone keeps the fingerprint, it is asked at once;
- * else the password (or, forgotten, the server's token, which then asks a new password). Opened, the
+ * the screen. Where this phone keeps the fingerprint, it is asked at once (not when the person has
+ * just locked the place they are on); else the password (or, forgotten, the server's token, which then asks a new password). Opened, the
  * panel clears (250 decelerate; Remove animations: cut) and the place's content takes its place.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -11,7 +11,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import Animated, { FadeOut, useReducedMotion } from 'react-native-reanimated';
 
 import { t } from '@unlease/core/i18n';
-import { openLock, openWithFingerprint, tokenOpensReset, useFingerprintOn, useLockState } from '@shared/app/lock';
+import { openLock, openWithFingerprint, takeShutByHand, tokenOpensReset, useFingerprintOn, useLockState } from '@shared/app/lock';
 import { showSnack } from '@shared/app/store/uiStore';
 import { AppText, Button, Icon, Organic, TextField } from '@shared/ui/components';
 import { decelerate, duration } from '@shared/ui/theme/motion';
@@ -53,9 +53,16 @@ export function LockPanel({ ghosts, what }: { ghosts: LockedGhosts; what: string
     else if (outcome === 'changed') showSnack(t('The password changed on another device: type it once here.'), undefined, { tone: 'warning' });
   }, []);
 
-  // Coming to a locked place: the fingerprint at once, where it is kept.
+  // Coming to a locked place: the fingerprint at once, where it is kept; never right after the person
+  // locked this very place (« Verrouiller »): leaving and coming back asks again.
+  const [justShutHere] = useState(takeShutByHand);
+  const justShut = useRef(justShutHere);
   useFocusEffect(
     useCallback(() => {
+      if (justShut.current) {
+        justShut.current = false;
+        asked.current = true;
+      }
       if (fingerprint && check && !asked.current) {
         asked.current = true;
         void byFingerprint();

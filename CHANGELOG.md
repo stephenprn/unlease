@@ -28,6 +28,7 @@ All notable changes to Unlease are written here: the server and every app share 
 ### Fixed
 
 - Clock on Android: the first time you open the stopwatch, its dial no longer slides down into place, and a place opened for the first time fades in as it does every later time instead of appearing over the one you left.
+- Carnet and Pages on Android: locking the protected section or a protected page with « Verrouiller » no longer asks for your fingerprint straight away; it is asked the next time you come to it.
 
 ## [0.5.0] - 2026-12-07
 

@@ -45,8 +45,30 @@ export const useLockOpen = (): boolean => useLockStore(store => store.open);
 export const useFingerprintOn = (): boolean => useLockStore(store => store.fingerprint);
 export const useFingerprintOffer = (): boolean => useLockStore(store => store.offerFingerprint);
 
-/** Shut now (« Verrouiller », the app gone a minute). */
-export const closeLock = (): void => useLockStore.setState({ open: false, offerFingerprint: false });
+/** Shut now (the app gone a minute): the place shown asks the fingerprint at once. */
+export const closeLock = (): void => {
+  shutByHand = false;
+  useLockStore.setState({ open: false, offerFingerprint: false });
+};
+
+/** The person shut it themselves, and no locked place has been shown since. */
+let shutByHand = false;
+
+/**
+ * Shut by the person (« Verrouiller »): the place they are on locks without asking the fingerprint
+ * back at once, which would undo what they just did; leaving and coming back to it asks again.
+ */
+export const lockByHand = (): void => {
+  useLockStore.setState({ open: false, offerFingerprint: false });
+  shutByHand = true;
+};
+
+/** Whether the lock was just shut by hand, read once by the locked place that shows next (`LockPanel`). */
+export function takeShutByHand(): boolean {
+  const was = shutByHand;
+  shutByHand = false;
+  return was;
+}
 
 const OFFERED = 'lock.fingerprintOffered';
 
@@ -62,6 +84,7 @@ export async function openLock(password: string): Promise<boolean> {
   const { check } = lockState();
   const kdf = phoneKdf();
   if (!check || !kdf || !(await lockOpens(kdf, check, password))) return false;
+  shutByHand = false;
   useLockStore.setState({ open: true });
   offerAfterPassword();
   return true;
@@ -86,6 +109,7 @@ export async function openWithFingerprint(): Promise<FingerprintOutcome> {
     writePreference(OFFERED, false);
     return 'changed';
   }
+  shutByHand = false;
   useLockStore.setState({ open: true });
   return 'open';
 }
