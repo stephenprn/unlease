@@ -22,6 +22,8 @@ import { LabelTag } from '@shared/ui/components/LabelMark';
 import { NavAction, NavFold, NavGlyph, NavRow, navStyles as styles } from '@shared/ui/navigation/NavParts';
 import { Link, type Route } from '@shared/ui/router';
 import { useLockState } from '@shared/app/lock';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
+import type { NavSection } from '@shared/app/store/navUi';
 import { pathForView, paths } from '../routes';
 
 function isCurrent(route: Route, path: string): boolean {
@@ -52,6 +54,27 @@ function InboxGate({ children }: { children: ReactNode }) {
   return count > 0 ? <>{children}</> : null;
 }
 
+/** A group of the navigation: it folds on its title wide; in the drawer of a phone-sized window it stands still, as the phone's drawer's. */
+function NavGroup({ id, title, action, children }: { id: NavSection; title: string; action: ReactNode; children: ReactNode }) {
+  const narrow = useMedia(NARROW);
+  if (!narrow) {
+    return (
+      <NavFold id={id} title={title} action={action}>
+        {children}
+      </NavFold>
+    );
+  }
+  return (
+    <section className={styles.section}>
+      <div className={styles.heading}>
+        <h2 className={`${styles.headingTitle} ${styles.headingStill} t-meta-strong`}>{title}</h2>
+        {action}
+      </div>
+      <div className={styles.sectionBody}>{children}</div>
+    </section>
+  );
+}
+
 interface NavProps {
   readonly route: Route;
   readonly onNavigate: () => void;
@@ -71,7 +94,7 @@ export function NotesNav({ route, onNavigate }: NavProps) {
   return (
     <>
       <NavRow to={paths.board} label={t('Notes')} leading={<NavGlyph name="note" />} current={isCurrent(route, paths.board)} onNavigate={go} />
-      <NavFold
+      <NavGroup
         id="collections"
         title={t('Collections')}
         action={
@@ -108,8 +131,8 @@ export function NotesNav({ route, onNavigate }: NavProps) {
             setNewLineOpen(true);
           }}
         />
-      </NavFold>
-      <NavFold
+      </NavGroup>
+      <NavGroup
         id="labels"
         title={tc('notes', 'Labels')}
         action={
@@ -137,7 +160,7 @@ export function NotesNav({ route, onNavigate }: NavProps) {
           );
         })}
         {labels.length === 0 ? <NavRow to={paths.labels} label={t('Create a label')} leading={<NavGlyph name="tag" />} current={false} onNavigate={go} /> : null}
-      </NavFold>
+      </NavGroup>
     </>
   );
 }

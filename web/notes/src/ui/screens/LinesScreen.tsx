@@ -49,8 +49,11 @@ const Tile = memo(function Tile({ id }: { id: string }) {
       return { count: open.length, done: links.length - open.length, total: sum ? formatPrice(sum.amount, sum.currency) : '', images: kept.slice(0, GLIMPSE).join(',') };
     }),
   );
+  // On a phone-sized window, as on the phone: a collection without a sentence says nothing in its place.
+  const narrow = useMedia(NARROW);
   if (!line) return null;
   const inbox = id === INBOX_ID;
+  const hint = shownHint(line) || (narrow ? '' : inbox ? t('What Claude doesn’t know where to file.') : t('Add a sentence to help Claude file the right links here.'));
   return (
     // Its outline rides down from its slot: the router's Link takes no style of its own.
     <TileSlot>
@@ -58,9 +61,7 @@ const Tile = memo(function Tile({ id }: { id: string }) {
         <Link to={paths.line(id)} className={`${styles.tile} paper`} ariaLabel={`${shownTitle(line)}, ${plural(count, 'link')}`}>
           <EmblemStone id={id} emblem={collectionEmblem(id, line.emblem)} color={asLineColor(line.color)} size={40} width={64} height={58} className={styles.tileMark} />
           <span className={`${styles.tileName} t-body-strong`}>{shownTitle(line)}</span>
-          <span className={`${styles.tileHint} t-meta`}>
-            {shownHint(line) || (inbox ? t('What Claude doesn’t know where to file.') : t('Add a sentence to help Claude file the right links here.'))}
-          </span>
+          {hint ? <span className={`${styles.tileHint} t-meta`}>{hint}</span> : <span className={styles.tileFill} aria-hidden="true" />}
           {images ? (
             <span className={styles.glimpses}>
               {images.split(',').map((blobId, index) => (
@@ -85,7 +86,8 @@ export function LinesScreen() {
     <div className={styles.collections}>
       <PageHead
         title={t('Collections')}
-        info={tx('Claude reads each link you save and files it in the collection that fits. Each collection’s sentence helps it choose.')}
+        // The phone's top bar holds its pebble alone.
+        info={narrow ? undefined : tx('Claude reads each link you save and files it in the collection that fits. Each collection’s sentence helps it choose.')}
         action={narrow ? { icon: 'plus', label: t('New collection'), onClick: () => setNewLineOpen(true) } : undefined}
       />
       <ul className={styles.tiles}>

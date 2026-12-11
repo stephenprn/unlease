@@ -220,8 +220,20 @@
     grid-template-areas:
       'actions actions'
       'mark text';
-    column-gap: 14px;
-    padding: 4px 12px 6px 16px;
+    column-gap: 18px;
+    padding: 4px 12px 8px 20px;
+  }
+  .headMark {
+    margin-top: 0;
+  }
+  .headText {
+    gap: 4px;
+    padding-top: 0;
+  }
+  /* The phone's: meta, 6 under the sentence. */
+  .headMeta {
+    margin-top: 6px;
+    font-weight: 400;
   }
   /* On the top bar's row: the menu in the slot every top bar keeps (4 in from the screen's edge). */
   .headActions {
@@ -230,6 +242,17 @@
   }
   .page {
     padding: 14px 12px 140px;
+  }
+  /* The phone's strip: its words 16 in, no glyph before them. */
+  .addInput {
+    padding-left: 0;
+  }
+  /* The filter and the order at the list's end, 4 under the strip's foot room, their chevron in line with its button. */
+  .refine {
+    margin: 4px 4px 0;
+  }
+  .empty {
+    margin-top: 16px;
   }
 }
 
@@ -387,13 +410,34 @@
   .tiles {
     margin-top: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 8px;
   }
   .tile,
   .newTile {
     min-height: 190px;
     padding: 14px;
   }
+  /* The phone's tile: its emblem 10 over the name, the sentence on two lines, the pictures and the count 6 under, the count receding in meta. */
+  .tileMark {
+    margin-bottom: 10px;
+  }
+  .tileHint {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+  .glimpses,
+  .tileCount {
+    margin-top: 6px;
+  }
+  .tileCount {
+    font-weight: 400;
+    color: var(--ink-muted);
+  }
+}
+
+/* No sentence: the count still sits at the tile's foot. */
+.tileFill {
+  flex-grow: 1;
 }
 
 /* ── the dialogs ──────────────────────────────────────────────────────────── */
@@ -906,4 +950,70 @@ textarea.hintInput {
   align-items: center;
   gap: 10px;
   padding-block: 28px 20px;
+}
+
+/* ── a collection's view, in the phone's sheets (a phone-sized window) ───── */
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+}
+
+/* The suite's list row: 56, its glyph and words 16 apart, the count and the tick at its end; chosen, the glyph and the tick in the focus ink. */
+.choiceRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--cut-tab);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .choiceRow:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.choiceRow:not(:disabled):active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.choiceRow:focus-visible {
+  outline-offset: -2px;
+}
+
+.choiceRow:disabled {
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.choiceGlyph {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.choiceRow[aria-checked='true'] .choiceGlyph {
+  color: var(--focus);
+}
+
+.choiceText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.choiceTick {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 20px;
+  color: var(--focus);
 }

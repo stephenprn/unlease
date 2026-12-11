@@ -406,7 +406,37 @@
 
 /* The pin has gone up to the top bar: the title runs to the same margin as the text. */
 .phone .head {
-  padding: 10px 20px 0;
+  padding: 10px 16px 0;
+}
+
+/* The phone's screen margin, 16, for the words, the items, the events and what the note wears. */
+.phone .bodyWrap {
+  padding-inline: 16px;
+}
+
+.phone .events {
+  padding-inline: 16px;
+}
+
+/* The items on the phone's columns: the grip's 28 from the margin, the box after it, the words from 92. */
+.phone .checklist {
+  padding-inline: 16px;
+}
+
+.phone .grip,
+.phone .gripSpace {
+  width: 28px;
+}
+
+.phone .chips {
+  padding: 8px 16px 10px;
+}
+
+/* The phone's chips: 40 high (48 under a finger, in the 8 between them), a hairline edge. */
+.phone .chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border-width: 1px;
 }
 
 .edited {

@@ -13,6 +13,7 @@ import type { CollectionEmblem } from '@unlease/design/emblems';
 import type { LineColor } from '@unlease/design/colors';
 
 import { Emblem, EmblemStone } from '@shared/ui/components/Emblem';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import styles from './lines.module.css';
 
 export interface CollectionHeaderProps {
@@ -37,12 +38,14 @@ const GHOST_LAY = {
 } as CSSProperties;
 
 function CollectionHeaderComponent({ title, emblem, color, id, hint, meta, actions }: CollectionHeaderProps) {
+  // The phone's stone on a phone-sized window: centred over the rows' frames, the words from where the rows' text starts.
+  const narrow = useMedia(NARROW);
   return (
     <header className={styles.head} style={GHOST_LAY}>
       {/* Keyed by the collection: another one opened lays its own down, a re-render never replays it. */}
       <Emblem key={id} emblem={emblem} color={color} size={520} className={styles.ghost} />
       <div className={styles.headInner}>
-        <EmblemStone id={id} emblem={emblem} color={color} size={56} width={88} height={80} className={styles.headMark} />
+        <EmblemStone id={id} emblem={emblem} color={color} size={narrow ? 44 : 56} width={narrow ? 68 : 88} height={narrow ? 62 : 80} className={styles.headMark} />
         <div className={styles.headText}>
           <h1 className={`${styles.headTitle} t-display`}>{title}</h1>
           {hint ? <p className={`${styles.headHint} t-body`}>{hint}</p> : null}

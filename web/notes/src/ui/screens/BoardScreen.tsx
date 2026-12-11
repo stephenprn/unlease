@@ -110,12 +110,12 @@ export function BoardScreen({ view }: { view: BoardView }) {
             {title}
           </h1>
           {view === 'trash' && inBin > 0 ? (
-            <Button kind="text" icon="broom" onClick={() => setConfirmEmpty(true)}>
+            <Button kind="text" small={narrow} icon="broom" onClick={() => setConfirmEmpty(true)}>
               {t('Empty the bin')}
             </Button>
           ) : null}
           {view === 'protected' && lockOpen ? (
-            <Button kind="text" icon="lock" onClick={closeLock}>
+            <Button kind="text" small={narrow} icon="lock" onClick={closeLock}>
               {t('Lock')}
             </Button>
           ) : null}

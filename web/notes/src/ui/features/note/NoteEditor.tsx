@@ -196,6 +196,7 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
   const bodyRef = useRef<HTMLDivElement>(null);
   const bodyApi = useRef<RichBodyHandle>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   // The address the caret stands on, in the title, the body or an item: a row to open it, and Ctrl+click (`useCaretLink`).
   const [sheetElement, setSheetElement] = useState<HTMLDivElement | null>(null);
@@ -437,6 +438,17 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
       );
     },
   };
+  // On a phone-sized window whose browser can hand the words to another app, the phone's « Partager » in the copy's place.
+  const shareText: MenuItem = {
+    label: t('Share'),
+    icon: 'share',
+    onSelect: () => {
+      flush('title');
+      flush('body');
+      navigator.share({ title: useLibraryStore.getState().notes[id]?.title || undefined, text: noteText(id) }).catch(() => undefined);
+    },
+  };
+  const canShare = narrow && typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   // A list of addresses (a checklist's items, or a text note's lines) made a collection: the note to the bin, the collection opened.
   const toCollection: MenuItem = {
     label: t('Turn into a collection'),
@@ -496,7 +508,7 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
   // The phone's order everywhere (its « Partager », « Dupliquer », « Transformer en collection », « Supprimer »); a drawing has no
   // words to copy. On a phone-sized window the checkboxes are added with the rest, under "Ajouter"; wider, where nothing else adds
   // them, they come before « Supprimer ».
-  const menuItems: MenuItem[] = [...(note.kind === 'drawing' ? [duplicate] : narrow ? [copyText, duplicate, toCollection] : [copyText, duplicate, checkboxes, toCollection]), ...(tasksRuns && note.kind !== 'links' ? [toTasks] : []), ...(protects ? [protect] : []), remove];
+  const menuItems: MenuItem[] = [...(note.kind === 'drawing' ? [duplicate] : narrow ? [canShare ? shareText : copyText, duplicate, toCollection] : [copyText, duplicate, checkboxes, toCollection]), ...(tasksRuns && note.kind !== 'links' ? [toTasks] : []), ...(protects ? [protect] : []), remove];
 
   const pin = (
     <IconButton
@@ -704,6 +716,21 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
                 </Button>
               </div>
             )}
+            {editable && narrow ? (
+              // The phone's « Prendre une photo »: the camera, where the browser has one to open.
+              <input
+                ref={cameraInput}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                hidden
+                onChange={event => {
+                  const files = [...(event.target.files ?? [])];
+                  event.target.value = '';
+                  void addPhotos(files);
+                }}
+              />
+            ) : null}
             {editable ? (
               <input
                 ref={fileInput}
@@ -735,6 +762,14 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
         <Menu open={picker === 'more'} anchor={moreAnchor} onDismiss={() => setPicker(null)} items={menuItems} label={t('More actions')} />
         <Popover open={narrow && picker === 'add'} anchor={addAnchor} onDismiss={() => setPicker(null)} label={t('Add')} width={320}>
           <div className={styles.addSheet}>
+            <AddRow
+              icon="camera"
+              label={t('Take a photo')}
+              onSelect={() => {
+                setPicker(null);
+                cameraInput.current?.click();
+              }}
+            />
             <AddRow
               icon="image"
               label={t('Add an image')}

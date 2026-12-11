@@ -849,23 +849,28 @@ textarea.noteInput {
 }
 
 @media (max-width: 719px) {
+  /* As on the phone: each picture a page of the screen's width, centred in it, 16 clear of its edges. */
   .gallery {
-    padding-inline: 16px;
-    scroll-padding-inline: 16px;
+    gap: 0;
+    padding-inline: 0;
+    scroll-padding-inline: 0;
   }
-  /* A phone's first screen: the picture a little taller, the title and the price still under it. */
+  /* A phone's first screen: the picture a little taller (0.9 of the width, 360 at most), the title and the price still under it. */
   .galleryItem {
-    --frame-height: min(360px, 44vh);
+    --frame-height: min(360px, 90vw);
+    --frame-width: min(100% - 32px, var(--frame-height) * var(--ratio, 0.8));
+    width: var(--frame-width);
+    margin-inline: calc((100% - var(--frame-width)) / 2);
   }
   /* The phone's top bar: Back and the menu in the slots every top bar keeps (4 in). */
   .panelHead {
     padding-inline: 4px;
   }
   .detailBody {
-    padding: 16px 16px 32px;
+    padding: 20px 16px 32px;
   }
   .detailBody[data-bare] {
-    padding-top: 6px;
+    padding-top: 8px;
   }
   .fact {
     grid-template-columns: 96px minmax(0, 1fr);

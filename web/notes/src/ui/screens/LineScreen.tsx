@@ -15,7 +15,7 @@ import { t, tx } from '@unlease/core/i18n';
 import { asLineColor } from '@unlease/design/colors';
 import { formatPrice, formatUsd, plural, totalPrice } from '@unlease/core/services/format';
 import { CLAUDE_COST_PER_LINK } from '@unlease/core/sync/settings';
-import { arrangeLine, DEFAULT_LINE_VIEW, type LineView } from '@unlease/notes/services/lineView';
+import { arrangeLine, DEFAULT_LINE_VIEW, LINE_LAYOUT_NAMES, type LineView } from '@unlease/notes/services/lineView';
 import { sortable } from '@unlease/notes/services/sorting';
 import { addedMessage, addedTone } from '@unlease/notes/services/savedLinks';
 import { extractUrls } from '@unlease/core/services/url';
@@ -40,7 +40,7 @@ import { Icon } from '@shared/ui/components/Icon';
 import { IconButton } from '@shared/ui/components/IconButton';
 import { Menu } from '@shared/ui/components/Menu';
 import { CollectionHeader } from '../features/lines/CollectionHeader';
-import { FilteredEmpty, LineRefine, ReadAllBanner } from '../features/lines/LineRefine';
+import { FilteredEmpty, LAYOUT_GLYPHS, LineRefine, LineViewSheets, ReadAllBanner, type LineViewSheet } from '../features/lines/LineRefine';
 import { DeleteLineDialog, type LinksFate } from '../features/lines/DeleteLineDialog';
 import { EditLineDialog } from '../features/lines/LineDialogs';
 import { ModulesDialog } from '../features/lines/ModulesDialog';
@@ -57,6 +57,7 @@ import { useFilingMotion } from '../features/links/useFilingMotion';
 import { navigate } from '@shared/ui/router';
 import { paths } from '../routes';
 import { NotFound } from '@shared/ui/screens/NotFound';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 
 const canPaste = (): boolean => typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function';
 
@@ -120,6 +121,9 @@ export function LineScreen({ id }: { id: string }) {
   const [deleting, setDeleting] = useState(false);
   const [picking, setPicking] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  // On a phone-sized window the view is the phone's: the layout from the head's glyph, each choice in its sheet.
+  const narrow = useMedia(NARROW);
+  const [refining, setRefining] = useState<LineViewSheet | null>(null);
   const more = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLElement | null>(null);
   const holdList = useCallback((node: HTMLElement | null) => {
@@ -259,7 +263,12 @@ export function LineScreen({ id }: { id: string }) {
         actions={
           trashed ? null : (
             <>
-              <IconButton icon="edit" label={t('Edit the collection')} onClick={() => setEditing(true)} />
+              {/* The phone's head: the layout's glyph (while there are links to lay out) and the menu, which holds « Modifier la collection ». */}
+              {!narrow ? (
+                <IconButton icon="edit" label={t('Edit the collection')} onClick={() => setEditing(true)} />
+              ) : all > 0 ? (
+                <IconButton icon={LAYOUT_GLYPHS[view.layout]} label={t('Layout: {layout}', { layout: LINE_LAYOUT_NAMES[view.layout] })} hasPopup="dialog" onClick={() => setRefining('layout')} />
+              ) : null}
               <IconButton ref={more} icon="more" label={t('More actions')} hasPopup="menu" expanded={menu} onClick={() => setMenu(true)} />
             </>
           )
@@ -284,7 +293,8 @@ export function LineScreen({ id }: { id: string }) {
             add(url);
           }}
         >
-          <Icon name="link" size={20} />
+          {/* The phone's strip leads with the words alone. */}
+          {narrow ? null : <Icon name="link" size={20} />}
           <BoundInput
             field={form.field('url')}
             problemId="line-add-problem"
@@ -312,8 +322,15 @@ export function LineScreen({ id }: { id: string }) {
 
         {all === 0 ? (
           <OutlinedBox kind="panel" className={`${styles.empty} ${settleIn}`}>
-            <p className="t-body-strong">{t('No links yet')}</p>
-            <p className="t-meta">{inbox ? t('Links Claude doesn’t know where to file arrive here.') : t('Paste an address here, or anywhere on this page.')}</p>
+            {narrow ? (
+              // The phone's one sentence: what comes here.
+              <p className="t-body">{inbox ? t('Links Claude can’t file arrive here.') : t('Share a link from another app, or paste it here.')}</p>
+            ) : (
+              <>
+                <p className="t-body-strong">{t('No links yet')}</p>
+                <p className="t-meta">{inbox ? t('Links Claude doesn’t know where to file arrive here.') : t('Paste an address here, or anywhere on this page.')}</p>
+              </>
+            )}
           </OutlinedBox>
         ) : null}
         {toRead >= 2 ? (
@@ -338,7 +355,9 @@ export function LineScreen({ id }: { id: string }) {
           />
         ) : null}
         {/* Only where there is something to order or pick: never over a single link, unless this browser keeps a view for it. */}
-        {all >= 2 || filtered || view.sort !== DEFAULT_LINE_VIEW.sort || view.layout !== DEFAULT_LINE_VIEW.layout ? <LineRefine view={view} counts={{ all, unread, failed, priceDrop }} priced={priced} onChange={next => setLineView(id, next)} /> : null}
+        {all >= 2 || filtered || view.sort !== DEFAULT_LINE_VIEW.sort || (!narrow && view.layout !== DEFAULT_LINE_VIEW.layout) ? (
+          <LineRefine view={view} counts={{ all, unread, failed, priceDrop }} priced={priced} onChange={next => setLineView(id, next)} onSheet={narrow ? setRefining : undefined} />
+        ) : null}
         {all > 0 && rows.length === 0 ? <FilteredEmpty filter={view.filter} collection={shownTitle(line)} onClear={() => setLineView(id, { ...view, filter: 'all' })} /> : null}
         {links}
       </div>
@@ -392,6 +411,7 @@ export function LineScreen({ id }: { id: string }) {
           if (meaning && canReview) showSnack(t('Collection updated'), { label: t('Check links'), run: () => setReviewing(true) }, { tone: 'success' });
         }}
       />
+      {narrow ? <LineViewSheets open={refining} view={view} counts={{ all, unread, failed, priceDrop }} priced={priced} onChange={next => setLineView(id, next)} onDismiss={() => setRefining(null)} /> : null}
       <ReviewDialog id={id} open={reviewing} onDismiss={() => setReviewing(false)} />
       <ModulesDialog id={id} open={modules} onDismiss={() => setModules(false)} />
       <DeleteLineDialog ids={[id]} open={deleting} onDismiss={() => setDeleting(false)} onChoose={remove} onPickLine={() => setPicking(true)} />

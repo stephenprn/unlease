@@ -672,9 +672,17 @@
 @media (max-width: 719px) {
   /* A view's name on a phone-sized window: the phone's screen title, not the desktop's display. */
   .viewTitle {
-    font-size: 22px;
-    line-height: 28px;
-    letter-spacing: -0.15px;
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+  }
+  /* The phone's view title is the name alone: a label's tag is its chips' and its row's, not its heading's. */
+  .viewTitle > svg {
+    display: none;
+  }
+  .viewHead {
+    gap: 8px;
   }
   .tabs {
     margin: 0 -12px;

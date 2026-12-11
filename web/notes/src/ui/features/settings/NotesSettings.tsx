@@ -32,6 +32,7 @@ import { Segmented } from '@shared/ui/components/Segmented';
 import { Section } from '@shared/ui/features/settings/Section';
 import styles from '@shared/ui/features/settings/settings.module.css';
 import type { SettingsSection } from '@shared/modules';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 
 /** The board's layout, the section's first: Mur or Liste. */
 function BoardLayout() {
@@ -169,6 +170,8 @@ function NotesSection() {
 /** A row of « Données », as on the phone: only while links keep tracking parameters (new ones are cleaned as they arrive), with how many. */
 function CleanLinksRow() {
   const tracked = useLibraryStore(s => trackedLinkIds(s.links).length);
+  // On a phone-sized window, the phone's line: what is wrong with them.
+  const narrow = useMedia(NARROW);
   return tracked > 0 ? (
     <button
       type="button"
@@ -181,7 +184,7 @@ function CleanLinksRow() {
       <Icon name="broom" size={24} />
       <span className={styles.rowText}>
         <span className="t-body">{t('Clean saved links')}</span>
-        <span className="t-meta">{plural(tracked, 'link')}</span>
+        <span className="t-meta">{narrow ? t('{links} with tracking parameters', { links: plural(tracked, 'link') }) : plural(tracked, 'link')}</span>
       </span>
     </button>
   ) : null;
