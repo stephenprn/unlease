@@ -632,7 +632,7 @@ Per device, never synced (`Appearance`, `design/appearance.ts`), resolved for ea
 - **Under 900px** the header's action ("Classer un lien", "Nouvelle page") folds to its icon.
 - **From 1100px** a docked navigation column (264px) lists the app's places.
 
-**A page (web).** A document column 760 wide with a 56 gutter on each side for the block handles. Under 720px the gutter is 30 on the left under a mouse; under a finger there is none (16 on each side) and the page keeps 96 at its foot for the block bar. Side-by-side columns stack; a table wider than the column scrolls sideways, its hidden right side fading and, under 720px, its first column staying in view.
+**A page (web).** A document column 760 wide with a 56 gutter on each side for the block handles. Under 720px the gutter is 30 on the left under a mouse; under a finger there is none (16 on each side), and the block bar is the phone's (full width on the keyboard, 52, the ground under a hairline: + · Transformer en… · out · in · up · down · actions), its « / » menu, « Actions du bloc » and « Transformer en… » bottom sheets, the top bar the phone's (back, the title once scrolled under, undo, redo, Claude, Plus d'actions). Side-by-side columns stack; a table wider than the column scrolls sideways, its hidden right side fading and, under 720px, its first column staying in view.
 
 ## Elevation & Depth
 

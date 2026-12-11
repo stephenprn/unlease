@@ -167,10 +167,15 @@ export function historyKey(event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlK
   const key = event.key.toLowerCase();
   if (key !== 'z' && key !== 'y') return false;
   event.preventDefault();
-  flushAll();
-  const caret = (key === 'z' && event.shiftKey) || key === 'y' ? redoPage(page) : undoPage(page);
-  if (caret) focusBlock(caret.block, caret.offset);
+  stepHistory(page, (key === 'z' && event.shiftKey) || key === 'y' ? 'redo' : 'undo');
   return true;
+}
+
+/** One step back or forward in the page's history (the keys, or the phone's top bar), the caret put where it was. */
+export function stepHistory(page: string, direction: 'undo' | 'redo'): void {
+  flushAll();
+  const caret = direction === 'redo' ? redoPage(page) : undoPage(page);
+  if (caret) focusBlock(caret.block, caret.offset);
 }
 
 /** A mark on the selection, or off when all of it already wears it. */

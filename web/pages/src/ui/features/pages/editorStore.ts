@@ -28,7 +28,7 @@ export interface RichHandle {
 
 export type MenuState =
   /** "/" typed at `start`: the text after it filters the blocks to add. */
-  | { readonly kind: 'slash'; readonly block: string; readonly start: number; readonly query: string }
+  | { readonly kind: 'slash'; readonly block: string; readonly start: number; readonly query: string; /** Made by the bar's « + » to hold the « / »: let go untouched, it goes again. */ readonly added?: boolean }
   /** "@" typed at `start`: the text after it searches what to mention, or names a date. */
   | { readonly kind: 'mention'; readonly block: string; readonly start: number; readonly query: string }
   /** "[[" typed at `start`: the text after it searches a page to cite. */

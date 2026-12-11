@@ -19,22 +19,36 @@ import { Button } from '@shared/ui/components/Button';
 import { Confirm } from '@shared/ui/components/Dialog';
 import { Icon } from '@shared/ui/components/Icon';
 import { IconButton } from '@shared/ui/components/IconButton';
-import { navigate } from '@shared/ui/router';
+import { Link, navigate } from '@shared/ui/router';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { useListMotion } from '@shared/ui/useListMotion';
 import { paths } from '../../routes';
 import styles from './pages.module.css';
 
 const BinRow = memo(function BinRow({ id, now, onDelete }: { id: string; now: number; onDelete: (id: string) => void }) {
   const page = useBlocksStore(s => s.blocks[id]);
+  // On a phone-sized window the card opens its page, as the phone's does (whose banner restores it); its two acts stay out of that press.
+  const narrow = useMedia(NARROW);
   if (!page) return null;
   const title = page.text.trim() || t(UNTITLED_PAGE);
-  return (
-    <li className={styles.binRow} data-outline="panel" data-edge data-motion={id}>
+  const body = (
+    <>
       <span className={styles.binIcon}>{page.icon ? <span className={styles.tileEmoji}>{page.icon}</span> : <Icon name="page" size={22} />}</span>
       <span className={styles.binText}>
         <span className="t-body-strong">{title}</span>
         <span className="t-meta">{tc('f', 'Moved to the bin {when}', { when: formatRelative(page.trashedAt ?? now, now) })}</span>
       </span>
+    </>
+  );
+  return (
+    <li className={styles.binRow} data-outline="panel" data-edge data-motion={id}>
+      {narrow ? (
+        <Link to={paths.page(id)} className={styles.binOpen}>
+          {body}
+        </Link>
+      ) : (
+        body
+      )}
       <Button
         kind="tonal"
         small

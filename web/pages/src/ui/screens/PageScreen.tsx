@@ -1,9 +1,9 @@
 /**
- * One page of the knowledge base (web only, for now). On a phone-sized window its title also
- * heads the phone's top bar, as every page's does, but only once the page's own title has gone up
- * under the bar; the page's menu is the bar's action there.
+ * One page of the knowledge base. On a phone-sized window it takes the phone's top bar: its title
+ * there only once the page's own has gone up under the bar, then undo, redo and the page's menu.
  */
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 
 import { t } from '@unlease/core/i18n';
 import { UNTITLED_PAGE } from '@unlease/pages/models/blocks';
@@ -12,12 +12,17 @@ import { isPrivatePage, lockingPage } from '@unlease/pages/services/pagesAsk';
 
 import { closePagesAsk, openPagesAsk, usePagesAskSettings, usePagesAskStore } from '../../app/pagesAsk';
 import { useBlocksStore } from '../../app/store/blocks';
+import { canRedo, canUndo } from '../../app/store/pageHistory';
+import { stepHistory } from '../features/pages/editing';
+import styles from '../features/pages/pages.module.css';
 import { WithPageAsk } from '../features/pages/AskPanel';
 import { PageMenu } from '../features/pages/PageMenu';
 import { PageView } from '../features/pages/PageView';
 import { closeLock, useLockOpen } from '@shared/app/lock';
+import { IconButton } from '@shared/ui/components/IconButton';
 import { APP_HEADER_ID } from '@shared/ui/navigation/Header';
-import { PageHead, PageHeadSlot } from '@shared/ui/navigation/PageHead';
+import { PageHeadSlot } from '@shared/ui/navigation/PageHead';
+import shell from '@shared/ui/navigation/shell.module.css';
 import { NotFound } from '@shared/ui/screens/NotFound';
 
 /** Whether the page's title (`data-page-title`) has scrolled up under the top bar. */
@@ -41,38 +46,61 @@ function useTitleUnderBar(active: boolean, id: string): boolean {
   return active && under;
 }
 
-export function PageScreen({ id }: { id: string }) {
-  const exists = useBlocksStore(s => s.blocks[id]?.kind === 'page' && s.blocks[id]?.deletedAt === null);
+/**
+ * The phone's top bar for a page, after its back pebble: the title (its emoji before it) once the
+ * page's own has gone up, then « Annuler » and « Rétablir » (off at their ends, never hidden), the
+ * lock while it is open, « Demander à Claude », and the page's menu. Behind the shut lock, the menu
+ * alone; in the bin, nothing.
+ */
+function PageTopBar({ slot, id, menuAnchor, menuOpen, onMenu }: { slot: HTMLElement; id: string; menuAnchor: RefObject<HTMLButtonElement | null>; menuOpen: boolean; onMenu: () => void }) {
   const title = useBlocksStore(s => s.blocks[id]?.text.trim() || t(UNTITLED_PAGE));
+  const icon = useBlocksStore(s => s.blocks[id]?.icon ?? null);
   const binned = useBlocksStore(s => isInBin(s.blocks, id));
-  const slot = useContext(PageHeadSlot);
-  const [menu, setMenu] = useState(false);
-  const more = useRef<HTMLButtonElement>(null);
-  const titleUnder = useTitleUnderBar(slot !== null && exists, id);
+  const titleUnder = useTitleUnderBar(true, id);
   const ask = usePagesAskSettings() !== null;
   const kept = useBlocksStore(s => isPrivatePage(s.blocks, id));
   const asking = usePagesAskStore(s => s.open === id);
   const locked = useBlocksStore(s => lockingPage(s.blocks, id) !== null);
   const lockOpen = useLockOpen();
+  // Every change of the library may be a step taken or undone: the two arrows follow it.
+  useBlocksStore(s => s.revision);
+  const shut = locked && !lockOpen;
+  return createPortal(
+    <>
+      <h1 className={`${shell.topBarTitle} t-title`} aria-hidden={!titleUnder || undefined} style={{ opacity: titleUnder ? 1 : 0, transition: 'opacity var(--duration-short) var(--ease-standard)' }}>
+        {icon ? `${icon} ${title}` : title}
+      </h1>
+      {binned ? null : (
+        // A press on the bar keeps the caret, and so the keyboard, in the page (`display: contents`: the buttons stay the bar's own).
+        <span className={styles.barActions} onPointerDown={event => event.preventDefault()}>
+          {shut ? null : (
+            <>
+              <IconButton icon="undo" label={t('Undo')} shape={1} disabled={!canUndo(id)} onClick={() => stepHistory(id, 'undo')} />
+              <IconButton icon="undo" label={t('Redo')} shape={2} disabled={!canRedo(id)} className={styles.redo} onClick={() => stepHistory(id, 'redo')} />
+              {locked ? <IconButton icon="lock" label={t('Lock')} shape={3} onClick={closeLock} /> : null}
+              {ask && !kept ? <IconButton icon="sparkle" label={t('Ask Claude')} shape={3} pressed={asking} onClick={() => (asking ? closePagesAsk() : openPagesAsk(id))} /> : null}
+            </>
+          )}
+          <IconButton ref={menuAnchor} icon="more" label={t('More actions')} hasPopup="menu" expanded={menuOpen} onClick={onMenu} />
+        </span>
+      )}
+    </>,
+    slot,
+  );
+}
+
+export function PageScreen({ id }: { id: string }) {
+  const exists = useBlocksStore(s => s.blocks[id]?.kind === 'page' && s.blocks[id]?.deletedAt === null);
+  const binned = useBlocksStore(s => isInBin(s.blocks, id));
+  const slot = useContext(PageHeadSlot);
+  const [menu, setMenu] = useState(false);
+  const more = useRef<HTMLButtonElement>(null);
   if (!exists) return <NotFound what={t('This page no longer exists.')} />;
   // A page in the bin keeps its banner's actions only.
   const withMenu = slot !== null && !binned;
   return (
     <>
-      {slot ? (
-        <PageHead
-          title={title}
-          titleShown={titleUnder}
-          extra={
-            withMenu && locked && lockOpen
-              ? { icon: 'lock', label: t('Lock'), onClick: closeLock }
-              : withMenu && ask && !kept
-                ? { icon: 'sparkle', label: t('Ask Claude'), pressed: asking, onClick: () => (asking ? closePagesAsk() : openPagesAsk(id)) }
-                : undefined
-          }
-          action={withMenu ? { icon: 'more', label: t('More actions'), onClick: () => setMenu(true), menu: { anchor: more, open: menu } } : undefined}
-        />
-      ) : null}
+      {slot ? <PageTopBar slot={slot} id={id} menuAnchor={more} menuOpen={menu} onMenu={() => setMenu(true)} /> : null}
       <WithPageAsk>
         <PageView id={id} menu={slot === null} />
       </WithPageAsk>

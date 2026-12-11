@@ -355,20 +355,38 @@ function PageTitle({ page, readOnly }: { page: Block; readOnly: boolean }) {
 }
 
 /** Under the last block: a press writes there (in the last block when it is an empty paragraph, else in a new one). */
+/** A press under the last block: into its words when it is an empty paragraph, else a new one. */
+function writeAtEnd(page: string): void {
+  const { blocks, blocksByParent } = useBlocksStore.getState();
+  const ids = blocksByParent[page] ?? [];
+  const last = ids[ids.length - 1];
+  if (last && blocks[last]?.kind === 'text' && blocks[last]!.text === '') focusBlock(last, 'start');
+  else focusBlock(insertBlock(page, page, ids.length, { kind: 'text', text: '' }), 'start');
+}
+
 function Tail({ page, readOnly }: { page: string; readOnly: boolean }) {
   return (
     <div
       className={styles.tail}
       data-drop-tail={page}
       onClick={() => {
-        if (readOnly) return;
-        const { blocks, blocksByParent } = useBlocksStore.getState();
-        const ids = blocksByParent[page] ?? [];
-        const last = ids[ids.length - 1];
-        if (last && blocks[last]?.kind === 'text' && blocks[last]!.text === '') focusBlock(last, 'start');
-        else focusBlock(insertBlock(page, page, ids.length, { kind: 'text', text: '' }), 'start');
+        if (!readOnly) writeAtEnd(page);
       }}
     />
+  );
+}
+
+/**
+ * Under a finger, a page holding nothing says how it is written, as the phone's does: Entrée from
+ * the title, else a press here, the bar's « + » adding the rest. The pointer has its keys' line.
+ */
+function EmptyHint({ page, titleFocused }: { page: string; titleFocused: boolean }) {
+  const empty = useBlocksStore(s => (s.blocksByParent[page]?.length ?? 0) === 0);
+  if (!empty) return null;
+  return (
+    <p className={`${styles.emptyHint} t-body`} onClick={() => writeAtEnd(page)}>
+      {titleFocused ? t('Enter to write the page') : t('Tap here to write. The + in the bar adds a heading, a list, a table, a picture…')}
+    </p>
   );
 }
 
@@ -564,6 +582,7 @@ export function PageView({ id, menu = true }: { id: string; menu?: boolean }) {
   const binned = useBlocksStore(s => isInBin(s.blocks, id));
   const touch = useMedia(TOUCH_BAR);
   const [dropping, setDropping] = useState(false);
+  const [titleFocused, setTitleFocused] = useState(false);
   const article = useRef<HTMLElement>(null);
   const drawn = page?.kind === 'page' && page.deletedAt === null;
   // Behind the shut lock (its own, or a page's above it): its head shows, its blocks wait.
@@ -706,7 +725,7 @@ export function PageView({ id, menu = true }: { id: string; menu?: boolean }) {
           }}
           onDrop={onDrop}
         >
-          <header className={styles.head}>
+          <header className={styles.head} onFocus={event => setTitleFocused(event.target.hasAttribute('data-page-title'))} onBlur={() => setTitleFocused(false)}>
             {page.icon ? (
               <EmojiButton value={page.icon} label={t('Change page icon')} disabled={readOnly} onChange={icon => setPageIcon(id, icon)} className={styles.pageIcon} />
             ) : readOnly ? null : (
@@ -720,6 +739,7 @@ export function PageView({ id, menu = true }: { id: string; menu?: boolean }) {
           <div className={styles.blocks}>
             <BlockList key={id} parentId={id} depth={0} progressive />
           </div>
+          {touch && !readOnly ? <EmptyHint page={id} titleFocused={titleFocused} /> : null}
           {/* While it holds nothing: the templates it may start from, under the title (or the empty paragraph being written). */}
           {readOnly ? null : <PageTemplates page={id} />}
           <Tail page={id} readOnly={readOnly} />

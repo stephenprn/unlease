@@ -2830,41 +2830,35 @@ thead .rowEnd {
 
 /* ── a finger's bar, on the keyboard ────────────────────────────────── */
 
-/* The bar's stage: the whole window, casting its lift along its outline. */
-.blockBarStage {
-  position: fixed;
-  inset: 0;
-  z-index: 6;
-  pointer-events: none;
-  filter: var(--drop-float);
-}
-
-/* Its own outline (`data-outline`), a firm edge along it. */
+/* The bar on the keyboard, as the phone's: the window's whole width, 52 high, the ground itself under it (no sheet grain), its top line always drawn; its buttons centred, 2 apart. No lift: a bar meets the page with a line. */
 .blockBar {
-  --edge-color: var(--outline);
+  --grain: 0;
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
+  z-index: 6;
   display: flex;
+  align-items: center;
+  justify-content: safe center;
   gap: 2px;
-  padding: 4px;
-  isolation: isolate;
-  transform: translateX(-50%);
-  background: var(--paper);
+  height: 52px;
+  padding: 0 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--ground-paint);
+  border-top: 1px solid var(--hairline);
   color: var(--ink);
-  pointer-events: auto;
   transition: opacity var(--duration-short) var(--ease-decelerate);
 }
 
-.blockBar::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  background: url('/grain.png') repeat;
-  background-size: 200px 200px;
-  opacity: var(--grain);
+/* Without the keyboard it stands over the gesture bar's room. */
+.blockBar[data-foot] {
+  height: calc(52px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.blockBar > * {
+  flex: none;
 }
 
 .blockBar[data-hidden] {
@@ -3047,6 +3041,44 @@ thead .rowEnd {
   min-width: 0;
 }
 
+/* On a phone-sized window, the phone's bin card: its words a press of their own, 6 in, the mark in a 40 slot, the line on how long pages stay on the words' edge. */
+.binOpen {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 10px;
+  border-radius: var(--cut-tab);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+.binOpen:active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+@media (max-width: 719px) {
+  .binRow {
+    gap: 4px;
+    padding: 6px;
+  }
+  .binOpen .binIcon {
+    width: 40px;
+  }
+  .binOpen .binIcon .tileEmoji {
+    font-size: 24px;
+  }
+  .binOpen:focus-visible {
+    outline-offset: -2px;
+  }
+  .binNote {
+    padding: 4px 16px 0;
+  }
+}
+
 /* ── a phone-sized window ────────────────────────────────────────────── */
 
 @media (max-width: 719px) {
@@ -3091,16 +3123,34 @@ thead .rowEnd {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
-  /* The facts go under the title. */
+  /* The phone's rows: inset 6 from the window, padded 10, the mark on the section heads' 16 and the words at 56; the first words and the facts under the title, a line each. */
+  .allPages {
+    margin: 0 calc(6px - var(--screen-side));
+  }
   .pageRow {
-    grid-template-columns: 28px minmax(0, 1fr);
+    grid-template-columns: 24px minmax(0, 1fr);
+    column-gap: 16px;
+    row-gap: 1px;
+    min-height: 64px;
+    padding: 8px 10px;
   }
   .pageRowIcon {
-    grid-row: span 2;
+    grid-row: 1 / span 3;
+    font-size: 24px;
   }
   .pageRowFacts {
     grid-column: 2;
-    white-space: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* The bin's line, centred under the lists as the phone's. */
+  .binLink {
+    display: flex;
+    width: fit-content;
+    min-height: 48px;
+    margin: 20px auto 0;
+    padding: 0 14px;
+    border-radius: var(--cut-chip);
   }
   /* The list runs to the window's edges here: the keyboard's ring lies inside the row, or the window would cut its sides. */
   .pageRow:focus-visible {
@@ -3362,4 +3412,37 @@ button.immichEmpty:hover {
 
 .immichViewer {
   --frame-width: 960px;
+}
+
+/* ── the phone's top bar on a page (`PageTopBar`) ── */
+
+/* Its buttons are the bar's own row: the wrapper only keeps a press from taking the caret. */
+.barActions {
+  display: contents;
+}
+
+/* « Rétablir » is « Annuler » turned round, as on the phone. */
+.redo svg {
+  transform: scaleX(-1);
+}
+
+/* ── a menu risen as the phone's list sheet (`ActionSheet`) ── */
+
+/* What deletes says so in the danger ink, its glyph too. */
+.sheetRow[data-danger] {
+  color: var(--danger);
+}
+
+/* A section's head over its rows, as the phone's « Ajouter un bloc »: on the rows' words' edge, a little air above. */
+.sheetSection {
+  margin: 0;
+  padding: 12px 10px 4px;
+}
+
+/* A page holding nothing, under a finger: how it is written, in the faint ink, where the first paragraph will be. */
+.emptyHint {
+  margin: 0;
+  padding: 4px 0;
+  color: var(--ink-faint);
+  cursor: text;
 }

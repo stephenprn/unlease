@@ -1,8 +1,8 @@
 /**
- * Under a finger on a phone-sized window, the block holding the caret is acted on from a bar that
- * stands on the on-screen keyboard, centred, away from the screen's edges (where the system's back
- * gesture lives): a block under it, out of or into the item above, up, down, and its menu. The
- * gutter is the pointer's; a finger never sees it.
+ * Under a finger on a phone-sized window, the block holding the caret is acted on from the phone's
+ * bar on the keyboard: the window's whole width, its top line drawn, and in it a block under this
+ * one (« Ajouter un bloc », the sheet of blocks), its kind (« Transformer en »), out of or into the
+ * item above, up, down, and its actions (a sheet). The gutter is the pointer's; a finger never sees it.
  */
 import { useEffect, useRef, useState } from 'react';
 
@@ -16,15 +16,12 @@ import { caretOf } from './editing';
 import { editorRoot, flushAll, focusBlock, richHandle, selectableOutline, selectBlocks, setMenu, useEditorStore } from './editorStore';
 import { usePageContext } from './PageContext';
 import styles from './pages.module.css';
+import { TOUCH_BAR } from './touch';
 
-/** Where the bar takes the gutter's place (the stylesheet hides the gutter on the same terms). */
-export const TOUCH_BAR = '(max-width: 719px) and (pointer: coarse)';
+export { TOUCH_BAR };
 
 /** Leaving one block for another, the focus is nowhere for a moment: the bar waits this long before it goes. */
 const LEAVE_MS = 120;
-/** Its distance from the keyboard (or the window's foot). */
-const LIFT = 12;
-
 /** How much of the window's foot the on-screen keyboard covers (none while pinch-zoomed). */
 function useKeyboardInset(): number {
   const [inset, setInset] = useState(0);
@@ -82,7 +79,7 @@ export function BlockBar() {
   const typingMenu = useEditorStore(s => s.menu !== null);
   // The block the menu was last opened for: it stays selected (and the bar with it) while its menu and what it opens are in use.
   const [held, setHeld] = useState<string | null>(null);
-  const [menu, setMenuOpen] = useState<{ readonly inset: number } | null>(null);
+  const [menu, setMenuOpen] = useState<{ readonly inset: number; readonly start: 'menu' | 'turn' } | null>(null);
   const heldSelected = useEditorStore(s => held !== null && s.selected.has(held));
   const more = useRef<HTMLButtonElement>(null);
   const id = caretBlock ?? (heldSelected ? held : null);
@@ -98,57 +95,49 @@ export function BlockBar() {
     flushAll();
     if (act(block.id, caret ?? 0)) focusBlock(block.id, caret ?? 'end');
   };
+  /** The block's actions, or straight its kinds: the block stays chosen while they are open. */
+  const openMenu = (start: 'menu' | 'turn'): void => {
+    if (!block) return;
+    flushAll();
+    selectBlocks([block.id]);
+    setHeld(block.id);
+    setMenuOpen({ inset, start });
+  };
 
+  const keyboard = (menu?.inset ?? inset) > 0;
   return (
     <>
-      {/* The stage casts the bar's lift along its organic outline. */}
-      <div className={styles.blockBarStage}>
-        <div
-          className={styles.blockBar}
-          data-outline="menu"
-          data-edge
-          data-hidden={!shown || undefined}
-          role="toolbar"
-          aria-label={t('Block actions')}
-          // While its menu is open it holds still, wherever the keyboard goes.
-          style={{ bottom: (menu?.inset ?? inset) + LIFT }}
-          // A press here keeps the caret, and so the keyboard, in the text.
-          onPointerDown={event => event.preventDefault()}
-        >
-          <IconButton
-            icon="plus"
-            label={t('Add a block')}
-            onClick={() => {
-              if (!block) return;
-              flushAll();
-              const added = insertAfter(page, block.id, { kind: 'text', text: '/' });
-              if (!added) return;
-              setMenu({ kind: 'slash', block: added, start: 0, query: '' });
-              focusBlock(added, 1);
-            }}
-          />
-          <IconButton icon="outdent" label={t('Outdent block')} shape={1} onClick={() => move((blockId, caret) => outdentBlocks(page, [blockId], [blockId], { block: blockId, offset: caret }))} />
-          <IconButton icon="indent" label={t('Indent block')} shape={2} onClick={() => move((blockId, caret) => indentBlocks(page, [blockId], [blockId], { block: blockId, offset: caret }))} />
-          <IconButton icon="arrowUp" label={t('Move block up')} onClick={() => move(blockId => nudgeBlocks(page, [blockId], -1, selectableOutline()))} />
-          <IconButton icon="arrowDown" label={t('Move block down')} shape={1} onClick={() => move(blockId => nudgeBlocks(page, [blockId], 1, selectableOutline()))} />
-          <IconButton
-            ref={more}
-            icon="more"
-            label={t('More block actions')}
-            shape={2}
-            hasPopup="menu"
-            expanded={menu !== null}
-            onClick={() => {
-              if (!block) return;
-              flushAll();
-              selectBlocks([block.id]);
-              setHeld(block.id);
-              setMenuOpen({ inset });
-            }}
-          />
-        </div>
+      <div
+        className={styles.blockBar}
+        data-hidden={!shown || undefined}
+        data-foot={keyboard ? undefined : ''}
+        role="toolbar"
+        aria-label={t('Block actions')}
+        // While its menu is open it holds still, wherever the keyboard goes.
+        style={{ bottom: menu?.inset ?? inset }}
+        // A press here keeps the caret, and so the keyboard, in the text.
+        onPointerDown={event => event.preventDefault()}
+      >
+        <IconButton
+          icon="plus"
+          label={t('Add a block')}
+          onClick={() => {
+            if (!block) return;
+            flushAll();
+            const added = insertAfter(page, block.id, { kind: 'text', text: '/' });
+            if (!added) return;
+            setMenu({ kind: 'slash', block: added, start: 0, query: '', added: true });
+            focusBlock(added, 1);
+          }}
+        />
+        {block && block.kind !== 'code' ? <IconButton icon="text" label={t('Turn into…')} shape={1} onClick={() => openMenu('turn')} /> : null}
+        <IconButton icon="outdent" label={t('Outdent block')} shape={2} onClick={() => move((blockId, caret) => outdentBlocks(page, [blockId], [blockId], { block: blockId, offset: caret }))} />
+        <IconButton icon="indent" label={t('Indent block')} onClick={() => move((blockId, caret) => indentBlocks(page, [blockId], [blockId], { block: blockId, offset: caret }))} />
+        <IconButton icon="arrowUp" label={t('Move block up')} shape={1} onClick={() => move(blockId => nudgeBlocks(page, [blockId], -1, selectableOutline()))} />
+        <IconButton icon="arrowDown" label={t('Move block down')} shape={2} onClick={() => move(blockId => nudgeBlocks(page, [blockId], 1, selectableOutline()))} />
+        <IconButton ref={more} icon="more" label={t('More block actions')} hasPopup="dialog" expanded={menu !== null} onClick={() => openMenu('menu')} />
       </div>
-      {heldBlock ? <BlockMenu open={menu !== null} anchor={more} block={heldBlock} onDismiss={() => setMenuOpen(null)} /> : null}
+      {heldBlock ? <BlockMenu open={menu !== null} start={menu?.start} anchor={more} block={heldBlock} onDismiss={() => setMenuOpen(null)} /> : null}
     </>
   );
 }

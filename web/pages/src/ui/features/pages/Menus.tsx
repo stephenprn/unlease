@@ -18,6 +18,7 @@ import { deleteRich, insertRich, richFromPlain, richToPlain, type Run } from '@u
 
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { pagesLibrary, usePagesLibrary, useWholePagesLibrary } from '../../../app/store/blocks';
+import { takeBack } from '../../../app/store/pageHistory';
 import { placeBlock } from '../../../app/store/pages';
 import { selectLanguages, useSettingsStore } from '@shared/app/store/settings';
 import { EmblemStone } from '@shared/ui/components/Emblem';
@@ -33,7 +34,10 @@ import { placeAtom } from './inlineRuns';
 import { usePageContext } from './PageContext';
 import styles from './pages.module.css';
 import { caretRect } from './richDom';
-import { findCommands, runCommand } from './slashCommands';
+import { ActionSheet } from './ActionSheet';
+import { findCommands, runCommand, SLASH_COMMANDS } from './slashCommands';
+import { TOUCH_BAR } from './touch';
+import { useMedia } from '@shared/ui/useMedia';
 import { BOOKMARK_SECTIONS, EMBED_SECTIONS, searchTargets, type TargetHit } from './targetSearch';
 
 interface Row {
@@ -203,6 +207,37 @@ function SlashPanel({ menu }: { menu: Extract<MenuState, { kind: 'slash' }> }) {
       <PickerList rows={rows} active={active} onActive={setActive} empty={t('No block matches.')} label={t('Blocks')} details="active" />
     </Floating>
   );
+}
+
+/**
+ * Under a finger, « / » (or the bar's « + ») opens the phone's « Ajouter un bloc » instead: every
+ * block by section, what each does under its name; the keyboard steps aside. Let go, the « / » stays
+ * in the words, or the block the « + » made goes again.
+ */
+function SlashSheet({ menu }: { menu: Extract<MenuState, { kind: 'slash' }> }) {
+  const { page } = usePageContext();
+  const rows = SLASH_COMMANDS.map(command => ({
+    key: command.key,
+    label: t(command.label),
+    hint: t(command.hint),
+    icon: command.icon,
+    section: t(command.section),
+    onSelect: () => {
+      const handle = richHandle(menu.block);
+      if (handle) runCommand(command, page, menu.block, handle, menu.start, menu.query);
+    },
+  }));
+  const dismiss = (): void => {
+    setMenu(null);
+    if (menu.added && pagesLibrary().blocks[menu.block]?.text === '/') {
+      const caret = takeBack(page);
+      if (caret) focusBlock(caret.block, caret.offset);
+      return;
+    }
+    focusBlock(menu.block, menu.start + 1 + menu.query.length);
+  };
+  // A pick runs its command, which closes the menu itself.
+  return <ActionSheet open onDismiss={dismiss} onPicked={() => undefined} title={t('Add a block')} rows={rows} />;
 }
 
 /**
@@ -392,11 +427,12 @@ function TargetPanel({ menu }: { menu: Extract<MenuState, { kind: 'target' }> })
 /** The open menu, if any. */
 export function EditorMenus(): ReactNode {
   const menu = useEditorStore(s => s.menu);
+  const touch = useMedia(TOUCH_BAR);
   if (!menu) return null;
   const key = `${menu.kind}:${menu.block}:${'start' in menu ? menu.start : ''}`;
   switch (menu.kind) {
     case 'slash':
-      return <SlashPanel key={key} menu={menu} />;
+      return touch ? <SlashSheet key={key} menu={menu} /> : <SlashPanel key={key} menu={menu} />;
     case 'mention':
     case 'cite':
       return <MentionPanel key={key} menu={menu} />;

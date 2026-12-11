@@ -20,16 +20,19 @@ import { pagesLibrary, usePagesLibrary } from '../../../app/store/blocks';
 import { deleteBlocks, duplicateBlocks, moveBlocks, setShowDone, showTargetAs, TURNABLE, turnInto, updateBlock } from '../../../app/store/pages';
 import { showSnack } from '@shared/app/store/ui';
 import { Menu, type MenuItem } from '@shared/ui/components/Menu';
+import { useMedia } from '@shared/ui/useMedia';
 import { Popover } from '@shared/ui/components/Popover';
 import { LineColorPicker } from '@notes/ui/features/lines/LineColorPicker';
 import { navigate } from '@shared/ui/router';
 import { paths } from '../../routes';
 import { copyBlocks } from './clipboard';
 import { clearBlockSelection, editorState, flushAll, focusBlock, openCaption, selectableOutline, selectBlocks } from './editorStore';
+import { ActionSheet, type SheetRow } from './ActionSheet';
 import { MovePageDialog } from './MovePageDialog';
 import { usePageContext } from './PageContext';
 import { trashWithUndo } from './PageTree';
 import styles from './pages.module.css';
+import { TOUCH_BAR } from './touch';
 
 export const KIND_CHOICES: readonly { readonly kind: BlockKind; readonly label: string; readonly icon: GlyphName }[] = [
   { kind: 'text', label: tx('Text'), icon: 'text' },
@@ -57,8 +60,16 @@ const canShow = (target: BlockTarget, display: TargetDisplay): boolean => (targe
 
 type Sub = 'turn' | 'color' | 'move' | null;
 
-export function BlockMenu({ open, anchor, block, onDismiss }: { open: boolean; anchor: RefObject<HTMLButtonElement | null>; block: Block; onDismiss: () => void }) {
+/** A menu's items as a sheet's rows (one opening a sub-menu or a dialog: it rises as this sheet leaves). */
+const sheetRows = (items: readonly MenuItem[]): SheetRow[] => items.map(item => ({ key: item.label, label: item.label, icon: item.icon, danger: item.danger, onSelect: item.onSelect }));
+
+/**
+ * `start`: under a finger the bar may open the kinds straight (« Transformer en »). There, the menus
+ * rise as the phone's sheets: « Actions du bloc », then « Transformer en ».
+ */
+export function BlockMenu({ open, start = 'menu', anchor, block, onDismiss }: { open: boolean; start?: 'menu' | 'turn'; anchor: RefObject<HTMLButtonElement | null>; block: Block; onDismiss: () => void }) {
   const { page } = usePageContext();
+  const touch = useMedia(TOUCH_BAR);
   const [sub, setSub] = useState<Sub>(null);
   const embedsCollection = usePagesLibrary(s => block.kind === 'embed' && block.target?.type === 'note' && s.notes[block.target.id]?.kind === 'links');
 
@@ -173,8 +184,25 @@ export function BlockMenu({ open, anchor, block, onDismiss }: { open: boolean; a
 
   return (
     <>
-      <Menu open={open} anchor={anchor} onDismiss={close} items={items} label={t('Block actions')} align="start" />
-      <Menu open={sub === 'turn'} anchor={anchor} onDismiss={() => setSub(null)} items={turnItems} label={t('Turn into')} align="start" />
+      {touch ? (
+        <>
+          <ActionSheet open={open && start === 'menu'} onDismiss={close} title={t('Block actions')} rows={sheetRows(items)} />
+          <ActionSheet
+            open={sub === 'turn' || (open && start === 'turn')}
+            onDismiss={() => {
+              setSub(null);
+              if (start === 'turn') close();
+            }}
+            title={t('Turn into')}
+            rows={sheetRows(turnItems)}
+          />
+        </>
+      ) : (
+        <>
+          <Menu open={open} anchor={anchor} onDismiss={close} items={items} label={t('Block actions')} align="start" />
+          <Menu open={sub === 'turn'} anchor={anchor} onDismiss={() => setSub(null)} items={turnItems} label={t('Turn into')} align="start" />
+        </>
+      )}
       <Popover open={sub === 'color'} anchor={anchor} onDismiss={() => setSub(null)} label={t('Callout colour')} width={300} align="start">
         <div className={styles.colorPopover}>
           <h2 className="t-label">{t('Callout colour')}</h2>

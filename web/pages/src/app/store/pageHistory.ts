@@ -102,8 +102,20 @@ export function redoPage(page: string, now: number = Date.now()): Caret | null |
   return step.caretAfter;
 }
 
+/** Takes the page's last step back and forgets it (a block made for a menu let go): nothing to redo. */
+export function takeBack(page: string, now: number = Date.now()): Caret | null | undefined {
+  const step = undoStacks.get(page)?.pop();
+  if (!step) return undefined;
+  writeLocal(step.before, now);
+  return step.caretBefore;
+}
+
 export function canUndo(page: string): boolean {
   return (undoStacks.get(page)?.length ?? 0) > 0;
+}
+
+export function canRedo(page: string): boolean {
+  return (redoStacks.get(page)?.length ?? 0) > 0;
 }
 
 /** Test seam. */
