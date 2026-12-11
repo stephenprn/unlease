@@ -1,6 +1,6 @@
 /**
  * A timer's form, over the page it was opened from (`/clock/timers/new`, `/clock/timer/<id>`): a
- * dialog, the phone's sheet under 720 (the phone's `TimerScreen`). Its length typed on the keypad as
+ * dialog; under 720 a whole page as the phone's `TimerScreen` (`EditorPage`, its actions at its foot). Its length typed on the keypad as
  * on a microwave, or from the keyboard (the digits, Backspace; Delete clears), with the lengths
  * started lately (or the usual ones) one click away above it for a new timer; a label (« Pâtes »);
  * what it rings with. At its foot, « Démarrer » starts it now (Enter too) and a new one is gone once
@@ -8,7 +8,7 @@
  * every device. A saved timer's form saves its changes, starts it as changed, and « Supprimer »
  * takes it away. Started from over another page, the timers come forward, where it runs.
  */
-import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react';
 
 import { t, tc } from '@unlease/core/i18n';
 import { TIMER_LIMITS, type Timer } from '@unlease/clock/models/timer';
@@ -19,17 +19,22 @@ import { showSnack, showUndo } from '@shared/app/store/ui';
 import { Button } from '@shared/ui/components/Button';
 import { DialogFrame } from '@shared/ui/components/Dialog';
 import { Layer } from '@shared/ui/components/Layer';
+import { OutlinedBox } from '@shared/ui/components/Outline';
+import { useScrollEdges } from '@shared/ui/components/scrollEdges';
 import { TextField } from '@shared/ui/components/TextField';
 import { useUnsaved } from '@shared/ui/components/useUnsaved';
 import { isEditable } from '@shared/ui/dom';
 import { navigate, parseRoute } from '@shared/ui/router';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { stopPreview } from '../../../app/sounds';
 import { createTimer, deleteTimer, saveTimer, type TimerDraft } from '../../../app/store/actions';
 import { useClockStore } from '../../../app/store/library';
 import { usePrefsStore } from '../../../app/store/prefs';
 import { startTimer, useToolsStore } from '../../../app/store/tools';
 import styles from '../../clock.module.css';
+import phone from '../../phone.module.css';
 import { paths } from '../../routes';
+import { EditorPage } from '../EditorPage';
 import { SoundField } from '../SoundField';
 import { ToggleRow } from '../ToggleRow';
 import tools from '../tools.module.css';
@@ -58,6 +63,9 @@ function TimerForm({ timer, closing, titleId, under, onClose }: FormProps) {
   const [sound, setSound] = useState(initial.sound);
   const [vibrate, setVibrate] = useState(initial.vibrate);
   const display = useRef<HTMLDivElement>(null);
+  const narrow = useMedia(NARROW);
+  // On a phone-sized window the usual lengths run in one row sideways, as the phone's, fading where they go on.
+  const quickEdges = useScrollEdges({ fade: 'x' });
 
   const seconds = keypadSeconds(digits);
   const draft: TimerDraft = { label, seconds, sound, vibrate };
@@ -123,54 +131,93 @@ function TimerForm({ timer, closing, titleId, under, onClose }: FormProps) {
   }, []);
 
   const silentAndStill = sound === SILENT && !vibrate;
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    start();
+  };
+  const title = timer ? t('Edit timer') : t('New timer');
+  const save_ = (
+    <Button kind="tonal" disabled={seconds <= 0} onClick={keep}>
+      {timer ? t('Save') : t('Save for later')}
+    </Button>
+  );
+  const go = (
+    <Button type="submit" icon="go" disabled={seconds <= 0}>
+      {tc('timer', 'Start')}
+    </Button>
+  );
+  const fields = (
+    <>
+      {/* Focused as it opens: the digits typed go to the keypad. */}
+      <div ref={display} className={tools.lengthBlock} tabIndex={-1} aria-label={t('Timer')}>
+        <LengthDisplay digits={digits} />
+      </div>
+      {timer ? null : (
+        <div ref={narrow ? quickEdges : undefined} className={tools.quickRow} role="group" aria-label={t('Usual lengths')}>
+          {quick.map(length => (
+            <button key={length} type="button" className={styles.choice} aria-pressed={seconds === length} onClick={() => setDigits(digitsOf(length))}>
+              {lengthWords(length)}
+            </button>
+          ))}
+        </div>
+      )}
+      <Keypad empty={digits === ''} onKey={key => setDigits(before => typeDigits(before, key))} onErase={() => setDigits(eraseDigit)} onClear={() => setDigits('')} />
+      <TextField label={t('Label')} kind="text" optional value={label} onChange={setLabel} maxLength={TIMER_LIMITS.label} enterKeyHint="go" placeholder={t('Pasta, green tea…')} />
+      <SoundField label={t('Sound')} value={sound} onChange={setSound} />
+    </>
+  );
+  const vibration = <ToggleRow icon="phone" title={t('Vibrate')} meta={silentAndStill ? t('Silent and without vibration, it only shows on the screen.') : undefined} on={vibrate} onChange={setVibrate} />;
   return (
     <>
-      <Layer open={!closing} onDismiss={cancel} routed labelledBy={titleId} initialFocus={display as RefObject<HTMLElement | null>}>
-        <DialogFrame
-          title={timer ? t('Edit timer') : t('New timer')}
-          titleId={titleId}
-          onClose={cancel}
-          className={styles.editor}
-          onSubmit={event => {
-            event.preventDefault();
-            start();
-          }}
-          foot={
-            <>
-              {timer ? (
-                <Button kind="dangerText" icon="trash" className={styles.footStart} onClick={remove}>
-                  {t('Delete')}
-                </Button>
-              ) : null}
-              <Button kind="tonal" disabled={seconds <= 0} onClick={keep}>
-                {timer ? t('Save') : t('Save for later')}
+      {/* On a phone-sized window, a whole page as the phone's, its actions at its foot. */}
+      <Layer open={!closing} onDismiss={cancel} routed full={narrow} labelledBy={titleId} initialFocus={display as RefObject<HTMLElement | null>}>
+        {narrow ? (
+          <EditorPage
+            title={title}
+            titleId={titleId}
+            onClose={cancel}
+            onSubmit={submit}
+            bodyClassName={tools.timerPage}
+            foot={
+              <>
+                {save_}
+                {go}
+              </>
+            }
+          >
+            {fields}
+            <OutlinedBox kind="panel" lift="card" className={phone.panel}>
+              {vibration}
+            </OutlinedBox>
+            {timer ? (
+              <Button kind="dangerText" icon="trash" className={phone.delete} onClick={remove}>
+                {t('Delete')}
               </Button>
-              <Button type="submit" icon="go" disabled={seconds <= 0}>
-                {tc('timer', 'Start')}
-              </Button>
-            </>
-          }
-        >
-          {/* Focused as it opens: the digits typed go to the keypad. */}
-          <div ref={display} className={tools.lengthBlock} tabIndex={-1} aria-label={t('Timer')}>
-            <LengthDisplay digits={digits} />
-          </div>
-          {timer ? null : (
-            <div className={tools.quickRow} role="group" aria-label={t('Usual lengths')}>
-              {quick.map(length => (
-                <button key={length} type="button" className={styles.choice} aria-pressed={seconds === length} onClick={() => setDigits(digitsOf(length))}>
-                  {lengthWords(length)}
-                </button>
-              ))}
-            </div>
-          )}
-          <Keypad empty={digits === ''} onKey={key => setDigits(before => typeDigits(before, key))} onErase={() => setDigits(eraseDigit)} onClear={() => setDigits('')} />
-          <TextField label={t('Label')} kind="text" optional value={label} onChange={setLabel} maxLength={TIMER_LIMITS.label} enterKeyHint="go" placeholder={t('Pasta, green tea…')} />
-          <SoundField label={t('Sound')} value={sound} onChange={setSound} />
-          <div className={styles.toggles}>
-            <ToggleRow icon="phone" title={t('Vibrate')} meta={silentAndStill ? t('Silent and without vibration, it only shows on the screen.') : undefined} on={vibrate} onChange={setVibrate} />
-          </div>
-        </DialogFrame>
+            ) : null}
+          </EditorPage>
+        ) : (
+          <DialogFrame
+            title={title}
+            titleId={titleId}
+            onClose={cancel}
+            className={styles.editor}
+            onSubmit={submit}
+            foot={
+              <>
+                {timer ? (
+                  <Button kind="dangerText" icon="trash" className={styles.footStart} onClick={remove}>
+                    {t('Delete')}
+                  </Button>
+                ) : null}
+                {save_}
+                {go}
+              </>
+            }
+          >
+            {fields}
+            <div className={styles.toggles}>{vibration}</div>
+          </DialogFrame>
+        )}
       </Layer>
       {unsaved.dialog}
     </>

@@ -283,3 +283,14 @@
 .section {
   margin: 12px 4px 0;
 }
+
+/* A phone-sized window: the phone's head, 24 over and 8 above its cards, 16 in from them; an empty line on the same column. */
+@media (max-width: 719px) {
+  .section {
+    margin: 8px 16px -8px;
+  }
+
+  .emptyAfter {
+    margin: 8px 16px 0;
+  }
+}

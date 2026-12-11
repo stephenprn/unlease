@@ -12,6 +12,7 @@ import { lengthSentence, lengthWords } from '@unlease/clock/services/timers';
 
 import { Icon } from '@shared/ui/components/Icon';
 import { OutlinedBox } from '@shared/ui/components/Outline';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import styles from '../../clock.module.css';
 import tools from '../tools.module.css';
 import { LengthFigure } from './LengthFigure';
@@ -25,6 +26,8 @@ interface Props {
 }
 
 function SavedTimerCardComponent({ timer, running, onOpen, onStart }: Props) {
+  // A phone-sized window draws the phone's figure, at 32.
+  const narrow = useMedia(NARROW);
   const label = timer.label.trim();
   const length = lengthWords(timer.seconds);
   const name = label || length;
@@ -33,7 +36,7 @@ function SavedTimerCardComponent({ timer, running, onOpen, onStart }: Props) {
       <OutlinedBox kind="card" lift="card" className={`${styles.row} ${tools.savedRow} paper`}>
         <button type="button" className={styles.rowOpen} onClick={() => onOpen(timer.id)} aria-label={[label, lengthSentence(timer.seconds), running > 0 ? t('Under way') : ''].filter(Boolean).join(', ')}>
           <span className={`${styles.rowTime} ${tools.length}`}>
-            <LengthFigure seconds={timer.seconds} size={30} />
+            <LengthFigure seconds={timer.seconds} size={narrow ? 32 : 30} />
           </span>
           <span className={styles.rowWords}>
             {label ? <span className={`${styles.rowName} t-body-strong`}>{label}</span> : null}

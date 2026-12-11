@@ -21,7 +21,7 @@ import { useClockStore } from './app/store/library';
 import { usePrefsStore } from './app/store/prefs';
 import { startStopwatch, useToolsStore } from './app/store/tools';
 import { clockData } from './data';
-import { ClockBottomBar, ClockHeaderActions, ClockNav, clockOpened, ClockOverlays, clockPageUnder, clockPathOf, ClockScreen, clockStillThere, isClockPlace, useClockTitle } from './ui/ClockShell';
+import { ClockBottomBar, ClockHeaderActions, ClockHeaderCover, ClockNav, clockOpened, ClockOverlays, clockPageUnder, clockPathOf, ClockScreen, clockStillThere, isClockPlace, useBareHead, useClockTitle } from './ui/ClockShell';
 import { openCitySearch, openNewAlarm, openNewTimer } from './ui/features/open';
 import { CLOCK_SETTINGS } from './ui/features/settings/ClockSettings';
 import { CLOCK_SPOT_KINDS } from './ui/features/spotlight/kinds';
@@ -58,6 +58,9 @@ export const clockModule: AppModule = {
 
   Nav: ClockNav,
   HeaderActions: ClockHeaderActions,
+  // A phone-sized window's timers, stopwatch and world clocks: the drawer's button alone over the search strip.
+  HeaderCover: ClockHeaderCover,
+  useHeaderCovered: useBareHead,
   BottomBar: ClockBottomBar,
   searchHome: HOME,
 

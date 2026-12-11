@@ -61,7 +61,7 @@ function RunCardComponent({ run, now, twelveHours }: { run: TimerRun; now: numbe
         ) : (
           <>
             {paused && left < run.total ? (
-              <Button kind="text" icon="restore" className={tools.resetAction} onClick={() => actOnTimer(run.id, 'reset')}>
+              <Button kind="text" icon="restore" onClick={() => actOnTimer(run.id, 'reset')}>
                 {t('Reset')}
               </Button>
             ) : null}

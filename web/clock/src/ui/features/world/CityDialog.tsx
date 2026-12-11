@@ -4,7 +4,7 @@
  * its slip's « Annuler ». « OK » (Enter) keeps the name typed. Not an address of its own: it lies
  * over the world clocks, and Escape or Back closes it.
  */
-import { useId, useState } from 'react';
+import { useId, useRef, useState, type RefObject } from 'react';
 
 import { t } from '@unlease/core/i18n';
 import { WORLD_CLOCK_LIMITS, type WorldClock } from '@unlease/clock/models/worldClock';
@@ -15,12 +15,16 @@ import { Button } from '@shared/ui/components/Button';
 import { DialogFrame } from '@shared/ui/components/Dialog';
 import { Layer } from '@shared/ui/components/Layer';
 import { TextField } from '@shared/ui/components/TextField';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { removeCity, renameCity } from '../../../app/store/actions';
 import styles from '../../clock.module.css';
 import tools from '../tools.module.css';
 
 function CityForm({ clock, open, onDismiss }: { clock: WorldClock; open: boolean; onDismiss: () => void }) {
   const titleId = useId();
+  // A phone-sized window: the phone's sheet, its keyboard down until the name is pressed.
+  const narrow = useMedia(NARROW);
+  const head = useRef<HTMLParagraphElement>(null);
   const [name, setName] = useState(clock.name);
   const keep = (): void => {
     renameCity(clock.id, name);
@@ -33,7 +37,7 @@ function CityForm({ clock, open, onDismiss }: { clock: WorldClock; open: boolean
   };
   const where = [countryName(clock.country), clock.zone.replace(/_/g, ' ')].filter(Boolean).join(' · ');
   return (
-    <Layer open={open} onDismiss={onDismiss} labelledBy={titleId}>
+    <Layer open={open} onDismiss={onDismiss} labelledBy={titleId} initialFocus={narrow ? (head as RefObject<HTMLElement | null>) : undefined}>
       <DialogFrame
         title={clock.name}
         titleId={titleId}
@@ -48,17 +52,22 @@ function CityForm({ clock, open, onDismiss }: { clock: WorldClock; open: boolean
             <Button kind="dangerText" icon="trash" className={styles.footStart} onClick={remove}>
               {t('Remove')}
             </Button>
-            <Button kind="text" onClick={onDismiss}>
-              {t('Cancel')}
-            </Button>
-            <Button type="submit" icon="check">
+            {/* The phone's sheet: « Retirer » and « OK », the scrim, a pull or Back to leave it as it was. */}
+            {narrow ? null : (
+              <Button kind="text" onClick={onDismiss}>
+                {t('Cancel')}
+              </Button>
+            )}
+            <Button type="submit" icon={narrow ? undefined : 'check'}>
               {t('OK')}
             </Button>
           </>
         }
       >
-        <p className={`${tools.cityWhere} t-meta`}>{where}</p>
-        <TextField label={t('Name')} kind="text" value={name} onChange={setName} maxLength={WORLD_CLOCK_LIMITS.name} enterKeyHint="done" autoFocus placeholder={t('Mum, office…')} />
+        <p ref={head} tabIndex={narrow ? -1 : undefined} className={`${tools.cityWhere} t-meta`}>
+          {where}
+        </p>
+        <TextField label={t('Name')} kind="text" value={name} onChange={setName} maxLength={WORLD_CLOCK_LIMITS.name} enterKeyHint="done" autoFocus={!narrow} placeholder={t('Mum, office…')} />
       </DialogFrame>
     </Layer>
   );

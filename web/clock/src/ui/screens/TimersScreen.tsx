@@ -14,6 +14,7 @@ import { lengthSentence, quickLengths } from '@unlease/clock/services/timers';
 
 import { EmptyLine } from '@shared/ui/components/EmptyLine';
 import { Icon } from '@shared/ui/components/Icon';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { useTick } from '../../app/hooks/useTick';
 import { useClockStore } from '../../app/store/library';
 import { usePrefsStore } from '../../app/store/prefs';
@@ -43,6 +44,8 @@ export function TimersScreen() {
   const saved = useMemo(() => Object.values(timers).filter(timer => timer.deletedAt === null).sort(byLength), [timers]);
   const quick = useMemo(() => quickLengths(recent), [recent]);
   const runningOf = (id: string): number => stored.filter(run => run.timerId === id).length;
+  // A phone-sized window has the phone's + at its foot: the empty line names it, and the figures are the phone's.
+  const narrow = useMedia(NARROW);
 
   return (
     <div className={styles.screen}>
@@ -59,7 +62,7 @@ export function TimersScreen() {
       <div className={tools.chips} role="group" aria-label={t('Quick start')}>
         {quick.map(length => (
           <button key={length} type="button" className={`${tools.chip} paper`} aria-label={t('Start a {length} timer', { length: lengthSentence(length) })} onClick={() => startTimer({ seconds: length })}>
-            <LengthFigure seconds={length} size={22} />
+            <LengthFigure seconds={length} size={narrow ? 24 : 22} />
           </button>
         ))}
       </div>
@@ -72,7 +75,11 @@ export function TimersScreen() {
           ))}
         </ul>
       ) : (
-        <EmptyLine glyph="timer" text={t('Save the ones you start again and again.')} action={{ label: t('New timer'), onClick: openNewTimer }} />
+        narrow ? (
+          <EmptyLine text={t('The + button saves the ones you start again and again.')} className={home.emptyAfter} />
+        ) : (
+          <EmptyLine glyph="timer" text={t('Save the ones you start again and again.')} action={{ label: t('New timer'), onClick: openNewTimer }} />
+        )
       )}
 
       <p className={`${styles.where} t-meta`}>

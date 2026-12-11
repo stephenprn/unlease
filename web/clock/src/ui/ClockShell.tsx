@@ -13,28 +13,34 @@ import { runName, timerName } from '@unlease/clock/services/timers';
 import { alarmName } from '@unlease/clock/services/words';
 import type { GlyphName } from '@unlease/design/glyphs';
 
+import { useEffect, useState } from 'react';
+
+import { setDrawerOpen } from '@shared/app/store/ui';
 import { useClockStore, type ClockState } from '../app/store/library';
 import { useToolsStore } from '../app/store/tools';
 import { FabMenu } from '@shared/ui/components/FabMenu';
 import { Icon } from '@shared/ui/components/Icon';
+import { IconButton } from '@shared/ui/components/IconButton';
 import { useLeaving } from '@shared/ui/components/presence';
 import { TabBar } from '@shared/ui/components/TabBar';
 import { NavGlyph, NavRow } from '@shared/ui/navigation/NavParts';
 import shell from '@shared/ui/navigation/shell.module.css';
-import { goBack, parseRoute, type Arrival, type Route } from '@shared/ui/router';
+import { goBack, parseRoute, useLocation, type Arrival, type Route } from '@shared/ui/router';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { AlarmEditor } from './features/AlarmEditor';
 import { openCitySearch, openNewAlarm, openNewTimer } from './features/open';
 import { TimerEditor } from './features/timers/TimerEditor';
 import { TimerRinger } from './features/timers/TimerRinger';
 import { CitySearch } from './features/world/CitySearch';
+import phone from './phone.module.css';
 import { HOME, paths, placeUnder } from './routes';
 import { AlarmsScreen } from './screens/AlarmsScreen';
 import { StopwatchScreen } from './screens/StopwatchScreen';
 import { TimersScreen } from './screens/TimersScreen';
 import { WorldScreen } from './screens/WorldScreen';
 
-export function ClockScreen({ route }: { route: Route }) {
-  switch (route.name) {
+function placeScreen(name: Route['name']) {
+  switch (name) {
     case 'clock':
       return <AlarmsScreen />;
     case 'clockTimers':
@@ -46,6 +52,43 @@ export function ClockScreen({ route }: { route: Route }) {
     default:
       return null;
   }
+}
+
+/** The place left goes in 90 (accelerate) before the one chosen comes (`place-in`, phone.module.css). */
+const PLACE_OUT_MS = 90;
+
+/**
+ * The phone's places fade through (`AlarmsScreen`'s `Place`): on a phone-sized window the one left
+ * goes in 90 (accelerate), then the one chosen comes from 0.98 (150, decelerate). Wider, or under
+ * Reduce Motion, a place simply replaces the other.
+ */
+function useFadeThrough(name: Route['name']): { readonly shown: Route['name']; readonly phase: 'out' | 'in' | null } {
+  const narrow = useMedia(NARROW);
+  const still = useMedia('(prefers-reduced-motion: reduce)');
+  const animate = narrow && !still;
+  const [state, setState] = useState<{ shown: Route['name']; phase: 'out' | 'in' | null }>({ shown: name, phase: null });
+  if (state.shown !== name && !animate) setState({ shown: name, phase: null });
+  else if (state.shown !== name && state.phase !== 'out') setState({ shown: state.shown, phase: 'out' });
+  else if (state.shown === name && state.phase === 'out') setState({ shown: name, phase: null });
+  const leaving = state.phase === 'out';
+  useEffect(() => {
+    if (!leaving) return;
+    // Another place chosen meanwhile: the wait starts again for it.
+    const timer = setTimeout(() => setState({ shown: name, phase: 'in' }), PLACE_OUT_MS);
+    return () => clearTimeout(timer);
+  }, [leaving, name]);
+  return state;
+}
+
+export function ClockScreen({ route }: { route: Route }) {
+  const narrow = useMedia(NARROW);
+  const { shown, phase } = useFadeThrough(route.name);
+  if (!narrow) return placeScreen(route.name);
+  return (
+    <div key={shown} className={phone.place} data-phase={phase ?? undefined}>
+      {placeScreen(shown)}
+    </div>
+  );
 }
 
 /** A form lies over the page it was opened from, else over its own place. */
@@ -201,6 +244,38 @@ export function ClockBottomBar({ route }: { route: Route; enter: Arrival | null 
       <TabBar places={places} chosen={route.name} />
       <FabMenu actions={maker ? [{ icon: 'plus', label: maker.label, run: maker.run }] : []} />
     </>
+  );
+}
+
+/** The places whose head is the drawer's button alone on a phone-sized window (the phone's `TabHead`): the alarms keep their search. */
+const BARE_HEAD: ReadonlySet<Route['name']> = new Set<Route['name']>(['clockTimers', 'clockStopwatch', 'clockWorld']);
+
+/** The page under what is open, as the shell's header is given it. */
+function usePage(): Route {
+  const location = useLocation();
+  const route = parseRoute(location.path);
+  return clockPageUnder(route, location.state.background) ?? route;
+}
+
+/** On a phone-sized window the timers', stopwatch's and world clocks' head covers the search strip (out of reach under it). */
+export function useBareHead(): boolean {
+  const narrow = useMedia(NARROW);
+  const page = usePage();
+  return narrow && BARE_HEAD.has(page.name);
+}
+
+/**
+ * The timers', stopwatch's and world clocks' head on a phone-sized window, as the phone's `TabHead`:
+ * the drawer's button alone, where the alarms' search strip stands (so nothing jumps between places),
+ * the ground running under it; the place's name is the tab bar's, never written twice.
+ */
+export function ClockHeaderCover({ route }: { route: Route }) {
+  const narrow = useMedia(NARROW);
+  if (!narrow || !BARE_HEAD.has(route.name)) return null;
+  return (
+    <div className={phone.placeHead}>
+      <IconButton icon="menu" label={t('Menu')} onClick={() => setDrawerOpen(true)} />
+    </div>
   );
 }
 

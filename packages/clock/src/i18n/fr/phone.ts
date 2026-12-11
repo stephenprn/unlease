@@ -63,8 +63,6 @@ export const FR_PHONE: Dictionary = {
   'Allow full-screen notifications.': 'Autorisez les notifications en plein écran.',
   'Set the volume you want to wake to.': 'Réglez le volume auquel vous voulez vous réveiller.',
   'Raise the alarm volume.': 'Montez le volume des alarmes.',
-  'The + button saves the ones you start again and again.': 'Le bouton + garde ceux que vous lancez encore et encore.',
-  'The + button adds a city.': 'Le bouton + ajoute une ville.',
   'The + button below sets one.': 'Le bouton + en bas en règle une.',
   'Turn “Ring on this phone” off on a tablet or a second phone: your alarms ring on your other phones. Left ringing, an alarm stops and says it was missed. The notice before an alarm is a quiet notification, to skip it.': 'Désactivez « Sonner sur ce téléphone » sur une tablette ou un second téléphone : vos alarmes sonnent sur vos autres téléphones. Laissée sonner, une alarme s’arrête et indique qu’elle a été manquée. L’avis avant une alarme est une notification discrète, pour l’ignorer.',
   'What a new alarm shows as it rings: the weather, and the day’s first events from your calendar. Each alarm can change it.': 'Ce qu’une nouvelle alarme montre en sonnant : la météo, et les premiers événements du jour de votre agenda. Chaque alarme peut le changer.',

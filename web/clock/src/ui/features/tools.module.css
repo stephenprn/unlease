@@ -124,18 +124,6 @@
   min-width: 112px;
 }
 
-/* A phone-sized window: the two actions share the row, « Réinitialiser » under them. */
-@media (max-width: 479px) {
-  .runActions > button {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  .runActions > .resetAction {
-    order: 1;
-    flex-basis: 100%;
-  }
-}
 
 /* ── starting one ───────────────────────────────────────────────────────── */
 
@@ -878,6 +866,7 @@
 
 .cityWhere {
   margin: 0;
+  outline: none;
 }
 
 /* The city search: its field over the rows, as the pickers' (Pages' « Déplacer vers… »). */
@@ -1163,4 +1152,180 @@
 .miniMark[data-sky='night'] {
   stroke: var(--ink-muted);
   stroke-width: 1.5;
+}
+
+/* ── a phone-sized window: Clock for Android's measures ─────────────────── */
+
+@media (max-width: 719px) {
+  /* The timers: a ticking time at 64, as the phone's card. */
+  .runHead {
+    padding-left: 20px;
+  }
+
+  .runTime {
+    padding: 0 20px;
+    font-size: 64px;
+    line-height: 72px;
+    letter-spacing: -1.5px;
+  }
+
+  .track {
+    margin-inline: 20px;
+  }
+
+  /* Six lengths, three by two, each its figure on raised paper at the card's radius, 64 high. */
+  .chip {
+    min-height: 64px;
+    border-radius: var(--cut-card);
+  }
+
+  /* A saved timer's card, as the phone's: its figure at 32 in a 104 column. */
+  .length {
+    min-width: 104px;
+  }
+
+  /* The form, a whole page: its parts 20 apart; the usual lengths one row sideways; the keys 60 high. */
+  .timerPage {
+    gap: 20px;
+  }
+
+  .quickRow {
+    display: flex;
+    gap: 8px;
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .quickRow::-webkit-scrollbar {
+    display: none;
+  }
+
+  .quickRow > button {
+    flex: none;
+    padding: 0 16px;
+  }
+
+  .key {
+    height: 60px;
+    font-size: 26px;
+  }
+
+  /* The stopwatch: the room between the head and the tab bar, the bezel alone at its heart, the buttons at its foot. */
+  .watchScreen {
+    min-height: calc(100dvh - var(--header-height, 64px) - var(--tab-bar-room, 0px) - env(safe-area-inset-bottom));
+    padding-bottom: 0;
+    gap: 0;
+  }
+
+  .watchScreen > * {
+    max-width: none;
+  }
+
+  .face {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 12px 0 16px;
+  }
+
+  .watchScreen[data-laps] .face {
+    flex-grow: 0;
+  }
+
+  .dial {
+    transition: width var(--duration-long) var(--ease-standard);
+  }
+
+  /* With laps it gives them room, as the phone's shrinks to 260. */
+  .watchScreen[data-laps] .dial {
+    width: min(260px, 65vw);
+  }
+
+  .figureMain {
+    font-size: 64px;
+    line-height: 74px;
+  }
+
+  .figure[data-long] .figureMain {
+    font-size: 52px;
+    line-height: 62px;
+    letter-spacing: -1px;
+  }
+
+  .figureHundredths {
+    min-width: 42px;
+    font-size: 30px;
+    line-height: 36px;
+  }
+
+  .watchScreen[data-laps] .figureMain {
+    font-size: 53px;
+    line-height: 62px;
+  }
+
+  .watchScreen[data-laps] .figure[data-long] .figureMain {
+    font-size: 43px;
+    line-height: 52px;
+  }
+
+  .watchScreen[data-laps] .figureHundredths {
+    min-width: 35px;
+    font-size: 25px;
+    line-height: 30px;
+  }
+
+  .laps {
+    flex: 1 0 auto;
+    margin: 0;
+    padding: 0 16px 12px;
+  }
+
+  .lap {
+    min-height: 56px;
+    padding: 0;
+  }
+
+  .watchActions {
+    position: sticky;
+    bottom: calc(var(--tab-bar-room, 0px) + env(safe-area-inset-bottom));
+    z-index: 2;
+    margin: 0 calc(-1 * var(--screen-side));
+    padding: 12px 16px 16px;
+    background: var(--ground-paint);
+    border-top: 1px solid color-mix(in srgb, var(--hairline) calc(var(--edge-below-k, 0) * 100%), transparent);
+  }
+
+  .watchActions button {
+    min-height: 64px;
+  }
+
+  /* Nothing runs under it before the first lap: the ground itself. */
+  .watchScreen:not([data-laps]) .watchActions {
+    background: none;
+  }
+
+  /* The world clocks: here at 72; the day's wave and the ruler across the whole window, as the phone's. */
+  .hereTime {
+    font-size: 72px;
+    line-height: 80px;
+    letter-spacing: -1.5px;
+  }
+
+  .dayWave,
+  .compare {
+    margin-inline: calc(-1 * var(--screen-side));
+  }
+
+  .compareHead {
+    padding: 0 28px;
+  }
+
+  .ruler {
+    border-radius: 0;
+  }
+
+  .cityRow .cityTime {
+    min-width: 92px;
+  }
 }

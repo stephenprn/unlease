@@ -13,7 +13,9 @@ import { currentLap, elapsed, isReset, isRunning, lapRows, type LapRow } from '@
 import { stopwatchClock, stopwatchParts, stopwatchSentence } from '@unlease/clock/services/timers';
 
 import { Button } from '@shared/ui/components/Button';
+import { useStuckFootEdge } from '@shared/ui/components/scrollEdges';
 import { isEditable } from '@shared/ui/dom';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { useFrameTime } from '../../app/hooks/useTick';
 import { lapStopwatch, pauseStopwatch, resetStopwatch, startStopwatch, useToolsStore } from '../../app/store/tools';
 import styles from '../clock.module.css';
@@ -77,13 +79,26 @@ export function StopwatchScreen() {
   const [secondKind, setSecondKind] = useState<'lap' | 'reset'>(running || reset ? 'lap' : 'reset');
   const wanted = running ? 'lap' : 'reset';
   if (two && wanted !== secondKind) setSecondKind(wanted);
+  // A phone-sized window lays it out as the phone: the bezel alone at the screen's heart, the laps under
+  // it once there are some, the two buttons pinned over the tab bar (a hairline while laps run under them).
+  const narrow = useMedia(NARROW);
+  const footEdge = useStuckFootEdge();
+
+  const laps =
+    rows.length > 0 ? (
+      <ol className={tools.laps} aria-label={t('Laps')}>
+        {rows.map(row => (
+          <LapLine key={row.number} row={row} fresh={row.number > seen} longest={longest} />
+        ))}
+      </ol>
+    ) : null;
 
   return (
-    <div className={`${styles.screen} ${tools.watchScreen}`}>
+    <div className={`${styles.screen} ${tools.watchScreen}`} data-laps={rows.length > 0 || undefined}>
       <h1 className="sr-only">{t('Stopwatch')}</h1>
       <div className={tools.face} role="timer" aria-label={reset ? t('Stopwatch at zero') : stopwatchSentence(total)}>
         <StopwatchDial watch={watch} now={now}>
-        <p className={tools.figure} aria-hidden="true" data-held={(!running && !reset) || undefined}>
+        <p className={tools.figure} aria-hidden="true" data-held={(!running && !reset) || undefined} data-long={main.length > 5 || undefined}>
           <span className={tools.figureMain}>
             <RollingFigure text={main} />
           </span>
@@ -95,7 +110,9 @@ export function StopwatchScreen() {
         </StopwatchDial>
       </div>
 
-      <div className={tools.watchActions} data-two={two || undefined}>
+      {narrow ? laps : null}
+
+      <div ref={narrow ? footEdge : undefined} className={tools.watchActions} data-two={two || undefined}>
         <div className={tools.watchSecond} inert={!two || undefined} aria-hidden={!two || undefined}>
           {secondKind === 'lap' ? (
             <Button kind="tonal" icon="flag" stretch onClick={() => lapStopwatch()}>
@@ -120,13 +137,7 @@ export function StopwatchScreen() {
         </div>
       </div>
 
-      {rows.length > 0 ? (
-        <ol className={tools.laps} aria-label={t('Laps')}>
-          {rows.map(row => (
-            <LapLine key={row.number} row={row} fresh={row.number > seen} longest={longest} />
-          ))}
-        </ol>
-      ) : null}
+      {narrow ? null : laps}
     </div>
   );
 }

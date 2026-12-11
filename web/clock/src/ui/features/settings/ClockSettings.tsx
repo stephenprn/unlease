@@ -13,6 +13,7 @@ import type { GlyphName } from '@unlease/design/glyphs';
 import { SwitchMark } from '@shared/ui/components/Checkbox';
 import { Icon } from '@shared/ui/components/Icon';
 import { Segmented } from '@shared/ui/components/Segmented';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { Section } from '@shared/ui/features/settings/Section';
 import settings from '@shared/ui/features/settings/settings.module.css';
 import type { SettingsSection } from '@shared/modules';
@@ -35,26 +36,47 @@ function Toggle({ on, onChange, title, meta, icon }: { on: boolean; onChange: (o
 
 function AlarmsSection() {
   const prefs = usePrefsStore();
+  // A phone-sized window keeps the phone's order: the sound, the 12-hour clock, then the week's first day.
+  const narrow = useMedia(NARROW);
+  const sound = (
+    <div className={styles.settingsField}>
+      <SoundField label={t('A new alarm’s sound')} value={prefs.defaultSound} onChange={defaultSound => savePrefs({ defaultSound })} />
+    </div>
+  );
+  const week = (
+    <>
+      {/* Three choices, segmented (DESIGN), as on the phone. */}
+      <p className="t-meta-strong">{t('The week starts on')}</p>
+      <Segmented
+        label={t('The week starts on')}
+        value={String(prefs.weekStart)}
+        onChange={day => savePrefs({ weekStart: Number(day) })}
+        options={[
+          { value: '1', label: t('Monday') },
+          { value: '0', label: t('Sunday') },
+          { value: '6', label: t('Saturday') },
+        ]}
+      />
+    </>
+  );
+  const twelve = <Toggle on={prefs.twelveHours} onChange={twelveHours => savePrefs({ twelveHours })} icon="clock" title={t('12-hour clock')} />;
   return (
     <Section title={t('Alarms')} info={`${t('An alarm made in this browser starts with it.')} ${t('How an alarm rings (its snooze, its volume, the evening check) is set on each phone, in {app} for Android.', { app: APPS.clock.name })}`} id={CLOCK_SETTINGS_SECTION}>
-      <div className={settings.block}>
-        <div className={styles.settingsField}>
-          <SoundField label={t('A new alarm’s sound')} value={prefs.defaultSound} onChange={defaultSound => savePrefs({ defaultSound })} />
-        </div>
-        {/* Three choices, segmented (DESIGN), as on the phone. */}
-        <p className="t-meta-strong">{t('The week starts on')}</p>
-        <Segmented
-          label={t('The week starts on')}
-          value={String(prefs.weekStart)}
-          onChange={day => savePrefs({ weekStart: Number(day) })}
-          options={[
-            { value: '1', label: t('Monday') },
-            { value: '0', label: t('Sunday') },
-            { value: '6', label: t('Saturday') },
-          ]}
-        />
-      </div>
-      <Toggle on={prefs.twelveHours} onChange={twelveHours => savePrefs({ twelveHours })} icon="clock" title={t('12-hour clock')} />
+      {narrow ? (
+        <>
+          <div className={settings.block}>{sound}</div>
+          {twelve}
+          <div className={settings.block}>{week}</div>
+        </>
+      ) : (
+        <>
+          <div className={settings.block}>
+            {sound}
+            {week}
+          </div>
+          {twelve}
+        </>
+      )}
     </Section>
   );
 }

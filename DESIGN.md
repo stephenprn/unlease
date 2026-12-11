@@ -1285,7 +1285,7 @@ The home is the week of mornings, not a list of times; the same anatomy on both 
 
 **The editor**
 - **Time, phone:** two wheels (and AM/PM), rows 64 high, three shown; the chosen row on the primary's wash across the wheels at the tab radius, the others shrinking (0.66, 0.5) and fading (0.38, 0.1); each value passing clicks; one adjustable control each for TalkBack.
-- **Time, web:** a dialog (a sheet under 720): the time typed in a field 64 high at 30 SemiBold, « Sonnera dans 9 h 12 » under it.
+- **Time, web:** a dialog from 720px; under it a whole page with the phone's top bar (×, the title, « Enregistrer »), as the timer's form and the city search are: the time typed in a field 64 high at 30 SemiBold, « Sonnera dans 9 h 12 » under it.
 - **Days** (`WeekdayToggles`, a control, never the pebble): seven in the week's order, 42 circles on the phone, 44 squares at the chip radius on the web. On: the primary's wash within the focus edge. Off: the edge on the field's veil.
 - **Presets:** two by two, 8 apart, chip radius, 48 high (44 on the web); the first « En semaine », or « Jours travaillés » when Agenda's are not Monday to Friday; the chosen as a day that is on, in label strong.
 - A repeating alarm adds the switch row « Pas les jours fériés ni de congé » (`bellOff`). The sound: a sheet grouped by mood, each row playing as chosen.

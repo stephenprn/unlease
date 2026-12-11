@@ -91,6 +91,23 @@
   color: var(--ink-muted);
 }
 
+/* A phone-sized window: the phone's card (`AlarmCard`, `SavedTimerCard`, `CityCard`), 76 high, its time at 34 in Clock's one weight. */
+@media (max-width: 719px) {
+  .row .rowOpen {
+    column-gap: 16px;
+    min-height: 76px;
+    padding-left: 20px;
+  }
+
+  .row .rowTime {
+    min-width: 92px;
+    font-weight: 600;
+    font-size: 34px;
+    line-height: 40px;
+    letter-spacing: -0.5px;
+  }
+}
+
 /* Where they ring: a quiet line under the list. */
 .where {
   display: flex;

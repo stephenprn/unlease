@@ -16,9 +16,11 @@ import { liveWorldClocks, offsetWords, shiftedMoment, zoneCityName } from '@unle
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { Button } from '@shared/ui/components/Button';
 import { EmptyLine } from '@shared/ui/components/EmptyLine';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { useClockStore } from '../../app/store/library';
 import { usePrefsStore } from '../../app/store/prefs';
 import styles from '../clock.module.css';
+import home from '../features/home/home.module.css';
 import { openCitySearch } from '../features/open';
 import tools from '../features/tools.module.css';
 import { CityCard } from '../features/world/CityCard';
@@ -30,6 +32,8 @@ export function WorldScreen() {
   const twelveHours = usePrefsStore(s => s.twelveHours);
   const clocks = useClockStore(s => s.worldClocks);
   const now = useMinute();
+  // A phone-sized window has the phone's + at its foot: the empty line names it.
+  const narrow = useMedia(NARROW);
   const [shift, setShift] = useState(0);
   const [opened, setOpened] = useState<string | null>(null);
   const at = shiftedMoment(now, shift);
@@ -70,7 +74,11 @@ export function WorldScreen() {
           ))}
         </ul>
       ) : (
-        <EmptyLine glyph="globe" text={t('Add the cities you follow.')} action={{ label: t('Add a city'), onClick: openCitySearch }} />
+        narrow ? (
+          <EmptyLine glyph="globe" text={t('The + button adds a city.')} className={home.emptyAfter} />
+        ) : (
+          <EmptyLine glyph="globe" text={t('Add the cities you follow.')} action={{ label: t('Add a city'), onClick: openCitySearch }} />
+        )
       )}
       <CityDialog clock={openedClock && openedClock.deletedAt === null ? openedClock : null} onDismiss={() => setOpened(null)} />
     </div>

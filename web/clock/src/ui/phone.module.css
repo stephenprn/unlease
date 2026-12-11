@@ -1,0 +1,200 @@
+/*
+ * Clock on a phone-sized window (under 720px), as Clock for Android draws it: the timers', stopwatch's
+ * and world clocks' head (the drawer's button alone), the places fading through, and the forms that
+ * are whole pages there (an alarm's, a timer's, the city search) with the phone's top bar. Nothing
+ * here applies from 720px: the classes are only set on a narrow window, or scoped to one.
+ */
+
+/* ── a place's head (`ClockHeaderCover`, the phone's `TabHead`) ──────────── */
+
+/* The drawer's button where the search strip's menu stands, the ground under it. */
+.placeHead {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 6px 0 4px;
+}
+
+/* The search strip under it is out of reach (the shell makes it inert) and out of sight: its place is kept, so nothing moves between places. */
+:global(*):has(> .placeHead) > :first-child {
+  visibility: hidden;
+}
+
+/* ── the places fade through (`ClockScreen`) ────────────────────────────── */
+
+.place[data-phase='out'] {
+  animation: place-out 90ms var(--ease-accelerate) forwards;
+  pointer-events: none;
+}
+
+.place[data-phase='in'] {
+  /* From the middle of what shows, as the phone's place scales from its own. */
+  transform-origin: 50% 40vh;
+  animation: place-in var(--duration-short) var(--ease-decelerate);
+}
+
+@keyframes place-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes place-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place[data-phase] {
+    animation: none;
+  }
+}
+
+/* ── a form as a whole page (`EditorPage`, the phone's full-screen dialog) ─ */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--ground-paint);
+  color: var(--ink);
+}
+
+/* The phone's top bar: × at its start, the title, its one action at its end. */
+.bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--header-row, 64px);
+  padding: env(safe-area-inset-top) 8px 0 4px;
+}
+
+.barTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0 0 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The form, scrolling under the bar (a hairline once it has gone under, `useScrollEdges`). */
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 4px 16px 64px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.body > * {
+  flex-shrink: 0;
+}
+
+/* With a foot, the form ends nearer it. */
+.page[data-foot] .body {
+  padding-bottom: 32px;
+}
+
+/* The phone's `FormFoot`: its actions at the end, its line always drawn. */
+.foot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hairline);
+}
+
+/* « Supprimer », last of the form, at its start. */
+.delete {
+  align-self: flex-start;
+}
+
+/* The switches on a panel, as the phone's settings section: each row inset 6, its press inside its own shape. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+  padding: 6px;
+  background: var(--paper);
+}
+
+/* ── the city search as a page (the phone's `CityScreen`) ──────────────── */
+
+.searchHead {
+  flex: none;
+  padding: calc(env(safe-area-inset-top) + 8px) 12px 8px;
+}
+
+/* The search strip, as the alarms': field colour, the search cut, an outline edge, frosted. */
+.searchStrip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 54px;
+  padding: 0 6px 0 4px;
+  border-radius: var(--cut-search);
+  background:
+    linear-gradient(var(--field-veil), var(--field-veil)),
+    color-mix(in srgb, var(--ground-top) 74%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  backdrop-filter: blur(16px) saturate(1.15);
+  box-shadow:
+    inset 0 0 0 1px var(--outline),
+    var(--lift-card);
+  transition: box-shadow var(--duration-short) var(--ease-standard);
+}
+
+.searchStrip:has(.searchInput:focus) {
+  box-shadow:
+    var(--lift-raised),
+    inset 0 0 0 2px var(--focus);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.searchInput::placeholder {
+  color: var(--ink-faint);
+  opacity: 1;
+}
+
+.searchInput:focus,
+.searchInput:focus-visible {
+  outline: none;
+}
+
+.searchInput::-webkit-search-cancel-button {
+  display: none;
+}
+
+.cityList {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 4px calc(16px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
