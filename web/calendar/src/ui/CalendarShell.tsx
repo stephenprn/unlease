@@ -4,7 +4,8 @@
  * « Autres agendas » with the subscriptions and the holidays, what the other apps add; « Importer un
  * agenda » and the bin at its foot, as on the phone: a file comes often to a calendar, an invitation, a
  * ticket, a club's season; the export stays in Réglages), « Ajouter en quelques mots »
- * beside the search, the tab's title of each place.
+ * beside the search, the tab's title of each place. On a phone-sized window the drawer is the
+ * phone's (`PhoneNav`) and the pebble opens the phone's menu.
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
@@ -16,7 +17,7 @@ import { stepDay, VIEW_NAMES } from '@unlease/calendar/services/eventText';
 import { feedName } from '@unlease/calendar/services/holidays';
 import { aloneShown, feedKey, labelKey, layerKey, OWN_KEY, shownChoices, type Shown } from '@unlease/calendar/services/shown';
 import { pebbleTurnOf } from '@unlease/design/pebbles';
-import { addDays, deviceZone, instantToWall, monthGrid, startOfMonth } from '@unlease/calendar/services/time';
+import { addDays, addMinutes, deviceZone, instantToWall, monthGrid, startOfMonth } from '@unlease/calendar/services/time';
 
 import { selectServer, useSettingsStore } from '@shared/app/store/settings';
 import { useServerSettingsStore } from '@shared/app/store/serverSettings';
@@ -30,15 +31,19 @@ import { isApple } from '@shared/ui/dom';
 import { NavFold, NavGlyph, NavRow, navStyles } from '@shared/ui/navigation/NavParts';
 import shell from '@shared/ui/navigation/shell.module.css';
 import { navigate, paths as shellPaths, type Arrival, type Route } from '@shared/ui/router';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { askParse } from '../app/api';
 import { readFeedAgain } from '../app/feedReading';
 import { useItems, LAYER_COLORS } from '../app/hooks/useItems';
 import { useNow } from '../app/hooks/useToday';
 import { setFeedHidden } from '../app/store/actions';
+import { setAskOpen, setFewWords } from '../app/store/calendarUi';
 import { useCalendarStore, type CalendarState } from '../app/store/library';
-import { savePrefs, toggleLabelShown, usePrefsStore } from '../app/store/prefs';
+import { openingPeriodView, savePrefs, toggleLabelShown, useOpeningView, usePrefsStore } from '../app/store/prefs';
 import { showAllCalendars, showOnlyCalendar, useShownHere } from '../app/store/shown';
 import styles from './calendar.module.css';
+import { openDailyNote, useDailyNoteOffered } from './features/dailyNote';
+import { PhoneNav } from './features/PhoneNav';
 import { paths } from './routes';
 import { BirthdayScreen } from './screens/BirthdayScreen';
 import { CalendarScreen } from './screens/CalendarScreen';
@@ -265,6 +270,12 @@ function ToggleRow({ label, app, color, checked, onToggle, onNavigate, to, stone
 }
 
 export function CalendarNav({ route, onNavigate }: { route: Route; onNavigate: () => void }) {
+  // A phone-sized window's drawer is the phone's.
+  const narrow = useMedia(NARROW);
+  return narrow ? <PhoneNav route={route} onNavigate={onNavigate} /> : <WideNav route={route} onNavigate={onNavigate} />;
+}
+
+function WideNav({ route, onNavigate }: { route: Route; onNavigate: () => void }) {
   const { today } = useNow();
   const shownDay = useShownDay(route, today);
   const [month, setMonth] = useState<string | null>(null);
@@ -280,7 +291,8 @@ export function CalendarNav({ route, onNavigate }: { route: Route; onNavigate: (
   const server = useSettingsStore(selectServer);
   const liveLabels = useMemo(() => Object.values(labels).filter(label => label.deletedAt === null).sort((a, b) => (a.position < b.position ? -1 : 1)), [labels]);
   const liveFeeds = useMemo(() => Object.values(feeds).filter(feed => feed.deletedAt === null).sort((a, b) => (a.position < b.position ? -1 : 1)), [feeds]);
-  const view = route.name === 'agenda' && route.view ? route.view : prefs.view;
+  const opening = useOpeningView();
+  const view = route.name === 'agenda' && route.view ? route.view : opening;
   const shown = useMemo(() => new Set(view === 'day' || view === 'today' ? [shownDay] : []), [view, shownDay]);
   return (
     <>
@@ -301,7 +313,7 @@ export function CalendarNav({ route, onNavigate }: { route: Route; onNavigate: (
       </div>
       {/* « Ma journée », the day at a glance, then the calendar in the view chosen last. */}
       <NavRow to={paths.view('today', today)} label={VIEW_NAMES.today} leading={<NavGlyph name="today" />} current={route.name === 'agenda' && view === 'today'} onNavigate={onNavigate} />
-      <NavRow to={paths.view(prefs.periodView, today)} label={t('Calendar')} leading={<NavGlyph name="calendar" />} current={route.name === 'agenda' && view !== 'today'} onNavigate={onNavigate} />
+      <NavRow to={paths.view(openingPeriodView(prefs, false), today)} label={t('Calendar')} leading={<NavGlyph name="calendar" />} current={route.name === 'agenda' && view !== 'today'} onNavigate={onNavigate} />
       <NavFold
         id="calendarOwn"
         title={t('My calendars')}
@@ -366,10 +378,27 @@ export function CalendarNav({ route, onNavigate }: { route: Route; onNavigate: (
 }
 
 export function CalendarNavFoot({ route, onNavigate }: { route: Route; onNavigate: () => void }) {
+  // On a phone-sized window Claude is the drawer's, as on the phone (wider, the calendar's bar holds it).
+  const narrow = useMedia(NARROW);
+  const ask = useServerSettingsStore(s => s.settings?.calendar.ask === true && s.settings.analysis.enabled);
   return (
     <>
       {/* Réglages' import page: this row is the chosen place there, Réglages the one it lies within. */}
       <NavRow to={shellPaths.importer} label={t('Import a calendar')} leading={<NavGlyph name="download" />} current={route.name === 'settings' && route.page === 'import'} onNavigate={onNavigate} />
+      {narrow && ask ? (
+        <button
+          type="button"
+          className={navStyles.item}
+          aria-haspopup="dialog"
+          onClick={() => {
+            onNavigate();
+            setAskOpen(true);
+          }}
+        >
+          <NavGlyph name="sparkle" />
+          <span className={navStyles.itemName}>{t('Ask Claude')}</span>
+        </button>
+      ) : null}
       <NavRow to={paths.trash} label={t('Bin')} leading={<NavGlyph name="trash" />} current={route.name === 'agendaTrash'} onNavigate={onNavigate} />
     </>
   );
@@ -420,7 +449,29 @@ export function CalendarHeaderActions({ route }: { route: Route }) {
   );
 }
 
-/** A phone-sized window's pebble on the calendar, floating at its foot: it makes an event. */
+/**
+ * A phone-sized window's pebble on the calendar, floating at its foot, the phone's menu: « Événement »
+ * (at the next hour of the day shown), « Ajouter en quelques mots » (its sheet) and, with a server
+ * running Pages, « Note du jour » (the day shown's page).
+ */
 export function CalendarBottomBar({ route }: { route: Route; enter: Arrival | null }) {
-  return <FabMenu actions={[{ icon: 'calendar', label: t('Create an event'), run: () => navigate(paths.newEvent()) }]} visible={route.name === 'agenda'} />;
+  const { now, today } = useNow();
+  const eventLength = usePrefsStore(s => s.eventLength);
+  const daily = useDailyNoteOffered();
+  const day = route.name === 'agenda' && route.view !== 'today' && route.day ? route.day : today;
+  const create = (): void => {
+    const start = `${day}T${String(Math.min(23, new Date(now).getHours() + 1)).padStart(2, '0')}:00`;
+    navigate(paths.newEvent({ start, end: addMinutes(start, eventLength) }));
+  };
+  return (
+    <FabMenu
+      label={t('Create')}
+      actions={[
+        { icon: 'calendar', label: t('Event'), run: create },
+        { icon: 'sparkle', label: t('Add in a few words'), run: () => setFewWords('') },
+        ...(daily ? [{ icon: 'pagePlus' as const, label: t('Today’s note'), run: () => void openDailyNote(day) }] : []),
+      ]}
+      visible={route.name === 'agenda'}
+    />
+  );
 }

@@ -32,6 +32,7 @@ import { IconButton } from '@shared/ui/components/IconButton';
 import { LabelTag } from '@shared/ui/components/LabelMark';
 import { Menu, type MenuItem } from '@shared/ui/components/Menu';
 import { isEditable } from '@shared/ui/dom';
+import { PageHead } from '@shared/ui/navigation/PageHead';
 import { navigate } from '@shared/ui/router';
 import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { makeEventPage } from '../../app/api';
@@ -252,29 +253,23 @@ export function EventActions({ item }: { item: Occurrence }) {
   const items = useMoreItems(item);
   const remove = (): void => void removeOccurrence(item).then(gone => (gone ? navigate(paths.home) : undefined));
   if (narrow) {
-    // A subscription's first action is the copy itself: the menu holds what is left.
-    const rest = own ? items : items.slice(1);
+    // The phone's top bar: « Modifier » and the menu (« Dupliquer » or « Copier dans mon agenda », « Supprimer »); the rest under the details (`EventExtras`).
     return (
-      <div className={styles.eventActions}>
-        {own ? (
-          <Button icon="edit" onClick={() => navigate(paths.edit(item.seriesId, item.repeats ? item.occurrence : null))}>
-            {t('Edit')}
-          </Button>
-        ) : (
-          <Button icon="copy" onClick={() => duplicateOccurrence(item)}>
-            {t('Copy to my calendar')}
-          </Button>
-        )}
-        <span className={styles.eventActionsEnd}>
-          {rest.length > 0 ? (
-            <>
-              <IconButton ref={more} icon="more" label={t('More actions')} shape={2} hasPopup="menu" expanded={menu} onClick={() => setMenu(true)} />
-              <Menu open={menu} anchor={more} onDismiss={() => setMenu(false)} label={t('More actions')} items={rest} />
-            </>
-          ) : null}
-          {own ? <IconButton icon="trash" label={t('Delete')} shape={1} onClick={remove} /> : null}
-        </span>
-      </div>
+      <>
+        <PageHead
+          title={item.event.title.trim() || t('Untitled')}
+          titleShown={false}
+          extra={own ? { icon: 'edit', label: t('Edit'), onClick: () => navigate(paths.edit(item.seriesId, item.repeats ? item.occurrence : null)) } : undefined}
+          action={{ icon: 'more', label: t('More actions'), onClick: () => setMenu(true), menu: { anchor: more, open: menu } }}
+        />
+        <Menu
+          open={menu}
+          anchor={more}
+          onDismiss={() => setMenu(false)}
+          label={t('More actions')}
+          items={[items[0]!, ...(own ? [{ label: t('Delete'), icon: 'trash' as const, danger: true, separatorBefore: true, onSelect: remove }] : [])]}
+        />
+      </>
     );
   }
   return (
@@ -305,6 +300,29 @@ export function EventActions({ item }: { item: Occurrence }) {
             {t('Delete')}
           </Button>
         </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** On a phone-sized window, under the details as on the phone's page: « Créer une page de notes » and « Me réveiller pour cet événement », tonal, one under the other. */
+export function EventExtras({ item }: { item: Occurrence }) {
+  const server = useSettingsStore(selectServer);
+  const apps = useSettingsStore(selectServerApps);
+  const pages = !!server && (!apps || apps.includes('pages'));
+  const wakeable = useWakeable(item);
+  if (!pages && !wakeable) return null;
+  return (
+    <div className={styles.eventExtras}>
+      {pages ? (
+        <Button kind="tonal" icon="pagePlus" onClick={() => void writeNotes(item)}>
+          {t('Create a notes page')}
+        </Button>
+      ) : null}
+      {wakeable ? (
+        <Button kind="tonal" icon="bell" onClick={() => wakeMeUp(item)}>
+          {t('Wake me up for this')}
+        </Button>
       ) : null}
     </div>
   );

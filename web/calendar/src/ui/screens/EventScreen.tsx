@@ -13,13 +13,14 @@ import { Button } from '@shared/ui/components/Button';
 import { EmptyState } from '@shared/ui/components/EmptyState';
 import { OutlinedBox } from '@shared/ui/components/Outline';
 import { useLocation } from '@shared/ui/router';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { useColorOf } from '../../app/hooks/useItems';
 import { useNow } from '../../app/hooks/useToday';
 import { restore } from '../../app/store/actions';
 import { useCalendarStore } from '../../app/store/library';
 import { usePrefsStore } from '../../app/store/prefs';
 import styles from '../calendar.module.css';
-import { Detail, EventActions, EventDetails, useWhenNotes } from '../features/EventDetails';
+import { Detail, EventActions, EventDetails, EventExtras, useWhenNotes } from '../features/EventDetails';
 import { MentionedIn } from '../features/MentionedIn';
 
 export function EventScreen({ id }: { id: string }) {
@@ -27,6 +28,7 @@ export function EventScreen({ id }: { id: string }) {
   const at = new URLSearchParams(search).get('at');
   const events = useCalendarStore(s => s.events);
   const colorOf = useColorOf();
+  const narrow = useMedia(NARROW);
   const item = findOccurrence(events, id, at);
   if (!item) {
     return (
@@ -54,6 +56,7 @@ export function EventScreen({ id }: { id: string }) {
       {series.trashedAt === null ? <EventActions item={item} /> : null}
       <EventBody item={item} />
       <MentionedIn id={item.seriesId} />
+      {narrow && series.trashedAt === null ? <EventExtras item={item} /> : null}
     </div>
   );
 }

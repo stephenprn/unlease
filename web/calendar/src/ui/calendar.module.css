@@ -130,10 +130,10 @@
   min-height: 420px;
 }
 
-/* A phone-sized window: the views end above the bottom bar (its 80 and the gesture's room), so a list's last rows are never under it; the bar draws no line over what has ended. */
+/* A phone-sized window: the views run to the screen's foot, as the phone's; the pebble floats over them and a list keeps its room at its end. */
 @media (max-width: 719px) {
   .calendar {
-    height: calc(100dvh - var(--header-height, 64px) - 80px - env(safe-area-inset-bottom));
+    height: calc(100dvh - var(--header-height, 64px));
   }
 }
 
@@ -160,11 +160,6 @@
 /* A button of the bar (42), as tall as the period's arrows and the views' track beside it. */
 .todayButton {
   margin-right: 8px;
-}
-
-/* « Aujourd'hui » as an icon on a phone-sized window, where the bar is short of room. */
-.todayIcon {
-  display: none;
 }
 
 /* Today's number on Onde's day page, in the glyphs' 24 slot: centred in the page's body, under its band. */
@@ -255,6 +250,149 @@
   max-width: 320px;
   margin: 0 auto;
   padding: 8px 6px 6px;
+}
+
+/*
+ * The phone's head (`CalendarHead`), over the search strip on a phone-sized window: the header's whole
+ * row (the bar's 8 above and 6 below, the screen's side on each), on the ground fixed to the window so
+ * no seam shows, its buttons 4 in from the screen's edges as the phone's row.
+ */
+.phoneHead {
+  position: absolute;
+  inset: -8px calc(-1 * var(--screen-side)) -6px;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  background: var(--ground-paint);
+  color: var(--ink);
+}
+
+/* The period's title: its words give way first, the chevron 4 after them; its tint round both, the chip's corner. */
+.headTitle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--cut-chip);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.headTitle > svg {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.headTitleWords {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: head-in var(--duration-medium) var(--ease-decelerate);
+}
+
+@keyframes head-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .headTitleWords {
+    animation: none;
+  }
+}
+
+.headTitle:active,
+.headTitle[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+/* « Changer de vue »: the view's glyph and a small chevron in the icon buttons' slot; named where there is room. */
+.viewSwitchButton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 40px;
+  height: 40px;
+  margin: 2px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--cut-small);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.viewSwitchButton[data-named] {
+  gap: 4px;
+  padding: 0 6px 0 10px;
+}
+
+.viewSwitchButton > svg:last-child {
+  color: var(--ink-muted);
+}
+
+.viewSwitchButton:active,
+.viewSwitchButton[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+@media (hover: hover) {
+  .headTitle:hover,
+  .viewSwitchButton:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+/* « Ajouter en quelques mots » (`QuickAddSheet`): the field, then what was read, where a field's help line lies (4 in). */
+.fewWords {
+  --frame-width: min(480px, 100vw - 32px);
+}
+
+.fewWordsBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fewWordsPreview {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0 4px;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+
+.fewWordsPreview > .t-body-strong {
+  color: var(--ink);
+}
+
+/* Its glyph on the words' start (the button's own room taken back). */
+.fewWordsClaude {
+  align-self: flex-start;
+  margin: 4px 0 0 -12px;
+}
+
+.fewWordsProblem {
+  color: var(--danger);
+}
+
+/* « Aller au jour »: as wide as the month in small and its foot. */
+.dayPicker {
+  --frame-width: min(380px, 100vw - 32px);
 }
 
 /* The views' menu as tall as the bar's buttons, not a form's field. */
@@ -1056,6 +1194,334 @@
   justify-content: center;
 }
 
+/*
+ * The schedule on a phone-sized window, the phone's (`PhoneSchedule`): it runs to the screen's edges
+ * and foot (room kept for the pebble at its end), each day's heading pinned at the top on the ground
+ * while its day scrolls, its things on one paper panel 12 in from the screen's sides.
+ */
+.phoneSchedule {
+  flex: 1;
+  min-height: 0;
+  margin: -4px -8px -8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 112px;
+}
+
+/* The day's name over its panel's marks (12 to the panel, 16 in it), its distance at their end; more room above than below. */
+.phoneDayHead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 28px 8px;
+  background: var(--ground-paint);
+  color: var(--ink-muted);
+}
+
+.phoneDayTitle {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0.1px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phoneDayHead[data-today] > .phoneDayTitle {
+  color: var(--link);
+}
+
+.phonePanel {
+  position: relative;
+  isolation: isolate;
+  margin: 0 12px;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--paper);
+}
+
+.phoneNone {
+  padding: 8px 28px;
+}
+
+/* A row as « Ma journée »'s (`ListRow`'s geometry): 6 in, 10 to the mark, the words 16 after its 24 slot, 56 high. */
+.phoneRowSlot {
+  position: relative;
+}
+
+.phoneRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: calc(100% - 12px);
+  min-height: 56px;
+  margin: 2px 6px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--cut-tab);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.phoneRow[data-end] {
+  padding-right: 56px;
+}
+
+.phoneRow:active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+@media (hover: hover) {
+  .phoneRow:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.phoneMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--text, var(--ink-muted));
+}
+
+/* An event's calendar stone in its colour, the drawer's a size down. */
+.phoneStone {
+  width: 18px;
+  height: 16px;
+  background: var(--fill, var(--action));
+}
+
+.phoneWords {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.phoneTitle,
+.phoneMeta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phoneMeta {
+  color: var(--ink-muted);
+}
+
+/* What is over lies back: its mark at 0.55, its words in the second ink. */
+.phoneRow[data-over] > .phoneMark {
+  opacity: 0.55;
+}
+
+.phoneRow[data-over] .phoneTitle {
+  color: var(--ink-muted);
+}
+
+/* « Y aller » at the row's end, its glyph in the second ink. */
+.phoneRowEnd {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  --icon-ink: var(--ink-muted);
+  transform: translateY(-50%);
+}
+
+/* The now line, as « Ma journée » draws it: a dot on the marks' column, its line to the rows' end; clear of the panel's corner at its first or last line. */
+.phoneNow {
+  position: relative;
+  height: 10px;
+  margin: 1px 16px 1px 23px;
+}
+
+.phoneNow[data-edge='first'] {
+  margin-top: 8px;
+}
+
+.phoneNow[data-edge='last'] {
+  margin-bottom: 8px;
+}
+
+.phoneNow::before,
+.phoneNow::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  background: var(--danger);
+}
+
+.phoneNow::before {
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  corner-shape: round;
+  translate: 0 -50%;
+}
+
+.phoneNow::after {
+  left: 8px;
+  right: 0;
+  height: 2px;
+  translate: 0 -50%;
+}
+
+.phoneFoot {
+  height: 1px;
+}
+
+/* ── a birthday's page on a phone-sized window, the phone's (`PhoneBirthday`) ─ */
+
+.birthdayHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 0;
+  text-align: center;
+}
+
+/* The cake on its pebble, in the birthdays' pigment. */
+.birthdayCake {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  margin-bottom: 4px;
+  background: var(--fill);
+  color: var(--on);
+}
+
+.birthdayTitle {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.birthdayWhen {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+/* The day's one action, a step under the date. */
+.birthdayWish {
+  margin-top: 10px;
+}
+
+/* The ways to reach them, one row sharing the width, as Contacts' page draws them. */
+.ways {
+  display: flex;
+  justify-content: center;
+  padding: 0 8px;
+}
+
+.way {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 80px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: var(--cut-tab);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.wayStone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 52px;
+  --pebble-fill: var(--action-container);
+  color: var(--on-action-container);
+}
+
+.way:active .wayStone {
+  --pebble-fill: color-mix(in srgb, var(--action-container) 80%, var(--on-action-container));
+}
+
+.wayName {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Carnet's gift ideas on their panel: its title, a row each (the glyph on the rows' column), « Ajouter une idée » last in the link's ink. */
+.giftPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--row-gap);
+}
+
+.giftHead {
+  margin: 0;
+  padding: 10px 10px 4px;
+  color: var(--ink-muted);
+}
+
+.giftNone {
+  padding: 8px 10px;
+}
+
+.giftRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--cut-tab);
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.giftName {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.giftAdd,
+.giftAdd > .giftName {
+  color: var(--link);
+}
+
+.giftRow:active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+@media (hover: hover) {
+  .giftRow:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
 /* ── an event: its popover and its page ────────────────────────────────── */
 
 .anchor {
@@ -1219,6 +1685,14 @@
   align-items: flex-start;
   gap: 8px;
   padding: 0 0 0 50px;
+}
+
+/* On a phone-sized window, under the details: one under the other, as the phone's. */
+.eventExtras {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
 }
 
 .eventActionsMain {
@@ -2173,42 +2647,6 @@ li.person {
   .heads[data-many] .weather {
     display: none;
   }
-  .todayButton {
-    display: none;
-  }
-  .todayIcon {
-    display: inline-flex;
-  }
-  .toolbar {
-    gap: 2px;
-    min-height: 48px;
-  }
-  /* A phone-sized window: the first action written out, the menu and the bin at the line's end. */
-  .eventActions {
-    align-items: center;
-    padding-left: 0;
-  }
-  /* The period's title on its own line over the bar's tools. */
-  .toolbar {
-    flex-wrap: wrap;
-  }
-  .toolbarStart {
-    display: contents;
-  }
-  .toolbarTitle,
-  .toolbarStart > .toolbarTitle:first-child {
-    order: -1;
-    flex-basis: 100%;
-    margin: 0 4px;
-    font-size: 1.25rem;
-  }
-  /* A plain title (« Ma journée », the year) keeps the line of one that is a button (40), so the bar stands as tall in every view. */
-  .toolbarTitle:not(:has(.titleButton)) {
-    line-height: 40px;
-  }
-  .toolbarEnd {
-    margin-left: auto;
-  }
   /* A column a few dozen pixels wide: the chip's words take what there is. */
   .chip {
     padding: 1px 3px;
@@ -2406,6 +2844,131 @@ li.person {
 
 .calendarCheck[data-checked] > svg:last-child {
   opacity: 1;
+}
+
+/*
+ * The phone's drawer (`PhoneNav`) on a phone-sized window. The six views as tiles, three a row, 4
+ * apart as rows are: the glyph over the name, the one on screen on the primary's wash, its glyph solid.
+ */
+.viewTiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--row-gap);
+  padding: var(--row-gap) 0 4px;
+}
+
+.viewTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 68px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--cut-tab);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.viewTileName {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: 0.1px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viewTile[aria-checked='true'] {
+  --icon-solid: 1;
+  background: var(--action-container);
+  color: var(--on-action-container);
+}
+
+.viewTile[aria-checked='true'] > .viewTileName {
+  font-weight: 600;
+}
+
+.viewTile:active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+@media (hover: hover) {
+  .viewTile:not([aria-checked='true']):hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+/* The drawer's dividers: a hairline across its column, as the phone's. */
+.phoneNavRule {
+  flex: none;
+  width: 100%;
+  height: 1px;
+  margin: 8px 0;
+  border: 0;
+  background: var(--hairline);
+}
+
+.phoneNavSection {
+  margin-top: 0;
+}
+
+/* A subscription's stone, in its pigment, in the marks' slot. */
+.feedStone {
+  width: 18px;
+  height: 16px;
+  background: var(--fill, var(--action));
+}
+
+/* What the other apps lay, two a row, twice the rows' gap apart: edged while hidden, on the primary's wash with its glyph solid while shown. */
+.layerToggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--row-gap) * 2);
+  padding: 8px 0 4px;
+}
+
+.layerToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 1px solid var(--edge);
+  border-radius: var(--cut-chip);
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.layerToggle[aria-checked='true'] {
+  --icon-solid: 1;
+  border-color: var(--focus);
+  background: var(--action-container);
+  color: var(--on-action-container);
+}
+
+.layerWords {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.layerWords > .t-label {
+  color: var(--ink);
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
+
+.layerToggle[aria-checked='true'] .t-label {
+  color: inherit;
 }
 
 /* The app a layer comes from, at its row's end in the second ink (« Contacts », « Carnet », « Pages »). */

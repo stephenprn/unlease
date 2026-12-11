@@ -27,7 +27,7 @@ import settings from '@shared/ui/features/settings/settings.module.css';
 import type { SettingsSection } from '@shared/modules';
 import { disableDigest, disableNotifications, enableDigest, enableNotifications, pushSupported, savePushPrefs } from '../../../app/push';
 import { useCalendarStore } from '../../../app/store/library';
-import { savePrefs, usePrefsStore } from '../../../app/store/prefs';
+import { savePrefs, useOpeningView, usePrefsStore } from '../../../app/store/prefs';
 import { ColorPicker } from '../ColorPicker';
 import { exportCalendar } from '../exporting';
 
@@ -89,6 +89,8 @@ function WeatherPlace() {
 
 function CalendarSection() {
   const prefs = usePrefsStore();
+  // The schedule on a phone-sized window while none was chosen, as the calendar opens there.
+  const opening = useOpeningView();
   const workDays = useWorkDays();
   const server = useSettingsStore(selectServer);
   const [busy, setBusy] = useState(false);
@@ -114,7 +116,7 @@ function CalendarSection() {
   return (
     <Section title={t('Calendar')} info={CALENDAR_INFO.map(sentence => t(sentence)).join(' ')} id={CALENDAR_SETTINGS_SECTION}>
       <div className={settings.block}>
-        <SelectField<CalendarView> label={t('View on opening')} value={prefs.view} onChange={view => savePrefs({ view })} options={VIEWS.map(view => ({ value: view, label: VIEW_NAMES[view] }))} />
+        <SelectField<CalendarView> label={t('View on opening')} value={opening} onChange={view => savePrefs({ view })} options={VIEWS.map(view => ({ value: view, label: VIEW_NAMES[view] }))} />
         {/* Three choices, segmented (DESIGN), as on the phone. */}
         <p className="t-meta-strong">{t('The week starts on')}</p>
         <Segmented

@@ -10,18 +10,28 @@ import { contactName } from '@unlease/contacts/services/names';
 import { useContactsStore } from '@contacts/app/store/library';
 import { EmptyState } from '@shared/ui/components/EmptyState';
 import { OutlinedBox } from '@shared/ui/components/Outline';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { useNow } from '../../app/hooks/useToday';
 import styles from '../calendar.module.css';
-import { BirthdayDetails } from '../features/LayerDetails';
+import { BirthdayDetails, PhoneBirthday } from '../features/LayerDetails';
 
 export function BirthdayScreen({ id }: { id: string }) {
   const { today } = useNow();
+  // A phone-sized window draws the phone's page.
+  const narrow = useMedia(NARROW);
   const contact = useContactsStore(s => resolveContact(s.contacts, id));
   const next = contact ? birthdaysIn([contact], today, addDays(today, 367))[0] : undefined;
   if (!contact || !next) {
     return (
       <div className={`${styles.screen} ${styles.narrowScreen}`}>
         <EmptyState scene="reminders" as="h1" title={t('No birthday')} text={t('This contact has no birthday, or no longer exists.')} />
+      </div>
+    );
+  }
+  if (narrow) {
+    return (
+      <div className={`${styles.screen} ${styles.narrowScreen}`}>
+        <PhoneBirthday contactId={contact.id} day={next.day} />
       </div>
     );
   }

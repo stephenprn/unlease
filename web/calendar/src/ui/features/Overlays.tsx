@@ -35,6 +35,7 @@ import { kindOf, LAYER_COLORS, useColorOf } from '../../app/hooks/useItems';
 import { useNow } from '../../app/hooks/useToday';
 import { mentionWords } from '../../app/names';
 import { addEvent } from '../../app/store/actions';
+import { QuickAddSheet } from './QuickAddSheet';
 import { closePeek, closeQuick, handDraft, setAskOpen, setQuickTimes, useCalendarUi, type Anchor, type QuickDraft } from '../../app/store/calendarUi';
 import { useCalendarStore } from '../../app/store/library';
 import { usePrefsStore } from '../../app/store/prefs';
@@ -513,11 +514,12 @@ function AskPanel() {
   );
 }
 
-export function CalendarOverlays(_props: { route: Route; pagePath: string }) {
+export function CalendarOverlays({ route }: { route: Route; pagePath: string }) {
   const peek = useCalendarUi(s => s.peek);
   const quick = useCalendarUi(s => s.quick);
   return (
     <>
+      <QuickAddSheet day={route.name === 'agenda' && route.view !== 'today' ? route.day : null} />
       {peek ? <Peek key={peek.key} peekKey={peek.key} anchor={peek.anchor} /> : null}
       {quick ? <Quick key={quick.id} quick={quick} /> : null}
       <ScopeDialog />

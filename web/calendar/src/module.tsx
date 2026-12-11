@@ -18,11 +18,12 @@ import { CALENDAR_ADMIN_SECTIONS } from './admin';
 import { refreshNotifications } from './app/push';
 import { isCalendarFile } from './app/importFiles';
 import { binnedEvents, emptyBin, eraseCalendar } from './app/store/actions';
-import { closePeek, closeQuick, setImportFiles, useCalendarUi } from './app/store/calendarUi';
+import { closePeek, closeQuick, setFewWords, setImportFiles, useCalendarUi } from './app/store/calendarUi';
 import { useCalendarStore } from './app/store/library';
-import { usePrefsStore } from './app/store/prefs';
+import { openingView } from './app/store/prefs';
 import { calendarData } from './data';
 import { calendarBackTo, CalendarBottomBar, CalendarHeaderActions, CalendarNav, CalendarNavFoot, calendarOpened, calendarPathOf, CalendarScreens, calendarStillThere, quickAdd, useCalendarTitle } from './ui/CalendarShell';
+import { CalendarHeaderCover, useCalendarHeadOn } from './ui/features/CalendarHead';
 import { CalendarOverlays } from './ui/features/Overlays';
 import { CALENDAR_SETTINGS } from './ui/features/settings/CalendarSettings';
 import { CALENDAR_SPOT_KINDS } from './ui/features/spotlight/kinds';
@@ -33,7 +34,7 @@ import { CALENDAR_ROUTES, HOME, parseCalendarRoute, paths } from './ui/routes';
 /** The view and day on screen, when the calendar is. */
 function shown(route: Route): { view: CalendarView; day: string } | null {
   if (route.name !== 'agenda') return null;
-  return { view: route.view ?? usePrefsStore.getState().view, day: route.day ?? instantToDay(Date.now()) };
+  return { view: route.view ?? openingView(), day: route.day ?? instantToDay(Date.now()) };
 }
 
 const VIEW_OF_KEY = Object.fromEntries(Object.entries(VIEW_KEYS).map(([view, key]) => [key, view as CalendarView]));
@@ -79,6 +80,7 @@ export const calendarModule: AppModule = {
   onPageChange: () => {
     closePeek();
     closeQuick();
+    setFewWords(null);
   },
   Overlays: CalendarOverlays,
 
@@ -87,13 +89,16 @@ export const calendarModule: AppModule = {
   // Its foot's « Importer un agenda » is the chosen row on Réglages' import page.
   navMarks: ['import'],
   HeaderActions: CalendarHeaderActions,
+  // On a phone-sized window the calendar wears the phone's head over the search strip (its search button brings the strip back).
+  HeaderCover: CalendarHeaderCover,
+  useHeaderCovered: useCalendarHeadOn,
   BottomBar: CalendarBottomBar,
   searchHome: HOME,
 
   spotKinds: CALENDAR_SPOT_KINDS,
   commands: [
     { title: tx('Create an event'), icon: 'plus', key: 'c', run: () => navigate(paths.newEvent()) },
-    { title: tx('Today'), icon: 'calendar', key: 't', run: () => navigate(paths.view(usePrefsStore.getState().view, instantToDay(Date.now()))) },
+    { title: tx('Today'), icon: 'calendar', key: 't', run: () => navigate(paths.view(openingView(), instantToDay(Date.now()))) },
     { title: tx('Import a calendar'), icon: 'download', run: () => navigate(shellPaths.importer) },
     { title: tx('Export my calendar'), icon: 'upload', run: exportCalendar },
     { title: tx('Other calendars'), icon: 'calendar', run: () => navigate(paths.feeds) },

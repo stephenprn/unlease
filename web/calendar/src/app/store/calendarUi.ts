@@ -45,9 +45,13 @@ export interface CalendarUiState {
   /** Calendar files given anywhere (dropped on Agenda): the import reads them at once. */
   readonly importFiles: readonly File[] | null;
   readonly askOpen: boolean;
+  /** « Ajouter en quelques mots » open on a phone-sized window (the pebble's menu), with the words it opens with. */
+  readonly fewWords: string | null;
+  /** The calendar's head stepped aside for the search strip (its search button pressed), on a phone-sized window. */
+  readonly searching: boolean;
 }
 
-const INITIAL: CalendarUiState = { peek: null, quick: null, handed: null, scopeAsk: null, importFiles: null, askOpen: false };
+const INITIAL: CalendarUiState = { peek: null, quick: null, handed: null, scopeAsk: null, importFiles: null, askOpen: false, fewWords: null, searching: false };
 
 let quickOpenings = 0;
 
@@ -68,6 +72,9 @@ export const closeQuick = (): void => useCalendarUi.setState({ quick: null });
 export const handDraft = (draft: EventDraft | null): void => useCalendarUi.setState({ handed: draft });
 export const setImportFiles = (importFiles: readonly File[] | null): void => useCalendarUi.setState({ importFiles });
 export const setAskOpen = (askOpen: boolean): void => useCalendarUi.setState({ askOpen });
+/** « Ajouter en quelques mots » as the phone's sheet, opened with these words (none from the pebble), or closed (null). */
+export const setFewWords = (fewWords: string | null): void => useCalendarUi.setState({ fewWords });
+export const setSearching = (searching: boolean): void => useCalendarUi.setState({ searching });
 
 /** Asks which events of a series a change is for; null when the person cancels. */
 export function askScope(title: string): Promise<EditScope | null> {

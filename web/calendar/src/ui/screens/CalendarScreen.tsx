@@ -2,29 +2,31 @@
  * The calendar: its bar (« Aujourd'hui », the arrows, the period's title, the view, Claude, the day's
  * note) over the view the address names (`/agenda/week/2026-11-02`), or the one chosen last and today
  * for `/agenda`; « Ma journée » (`/agenda/today`), the day at a glance, under the same bar with
- * nothing to turn. With words in the search box, the events found instead.
+ * nothing to turn. With words in the search box, the events found instead. On a phone-sized window,
+ * the phone's: no bar (its head is `CalendarHead`, over the search strip), the schedule while no view
+ * was chosen, a swipe across turning the period.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { t, tc } from '@unlease/core/i18n';
 import { isPeriodView, PERIOD_VIEWS, VIEW_NAMES, stepDay, viewDays, viewTitle, type CalendarView } from '@unlease/calendar/services/eventText';
-import { addDays, monthGrid, partsOf, startOfMonth } from '@unlease/calendar/services/time';
+import { addDays, monthGrid, startOfMonth } from '@unlease/calendar/services/time';
 
 import { useQuery } from '@shared/app/store/search';
 import { selectServer, selectServerApps, useSettingsStore } from '@shared/app/store/settings';
 import { useServerSettingsStore } from '@shared/app/store/serverSettings';
 import { Button } from '@shared/ui/components/Button';
-import controls from '@shared/ui/components/controls.module.css';
 import { Icon } from '@shared/ui/components/Icon';
-import { IconButton, pebbleUnder } from '@shared/ui/components/IconButton';
+import { IconButton } from '@shared/ui/components/IconButton';
 import { Popover } from '@shared/ui/components/Popover';
 import { Segmented } from '@shared/ui/components/Segmented';
 import { DOCKED, NARROW, useMedia } from '@shared/ui/useMedia';
+import { SyncNotice } from '@shared/ui/navigation/Header';
 import { navigate } from '@shared/ui/router';
 import { useItems } from '../../app/hooks/useItems';
 import { useNow } from '../../app/hooks/useToday';
-import { setAskOpen } from '../../app/store/calendarUi';
-import { savePrefs, usePrefsStore, useShownWeekdays } from '../../app/store/prefs';
+import { closeQuick, setAskOpen } from '../../app/store/calendarUi';
+import { savePrefs, useOpeningView, usePrefsStore, useShownWeekdays } from '../../app/store/prefs';
 import styles from '../calendar.module.css';
 import { paths } from '../routes';
 import { openDailyNote } from '../features/dailyNote';
@@ -35,6 +37,7 @@ import { ScheduleView } from '../views/ScheduleView';
 import { TimeGrid } from '../views/TimeGrid';
 import { TodayView } from '../views/TodayView';
 import { YearView } from '../views/YearView';
+import { useSwipe } from '../views/swipe';
 import { SearchResults } from './SearchResults';
 
 /** Where the bar holds the six views as a segmented track: a wide window, beside the docked navigation. */
@@ -56,21 +59,6 @@ function range(view: CalendarView, day: string, weekStart: number, weekdays: rea
       return { from: days[0]!, to: addDays(days[days.length - 1]!, 1) };
     }
   }
-}
-
-/**
- * « Aujourd'hui » on a phone-sized window: today's number on Onde's day page (`datePage`, the phone's
- * too), as a calendar's own icon reads it, never the calendar's glyph (« Agenda »'s, in the navigation).
- */
-function TodayJump({ today, onJump }: { today: string; onJump: () => void }) {
-  return (
-    <button type="button" className={controls.iconButton} {...pebbleUnder(0)} aria-label={t('Today')} data-tip={t('Today (T)')} onClick={onJump}>
-      <span className={styles.todayMark} aria-hidden="true">
-        <Icon name="datePage" size={24} />
-        <span className="tabular">{partsOf(today).day}</span>
-      </span>
-    </button>
-  );
 }
 
 /**
@@ -128,7 +116,8 @@ export function stepView(view: CalendarView, day: string, direction: 1 | -1): vo
 export function CalendarScreen({ view: asked, day: dayAsked }: { view: CalendarView | null; day: string | null }) {
   const { now, today } = useNow();
   const prefs = usePrefsStore();
-  const view = asked ?? prefs.view;
+  const opening = useOpeningView();
+  const view = asked ?? opening;
   // « Ma journée » is today's, whatever the address says.
   const isToday = view === 'today';
   const day = isToday ? today : (dayAsked ?? today);
@@ -143,8 +132,12 @@ export function CalendarScreen({ view: asked, day: dayAsked }: { view: CalendarV
   const days = useMemo(() => viewDays(view, day, prefs.weekStart, weekdays), [view, day, prefs.weekStart, weekdays]);
   // The six views side by side where the bar has room for them, else in a menu.
   const wide = useMedia(WIDE_BAR);
-  // On a phone-sized window the title stands on its own line over the bar's tools: it comes first for the keyboard too.
+  // On a phone-sized window the phone's head (`CalendarHead`) stands over the view instead of this bar; a swipe across turns the period.
   const narrow = useMedia(NARROW);
+  const swipe = useSwipe(narrow && !isToday && view !== 'schedule' ? direction => {
+    closeQuick();
+    stepView(view, day, direction);
+  } : null);
 
   // The view chosen last opens next time; the calendar's last is where the navigation's « Agenda » leads.
   useEffect(() => {
@@ -161,40 +154,39 @@ export function CalendarScreen({ view: asked, day: dayAsked }: { view: CalendarV
   const viewChoices = PERIOD_VIEWS.map(each => ({ value: each as CalendarView, label: VIEW_NAMES[each] }));
   const periodTitle = <PeriodTitle title={viewTitle(view, showMonth, prefs.weekStart, weekdays)} view={view} day={day} today={today} days={days} weekStart={prefs.weekStart} />;
   return (
-    <div className={styles.calendar}>
-      <div className={styles.toolbar} role="toolbar" aria-label={t('Period shown')}>
-        <div className={styles.toolbarStart}>
-          {narrow ? periodTitle : null}
-          {isToday ? null : (
-            <>
-              <Button kind="outlined" className={styles.todayButton} onClick={() => navigate(paths.view(view, today), { replace: true })} title={t('Today (T)')}>
-                {t('Today')}
-              </Button>
-              <span className={styles.todayIcon}>
-                <TodayJump today={today} onJump={() => navigate(paths.view(view, today), { replace: true })} />
+    <div className={styles.calendar} {...swipe}>
+      {narrow ? <SyncNotice /> : null}
+      {narrow ? null : (
+        <div className={styles.toolbar} role="toolbar" aria-label={t('Period shown')}>
+          <div className={styles.toolbarStart}>
+            {isToday ? null : (
+              <>
+                <Button kind="outlined" className={styles.todayButton} onClick={() => navigate(paths.view(view, today), { replace: true })} title={t('Today (T)')}>
+                  {t('Today')}
+                </Button>
+                <span className={styles.stepBack}>
+                  <IconButton icon="chevronRight" label={t('Previous period')} shortcut="K" shape={1} onClick={() => stepView(view, day, -1)} />
+                </span>
+                <IconButton icon="chevronRight" label={t('Next period')} shortcut="J" shape={2} onClick={() => stepView(view, day, 1)} />
+              </>
+            )}
+            {periodTitle}
+          </div>
+          <div className={styles.toolbarEnd}>
+            {view === 'day' && pages ? <IconButton icon="pagePlus" label={t('Today’s note')} shape={3} onClick={() => void openDailyNote(day)} /> : null}
+            {ask ? <IconButton icon="sparkle" label={t('Ask Claude')} hasPopup="dialog" shape={1} onClick={() => setAskOpen(true)} /> : null}
+            {wide ? (
+              <div className={styles.viewSwitch}>
+                <Segmented options={viewChoices} value={view} label={tc('layout', 'View')} onChange={next => navigate(paths.view(next, day))} />
+              </div>
+            ) : (
+              <span className={styles.viewMenu}>
+                <ChoiceField value={view} choices={viewChoices} label={tc('layout', 'View')} shown={isToday ? VIEW_NAMES.today : undefined} onChange={next => navigate(paths.view(next, day))} />
               </span>
-              <span className={styles.stepBack}>
-                <IconButton icon="chevronRight" label={t('Previous period')} shortcut="K" shape={1} onClick={() => stepView(view, day, -1)} />
-              </span>
-              <IconButton icon="chevronRight" label={t('Next period')} shortcut="J" shape={2} onClick={() => stepView(view, day, 1)} />
-            </>
-          )}
-          {narrow ? null : periodTitle}
+            )}
+          </div>
         </div>
-        <div className={styles.toolbarEnd}>
-          {view === 'day' && pages ? <IconButton icon="pagePlus" label={t('Today’s note')} shape={3} onClick={() => void openDailyNote(day)} /> : null}
-          {ask ? <IconButton icon="sparkle" label={t('Ask Claude')} hasPopup="dialog" shape={1} onClick={() => setAskOpen(true)} /> : null}
-          {wide ? (
-            <div className={styles.viewSwitch}>
-              <Segmented options={viewChoices} value={view} label={tc('layout', 'View')} onChange={next => navigate(paths.view(next, day))} />
-            </div>
-          ) : (
-            <span className={styles.viewMenu}>
-              <ChoiceField value={view} choices={viewChoices} label={tc('layout', 'View')} shown={isToday ? VIEW_NAMES.today : undefined} onChange={next => navigate(paths.view(next, day))} />
-            </span>
-          )}
-        </div>
-      </div>
+      )}
       {isToday ? (
         <TodayView today={today} now={now} />
       ) : view === 'month' ? (
