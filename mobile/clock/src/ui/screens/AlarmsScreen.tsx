@@ -186,9 +186,11 @@ function AlarmsTab({ navigation, bottom, active }: { readonly navigation: HomeNa
  * chosen fades through from 0.98 just behind it (150, decelerate): Material's fade through. A place
  * hidden takes no touch and TalkBack never reaches it. Reduce Motion: a cut.
  */
-function Place({ shown, still, children }: { readonly shown: boolean; readonly still: boolean; readonly children: React.ReactNode }) {
+function Place({ shown, still, arriving, children }: { readonly shown: boolean; readonly still: boolean; readonly arriving: boolean; readonly children: React.ReactNode }) {
   const styles = useThemedStyles(makeStyles);
-  const fade = useSharedValue(shown ? 1 : 0);
+  // The place the screen opens on is there at once; one chosen for the first time comes in as every
+  // later choice does, never drawn whole over the place leaving.
+  const fade = useSharedValue(shown && !arriving ? 1 : 0);
   useEffect(() => {
     if (still) fade.value = shown ? 1 : 0;
     else fade.value = shown ? withDelay(PLACE_OVERLAP, withTiming(1, { duration: duration.short, easing: decelerate })) : withTiming(0, { duration: PLACE_OUT, easing: accelerate });
@@ -227,6 +229,11 @@ export function AlarmsScreen({ navigation, route }: ScreenProps<'Alarms'>) {
   // The places shown once stay (`Place`); the others wait until they are first chosen.
   const seen = useRef(new Set<ClockTab>());
   seen.current.add(tab);
+  // Drawn once: a place mounted from then on was chosen, and fades in (`Place`).
+  const drawn = useRef(false);
+  useEffect(() => {
+    drawn.current = true;
+  }, []);
 
   // A timer starting to ring brings its place forward.
   const ringing = runs.filter(run => run.state === 'ringing').map(run => run.id).join(',');
@@ -269,24 +276,24 @@ export function AlarmsScreen({ navigation, route }: ScreenProps<'Alarms'>) {
       <Ground />
       <View style={styles.places}>
       {seen.current.has('alarms') ? (
-        <Place shown={tab === 'alarms'} still={still}>
+        <Place shown={tab === 'alarms'} still={still} arriving={drawn.current}>
           <AlarmsTab navigation={navigation} bottom={bottom} active={tab === 'alarms'} />
         </Place>
       ) : null}
       {seen.current.has('timers') ? (
-        <Place shown={tab === 'timers'} still={still}>
+        <Place shown={tab === 'timers'} still={still} arriving={drawn.current}>
           <TabHead title={tabName('timers')} onMenu={() => setDrawerOpen(true)} />
           <TimersTab bottom={bottom} active={tab === 'timers'} onOpen={id => navigation.navigate('Timer', { id })} />
         </Place>
       ) : null}
       {seen.current.has('stopwatch') ? (
-        <Place shown={tab === 'stopwatch'} still={still}>
+        <Place shown={tab === 'stopwatch'} still={still} arriving={drawn.current}>
           <TabHead title={tabName('stopwatch')} onMenu={() => setDrawerOpen(true)} />
           <StopwatchTab bottom={0} active={tab === 'stopwatch'} />
         </Place>
       ) : null}
       {seen.current.has('world') ? (
-        <Place shown={tab === 'world'} still={still}>
+        <Place shown={tab === 'world'} still={still} arriving={drawn.current}>
           <TabHead title={tabName('world')} onMenu={() => setDrawerOpen(true)} />
           <WorldTab bottom={bottom} active={tab === 'world'} onOpen={setCity} />
         </Place>

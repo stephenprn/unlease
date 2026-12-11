@@ -25,6 +25,10 @@ All notable changes to Unlease are written here: the server and every app share 
 
 - **Breaking:** Wallet is gone: its Android app, its web app (`/wallet`) and its part of the server are no longer built, and the suite is seven apps. If you kept cards or papers in it, do this **before updating the server**, with Wallet 0.5.0: copy out what you want to keep (a card's number, a paper's or a document's scans, shared or downloaded from its page), since no app opens them afterwards; then erase it all with « Effacer des données » in Wallet's Réglages and let it sync, so no card, paper or file is left behind; then uninstall its Android app and remove its web app from the browsers that installed it. After the update the server answers none of Wallet's routes and the launcher no longer lists it. What you did not erase is not deleted: its records stay in the database and in your backups, its sealed files on the disk, in Seafile (`Wallet/`) and in S3, sealed as they were and read by nothing; only a server put back on 0.5.0 ([docs/UPGRADING.md](docs/UPGRADING.md#going-back)) shows them again.
 
+### Fixed
+
+- Clock on Android: the first time you open the stopwatch, its dial no longer slides down into place, and a place opened for the first time fades in as it does every later time instead of appearing over the one you left.
+
 ## [0.5.0] - 2026-12-07
 
 ### Added

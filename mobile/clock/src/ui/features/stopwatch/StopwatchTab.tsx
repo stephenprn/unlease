@@ -7,7 +7,7 @@
  * counts on with the app closed, its notification and its widget showing it. A new lap slides in from
  * the time (250 decelerate; Reduce Motion: it appears).
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, Keyframe, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -92,16 +92,20 @@ export function StopwatchTab({ bottom, active }: Props) {
 
   // With laps, the dial gives them room: it shrinks and rises from the screen's heart to the top, both
   // one state change (300, standard); reset, it comes back. Alone, the face is lowered to the middle of
-  // the room it has (measured), never laid out anew, so nothing jumps.
+  // the room it has (measured), never laid out anew, so nothing jumps. Until that room is first
+  // measured the face is not shown, and it then stands in its place at once: it never slides down to it.
   const scale = useSharedValue(hasLaps ? WITH_LAPS : 1);
   const [stage, setStage] = useState(0);
+  const measured = stage > 0;
   const lowered = hasLaps ? 0 : Math.max(0, (stage - (dial + FACE_ROOM)) / 2 - 24);
   const lower = useSharedValue(lowered);
+  const placed = useRef(false);
   useEffect(() => {
     const to = hasLaps ? WITH_LAPS : 1;
     scale.value = still ? to : withTiming(to, { duration: duration.long, easing: standard });
-    lower.value = still ? lowered : withTiming(lowered, { duration: duration.long, easing: standard });
-  }, [hasLaps, lowered, still, scale, lower]);
+    lower.value = still || !placed.current ? lowered : withTiming(lowered, { duration: duration.long, easing: standard });
+    if (measured) placed.current = true;
+  }, [hasLaps, lowered, measured, still, scale, lower]);
   const frame = useAnimatedStyle(() => ({ width: dial, height: dial * scale.value }));
   const shrink = useAnimatedStyle(() => ({ transform: [{ translateY: -(dial * (1 - scale.value)) / 2 }, { scale: scale.value }] }));
   const face = useAnimatedStyle(() => ({ transform: [{ translateY: lower.value }] }));
@@ -124,7 +128,7 @@ export function StopwatchTab({ bottom, active }: Props) {
   return (
     <View style={styles.fill}>
       <View style={styles.fill} onLayout={event => setStage(event.nativeEvent.layout.height)}>
-        <Animated.View style={[styles.face, face]} accessible accessibilityRole="timer" accessibilityLabel={reset ? t('Stopwatch at zero') : stopwatchSentence(total)}>
+        <Animated.View style={[styles.face, face, !measured && styles.unplaced]} accessible accessibilityRole="timer" accessibilityLabel={reset ? t('Stopwatch at zero') : stopwatchSentence(total)}>
           <Animated.View style={frame}>
             <Animated.View style={shrink}>
               <StopwatchDial size={dial} watch={watch} active={active}>
@@ -177,6 +181,7 @@ function makeStyles(theme: Theme) {
   return StyleSheet.create({
     fill: { flex: 1 },
     face: { alignItems: 'center', paddingTop: 12, paddingBottom: 16, paddingHorizontal: 16 },
+    unplaced: { opacity: 0 },
     figure: { flexDirection: 'row', alignItems: 'baseline' },
     main: { fontFamily: fontFamily(theme, 'SemiBold'), fontSize: 64, lineHeight: 74, letterSpacing: -1.5, color: theme.color.ink, fontVariant: ['tabular-nums'] },
     mainLong: { fontSize: 52, lineHeight: 62, letterSpacing: -1 },
