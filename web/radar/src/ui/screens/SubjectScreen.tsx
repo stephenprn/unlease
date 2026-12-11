@@ -11,12 +11,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { t, tc } from '@unlease/core/i18n';
-import { formatRelative } from '@unlease/core/services/format';
+import { formatRelative, formatReminder } from '@unlease/core/services/format';
 import { noResults, searchSummary } from '@unlease/core/services/searchWords';
 import type { Briefing } from '@unlease/radar/models/briefing';
 import type { Subject } from '@unlease/radar/models/subject';
 import { briefingWhen } from '@unlease/radar/services/days';
-import { isOver, refreshPending, ringHour } from '@unlease/radar/services/schedule';
+import { isOver, nextSearchAt, refreshPending, ringHour } from '@unlease/radar/services/schedule';
 import { searchRadar } from '@unlease/radar/services/search';
 import { subjectStates, type SubjectState } from '@unlease/radar/services/subjects';
 import { followWords, searchError } from '@unlease/radar/services/words';
@@ -33,6 +33,7 @@ import { Icon } from '@shared/ui/components/Icon';
 import { IconButton } from '@shared/ui/components/IconButton';
 import { Menu, type MenuItem } from '@shared/ui/components/Menu';
 import { OutlinedBox } from '@shared/ui/components/Outline';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { Link, navigate } from '@shared/ui/router';
 import { markRead, refreshSubject, setNotify, setPaused, setSubjectEmoji, trashSubject } from '../../app/store/actions';
 import { useRadarStore } from '../../app/store/library';
@@ -76,8 +77,13 @@ function Chips({ states, shown }: { states: readonly SubjectState[]; shown: stri
   );
 }
 
-/** What the last search came to, in one line under the subject's name, when it is news: searching, failed, or nothing new. */
+/**
+ * What the last search came to, in one line under the subject's name: searching, failed, or nothing new
+ * (on a phone-sized window, as on the phone, also when it was last searched and when it is searched next).
+ */
 function StatusLine({ subject, briefings, now, onRetry }: { subject: Subject; briefings: readonly Briefing[]; now: number; onRetry: () => void }) {
+  const narrow = useMedia(NARROW);
+  const settings = useRadarStore(s => s.settings);
   if (refreshPending(subject)) {
     return (
       <p className={`${styles.status} t-meta`} role="status">
@@ -97,9 +103,22 @@ function StatusLine({ subject, briefings, now, onRetry }: { subject: Subject; br
       </p>
     );
   }
-  // At rest, the head's line says it all: only a search that found nothing new since the summary shown says so.
   const latest = briefings[0];
-  if (subject.checkedAt === null || !latest || subject.checkedAt <= latest.at + 60_000) return null;
+  const nothingNew = subject.checkedAt !== null && !!latest && subject.checkedAt > latest.at + 60_000;
+  // On a phone-sized window, as on the phone: when it was last searched and when it is searched next, at rest too.
+  if (narrow) {
+    const parts: string[] = [];
+    if (subject.checkedAt !== null) parts.push(nothingNew ? t('Checked {when}: nothing new since the last summary', { when: formatRelative(subject.checkedAt, now) }) : t('Checked {when}', { when: formatRelative(subject.checkedAt, now) }));
+    const next = nextSearchAt(subject, settings, now);
+    if (next !== null && next > now) parts.push(t('next search {when}', { when: formatReminder(next, now).toLowerCase() }));
+    return parts.length > 0 ? (
+      <p className={`${styles.status} t-meta`} role="status">
+        {parts.join(' · ')}
+      </p>
+    ) : null;
+  }
+  // At rest, the head's line says it all: only a search that found nothing new since the summary shown says so.
+  if (!nothingNew || subject.checkedAt === null) return null;
   return (
     <p className={`${styles.status} t-meta`} role="status">
       {t('Checked {when}: nothing new since the last summary', { when: formatRelative(subject.checkedAt, now) })}

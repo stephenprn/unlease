@@ -10,6 +10,7 @@ import { t } from '@unlease/core/i18n';
 import { subjectStates } from '@unlease/radar/services/subjects';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
+import { useQuery } from '@shared/app/store/search';
 import { FabMenu } from '@shared/ui/components/FabMenu';
 import { Icon } from '@shared/ui/components/Icon';
 import { useLeaving } from '@shared/ui/components/presence';
@@ -138,9 +139,10 @@ export function RadarHeaderActions({ route }: { route: Route }) {
   );
 }
 
-/** A phone-sized window's pebble on Radar's places, floating at their foot: it follows a subject. */
+/** A phone-sized window's pebble on Radar's places, floating at their foot: it follows a subject; it steps aside while a search is typed, as on the phone. */
 export function RadarBottomBar({ route }: { route: Route; enter: Arrival | null }) {
-  return <FabMenu actions={[{ icon: 'plus', label: t('Follow a subject'), run: openNewSubject }]} visible={isRadarPlace(route)} />;
+  const searching = useQuery().trim().length > 0;
+  return <FabMenu actions={[{ icon: 'plus', label: t('Follow a subject'), run: openNewSubject }]} visible={isRadarPlace(route) && !searching} />;
 }
 
 const EXIT_MS = 340;

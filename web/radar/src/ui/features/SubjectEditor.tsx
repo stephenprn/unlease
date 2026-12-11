@@ -1,5 +1,6 @@
 /**
- * A subject's form, over the page it was opened from (a sheet on a phone-sized window): what to
+ * A subject's form, over the page it was opened from (a whole page on a phone-sized window, as the
+ * phone's full-screen form, its bin left to the subject's menu): what to
  * follow, how often Claude searches it (what that costs a month, once the server says which model it
  * runs), whether its news rings and at what hour (the default one, or its own), and the last day it
  * is followed. A new subject is searched at once; leaving with changes asks first.
@@ -27,6 +28,7 @@ import { TextField } from '@shared/ui/components/TextField';
 import { useForm } from '@shared/ui/components/useForm';
 import { useUnsaved } from '@shared/ui/components/useUnsaved';
 import { navigate } from '@shared/ui/router';
+import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { createSubject, saveSubject, trashSubject, type SubjectDraft } from '../../app/store/actions';
 import { useRadarStore } from '../../app/store/library';
 import { HOME, paths } from '../routes';
@@ -59,6 +61,7 @@ function ToggleRow({ title, meta, on, onChange }: { title: string; meta: string;
 
 export function SubjectEditor({ id, closing, under, onClose }: { id: string | null; closing: boolean; under: string; onClose: () => void }) {
   const titleId = useId();
+  const narrow = useMedia(NARROW);
   const subject = useRadarStore(state => (id ? state.subjects[id] : undefined));
   const defaultHour = useRadarStore(state => state.settings.notifyAt);
   const model = useServerSettingsStore(state => state.settings?.analysis.model);
@@ -124,16 +127,17 @@ export function SubjectEditor({ id, closing, under, onClose }: { id: string | nu
   const hourOptions = [{ value: DEFAULT_HOUR, label: t('The default hour ({hour})', { hour: defaultHour }) }, ...HALF_HOURS.map(hour => ({ value: hour, label: hour }))];
   return (
     <>
-      <Layer open={!closing} onDismiss={cancel} routed labelledBy={titleId}>
+      <Layer open={!closing} onDismiss={cancel} routed labelledBy={titleId} full={narrow}>
         <DialogFrame
           title={subject ? t('Edit the subject') : t('Follow a subject')}
           titleId={titleId}
           onClose={cancel}
+          page={narrow}
           className={styles.editor}
           onSubmit={form.onSubmit(save)}
           foot={
             <>
-              {subject ? (
+              {subject && !narrow ? (
                 <Button kind="dangerText" icon="trash" className={styles.footStart} onClick={bin}>
                   {t('Move to bin')}
                 </Button>

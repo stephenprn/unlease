@@ -42,19 +42,19 @@ export function BinScreen() {
       <PageHead title={t('Bin')} action={binned.length > 0 ? { icon: 'broom', label: t('Empty the bin'), onClick: () => setAsking('all') } : undefined} />
       {binned.length > 0 ? (
         <>
-          <p className="t-meta">{t('Subjects in the bin are deleted after {days} days, with their summaries.', { days: TRASH_RETENTION_DAYS })}</p>
+          <p className={`${styles.binNotice} t-meta`}>{t('Subjects in the bin are deleted after {days} days, with their summaries.', { days: TRASH_RETENTION_DAYS })}</p>
           <ul className={styles.binList}>
             {binned.map(subject => (
               <li key={subject.id} className={`${styles.binRow} paper`}>
                 <SubjectMark subject={subject} size={24} />
-                <span className={styles.resultText}>
+                <span className={`${styles.resultText} ${styles.binText}`}>
                   <span className="t-body-strong">{subject.title}</span>
                   <span className="t-meta">{t('Binned {when}', { when: formatRelative(subject.trashedAt ?? now, now) })}</span>
                 </span>
                 <Button kind="tonal" small icon="restore" onClick={() => showUndo(t('Subject restored'), restoreSubject(subject.id))}>
                   {t('Restore')}
                 </Button>
-                <IconButton icon="trash" label={t('Delete for good')} onClick={() => setAsking(subject.id)} />
+                <IconButton icon="trash" label={t('Delete for good')} shape={2} onClick={() => setAsking(subject.id)} />
               </li>
             ))}
           </ul>

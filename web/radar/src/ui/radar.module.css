@@ -811,6 +811,18 @@
   --frame-width: min(520px, 100vw - 32px);
 }
 
+/* A whole page under 720px, as the phone's full-screen form: the window's width, its actions at the screen's foot. */
+@media (max-width: 719px) {
+  .editor {
+    --frame-width: 100%;
+    height: 100%;
+  }
+
+  .editor > :last-child {
+    margin-top: auto;
+  }
+}
+
 .footStart {
   margin-right: auto;
 }
@@ -974,4 +986,231 @@
   align-items: center;
   gap: 8px;
   color: var(--ink-muted);
+}
+
+/* ── a phone-sized window: the Android app's measures ───────────────────── */
+
+/*
+ * Under 720px the home reads as the phone's (mobile/radar HomeScreen, BriefingView): the subject's
+ * head 24 from the screen's edge, its title, how it is followed, then « Actualiser » and ⋮ under them;
+ * the briefing's panel 12 from the edge, 16 inside; a claim's sources as their own row of numbers
+ * under it, each a finger's size; the dates and the sources at the phone's heights.
+ */
+@media (max-width: 719px) {
+  .screen {
+    gap: 12px;
+  }
+
+  /* The phone's chips are paper whole. */
+  .chip:not([aria-current='page']) {
+    background: var(--paper);
+  }
+
+  .chip:not([aria-current='page']):active {
+    background: color-mix(in srgb, var(--ink) 10%, var(--paper));
+  }
+
+  .subjectHead {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    padding: 8px 12px 0;
+  }
+
+  .subjectTitleRow {
+    gap: 4px;
+    margin-left: -8px;
+  }
+
+  .headEmoji {
+    margin-left: 0;
+  }
+
+  .headEmojiChar {
+    font-size: 28px;
+  }
+
+  .subjectTitle {
+    flex: 1;
+    min-width: 0;
+    padding-top: 4px;
+    text-wrap: pretty;
+  }
+
+  .subjectActions {
+    margin-top: 10px;
+  }
+
+  .status {
+    min-height: 0;
+    margin: 0 12px;
+  }
+
+  .notice {
+    margin: 0;
+  }
+
+  .sheet {
+    padding: 16px;
+  }
+
+  .briefingWhen {
+    margin-bottom: 10px;
+  }
+
+  .headline {
+    margin-bottom: 10px;
+  }
+
+  /* A claim's sources: their own row under it, 24 each, 6 apart. */
+  .cites {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+    white-space: normal;
+  }
+
+  .cite {
+    min-width: 24px;
+    height: 24px;
+    margin: 0;
+    padding: 0 6px;
+    font-size: 12px;
+    vertical-align: baseline;
+  }
+
+  .cite::after {
+    inset: -10px -3px;
+  }
+
+  .part {
+    margin-top: 20px;
+  }
+
+  .dates {
+    gap: 6px;
+  }
+
+  .date {
+    min-height: 56px;
+    padding: 0 4px 0 12px;
+    background: var(--paper-high);
+  }
+
+  .dateAdd {
+    min-height: 44px;
+  }
+
+  .sources {
+    gap: 6px;
+  }
+
+  .source {
+    padding: 8px;
+  }
+
+  .sourceNumber {
+    min-width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+
+  /* « Plus tôt »: its title on the panel's words, each row the day over two lines of its headline. */
+  .earlier {
+    margin-top: 8px;
+  }
+
+  .earlier > .partTitle {
+    margin: 0 16px 4px;
+  }
+
+  .earlierList {
+    gap: 4px;
+  }
+
+  .earlierSummary {
+    min-height: 56px;
+    padding: 8px 12px;
+    align-items: center;
+  }
+
+  .earlierHeadline {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .earlierItem[open] {
+    background: var(--paper);
+  }
+
+  .earlierBody {
+    padding: 0 12px 14px;
+  }
+
+  /* Its row says when already. */
+  .earlierBody .briefingWhen {
+    display: none;
+  }
+}
+
+/* The bin and Réglages under 720px, as the phone's (BinList's cards, Réglages' stepper). */
+@media (max-width: 719px) {
+  /* Once, on the cards' words. */
+  .binNotice {
+    margin: 4px 16px 0;
+  }
+
+  /* A card 6 in from its edge, its mark in a 40 slot, its name and when on one line each. */
+  .binRow {
+    gap: 4px;
+    min-height: 0;
+    padding: 6px;
+  }
+
+  .binRow > .subjectMark {
+    width: 40px;
+    margin: 0 8px 0 10px;
+  }
+
+  .binText {
+    gap: 2px;
+    padding: 8px 0;
+  }
+
+  .binText > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The hour's stepper runs the card's width, the hour between its two ends in body strong. */
+  .stepper {
+    width: auto;
+  }
+
+  .stepperValue {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    font-size: 16px;
+    line-height: 23px;
+    letter-spacing: 0;
+  }
+}
+
+/* Search under 720px, as the phone's: the count on the rows' words, each row 28 from the edge. */
+@media (max-width: 719px) {
+  .resultCount {
+    margin: 0 16px;
+  }
+
+  .result {
+    margin: 0 6px;
+    padding: 8px 10px;
+  }
 }
