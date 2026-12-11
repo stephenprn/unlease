@@ -24,14 +24,18 @@ import type { ReviewChoice } from '@unlease/tasks/services/review';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { showUndo } from '@shared/app/store/ui';
 import { Button } from '@shared/ui/components/Button';
+import { Checkbox } from '@shared/ui/components/Checkbox';
 import { DialogFrame } from '@shared/ui/components/Dialog';
 import { EmptyLine } from '@shared/ui/components/EmptyLine';
 import { Icon } from '@shared/ui/components/Icon';
 import { Layer } from '@shared/ui/components/Layer';
+import { OutlinedBox } from '@shared/ui/components/Outline';
 import { TextField } from '@shared/ui/components/TextField';
+import { dayProgress } from '@unlease/tasks/services/words';
 import { dayOf, decideDay } from '../../app/store/actions';
 import { useTasksStore } from '../../app/store/library';
 import { DayPicker } from './DayPicker';
+import { useNarrow } from './narrow';
 import styles from '../tasks.module.css';
 
 type Kind = 'next' | 'later' | 'list' | 'dropped' | 'done';
@@ -39,6 +43,7 @@ type Kind = 'next' | 'later' | 'list' | 'dropped' | 'done';
 const KIND_NAMES: Readonly<Record<Exclude<Kind, 'next' | 'later'>, string>> = { list: tx('To its list'), dropped: tx('Let go'), done: tx('Done [task]') };
 
 function ChoiceRow({ task, choice, past, today, now, onChoose }: { task: Task; choice: ReviewChoice | null; past: boolean; today: string; now: number; onChoose: (choice: ReviewChoice | null) => void }) {
+  const narrow = useNarrow();
   const [picking, setPicking] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
   const kind: Kind | null = !choice ? null : choice.kind === 'moved' ? (choice.to === addDays(today, 1) || choice.to === today ? 'next' : 'later') : choice.kind;
@@ -54,6 +59,42 @@ function ChoiceRow({ task, choice, past, today, now, onChoose }: { task: Task; c
       {glyph ? <Icon name="calendar" size={18} /> : label}
     </button>
   );
+  const picker = (
+    <DayPicker
+      open={picking}
+      anchor={anchor}
+      day={choice?.kind === 'moved' ? choice.to : null}
+      today={today}
+      now={now}
+      label={t('Another day')}
+      onDismiss={() => setPicking(false)}
+      onPick={day => {
+        setPicking(false);
+        if (day) onChoose({ task: task.id, kind: 'moved', to: day });
+      }}
+    />
+  );
+  if (narrow) {
+    // The phone's card: done after all is its box; the chips say where else it goes, « Un autre jour » in words.
+    const title = task.title || t('Untitled task');
+    return (
+      <li>
+        <OutlinedBox kind="card" className={`${styles.reviewCard} paper`}>
+          <div className={styles.reviewCardHead}>
+            <Checkbox checked={kind === 'done'} recede onToggle={() => pick('done')} label={t('Done after all: {task}', { task: title })} />
+            <span className={`${styles.reviewCardTitle} t-body-strong`}>{title}</span>
+          </div>
+          <div className={styles.choices} role="group" aria-label={t('Where “{task}” goes', { task: title })}>
+            {option('next', past ? t('Today') : t('Tomorrow'), past ? today : addDays(today, 1))}
+            {option('later', laterDay ? dateShown(dateRun(laterDay)!, now) : t('Another day'), undefined, anchor)}
+            {option('list', t('Back to its list'))}
+            {option('dropped', t(KIND_NAMES.dropped))}
+          </div>
+          {picker}
+        </OutlinedBox>
+      </li>
+    );
+  }
   return (
     <li className={styles.reviewRow}>
       <div className={styles.reviewTask}>
@@ -68,19 +109,7 @@ function ChoiceRow({ task, choice, past, today, now, onChoose }: { task: Task; c
         {option('list', t(KIND_NAMES.list))}
         {option('dropped', t(KIND_NAMES.dropped))}
       </div>
-      <DayPicker
-        open={picking}
-        anchor={anchor}
-        day={choice?.kind === 'moved' ? choice.to : null}
-        today={today}
-        now={now}
-        label={t('Another day')}
-        onDismiss={() => setPicking(false)}
-        onPick={day => {
-          setPicking(false);
-          if (day) onChoose({ task: task.id, kind: 'moved', to: day });
-        }}
-      />
+      {picker}
     </li>
   );
 }
@@ -102,6 +131,7 @@ export function Review({ day: asked, closing, onClose }: { day: string | null; c
   const done = rows.length - open.length;
   const [choices, setChoices] = useState<ReadonlyMap<string, ReviewChoice>>(new Map());
   const [note, setNote] = useState(() => kept?.note ?? '');
+  const narrow = useNarrow();
 
   const choose = (task: string, choice: ReviewChoice | null): void =>
     setChoices(current => {
@@ -127,13 +157,13 @@ export function Review({ day: asked, closing, onClose }: { day: string | null; c
         className={styles.form}
         foot={
           <>
-            {open.length > 1 ? (
+            {open.length > 1 && !narrow ? (
               <Button kind="text" icon="arrowRight" className={styles.footStart} onClick={allNext}>
                 {past ? t('All to today') : t('All to tomorrow')}
               </Button>
             ) : null}
             <Button kind="text" onClick={onClose}>
-              {t('Cancel')}
+              {narrow ? t('Later') : t('Cancel')}
             </Button>
             <Button icon="moon" onClick={close}>
               {past ? t('Done deciding') : t('Close the day')}
@@ -141,8 +171,29 @@ export function Review({ day: asked, closing, onClose }: { day: string | null; c
           </>
         }
       >
-        <p className={`${styles.reviewSummary} t-title`}>{rows.length === 0 ? t('Nothing was planned.') : open.length === 0 ? t('All {count} done. Well done.', { count: done }) : t('{done} of {total} done', { done, total: rows.length })}</p>
-        {open.length > 0 ? (
+        {narrow ? (
+          // The phone's head: how the day went in display, then « Tout à demain » under it.
+          <div className={styles.reviewHead}>
+            <p className={`${styles.reviewSummary} t-display`}>{rows.length > 0 ? dayProgress(done, rows.length) : t('Nothing was planned')}</p>
+            {open.length === 0 ? <p className={`${styles.reviewSummary} ${styles.lead} t-body`}>{t('Nothing left to decide. Well done.')}</p> : null}
+          </div>
+        ) : null}
+        {narrow && open.length > 1 ? (
+          <div className={styles.reviewAll}>
+            <Button kind="tonal" icon="arrowRight" onClick={allNext}>
+              {past ? t('All to today') : t('All to tomorrow')}
+            </Button>
+          </div>
+        ) : null}
+        {narrow && open.length > 0 ? (
+          <ul className={styles.reviewCards}>
+            {open.map(task => (
+              <ChoiceRow key={task.id} task={task} choice={choices.get(task.id) ?? null} past={past} today={today} now={now} onChoose={choice => choose(task.id, choice)} />
+            ))}
+          </ul>
+        ) : null}
+        {narrow ? null : <p className={`${styles.reviewSummary} t-title`}>{rows.length === 0 ? t('Nothing was planned.') : open.length === 0 ? t('All {count} done. Well done.', { count: done }) : t('{done} of {total} done', { done, total: rows.length })}</p>}
+        {narrow ? null : open.length > 0 ? (
           <>
             <ul className={styles.reviewRows}>
               {open.map(task => (

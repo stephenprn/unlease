@@ -19,19 +19,19 @@ import { Checkbox } from '@shared/ui/components/Checkbox';
 import { EmptyState } from '@shared/ui/components/EmptyState';
 import { Icon } from '@shared/ui/components/Icon';
 import { IconButton } from '@shared/ui/components/IconButton';
-import { OutlinedBox } from '@shared/ui/components/Outline';
 import { Link } from '@shared/ui/router';
 import { planTask, toggleDone, unplanTask } from '../../app/store/actions';
 import { useTasksStore } from '../../app/store/library';
+import { RowSheet, useNarrow } from '../features/narrow';
 import { pageHere } from '../features/open';
 import { paths } from '../routes';
 import styles from '../tasks.module.css';
 
 /** The gauge's fill: the time since it was done over its rhythm, full at one and a half. */
-export function Gauge({ ratio }: { ratio: number }) {
+export function Gauge({ ratio, compact = false }: { ratio: number; compact?: boolean }) {
   const step = duenessStep(ratio);
   return (
-    <span className={styles.gauge} data-step={step} role="img" aria-label={step === 'calm' ? t('Not due yet') : step === 'due' ? t('Due again') : t('Overdue')}>
+    <span className={styles.gauge} data-step={step} data-compact={compact || undefined} role="img" aria-label={step === 'calm' ? t('Not due yet') : step === 'due' ? t('Due again') : t('Overdue')}>
       <span className={styles.gaugeFill} style={{ inlineSize: `${Math.min(100, (ratio / 1.5) * 100)}%` }} />
     </span>
   );
@@ -43,6 +43,7 @@ export function RoutinesScreen() {
   const tasksById = useTasksStore(state => state.tasks);
   const all = useMemo(() => routines(Object.values(tasksById)), [tasksById]);
   const sorted = useMemo(() => [...all].sort((a, b) => (dueness(b, today) ?? -1) - (dueness(a, today) ?? -1)), [all, today]);
+  const narrow = useNarrow();
   return (
     <div className={styles.screen}>
       <header className={styles.listHead}>
@@ -51,27 +52,33 @@ export function RoutinesScreen() {
       {sorted.length === 0 ? (
         <EmptyState scene="tasks" title={t('Nothing comes back yet')} text={t('Give a task a rhythm in its form: ticked, it stays.')} />
       ) : (
-        <OutlinedBox kind="panel" className={`${styles.sheet} paper`}>
-          <ul className={styles.rows}>
-            {sorted.map(task => {
-              const ratio = dueness(task, today);
-              const doneToday = task.doneDays.includes(today);
-              const planned = task.planned === today;
-              const title = task.title || t('Untitled task');
-              return (
-                <li key={task.id} className={styles.rowItem} data-done={doneToday || undefined}>
-                  <div className={styles.row}>
-                    <Checkbox
-                      checked={doneToday}
-                      recede
-                      label={doneToday ? t('Mark “{task}” as not done', { task: title }) : t('Mark “{task}” as done', { task: title })}
-                      onToggle={() => {
-                        const undo = toggleDone(task.id);
-                        if (!doneToday) showUndo(t('Done for today: it comes back'), undo);
-                      }}
-                    />
-                    <Link to={paths.task(task.id)} background={pageHere()} className={styles.rowMain}>
-                      <span className={`${styles.rowTitle} t-body`}>{title}</span>
+        <RowSheet>
+          {sorted.map(task => {
+            const ratio = dueness(task, today);
+            const doneToday = task.doneDays.includes(today);
+            const planned = task.planned === today;
+            const title = task.title || t('Untitled task');
+            return (
+              <li key={task.id} className={styles.rowItem} data-done={doneToday || undefined}>
+                <div className={styles.row}>
+                  <Checkbox
+                    checked={doneToday}
+                    recede
+                    label={doneToday ? t('Mark “{task}” as not done', { task: title }) : t('Mark “{task}” as done', { task: title })}
+                    onToggle={() => {
+                      const undo = toggleDone(task.id);
+                      if (!doneToday) showUndo(t('Done for today: it comes back'), undo);
+                    }}
+                  />
+                  <Link to={paths.task(task.id)} background={pageHere()} className={styles.rowMain}>
+                    <span className={`${styles.rowTitle} t-body`}>{title}</span>
+                    {narrow ? (
+                      // The phone's one line: `refresh`, then its facts joined by dots.
+                      <span className={styles.phoneMeta}>
+                        <Icon name="refresh" size={14} />
+                        <span className={`${styles.phoneRest} t-meta`}>{routineFacts(task, today, now).join(' · ')}</span>
+                      </span>
+                    ) : (
                       <span className={`${styles.rowMeta} t-meta`}>
                         {routineFacts(task, today, now).map((part, index) => (
                           <span key={index} className={styles.metaSlot}>
@@ -80,24 +87,24 @@ export function RoutinesScreen() {
                           </span>
                         ))}
                       </span>
-                      {ratio !== null && !doneToday ? <Gauge ratio={ratio} /> : null}
-                    </Link>
-                    <IconButton
-                      icon="sun"
-                      label={planned ? t('Take it out of my day') : t('Add to my day')}
-                      pressed={planned}
-                      className={styles.rowToggle}
-                      onClick={() => {
-                        if (planned) unplanTask(task.id);
-                        else showUndo(t('Added to my day'), planTask(task.id));
-                      }}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </OutlinedBox>
+                    )}
+                    {ratio !== null && !doneToday ? <Gauge ratio={ratio} /> : null}
+                  </Link>
+                  <IconButton
+                    icon="sun"
+                    label={planned ? t('Take it out of my day') : t('Add to my day')}
+                    pressed={planned}
+                    className={styles.rowToggle}
+                    onClick={() => {
+                      if (planned) unplanTask(task.id);
+                      else showUndo(t('Added to my day'), planTask(task.id));
+                    }}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </RowSheet>
       )}
     </div>
   );

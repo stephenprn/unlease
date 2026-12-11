@@ -25,6 +25,7 @@ import { PageHead } from '@shared/ui/navigation/PageHead';
 import { Link } from '@shared/ui/router';
 import { dayOf } from '../../app/store/actions';
 import { useTasksStore } from '../../app/store/library';
+import { RowSheet, useNarrow } from '../features/narrow';
 import { openReview, openTask } from '../features/open';
 import { paths } from '../routes';
 import styles from '../tasks.module.css';
@@ -75,10 +76,26 @@ export function HistoryScreen() {
     }
     return out;
   }, [days]);
+  const narrow = useNarrow();
   return (
     <div className={styles.screen}>
       <PageHead title={t('History')} />
-      {weeks.length === 0 ? (
+      {narrow && days.length > 0 ? (
+        // The phone's: one list of days on the ground, the newest first, each led by its moon once looked back on.
+        <RowSheet>
+          {days.map(day => (
+            <li key={day.day} className={styles.rowItem}>
+              <Link to={paths.day(day.day)} className={styles.historyRow}>
+                <Icon name={day.closed ? 'moon' : 'today'} size={24} className={styles.historyClosed} />
+                <span className={styles.historyText}>
+                  <span className="t-body">{dayName(day.day, now)}</span>
+                  <span className={`${styles.historyNote} t-meta`}>{[dayLine(day) || t('Nothing done'), day.note.trim().split('\n')[0]].filter(Boolean).join(' · ')}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </RowSheet>
+      ) : weeks.length === 0 ? (
         <EmptyState scene="history" title={t('No days yet')} text={t('Each day you plan or tick is kept here.')} />
       ) : (
         weeks.map(week => (
@@ -170,6 +187,55 @@ export function HistoryDayScreen({ day }: { day: string }) {
   const planned = found?.entries.filter(entry => entry.planned) ?? [];
   const besides = found?.entries.filter(entry => !entry.planned) ?? [];
   const name = dayName(day, now);
+  const narrow = useNarrow();
+  if (narrow) {
+    // The phone's day: its line, then the plan, what was done besides and its word, each a panel headed inside.
+    return (
+      <div className={styles.screen}>
+        <PageHead title={name.charAt(0).toUpperCase() + name.slice(1)} />
+        {!found ? (
+          <EmptyState scene="history" title={t('Nothing kept for this day')} text={t('Nothing was planned or done that day.')} />
+        ) : (
+          <>
+            <p className={`${styles.lead} t-meta`}>{dayLine(found) || t('Nothing done')}</p>
+            {planned.length > 0 ? (
+              <OutlinedBox kind="panel" className={`${styles.dayPanel} paper`}>
+                <h2 className="t-section">{t('The plan')}</h2>
+                <ul className={styles.rows}>
+                  {planned.map(entry => (
+                    <EntryRow key={entry.task} entry={entry} listName={names.get(entry.list) ?? null} />
+                  ))}
+                </ul>
+              </OutlinedBox>
+            ) : null}
+            {besides.length > 0 ? (
+              <OutlinedBox kind="panel" className={`${styles.dayPanel} paper`}>
+                <h2 className="t-section">{t('Done besides')}</h2>
+                <ul className={styles.rows}>
+                  {besides.map(entry => (
+                    <EntryRow key={entry.task} entry={entry} listName={names.get(entry.list) ?? null} />
+                  ))}
+                </ul>
+              </OutlinedBox>
+            ) : null}
+            {found.note.trim() ? (
+              <OutlinedBox kind="panel" className={`${styles.dayPanel} paper`}>
+                <h2 className="t-section">{t('A word on the day')}</h2>
+                <p className={`${styles.dayPanelNote} t-body`}>{found.note.trim()}</p>
+              </OutlinedBox>
+            ) : null}
+          </>
+        )}
+        {day <= today && !found?.closed ? (
+          <div>
+            <Button kind="tonal" icon="moon" onClick={() => openReview(day === today ? null : day)}>
+              {day === today ? t('Look back on today') : t('Look back on this day')}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div className={styles.screen}>
       <PageHead title={name.charAt(0).toUpperCase() + name.slice(1)} />

@@ -13,6 +13,7 @@ import { todayOf } from '@unlease/tasks/services/days';
 import { todayView } from '@unlease/tasks/services/today';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
+import { useQuery } from '@shared/app/store/search';
 import { FabMenu } from '@shared/ui/components/FabMenu';
 import { Icon } from '@shared/ui/components/Icon';
 import { useLeaving } from '@shared/ui/components/presence';
@@ -22,6 +23,7 @@ import { goBack, parseRoute, type Arrival, type Route } from '@shared/ui/router'
 import { dayOf } from '../app/store/actions';
 import { useTasksStore } from '../app/store/library';
 import { NewListDialog } from './features/ListDialogs';
+import { useNarrow } from './features/narrow';
 import { openNewTask } from './features/open';
 import { Planner } from './features/Planner';
 import { Review } from './features/Review';
@@ -138,14 +140,17 @@ export function TasksNav({ route, onNavigate }: { route: Route; onNavigate: () =
   const left = useMemo(() => todayView(all, Object.values(days), settings, today, dayOf).open.length, [all, days, settings, today]);
   const starred = useMemo(() => all.filter(task => task.starred && !task.done && task.trashedAt === null && task.deletedAt === null).length, [all]);
   const [making, setMaking] = useState(false);
+  // Under 720px, the phone's drawer: the day and the starred tasks uncounted, the lists under their heading.
+  const narrow = useNarrow();
   const count = (value: number) => (value > 0 ? <span className={`${styles.navCount} t-label-small tabular`}>{value}</span> : undefined);
   return (
     <>
-      <NavRow to={paths.home} label={t('My day')} leading={<NavGlyph name="sun" />} trailing={count(left)} current={route.name === 'tasks'} onNavigate={onNavigate} />
-      <NavRow to={paths.starred} label={t('Starred')} leading={<NavGlyph name="star" />} trailing={count(starred)} current={route.name === 'tasksStarred'} onNavigate={onNavigate} />
+      <NavRow to={paths.home} label={t('My day')} leading={<NavGlyph name="sun" />} trailing={narrow ? undefined : count(left)} current={route.name === 'tasks'} onNavigate={onNavigate} />
+      <NavRow to={paths.starred} label={t('Starred')} leading={<NavGlyph name="star" />} trailing={narrow ? undefined : count(starred)} current={route.name === 'tasksStarred'} onNavigate={onNavigate} />
       <NavRow to={paths.routines} label={t('Recurring')} leading={<NavGlyph name="refresh" />} current={route.name === 'tasksRoutines'} onNavigate={onNavigate} />
       <NavRow to={paths.history} label={t('History')} leading={<NavGlyph name="calendar" />} current={route.name === 'tasksHistory' || route.name === 'tasksDay'} onNavigate={onNavigate} />
       <div className={styles.navLists} role="group" aria-label={t('Lists')}>
+        {narrow ? <h2 className={`${styles.navHeading} t-meta-strong`}>{t('Lists')}</h2> : null}
         {ordered.map(list => (
           <NavRow key={list.id} to={paths.list(list.id)} label={listTitle(list)} leading={<NavGlyph name="list" />} trailing={count(openCount(list.id, all))} current={route.name === 'tasksList' && route.id === list.id} onNavigate={onNavigate} />
         ))}
@@ -182,9 +187,10 @@ export function TasksHeaderActions({ route }: { route: Route }) {
   );
 }
 
-/** A phone-sized window's pebble on Tasks' places, floating at their foot: a task where it is asked. */
+/** A phone-sized window's pebble on Tasks' places, floating at their foot: a task where it is asked; away while a search is shown, as the phone's. */
 export function TasksBottomBar({ route }: { route: Route; enter: Arrival | null }) {
-  return <FabMenu actions={[{ icon: 'plus', label: t('New task'), run: () => newHere(route) }]} visible={isTasksPlace(route)} />;
+  const searching = useQuery().trim().length > 0;
+  return <FabMenu actions={[{ icon: 'plus', label: t('New task'), run: () => newHere(route) }]} visible={isTasksPlace(route) && !searching} />;
 }
 
 const EXIT_MS = 340;

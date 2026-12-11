@@ -1259,3 +1259,368 @@ button.historyRow {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* ── the phone's layout (under 720px) ───────────────────────────────────────
+   A phone-sized window draws Tasks as the Android app does: rows on the ground rather than on a sheet,
+   the day's head and its invitation, the leftover line, « Terminées » as a whole row, the planner's
+   ticked rows, the review's cards. These classes are drawn only there (`useNarrow`). */
+
+/* Rows on the ground: 6 from the window's edge, as the phone's. */
+.groundRows {
+  margin-inline: calc(6px - var(--screen-side));
+}
+
+/* The line under a row's title: `refresh`, its day in meta strong, the rest, on one line. */
+.phoneMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-muted);
+}
+
+.phoneMeta > svg {
+  flex: none;
+}
+
+.phoneDue {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Late: the action's ink, as the phone's (never red). */
+.phoneDue[data-late] {
+  color: var(--action);
+}
+
+.phoneRest {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.phonePlace {
+  gap: 8px;
+}
+
+/* The day's head: 24 from the window's edge, as the phone's. */
+.phoneHead {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 12px 8px;
+}
+
+.phoneHeadActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Nothing planned yet: the invitation's panel. */
+.invite {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+
+.invite > :last-child {
+  align-self: flex-start;
+}
+
+.inviteHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.inviteHead > svg {
+  flex: none;
+}
+
+.inviteText {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+/* What was left over: one quiet line on the well, its decision a text button at its end. */
+.leftover {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 14px;
+  border-radius: var(--cut-tab);
+  background: var(--paper-high);
+  color: var(--ink-muted);
+}
+
+.leftover > svg {
+  flex: none;
+}
+
+.leftoverText {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.lookBack {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+/* « Terminées (n) »: a whole row, its chevron at its end turning over once open. */
+.phoneFoldHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 8px calc(6px - var(--screen-side)) 0;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--cut-tab);
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+.phoneFoldHead:active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.phoneFoldHead:focus-visible {
+  outline-offset: -2px;
+}
+
+.phoneFoldTitle {
+  flex: 1;
+  min-width: 0;
+}
+
+.phoneFoldChevron {
+  flex: none;
+  transition: transform var(--duration-short) var(--ease-standard);
+}
+
+.phoneFoldHead[aria-expanded='true'] .phoneFoldChevron {
+  transform: rotate(180deg);
+}
+
+.listTitles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* The planner's row: its box, its words, its gauge; in today on the primary's wash. */
+.pickRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--cut-tab);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+.pickRow > svg {
+  flex: none;
+}
+
+.pickRow[aria-pressed='true'] {
+  background: var(--action-container);
+  color: var(--on-action-container);
+}
+
+.pickRow:focus-visible {
+  outline-offset: -2px;
+}
+
+.pickTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.pickLine {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gauge[data-compact] {
+  flex: none;
+  width: 40px;
+  margin-top: 0;
+}
+
+/* The review's head, « Tout à demain », and a card per task. */
+.reviewHead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.reviewAll {
+  margin-inline-start: 8px;
+}
+
+.reviewCards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reviewCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+
+.reviewCardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reviewCardTitle {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reviewCard .choices {
+  gap: 8px;
+  margin-inline-start: 4px;
+}
+
+/* A day of the history: each part a panel, headed inside. */
+.dayPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+
+.dayPanel > h2 {
+  margin: 0;
+}
+
+.dayPanel .historyRow {
+  min-height: 0;
+  padding: 0;
+  align-items: flex-start;
+}
+
+.dayPanel .outcome {
+  width: 20px;
+  height: 20px;
+  background: transparent;
+}
+
+.dayPanel .outcome[data-outcome='done'] {
+  background: transparent;
+  color: var(--focus);
+}
+
+.dayPanelNote {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.navHeading {
+  margin: 0 0 4px;
+  padding: 0 12px;
+  color: var(--ink-muted);
+}
+
+@media (max-width: 719px) {
+  /* The phone's row: centred on its words, 56 high, its title on up to three lines. */
+  .row {
+    align-items: center;
+    gap: 6px;
+    min-height: 56px;
+    padding: 4px 2px;
+  }
+
+  .rowItem[data-sub] .row {
+    min-height: 48px;
+  }
+
+  /* Done: the words step back in the second ink, unstruck, as the phone's. */
+  .rowItem[data-done] .rowTitle {
+    text-decoration: none;
+  }
+
+  .rowTitle {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+
+  /* Put off often: its three ways out under the words. */
+  .stale {
+    margin: -6px 12px 4px 44px;
+  }
+
+  .listHead {
+    padding: 8px 0 8px 12px;
+    margin-inline-end: -4px;
+  }
+
+  /* The gauge of a task that comes back: the phone's, on its track. */
+  .gauge {
+    width: 96px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--track);
+  }
+
+  .gaugeFill {
+    border-radius: 3px;
+  }
+
+  .planGroupHead {
+    margin: 12px 22px 4px;
+  }
+
+  .plannerCount {
+    margin: 0 22px 8px;
+  }
+
+  .reviewCard .choice {
+    min-height: 40px;
+    padding: 0 14px;
+    border-color: var(--hairline);
+    background: var(--paper);
+  }
+
+  .reviewCard .choice[aria-pressed='true'] {
+    border-color: transparent;
+    background: var(--action-container);
+  }
+}

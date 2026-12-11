@@ -23,6 +23,7 @@ import { todayView } from '@unlease/tasks/services/today';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { Button } from '@shared/ui/components/Button';
+import { CheckMark } from '@shared/ui/components/Checkbox';
 import { DialogFrame } from '@shared/ui/components/Dialog';
 import { EmptyLine } from '@shared/ui/components/EmptyLine';
 import { Icon } from '@shared/ui/components/Icon';
@@ -30,6 +31,7 @@ import { Layer } from '@shared/ui/components/Layer';
 import { dayOf, planTask, unplanTask } from '../../app/store/actions';
 import { useTasksStore } from '../../app/store/library';
 import { Gauge } from '../screens/RoutinesScreen';
+import { useNarrow } from './narrow';
 import { QuickAdd } from './QuickAdd';
 import styles from '../tasks.module.css';
 
@@ -86,6 +88,14 @@ export function Planner({ closing, onClose }: { closing: boolean; onClose: () =>
   }, [offered, order, names, terms]);
 
   const count = view.total;
+  // Under 720px, the phone's planner: the day's count over the line, each row ticked on the primary's wash, its gauge at its end.
+  const narrow = useNarrow();
+  const countLine = (
+    <p className={`${styles.plannerCount} t-meta`} role="status">
+      <span className="tabular">{count === 0 ? t('Nothing planned yet') : t('{tasks} today', { tasks: plural(count, 'task') })}</span>
+      {view.full ? <span className={styles.full}>{t('A full day')}</span> : null}
+    </p>
+  );
   return (
     <Layer open={!closing} onDismiss={onClose} routed label={t('Plan my day')} kind="side">
       <DialogFrame
@@ -95,24 +105,22 @@ export function Planner({ closing, onClose }: { closing: boolean; onClose: () =>
         page
         className={styles.form}
         foot={
-          <Button icon="sun" onClick={onClose}>
+          <Button icon={narrow ? 'go' : 'sun'} onClick={onClose}>
             {t('Let’s go')}
           </Button>
         }
       >
         <div className={styles.plannerTop}>
+          {narrow ? countLine : null}
           <QuickAdd listId={DEFAULT_LIST_ID} today placeholder={t('Find a task, or add one for today')} onTyped={setTyped} />
-          <p className={`${styles.plannerCount} t-meta`} role="status">
-            <span className="tabular">{count === 0 ? t('Nothing planned yet') : t('{tasks} today', { tasks: plural(count, 'task') })}</span>
-            {view.full ? <span className={styles.full}>{t('A full day')}</span> : null}
-          </p>
+          {narrow ? null : countLine}
         </div>
         {groups.length === 0 ? (
           <EmptyLine glyph={terms.length > 0 ? 'search' : 'checklist'} text={terms.length > 0 ? t('Nothing in your lists matches: Enter adds it for today.') : t('Your lists are empty: add what today is for above.')} />
         ) : (
           groups.map(group => (
             <section key={group.key} className={styles.planGroup} aria-label={group.title}>
-              <h3 className={`${styles.planGroupHead} t-meta-strong`}>{group.title}</h3>
+              <h3 className={`${styles.planGroupHead} ${narrow ? 't-section' : 't-meta-strong'}`}>{group.title}</h3>
               <ul className={styles.planRows}>
                 {group.items.map(({ task, group: kind, dueness }) => {
                   const chosen = inToday.has(task.id);
@@ -121,6 +129,21 @@ export function Planner({ closing, onClose }: { closing: boolean; onClose: () =>
                   if (task.repeat) facts.push(lastDoneWords(task, today));
                   if (task.due && kind !== 'leftover') facts.push(dateShown(dateRun(task.due, task.time)!, now));
                   if (kind !== 'list' && task.listId !== DEFAULT_LIST_ID) facts.push(names.get(task.listId) ?? '');
+                  const line = facts.filter(Boolean).slice(0, 2).join(' · ');
+                  if (narrow) {
+                    return (
+                      <li key={task.id}>
+                        <button type="button" className={styles.pickRow} aria-pressed={chosen} onClick={() => (chosen ? unplanTask(task.id) : planTask(task.id))}>
+                          <CheckMark checked={chosen} />
+                          <span className={styles.planText}>
+                            <span className={`${styles.pickTitle} t-body`}>{task.title || t('Untitled task')}</span>
+                            {line ? <span className={`${styles.pickLine} t-meta`}>{line}</span> : null}
+                          </span>
+                          {dueness !== null ? <Gauge ratio={dueness} compact /> : null}
+                        </button>
+                      </li>
+                    );
+                  }
                   return (
                     <li key={task.id}>
                       <button

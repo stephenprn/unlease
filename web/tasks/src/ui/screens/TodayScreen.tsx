@@ -18,6 +18,7 @@ import { dayProgress } from '@unlease/tasks/services/words';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { useQuery } from '@shared/app/store/search';
 import { Button } from '@shared/ui/components/Button';
+import { EmptyLine } from '@shared/ui/components/EmptyLine';
 import { EmptyState } from '@shared/ui/components/EmptyState';
 import { Icon } from '@shared/ui/components/Icon';
 import { OutlinedBox } from '@shared/ui/components/Outline';
@@ -25,6 +26,7 @@ import type { Route } from '@shared/ui/router';
 import { dayOf, settleDays } from '../../app/store/actions';
 import { dayList, taskList, useTasksStore } from '../../app/store/library';
 import { ListTabs } from '../features/ListTabs';
+import { RowSheet, useNarrow } from '../features/narrow';
 import { openPlanner, openReview } from '../features/open';
 import { QuickAdd } from '../features/QuickAdd';
 import { Results } from '../features/Results';
@@ -39,8 +41,9 @@ export function dayTitle(day: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-/** The evening, when looking back on the day is offered first. */
+/** The evening, when looking back on the day is offered first (the phone's from 16:00). */
 const EVENING_HOUR = 17;
+const PHONE_EVENING_HOUR = 16;
 
 export function TodayScreen({ route }: { route: Route }) {
   const now = useMinute();
@@ -50,6 +53,7 @@ export function TodayScreen({ route }: { route: Route }) {
   const view = useMemo(() => todayView(all, dayList(state), state.settings, today, dayOf), [all, state, today]);
   const names = useMemo(() => new Map(listsInOrder(Object.values(state.lists)).map(list => [list.id, listTitle(list)])), [state.lists]);
   const [showDone, setShowDone] = useState(false);
+  const narrow = useNarrow();
 
   const query = useQuery().trim();
 
@@ -67,11 +71,86 @@ export function TodayScreen({ route }: { route: Route }) {
   const open = view.open;
   const doneCount = view.done.length;
   const leftoverDays = [...new Set(view.leftovers.map(task => task.planned!))].sort();
-  const evening = new Date(now).getHours() >= EVENING_HOUR;
+  const evening = new Date(now).getHours() >= (narrow ? PHONE_EVENING_HOUR : EVENING_HOUR);
   const subtasks = (id: string) => {
     const own = all.filter(task => task.parentId === id && task.deletedAt === null && task.trashedAt === null);
     return own.length > 0 ? { done: own.filter(task => task.done).length, total: own.length } : null;
   };
+
+  const listName = (listId: string): string | null => (listId === DEFAULT_LIST_ID ? null : (names.get(listId) ?? null));
+
+  if (narrow) {
+    // The phone's day, in its order: the head (with « Planifier » once something is planned, else the
+    // invitation's panel), what was left over, the line, the rows on the ground, « Terminées
+    // aujourd’hui » folded, then « Faire le point » on its own.
+    return (
+      <div className={`${styles.screen} ${styles.phonePlace}`}>
+        <ListTabs route={route} />
+        <header className={styles.phoneHead}>
+          <h1 className={`${styles.dayTitle} t-display`}>{dayTitle(today)}</h1>
+          {view.total > 0 ? (
+            <p className={`${styles.dayMeta} t-meta`}>
+              <span className="tabular">{dayProgress(doneCount, view.total)}</span>
+              {view.full ? <span className={styles.full}>{t('A full day')}</span> : null}
+            </p>
+          ) : null}
+          {view.planned || view.closed ? (
+            <div className={styles.phoneHeadActions}>
+              <Button kind="tonal" small icon="sun" onClick={openPlanner}>
+                {t('Plan')}
+              </Button>
+            </div>
+          ) : null}
+        </header>
+        {!view.planned && !view.closed ? (
+          <OutlinedBox kind="panel" className={`${styles.invite} paper`}>
+            <p className={styles.inviteHead}>
+              <Icon name="sun" size={24} />
+              <span className="t-title">{t('Plan your day')}</span>
+            </p>
+            <p className={`${styles.inviteText} t-body`}>{t('Pick a few tasks, or add what today is for.')}</p>
+            <Button icon="sun" onClick={openPlanner}>
+              {t('Plan')}
+            </Button>
+          </OutlinedBox>
+        ) : null}
+        {leftoverDays.length > 0 ? (
+          <div className={styles.leftover} role="status">
+            <Icon name="refresh" size={18} />
+            <p className={`${styles.leftoverText} t-meta`}>{plural(view.leftovers.length, 'task left from before', 'tasks left from before')}</p>
+            <Button kind="text" small onClick={() => openReview(leftoverDays[leftoverDays.length - 1])}>
+              {t('Decide')}
+            </Button>
+          </div>
+        ) : null}
+        <QuickAdd listId={DEFAULT_LIST_ID} today placeholder={t('Add a task for today')} />
+        {open.length > 0 ? (
+          <RowSheet label={t('To do today')}>
+            {open.map(row => (
+              <TaskRow key={row.task.id} task={row.task} today={today} now={now} done={false} listName={listName(row.task.listId)} subtasks={subtasks(row.task.id)} stale={row.stale} inDay />
+            ))}
+          </RowSheet>
+        ) : view.total > 0 ? (
+          <EmptyLine glyph="check" text={t('Everything planned for today is done.')} align="center" role="status" />
+        ) : null}
+        {doneCount > 0 ? (
+          <DoneFold title={t('Done today ({count})', { count: doneCount })} open={showDone} onToggle={() => setShowDone(!showDone)}>
+            {view.done.map(row => (
+              <TaskRow key={row.task.id} task={row.task} today={today} now={now} done inDay listName={listName(row.task.listId)} />
+            ))}
+          </DoneFold>
+        ) : null}
+        {view.total > 0 && !view.closed ? (
+          <div className={styles.lookBack}>
+            <Button kind={evening ? 'tonal' : 'text'} icon="moon" onClick={() => openReview(null)}>
+              {t('Look back on the day')}
+            </Button>
+          </div>
+        ) : null}
+        {view.closed ? <EmptyLine glyph="moon" text={t('Day looked back on')} align="center" /> : null}
+      </div>
+    );
+  }
 
   return (
     <div className={styles.screen}>

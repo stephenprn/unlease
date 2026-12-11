@@ -41,6 +41,7 @@ import { navigate, useLocation } from '@shared/ui/router';
 import { addTask, moveTask, saveTask, saveTaskNotes, toggleDone, trash } from '../../app/store/actions';
 import { useTasksStore } from '../../app/store/library';
 import { DayPicker } from './DayPicker';
+import { useNarrow } from './narrow';
 import { openTask } from './open';
 import styles from '../tasks.module.css';
 
@@ -98,13 +99,13 @@ interface Draft {
   readonly today: boolean;
 }
 
-function SwitchRow({ icon, title, meta, on, onChange }: { icon: 'sun' | 'star'; title: string; meta: string; on: boolean; onChange: (on: boolean) => void }) {
+function SwitchRow({ icon, title, meta, on, onChange }: { icon: 'sun' | 'star'; title: string; meta?: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} className={styles.toggle} onClick={() => onChange(!on)}>
       <Icon name={icon} size={24} />
       <span className={styles.toggleText}>
         <span className="t-body">{title}</span>
-        <span className="t-meta">{meta}</span>
+        {meta ? <span className="t-meta">{meta}</span> : null}
       </span>
       <SwitchMark checked={on} />
     </button>
@@ -159,6 +160,8 @@ function Subtasks({ task }: { task: Task }) {
 
 export function TaskEditor({ id, closing, under, onClose }: { id: string | null; closing: boolean; under: string; onClose: () => void }) {
   const titleId = useId();
+  // Under 720px, the phone's form: « Dans ma journée » first, the star after the list, « Mettre à la corbeille » at the form's end.
+  const narrow = useNarrow();
   const now = useMinute();
   const today = todayOf(now);
   const { search } = useLocation();
@@ -245,6 +248,17 @@ export function TaskEditor({ id, closing, under, onClose }: { id: string | null;
   const ref = task ? { type: task.refType, id: task.refId } : { type: prefill.refType, id: prefill.refId };
   const refPlace = ref.type && ref.id ? suitePlace(ref.type, ref.id) : null;
   const parent = useTasksStore.getState().tasks[task?.parentId ?? ''];
+  const refRow =
+    refPlace && ref.type === 'note' ? (
+      <button type="button" className={`${styles.refRow} t-body`} onClick={() => navigate(refPlace)}>
+        <Icon name="note" size={20} />
+        <span className={styles.toggleText}>
+          <span>{t('From a note in {app}', { app: APPS.notes.name })}</span>
+          <span className="t-meta">{t('Open the note')}</span>
+        </span>
+        <Icon name="external" size={18} />
+      </button>
+    ) : null;
   return (
     <>
       <Layer open={!closing} onDismiss={cancel} routed labelledBy={titleId} kind="side">
@@ -257,7 +271,7 @@ export function TaskEditor({ id, closing, under, onClose }: { id: string | null;
           onSubmit={form.onSubmit(save)}
           foot={
             <>
-              {task ? (
+              {task && !narrow ? (
                 <Button kind="dangerText" icon="trash" className={styles.footStart} onClick={bin}>
                   {t('Move to bin')}
                 </Button>
@@ -281,14 +295,18 @@ export function TaskEditor({ id, closing, under, onClose }: { id: string | null;
           <TextField label={t('Title')} kind="text" field={form.field('title')} value={draft.title} onChange={title => set({ title })} maxLength={TASK_LIMITS.title} autoFocus={!task} enterKeyHint="done" />
           <TextField label={t('Details')} optional multiline value={draft.notes} onChange={notes => set({ notes })} maxLength={TASK_LIMITS.notes} />
           <div className={styles.toggles}>
-            <SwitchRow
-              icon="sun"
-              title={t('My day')}
-              meta={draft.today ? t('Planned for today') : task?.planned && task.planned > today ? t('Planned for {day}', { day: dateShown(dateRun(task.planned)!, now).toLowerCase() }) : t('Not planned for today')}
-              on={draft.today}
-              onChange={on => set({ today: on })}
-            />
-            <SwitchRow icon="star" title={t('Starred')} meta={draft.starred ? t('In “Starred”, with the other starred tasks') : t('Not starred')} on={draft.starred} onChange={starred => set({ starred })} />
+            {narrow ? (
+              <SwitchRow icon="sun" title={t('In my day')} meta={t('Planned for today, beside what falls on it.')} on={draft.today} onChange={on => set({ today: on })} />
+            ) : (
+              <SwitchRow
+                icon="sun"
+                title={t('My day')}
+                meta={draft.today ? t('Planned for today') : task?.planned && task.planned > today ? t('Planned for {day}', { day: dateShown(dateRun(task.planned)!, now).toLowerCase() }) : t('Not planned for today')}
+                on={draft.today}
+                onChange={on => set({ today: on })}
+              />
+            )}
+            {narrow ? null : <SwitchRow icon="star" title={t('Starred')} meta={draft.starred ? t('In “Starred”, with the other starred tasks') : t('Not starred')} on={draft.starred} onChange={starred => set({ starred })} />}
           </div>
           <div className={styles.whenRow}>
             <div className={styles.whenField}>
@@ -338,22 +356,26 @@ export function TaskEditor({ id, closing, under, onClose }: { id: string | null;
           />
           {draft.repeat && (choice === 'custom' || choice === 'after') ? <RepeatDetails repeat={draft.repeat} weekday={weekday} onChange={repeat => set({ repeat })} /> : null}
           <SelectField<string> label={t('List')} value={draft.listId} options={ordered.map(list => ({ value: list.id, label: listTitle(list) }))} onChange={listId => set({ listId })} icon="list" />
+          {narrow ? (
+            <div className={styles.toggles}>
+              <SwitchRow icon="star" title={t('Starred')} on={draft.starred} onChange={starred => set({ starred })} />
+            </div>
+          ) : null}
           {task && task.parentId === null ? <Subtasks task={task} /> : null}
+          {narrow ? refRow : null}
           {task?.repeat && task.doneDays.length > 0 ? (
             <section className={styles.doneLog} aria-label={t('Days done')}>
               <p className="t-meta-strong">{t('{done} · {count} times so far', { done: lastDoneWords(task, today), count: task.doneDays.length })}</p>
               <p className="t-meta">{[...task.doneDays].reverse().slice(0, 8).map(day => formatIsoDay(day)).join(' · ')}</p>
             </section>
           ) : null}
-          {refPlace && ref.type === 'note' ? (
-            <button type="button" className={`${styles.refRow} t-body`} onClick={() => navigate(refPlace)}>
-              <Icon name="note" size={20} />
-              <span className={styles.toggleText}>
-                <span>{t('From a note in {app}', { app: APPS.notes.name })}</span>
-                <span className="t-meta">{t('Open the note')}</span>
-              </span>
-              <Icon name="external" size={18} />
-            </button>
+          {narrow ? null : refRow}
+          {task && narrow ? (
+            <div>
+              <Button kind="dangerText" icon="trash" onClick={bin}>
+                {t('Move to bin')}
+              </Button>
+            </div>
           ) : null}
         </DialogFrame>
       </Layer>

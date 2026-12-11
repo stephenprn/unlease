@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 
 import { t, tc } from '@unlease/core/i18n';
 import { formatRelative, plural } from '@unlease/core/services/format';
-import { binnedTasks } from '@unlease/tasks/services/lists';
+import { binnedTasks, listTitle } from '@unlease/tasks/services/lists';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { showSnack, showUndo } from '@shared/app/store/ui';
@@ -19,6 +19,7 @@ import { IconButton } from '@shared/ui/components/IconButton';
 import { PageHead } from '@shared/ui/navigation/PageHead';
 import { deleteTaskForGood, emptyBin, restore } from '../../app/store/actions';
 import { useTasksStore } from '../../app/store/library';
+import { useNarrow } from '../features/narrow';
 import styles from '../tasks.module.css';
 
 const RETENTION_DAYS = 7;
@@ -26,7 +27,11 @@ const RETENTION_DAYS = 7;
 export function BinScreen() {
   const now = useMinute();
   const tasks = useTasksStore(state => state.tasks);
+  const lists = useTasksStore(state => state.lists);
   const binned = useMemo(() => binnedTasks(Object.values(tasks)), [tasks]);
+  // Under 720px, the phone's line: its list, then when it went in.
+  const narrow = useNarrow();
+  const listOf = (listId: string): string | null => (narrow && lists[listId] ? listTitle(lists[listId]) : null);
   const [asking, setAsking] = useState<'all' | string | null>(null);
   const confirm = (): void => {
     if (asking === 'all') {
@@ -50,7 +55,7 @@ export function BinScreen() {
                 <Icon name={task.repeat ? 'refresh' : 'checklist'} size={24} />
                 <span className={styles.binText}>
                   <span className="t-body-strong">{task.title || t('Untitled task')}</span>
-                  <span className="t-meta">{tc('task', 'Binned {when}', { when: formatRelative(task.trashedAt ?? now, now) })}</span>
+                  <span className="t-meta">{[listOf(task.listId), tc('task', 'Binned {when}', { when: formatRelative(task.trashedAt ?? now, now) })].filter(Boolean).join(' · ')}</span>
                 </span>
                 <Button kind="tonal" small icon="restore" onClick={() => showUndo(t('Task restored'), restore(task.id))}>
                   {t('Restore')}

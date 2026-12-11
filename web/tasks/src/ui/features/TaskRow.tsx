@@ -10,7 +10,7 @@ import { memo, useRef, useState, type ReactNode } from 'react';
 import { t } from '@unlease/core/i18n';
 import { formatIsoDay } from '@unlease/core/services/format';
 import type { Task } from '@unlease/tasks/models/task';
-import { dueChip, rowFacts } from '@unlease/tasks/services/words';
+import { dueChip, rowFacts, type RowFact } from '@unlease/tasks/services/words';
 import { dueness, duenessStep } from '@unlease/tasks/services/repeat';
 
 import { showUndo } from '@shared/app/store/ui';
@@ -22,6 +22,7 @@ import { Link } from '@shared/ui/router';
 import { giveTaskDay, setStarred, toggleDone, trash } from '../../app/store/actions';
 import { paths } from '../routes';
 import { DayPicker } from './DayPicker';
+import { useNarrow } from './narrow';
 import { openTask, pageHere } from './open';
 import styles from '../tasks.module.css';
 
@@ -43,7 +44,33 @@ export interface TaskRowProps {
   readonly inDay?: boolean;
 }
 
+/**
+ * Under 720px, the phone's line under the title: `refresh` for a task that comes back, its day in meta
+ * strong (late in the action's ink), then the rest joined by dots, on one line.
+ */
+function PhoneMeta({ task, facts, done }: { task: Task; facts: readonly RowFact[]; done: boolean }) {
+  const due = facts.find(fact => fact.kind === 'due');
+  const rest = facts
+    .filter(fact => fact.kind !== 'due')
+    .map(fact => (fact.kind === 'notes' && fact.text.length > 40 ? `${fact.text.slice(0, 39)}…` : fact.text))
+    .join(' · ');
+  if (!due && !rest) return null;
+  return (
+    <span className={styles.phoneMeta}>
+      {task.repeat ? <Icon name="refresh" size={14} /> : null}
+      {due ? (
+        <span className={`${styles.phoneDue} t-meta-strong`} data-late={(due.late && !done) || undefined}>
+          {due.late ? <span className="sr-only">{t('Late')} </span> : null}
+          {due.text}
+        </span>
+      ) : null}
+      {rest ? <span className={`${styles.phoneRest} t-meta`}>{due ? `· ${rest}` : rest}</span> : null}
+    </span>
+  );
+}
+
 function TaskRowComponent({ task, today, now, done, listName, subtasks, stale = false, sub = false, inDay = false }: TaskRowProps) {
+  const narrow = useNarrow();
   const chip = dueChip(task, today, now);
   const ratio = dueness(task, today);
   const [dating, setDating] = useState(false);
@@ -104,7 +131,9 @@ function TaskRowComponent({ task, today, now, done, listName, subtasks, stale = 
         <Checkbox checked={done} recede onToggle={tick} label={done ? t('Mark “{task}” as not done', { task: title }) : t('Mark “{task}” as done', { task: title })} />
         <Link to={paths.task(task.id)} background={pageHere()} className={styles.rowMain}>
           <span className={`${styles.rowTitle} t-body`}>{title}</span>
-          {meta.length > 0 ? (
+          {narrow ? (
+            <PhoneMeta task={task} facts={facts} done={done} />
+          ) : meta.length > 0 ? (
             <span className={`${styles.rowMeta} t-meta`}>
               {meta.map((part, index) => (
                 <span key={part.key} className={styles.metaSlot}>

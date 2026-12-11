@@ -23,11 +23,14 @@ import { Icon } from '@shared/ui/components/Icon';
 import { IconButton } from '@shared/ui/components/IconButton';
 import { Menu, type MenuItem } from '@shared/ui/components/Menu';
 import { OutlinedBox } from '@shared/ui/components/Outline';
+import { useQuery } from '@shared/app/store/search';
 import { navigate, type Route } from '@shared/ui/router';
 import { clearDone, removeList, setListSort } from '../../app/store/actions';
 import { useTasksStore } from '../../app/store/library';
 import { ListTabs } from '../features/ListTabs';
 import { RenameListDialog } from '../features/ListDialogs';
+import { RowSheet, useNarrow } from '../features/narrow';
+import { Results } from '../features/Results';
 import { QuickAdd } from '../features/QuickAdd';
 import { TaskRow } from '../features/TaskRow';
 import { doneOn } from '@unlease/tasks/services/repeat';
@@ -36,8 +39,20 @@ import styles from '../tasks.module.css';
 
 const SORT_NAMES: Readonly<Record<TaskSort, string>> = { mine: tx('My order'), date: tx('Date'), starred: tx('Starred recently'), title: tx('Title') };
 
-/** « Terminées (n) », folded until opened; its rows on paper. */
+/** « Terminées (n) », folded until opened; its rows on paper (under 720px the phone's: a whole row, its chevron at its end, the rows on the ground). */
 export function DoneFold({ title, open, onToggle, children }: { title: string; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const narrow = useNarrow();
+  if (narrow) {
+    return (
+      <section className={styles.fold}>
+        <button type="button" className={`${styles.phoneFoldHead} t-section`} aria-expanded={open} onClick={onToggle}>
+          <span className={styles.phoneFoldTitle}>{title}</span>
+          <Icon name="chevronDown" size={20} className={styles.phoneFoldChevron} />
+        </button>
+        {open ? <RowSheet>{children}</RowSheet> : null}
+      </section>
+    );
+  }
   return (
     <section className={styles.fold}>
       <button type="button" className={`${styles.foldHead} t-meta-strong`} aria-expanded={open} onClick={onToggle}>
@@ -87,6 +102,17 @@ export function ListScreen({ route, listId }: { route: Route; listId: string | n
   const [renaming, setRenaming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
+  const narrow = useNarrow();
+  const query = useQuery().trim();
+
+  // Under 720px a list is one of the home's places, as on the phone: the header's search shows its results here.
+  if (narrow && query) {
+    return (
+      <div className={styles.screen}>
+        <Results query={query} />
+      </div>
+    );
+  }
 
   if (listId !== null && !list) {
     return (
@@ -128,7 +154,15 @@ export function ListScreen({ route, listId }: { route: Route; listId: string | n
     <div className={styles.screen}>
       <ListTabs route={route} />
       <header className={styles.listHead}>
-        <h1 className={`${styles.listTitle} t-display`}>{title}</h1>
+        {narrow && list ? (
+          <div className={styles.listTitles}>
+            <h1 className={`${styles.listTitle} t-display`}>{title}</h1>
+            {/* « Mon ordre » goes without saying: only another order is named, as the phone does. */}
+            {list.sort !== 'mine' ? <p className={`${styles.dayMeta} t-meta`}>{t(SORT_NAMES[list.sort])}</p> : null}
+          </div>
+        ) : (
+          <h1 className={`${styles.listTitle} t-display`}>{title}</h1>
+        )}
         {list ? (
           <>
             <IconButton ref={anchor} icon="more" label={t('List options')} hasPopup="menu" expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)} />
@@ -138,11 +172,11 @@ export function ListScreen({ route, listId }: { route: Route; listId: string | n
       </header>
       {list ? <QuickAdd listId={list.id} today={false} placeholder={t('Add a task')} /> : null}
       {view.open.length > 0 ? (
-        <OutlinedBox kind="panel" className={`${styles.sheet} paper`}>
-          <ul className={styles.rows} aria-label={title}>
-            {rowsOf(view.open, today, now, starred ? names : null, children)}
-          </ul>
-        </OutlinedBox>
+        <RowSheet label={title}>{rowsOf(view.open, today, now, starred ? names : null, children)}</RowSheet>
+      ) : narrow && starred ? (
+        <EmptyState scene="tasks" title={t('No starred tasks')} text={t('Star what matters most, from any list: it gathers here.')} />
+      ) : narrow ? (
+        <EmptyLine glyph="check" text={view.done.length > 0 ? t('All done here.') : t('No tasks yet: add one above.')} align="center" />
       ) : view.done.length > 0 ? (
         <EmptyLine glyph="check" text={t('Everything here is done.')} />
       ) : starred ? (

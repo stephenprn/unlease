@@ -13,6 +13,7 @@ import { Link, type Route } from '@shared/ui/router';
 import { useTasksStore } from '../../app/store/library';
 import { paths } from '../routes';
 import { NewListDialog } from './ListDialogs';
+import { useNarrow } from './narrow';
 import styles from '../tasks.module.css';
 
 export function ListTabs({ route }: { route: Route }) {
@@ -21,6 +22,8 @@ export function ListTabs({ route }: { route: Route }) {
   const ordered = useMemo(() => listsInOrder(Object.values(lists)), [lists]);
   const all = useMemo(() => Object.values(tasks), [tasks]);
   const [making, setMaking] = useState(false);
+  // Under 720px, the phone's chips: « Suivies » named beside its star, the lists by name alone, « Nouvelle liste ».
+  const narrow = useNarrow();
   const shown = route.name === 'tasksList' ? route.id : null;
   return (
     <nav className={styles.tabsRow} aria-label={t('Lists')}>
@@ -32,22 +35,23 @@ export function ListTabs({ route }: { route: Route }) {
           </Link>
         </li>
         <li>
-          <Link to={paths.starred} replace className={`${styles.tab} t-label`} ariaCurrent={route.name === 'tasksStarred' ? 'page' : undefined} ariaLabel={t('Starred')}>
+          <Link to={paths.starred} replace className={`${styles.tab} t-label`} ariaCurrent={route.name === 'tasksStarred' ? 'page' : undefined} ariaLabel={narrow ? undefined : t('Starred')}>
             <Icon name="star" size={18} />
+            {narrow ? t('Starred') : null}
           </Link>
         </li>
         {ordered.map(list => (
           <li key={list.id}>
             <Link to={paths.list(list.id)} replace className={`${styles.tab} t-label`} ariaCurrent={shown === list.id ? 'page' : undefined}>
               <span className={styles.tabName}>{listTitle(list)}</span>
-              <span className={`${styles.tabCount} t-label-small tabular`}>{openCount(list.id, all) || ''}</span>
+              {narrow ? null : <span className={`${styles.tabCount} t-label-small tabular`}>{openCount(list.id, all) || ''}</span>}
             </Link>
           </li>
         ))}
         <li>
           <button type="button" className={`${styles.tabNew} t-label`} onClick={() => setMaking(true)}>
             <Icon name="plus" size={18} />
-            {t('List')}
+            {narrow ? t('New list') : t('List')}
           </button>
         </li>
       </ul>
