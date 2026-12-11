@@ -16,7 +16,7 @@ Why one container rather than one per app: the apps share one process, one datab
 | Asked for | For | Where you find it |
 | --- | --- | --- |
 | The server's address | Every device | Your HTTPS address. Opened from it, a web app fills it in itself. |
-| The token | Every device | `UNLEASE_TOKEN` in the `.env` next to `docker-compose.yml`: `grep UNLEASE_TOKEN .env`. A phone app offers the connection of the suite's app already installed on it instead. |
+| The server key | The first device only, to make the first account | `UNLEASE_TOKEN` in the `.env` next to `docker-compose.yml`: `grep UNLEASE_TOKEN .env`. Every device after it signs in with a name and a password; a phone app offers the account of the suite's app already installed on it instead. |
 | A Claude API key | Carnet reads and files links; Pages answers questions; Agenda reads an event typed in a few words or found in a saved link, and answers questions | [console.anthropic.com](https://console.anthropic.com/settings/keys), **API Keys**, **Create Key** (it starts with `sk-ant-`). Add credit under **Billing**; the monthly budget you set in the setup stops the server before it spends more. |
 | S3: service address, region, bucket, access key and secret | Backups of every app, away from home | Your provider's console. **Scaleway**: create a bucket in **Object Storage** (its region, `fr-par`, gives the address `https://s3.fr-par.scw.cloud`), then **IAM**, **API keys**, **Generate an API key** (the access key and the secret, shown once). **AWS**: an S3 bucket, then an IAM user with access to it and an **access key**. **OVHcloud**: **Public Cloud**, **Object Storage**, a bucket and an **S3 user**. The key needs to list, write and delete in the bucket; the setup tries all three before it keeps it. |
 | Seafile: its address and a library API token | Your photos and files in a Seafile library | In Seafile, open the library's menu (⋯), **API Token**, add one with **read-write** rights. A LAN address is fine (`http://192.168.1.20:8000`): only the server talks to Seafile. |
@@ -36,14 +36,14 @@ Why one container rather than one per app: the apps share one process, one datab
 
    Both name the release's version (`UNLEASE_VERSION` in `.env`), so the server stays on it until you choose to upgrade ([UPGRADING.md](UPGRADING.md)). For a given release, replace `latest/download` with `download/v0.2.0`. Each release lists the SHA-256 of its files in `SHA256SUMS`.
 
-2. **Make your token**, the one secret every device types once (the server answers nothing without it):
+2. **Make your server key**, the secret that makes the server's first account (every device after it signs in with a name and a password):
 
    ```bash
    sed -i "s/^UNLEASE_TOKEN=.*/UNLEASE_TOKEN=$(openssl rand -hex 32)/" .env    # on macOS: sed -i ''
    grep UNLEASE_TOKEN .env                                                     # keep it at hand for the setup
    ```
 
-   That makes 64 random characters, which no one guesses. Keep at least 32: the server says so in its log at start (`UNLEASE_TOKEN has N characters`) when the token is shorter, and still starts. To change it, put a new one in `.env`, `docker compose up -d`, and type it again on each device. Wrong tokens are also braked: after ten in a minute from one address, that address's next guesses are refused for a while (the right token always passes, so nobody can lock your devices out); behind a proxy, [tell the server which header names that address](#the-clients-address).
+   That makes 64 random characters, which no one guesses. Keep at least 32: the server says so in its log at start (`UNLEASE_TOKEN has N characters`) when the key is shorter, and still starts. To change it, put a new one in `.env` and `docker compose up -d`: signed-in devices are not affected. Wrong tokens are also braked: after ten in a minute from one address, that address's next guesses are refused for a while (the right token always passes, so nobody can lock your devices out); behind a proxy, [tell the server which header names that address](#the-clients-address).
 
 3. **Start it** and check it answers:
 
@@ -121,7 +121,7 @@ Set `UNLEASE_TRUSTED_PROXY_HEADER=cf-connecting-ip` in `.env`: Cloudflare writes
 
 Open your address in a browser: it opens the first app the server runs (Carnet at `/notes`, Pages at `/pages`, Contacts at `/contacts`, Agenda at `/agenda`, Clock at `/clock`, Radar at `/radar`, Tasks at `/tasks`, each installable on its own). The setup is done once for the whole server; every device that comes after only connects, and the other app's web app in the same browser asks nothing.
 
-1. **Connexion** (Connection): the address is already filled in (the server serves this page), type the token. The language switch sits at the top right.
+1. **Connexion** (Connection): the address is already filled in (the server serves this page). On a new server, make its first account: your name, a username, a password, and the server key (`UNLEASE_TOKEN`) to prove the server is yours; this account is an admin. On a server that has its accounts, tap your face (or type your username, when an admin hid the faces) and your password. The language switch sits at the top right.
 2. **Vos applications** (Your apps): tick the apps your server runs, every ready app by default (Carnet, Pages, Contacts, Agenda, Clock, Radar and Tasks). Radar searches nothing without a Claude key: each search runs on the web, within the monthly budget, and each subject says what it costs a month. Nothing is lost by leaving one out: turn it on later in Administration.
 3. **Votre serveur** (Your server): what the server can do on top, for every app you ticked, each row optional and opened on its own; each field says where its value comes from ([the table above](#before-you-start)):
    1. **Retrouver vos données** (Restore), first, only when this server holds nothing yet: the newest backup from S3 (add S3 first, from its row), or an archive kept elsewhere.
@@ -135,9 +135,36 @@ Open your address in a browser: it opens the first app the server runs (Carnet a
 
 « Commencer » (Start) opens your first app and marks the server set up. Everything here can be changed later in Administration.
 
+## People
+
+Each person on the server has an account and their own data: their notes, pages, contacts, calendar, alarms, subjects and tasks are theirs alone, kept apart on the server (one database per person, under `/data/users/`), and what they share with someone else is shared on purpose. The server's settings (the apps it runs, Claude and its budget, S3, Seafile, Seerr, Immich) are the whole server's, and only admins change them.
+
+**Adding someone.** Administration, « Personnes » (People), « Ajouter une personne »: their name, a username and whether they are an admin. The server makes a temporary password, shown once: give it to them, and their first sign-in asks them to choose their own. Their account starts empty, whatever the apps hold for others.
+
+**Signing in.** On a new device, after the address: the faces of the server's people, then a password. A household knows who has an account, so the faces show by default; « Afficher les personnes à la connexion » in « Personnes » hides them, and the username is typed instead. Wrong passwords are braked per account (five, then a wait that doubles up to 15 minutes, whatever the address) and per address.
+
+**Devices.** Each device that signed in is listed in Réglages, « Votre compte », with the last time it was seen: sign out one you lost from there. Changing your password signs out every other device; a device unused for 180 days is signed out by itself.
+
+**Roles.** An admin opens the Administration (the server's settings, backups and restores, the people: adding, resetting a password, making an admin, disabling, deleting) and signs in like anyone else. The server always keeps one admin; its first account, which holds the data from before accounts, is never deleted.
+
+**From a shell on the server.** Whoever runs commands on the server is trusted with everything already (the database, the server key), so the image's `unlease users` command asks for no password. It is how a forgotten admin password is replaced:
+
+```sh
+docker exec -it unlease unlease users                                  # who is there, their role, their devices
+docker exec -it unlease unlease users password camille                 # type a new password (Enter alone: a temporary one)
+docker exec -it unlease unlease users add lea --name "Léa Martin"      # a new account, --admin for an admin
+docker exec -it unlease unlease users role lea admin                   # or member
+docker exec -it unlease unlease users disable lea                      # or enable; disabled is signed out everywhere
+docker exec -it unlease unlease users signout lea                      # every device of hers signed out
+```
+
+`--password-stdin` reads the password from the standard input (`echo "…" | docker exec -i unlease unlease users password camille --password-stdin`); `--temporary` makes one the person changes at their next sign-in. A change counts at once, the server running.
+
+**The server key.** `UNLEASE_TOKEN` stays the server's own key: it makes the first account, and a device that still holds it (one connected before accounts existed) keeps syncing as that first account until it signs in. Keep it as secret as before.
+
 ## The phones
 
-Each app has its own APK in every release (`carnet-vX.Y.Z.apk`, `pages-vX.Y.Z.apk`, `contacts-vX.Y.Z.apk`, `agenda-vX.Y.Z.apk`, `clock-vX.Y.Z.apk`): install those of the apps your server runs. The first one asks for the address and the token (the server is already set up, so it goes on to its colours); the next one finds the first one's connection and colours on the phone and offers them in one tap. They share it only with the suite's own apps (an Android permission granted to apps signed with the same key), so take them all from the same release.
+Each app has its own APK in every release (`carnet-vX.Y.Z.apk`, `pages-vX.Y.Z.apk`, `contacts-vX.Y.Z.apk`, `agenda-vX.Y.Z.apk`, `clock-vX.Y.Z.apk`): install those of the apps your server runs. The first one asks for the address, then who you are and your password (the server is already set up, so it goes on to its colours); the next one finds the first one's account and colours on the phone and offers them in one tap, with a session of its own. They share it only with the suite's own apps (an Android permission granted to apps signed with the same key), so take them all from the same release.
 
 An app whose server does not run it says so and offers to turn it on.
 
@@ -189,7 +216,7 @@ Most of Unlease is set from the apps. The environment holds what must be known a
 
 | Variable | Default | |
 | --- | --- | --- |
-| `UNLEASE_TOKEN` | required | The bearer token every device sends: 32 random characters at least (`openssl rand -hex 32`); a shorter one is warned about at start. |
+| `UNLEASE_TOKEN` | required | The server key: it makes the first account, and opens the first account's data for a device from before accounts. 32 random characters at least (`openssl rand -hex 32`); a shorter one is warned about at start. |
 | `TZ` | `UTC` | The time zone photos are named in, in the drive and in backups (`2026-10-26 14.03.12.jpg`). |
 | `UNLEASE_VERSION` | the release's own | (Compose only) the image tag to run: a release such as `0.2.0` ([UPGRADING.md](UPGRADING.md)). |
 | `UNLEASE_CORS_ORIGINS` | none | Only for web apps hosted on another origin (below). |
@@ -206,8 +233,9 @@ Most of Unlease is set from the apps. The environment holds what must be known a
 
 Everything lives in the `/data` volume:
 
-- `unlease.sqlite`: every app's records (Carnet's notes and links, Pages' pages), whether they are on or not, and every setting (the Claude key, the S3 secret, the Seafile token, the Seerr key and the Immich key included: protect the volume).
-- `blobs/`: photos, page files and the pictures kept from links (originals move to Seafile when the drive is set).
+- `unlease.sqlite`: the server's accounts (passwords as Argon2id hashes, devices as hashes of their tokens), every setting (the Claude key, the S3 secret, the Seafile token, the Seerr key and the Immich key included: protect the volume), and the first account's records, every app's, whether it is on or not.
+- `users/<id>/records.sqlite`: each other person's records, with `users/<id>/backups/` beside it.
+- `blobs/`: everyone's photos, page files and the pictures kept from links (originals move to Seafile when the drive is set: the first account's under the folder you chose, each other person's under `Personnes/<username>/`).
 - `backups/`: a consistent copy of the database each day, the last few kept.
 
 ### The storage class of S3 backups
@@ -216,7 +244,7 @@ What the server sends to S3 can go in a cheaper storage class, chosen in the sam
 
 Glacier and Deep Archive cost the least to keep, but S3 must bring a file out of them before anyone can read it, which takes hours (up to 48 for Deep Archive). Restoring such a backup asks S3 to bring out the snapshot and every cold file at once, and says so: run the same restore again a few hours later (each file stays readable 7 days). A download of a cold snapshot works the same way. Some providers bill a minimum storage period for their cold classes (90 days for Glacier on AWS, for example), and deleting earlier still costs that period: set « Sauvegardes gardées » at least that long, or the daily pruning pays for days nobody keeps.
 
-Back up `backups/` and `blobs/`, never the live `unlease.sqlite` (a copy taken while it is written may not open), or let the server's own S3 backup do it: a readable archive each time (`unlease.json`, plus each app's Markdown under its folder: Carnet's notes and collections, Pages' pages) and each file once. Any backup restores from Administration, from S3 or from a downloaded archive, merged into what is there or rolled back to it.
+Back up `backups/` and `blobs/`, never the live `unlease.sqlite` (a copy taken while it is written may not open), or let the server's own S3 backup do it: a readable archive each time (`unlease.json` with everyone's records and accounts, plus each app's Markdown under its folder, each other person's under `Personnes/<username>/`: Carnet's notes and collections, Pages' pages) and each file once. A server restored from nothing brings its people back too, with their passwords. Any backup restores from Administration, from S3 or from a downloaded archive, merged into what is there or rolled back to it.
 
 ## Upgrading
 

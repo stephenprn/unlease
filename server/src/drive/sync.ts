@@ -14,7 +14,7 @@ import { basename, dirname } from 'node:path/posix';
 import type { StatementSync } from 'node:sqlite';
 import { plural } from '@unlease/core/services/format';
 import type { DriveStatus } from '@unlease/core/sync/admin';
-import { filesOf } from '../apps/hooks';
+import { filesOf, filesOfHoldings, type Holding } from '../apps/hooks';
 import type { ServerApp } from '../apps/types';
 import type { BlobBytes, BlobStore, RemoteFiles } from '../blobs/store';
 import type { Database } from '../db/database';
@@ -45,6 +45,8 @@ export interface DriveSyncOptions {
   readonly apps: readonly ServerApp[];
   readonly blobs: BlobStore;
   readonly settings: SettingsStore;
+  /** Every person's part, each under their folder; without it, `records` and `apps` alone at the root. */
+  readonly holdings?: () => readonly Holding[];
   readonly fetcher?: typeof fetch;
   readonly now?: () => number;
 }
@@ -238,7 +240,8 @@ export class DriveSync implements RemoteFiles {
     const signal = this.stopper.signal;
     const current = () => !signal.aborted && sameDrive(config, settings.drive());
     const known = new Map(blobs.all().map(blob => [blob.id, blob]));
-    const files = filesOf(apps, records.all(), { kept: false, mimeOf: id => known.get(id)?.mime });
+    const options = { kept: false, mimeOf: (id: string) => known.get(id)?.mime };
+    const files = this.options.holdings ? filesOfHoldings(this.options.holdings(), options) : filesOf(apps, records.all(), options);
     const rows = new Map((this.rowsAll.all() as unknown as Row[]).map(row => [row.blob_id, row]));
     const dirs = new Set<string>();
     const emptied = new Set<string>();

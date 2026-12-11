@@ -42,7 +42,16 @@ export interface HousekeepingOptions {
   readonly isOn?: (id: AppId) => boolean;
   /** Where `backups/` goes; without it, no snapshots. */
   readonly dataDir?: string;
+  /** False in a person's world: the files are every person's, collected by the platform (`collectFiles`). */
+  readonly collectFiles?: boolean;
   readonly now?: () => number;
+}
+
+/** Records whose files stay: a world's, with the apps that read them and its server clock's node. */
+export interface FileSource {
+  readonly apps: readonly ServerApp[];
+  readonly records: RecordStore;
+  readonly sync: Pick<SyncService, 'node'>;
 }
 
 export interface HousekeepingReport {
@@ -87,7 +96,7 @@ export class Housekeeping {
     const now = this.now();
     const isOn = this.options.isOn ?? (() => true);
     const tombstoned = this.options.apps.reduce((sum, app) => sum + (isOn(app.id) ? (app.chores?.(now) ?? 0) : 0), 0);
-    const blobsRemoved = await this.collectBlobs();
+    const blobsRemoved = this.options.collectFiles === false ? 0 : await collectFiles(this.options.blobs, [this.options], this.now);
     const snapshot = this.snapshot();
     if (tombstoned > 0 || blobsRemoved > 0 || snapshot) log.info('housekeeping', { tombstoned, blobsRemoved, snapshot });
     return { tombstoned, blobsRemoved, snapshot };
@@ -121,36 +130,45 @@ export class Housekeeping {
     for (const name of snapshots.slice(0, Math.max(0, snapshots.length - SNAPSHOTS_KEPT))) rmSync(join(dir, name), { force: true });
     return file;
   }
+}
 
-  private async collectBlobs(): Promise<number> {
-    const { blobs } = this.options;
-    const old = blobs.idsCreatedBefore(this.now() - BLOB_GRACE_DAYS * DAY);
-    if (old.length === 0) return 0;
-    // Live records keep their files, and so do those the server tombstoned lately (a restore brings them back).
-    const purgeCutoff = this.now() - PURGED_BLOB_DAYS * DAY;
-    const server = this.options.sync.node;
+/**
+ * Deletes the files no record of any source points at any more: a week old at least (a photo
+ * uploaded before its record syncs), unused for UNUSED_GRACE_DAYS (a file block cut and pasted
+ * later, an undo); those of a record a server tombstoned lately stay PURGED_BLOB_DAYS. Every
+ * person's world is a source: one person's photo is never collected because another's records do
+ * not name it.
+ */
+export async function collectFiles(blobs: BlobStore, sources: readonly FileSource[], clock: () => number = Date.now): Promise<number> {
+  const old = blobs.idsCreatedBefore(clock() - BLOB_GRACE_DAYS * DAY);
+  if (old.length === 0) return 0;
+  // Live records keep their files, and so do those the server tombstoned lately (a restore brings them back).
+  const purgeCutoff = clock() - PURGED_BLOB_DAYS * DAY;
+  const referenced = new Set<string>();
+  for (const source of sources) {
+    const server = source.sync.node;
     const keep = (record: StoredRecord): boolean => {
       const deletedAt = record.fields.deletedAt;
-      const clock = record.clocks.deletedAt;
-      return typeof deletedAt === 'number' && deletedAt > purgeCutoff && typeof clock === 'string' && hlcNode(clock) === server;
+      const stamp = record.clocks.deletedAt;
+      return typeof deletedAt === 'number' && deletedAt > purgeCutoff && typeof stamp === 'string' && hlcNode(stamp) === server;
     };
-    const referenced = filesInUse(this.options.apps, this.options.records.all(), keep);
-    let removed = 0;
-    const now = this.now();
-    for (const id of old) {
-      const since = blobs.unusedSince(id);
-      if (referenced.has(id)) {
-        if (since !== null) blobs.markUnused(id, null);
-        continue;
-      }
-      if (since === null) {
-        blobs.markUnused(id, now);
-        continue;
-      }
-      if (since > now - UNUSED_GRACE_DAYS * DAY) continue;
-      await blobs.remove(id);
-      removed += 1;
-    }
-    return removed;
+    for (const id of filesInUse(source.apps, source.records.all(), keep)) referenced.add(id);
   }
+  let removed = 0;
+  const now = clock();
+  for (const id of old) {
+    const since = blobs.unusedSince(id);
+    if (referenced.has(id)) {
+      if (since !== null) blobs.markUnused(id, null);
+      continue;
+    }
+    if (since === null) {
+      blobs.markUnused(id, now);
+      continue;
+    }
+    if (since > now - UNUSED_GRACE_DAYS * DAY) continue;
+    await blobs.remove(id);
+    removed += 1;
+  }
+  return removed;
 }

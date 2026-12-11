@@ -23,16 +23,16 @@ import { snapshotTime } from '@unlease/core/services/admin';
 import { plural } from '@unlease/core/services/format';
 import type { BackupRun, BackupSnapshot, BackupStatus } from '@unlease/core/sync/admin';
 import { BACKUP_INTERVAL_MS, isColdStorage } from '@unlease/core/sync/settings';
-import { filesInUse } from '../apps/hooks';
+import { filesInUse, type Holding } from '../apps/hooks';
 import type { ServerApp } from '../apps/types';
 import type { BlobFile, BlobStore } from '../blobs/store';
 import { transaction, type Database } from '../db/database';
 import { SeafileError, seafileProblem } from '../drive/seafile';
 import { log } from '../log';
 import type { BackupConfig, SettingsStore } from '../settings/store';
-import type { RecordStore } from '../sync/records';
+import type { RecordStore, StoredRecord } from '../sync/records';
 import type { SyncService } from '../sync/service';
-import { archiveName, SNAPSHOT_NAME, storedKey, writeArchive } from './archive';
+import { archiveName, SNAPSHOT_NAME, storedKey, writeArchive, type ArchiveInput } from './archive';
 import { S3Client, S3Error, s3Problem } from './s3';
 
 const HOUR = 3_600_000;
@@ -93,7 +93,22 @@ export interface BackupServiceOptions {
   readonly s3RetryDelaysMs?: readonly number[];
   /** The drive that holds the originals: those are not sent to S3. */
   readonly drive?: { pathOf(id: string): string | null };
+  /** Every person's part; without it, `records` alone (the founding account's, a server without accounts). */
+  readonly holdings?: () => readonly Holding[];
   readonly now?: () => number;
+}
+
+/** What an archive takes of the people: the founding account's records as the document's own, the others' as people. */
+function partsOf(holdings: readonly Holding[]): Pick<ArchiveInput, 'records' | 'founder' | 'people'> & { readonly all: readonly { readonly apps: readonly ServerApp[]; readonly records: readonly StoredRecord[] }[] } {
+  const founding = holdings.find(holding => holding.folder === '');
+  const records = founding ? founding.records.all() : [];
+  const people = holdings.filter(holding => holding !== founding).map(holding => ({ user: holding.user, folder: holding.folder, records: holding.records.all(), apps: holding.apps, epoch: holding.sync.epoch }));
+  return {
+    records,
+    ...(founding ? { founder: founding.user } : {}),
+    people,
+    all: [...(founding ? [{ apps: founding.apps, records }] : []), ...people],
+  };
 }
 
 export const s3Client = (config: BackupConfig, fetcher: typeof fetch = fetch, retryDelays?: readonly number[]): S3Client => new S3Client(config, fetcher, undefined, retryDelays);
@@ -175,7 +190,7 @@ export class BackupService {
 
   /** Whether there is anything to back up: a server that holds nothing yet (but "Non classé") makes no snapshot. */
   hasData(): boolean {
-    return !this.options.records.holdsNothing();
+    return this.options.holdings ? this.options.holdings().some(holding => !holding.records.holdsNothing()) : !this.options.records.holdsNothing();
   }
 
   /** Runs `work` (a restore) once no backup runs, and starts none until it ends. */
@@ -254,7 +269,8 @@ export class BackupService {
     const done = pipeline(gzip, out);
     try {
       const driveOf = (id: string): string | null => this.options.drive?.pathOf(id) ?? null;
-      const report = await writeArchive(gzip, { records: records.all(), apps, blobs: blobs.all(), createdAt: this.now(), version, epoch: sync.epoch, driveOf }, id => blobs.openKept(id));
+      const parts = this.options.holdings ? partsOf(this.options.holdings()) : { records: records.all() };
+      const report = await writeArchive(gzip, { ...parts, apps, blobs: blobs.all(), createdAt: this.now(), version, epoch: sync.epoch, driveOf }, id => blobs.openKept(id));
       if (report.missing > 0) log.warn('full archive: files could not be read and are listed in FICHIERS-MANQUANTS.md', { missing: report.missing });
       gzip.end();
     } catch (error) {
@@ -282,13 +298,14 @@ export class BackupService {
     let skipped = 0;
     let bytes = 0;
     try {
-      const stored = records.all();
+      const parts = this.options.holdings ? partsOf(this.options.holdings()) : { records: records.all(), all: [{ apps, records: records.all() }] };
+      const stored = parts.records;
       const all = blobs.all();
       const driveOf = (id: string): string | null => this.options.drive?.pathOf(id) ?? null;
       const gzip = createGzip({ level: 6 });
       const written = pipeline(gzip, createWriteStream(archive));
       try {
-        await writeArchive(gzip, { records: stored, apps, blobs: all, createdAt: startedAt, version, epoch: sync.epoch, driveOf }, null);
+        await writeArchive(gzip, { ...parts, records: stored, apps, blobs: all, createdAt: startedAt, version, epoch: sync.epoch, driveOf }, null);
         gzip.end();
       } catch (error) {
         gzip.destroy(error instanceof Error ? error : new Error(String(error)));
@@ -335,7 +352,9 @@ export class BackupService {
       stillThere();
       await client.put(`${snapshotsPrefix(config)}${name}`, await openAsBlob(archive), 'application/gzip', signal, config.storageClass);
       this.addSnapshot.run(name, startedAt);
-      const pruned = await this.prune(client, config, name, filesInUse(apps, stored));
+      const used = new Set<string>();
+      for (const part of parts.all) for (const id of filesInUse(part.apps, part.records)) used.add(id);
+      const pruned = await this.prune(client, config, name, used);
       const unread = skipped > 0 ? `${plural(skipped, 'unreadable file', 'unreadable files')}, absent${skipped > 1 ? 's' : ''} de cette sauvegarde` : null;
       const warning = [unread, pruned ? null : CLOCK_BEHIND].filter(Boolean).join(' · ') || null;
       this.finishRun.run(this.now(), 1, warning, name, bytes, sent, runId);

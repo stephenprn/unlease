@@ -4,9 +4,13 @@ import { fileURLToPath } from 'node:url';
 
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 
-await build({
-  entryPoints: [here('src/main.ts')],
-  outfile: here('dist/server.mjs'),
+// The server, and the shell's `unlease users …` (`src/cli.ts`).
+for (const [entry, out] of [
+  ['src/main.ts', 'dist/server.mjs'],
+  ['src/cli.ts', 'dist/cli.mjs'],
+]) await build({
+  entryPoints: [here(entry)],
+  outfile: here(out),
   bundle: true,
   platform: 'node',
   target: 'node24',

@@ -17,7 +17,6 @@ import { pendingIn } from '../src/apps/notes/analysis/pending';
 import { LinkModelProvider } from '../src/apps/notes/analysis/provider';
 import { ClaudeProvider } from '../src/claude/provider';
 import { AnalysisQueue } from '../src/apps/notes/analysis/queue';
-import type { UsageStore } from '../src/claude/usage';
 import type { NotesApp } from '../src/apps/notes';
 import { checkSeerrServer } from '../src/apps/notes/seerr';
 import type { PagesApp } from '../src/apps/pages';
@@ -26,7 +25,6 @@ import type { CalendarApp } from '../src/apps/calendar';
 import type { ClockApp } from '../src/apps/clock';
 import type { RadarApp } from '../src/apps/radar';
 import type { TasksApp } from '../src/apps/tasks';
-import { createApps, PUSH_REPAIRS, PUSH_RULES } from '../src/apps/registry';
 import { AppRunner } from '../src/apps/runner';
 import type { ServerApp } from '../src/apps/types';
 import { Administration } from '../src/admin';
@@ -39,10 +37,14 @@ import { openDatabase, type Database } from '../src/db/database';
 import { DriveSync } from '../src/drive/sync';
 import { SettingsStore } from '../src/settings/store';
 import { checkS3Bucket, checkSeafile, type ListModels } from '../src/settings/update';
-import { ServerClock } from '../src/sync/clock';
-import { ChangeNotifier } from '../src/sync/notifier';
-import { RecordStore } from '../src/sync/records';
-import { SyncService } from '../src/sync/service';
+import { serverNodeId } from '../src/sync/clock';
+import type { ChangeNotifier } from '../src/sync/notifier';
+import type { RecordStore } from '../src/sync/records';
+import type { SyncService } from '../src/sync/service';
+import { AccountStore } from '../src/accounts/store';
+import { READ_TASK } from '../src/apps/notes/analysis/usage';
+import { UsageStore } from '../src/claude/usage';
+import { Worlds } from '../src/worlds/worlds';
 import { FakeS3, FakeSeafile } from './fakes';
 
 export const TOKEN = 'test-token-4f1c2a9b7e';
@@ -88,6 +90,9 @@ export interface TestServer {
   readonly restore: RestoreService;
   readonly admin: Administration;
   readonly app: ReturnType<typeof createApp>;
+  /** The people, and each one's world (the founding account's is this server's `db`). */
+  readonly accounts: AccountStore;
+  readonly worlds: Worlds;
   readonly time: { value: number };
   readonly now: () => number;
   close(): void;
@@ -119,9 +124,6 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
   const time = { value: T0 };
   const now = () => time.value;
   const db = openDatabase(join(dir, 'carnet.sqlite'));
-  const records = new RecordStore(db);
-  const notifier = new ChangeNotifier();
-  const sync = new SyncService({ db, records, clock: new ServerClock('srvtest01', now), notifier, rules: PUSH_RULES, repairs: PUSH_REPAIRS, now });
   const blobs = new BlobStore(db, join(dir, 'blobs'), now);
   const settings = new SettingsStore(db, {
     apiKey: options.envApiKey === undefined ? ENV_KEY : options.envApiKey,
@@ -137,23 +139,37 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
   const seafile = new FakeSeafile();
   const tmpDir = join(dir, 'tmp');
   mkdirSync(tmpDir, { recursive: true });
-  settings.settleSetup(!records.holdsNothing());
+  const usage = new UsageStore(db, now, { counted: [READ_TASK] });
+  // The people: the founding account's world is this file, as main.ts makes it; the others' are made as they come.
+  const accounts = new AccountStore(db, now);
+  accounts.ensureFounding();
   // The apps, as main.ts makes them, with Claude, the pages they read and Seerr stood in for; Carnet's link reading is `analysisOf`'s.
-  const suite = createApps({ db, sync, records, blobs, settings, claudeEffort: 'low', analysisConcurrency: 2, claude: provider, fetcher, seerrFetch, immichFetch, now, ...(options.pushFetch ? { pushFetch: options.pushFetch } : {}), ...(options.placesFetch ? { placesFetch: options.placesFetch, placesUrl: 'https://photon.example.org' } : {}) });
-  const { apps, notes, pages, contacts, calendar, clock, radar, tasks, usage } = suite;
-  const runner = new AppRunner(apps, settings, sync);
-  const drive = new DriveSync({ db, records, blobs, settings, apps, fetcher: seafile.fetch, now });
+  const worlds = new Worlds(accounts, {
+    dataDir: dir,
+    db,
+    settings,
+    blobs,
+    usage,
+    apps: { claudeEffort: 'low', analysisConcurrency: 2, claude: provider, fetcher, seerrFetch, immichFetch, now, ...(options.pushFetch ? { pushFetch: options.pushFetch } : {}), ...(options.placesFetch ? { placesFetch: options.placesFetch, placesUrl: 'https://photon.example.org' } : {}) },
+    nodeId: world => (world === db ? 'srvtest01' : serverNodeId(world)),
+    now,
+    chores: false,
+  });
+  const founding = worlds.founding();
+  const { records, notifier, sync, suite, runner } = founding;
+  settings.settleSetup(!records.holdsNothing());
+  const { apps, notes, pages, contacts, calendar, clock, radar, tasks } = suite;
+  const drive = new DriveSync({ db, records, blobs, settings, apps, holdings: () => worlds.holdings(), fetcher: seafile.fetch, now });
   blobs.useRemote(drive);
-  const backups = new BackupService({ db, records, blobs, settings, sync, tmpDir, version: 'test', fetcher: s3.fetch, s3RetryDelaysMs: [], drive, apps, now });
-  const restore = new RestoreService({ sync, records, blobs, settings, tmpDir, fetcher: s3.fetch, s3RetryDelaysMs: [], drive, now, onFiles: () => drive.kick(), exclusive: work => backups.exclusive(work) });
-  const admin = new Administration({ db, apps, blobs, backups, drive, restore, tmpDir, version: 'test', now });
+  const backups = new BackupService({ db, records, blobs, settings, sync, tmpDir, version: 'test', fetcher: s3.fetch, s3RetryDelaysMs: [], drive, apps, holdings: () => worlds.holdings(), now });
+  const restore = new RestoreService({ sync, records, blobs, settings, tmpDir, fetcher: s3.fetch, s3RetryDelaysMs: [], drive, now, onFiles: () => drive.kick(), exclusive: work => backups.exclusive(work), accounts, worlds });
+  const admin = new Administration({ db, apps, blobs, backups, drive, restore, tmpDir, version: 'test', holdings: () => worlds.holdings(), now });
   const app = createApp({
     config: { token: TOKEN, corsOrigins: options.corsOrigins ?? ['https://carnet.example.fr'], webDir: options.webDir ?? null, trustedProxyHeader: options.trustedProxyHeader ?? null },
-    sync,
+    accounts,
+    worlds,
     blobs,
     settings,
-    apps,
-    routes: suite.routes,
     listModels: options.listModels ?? (async () => ({ data: [] })),
     checks: { checkS3: config => checkS3Bucket(config, s3.fetch), checkDrive: target => checkSeafile(target, seafile.fetch), checkSeerr: config => checkSeerrServer(config, seerrFetch), checkHolidays: suite.checks.checkHolidays!, checkImmich: suite.checks.checkImmich! },
     admin,
@@ -186,9 +202,12 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
     restore,
     admin,
     app,
+    accounts,
+    worlds,
     time,
     now,
     close() {
+      void worlds.stop();
       void runner.stop();
       drive.stop();
       backups.stop();

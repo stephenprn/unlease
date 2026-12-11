@@ -1,7 +1,9 @@
 /** What the platform asks of every app at once (`ServerApp`): their files, their Markdown, their lines in `LISEZMOI.md`. */
 import { isRecordType } from '@unlease/core/sync/schema';
+import type { UserRow } from '../accounts/store';
 import type { MarkdownFile } from '../backup/markdown';
-import type { StoredRecord } from '../sync/records';
+import type { RecordStore, StoredRecord } from '../sync/records';
+import type { SyncService } from '../sync/service';
 import type { AppCounts, FilesOptions, ServerApp } from './types';
 
 /** Blob id -> its path in the drive or an archive, every app's together. */
@@ -55,6 +57,45 @@ export function countsOf(apps: readonly ServerApp[]): Required<AppCounts> {
     total.contacts += counts.contacts ?? 0;
     total.events += counts.events ?? 0;
     total.alarms += counts.alarms ?? 0;
+  }
+  return total;
+}
+
+/**
+ * A person's part of what the server holds: their records, the apps working on them, and the folder
+ * their files and Markdown go in, in the drive and in an archive (`worlds/worlds.ts`).
+ */
+export interface Holding {
+  readonly user: UserRow;
+  /** '' for the founding account (at the root, as before accounts); `Personnes/<username>` for the others. */
+  readonly folder: string;
+  readonly apps: readonly ServerApp[];
+  readonly records: RecordStore;
+  readonly sync: SyncService;
+}
+
+const under = (folder: string, path: string): string => (folder ? `${folder}/${path}` : path);
+
+/** Blob id -> its path, every person's under their folder (a file two people's records name goes where the first names it). */
+export function filesOfHoldings(holdings: readonly Holding[], options: FilesOptions, read: (holding: Holding) => readonly StoredRecord[] = holding => holding.records.all()): Map<string, string> {
+  const files = new Map<string, string>();
+  for (const holding of holdings) {
+    for (const [id, path] of filesOf(holding.apps, read(holding), options)) if (!files.has(id)) files.set(id, under(holding.folder, path));
+  }
+  return files;
+}
+
+/** Every person's Markdown, each under their folder. */
+export function markdownOfHoldings(holdings: readonly Holding[], options: FilesOptions, read: (holding: Holding) => readonly StoredRecord[] = holding => holding.records.all()): MarkdownFile[] {
+  return holdings.flatMap(holding => markdownOf(holding.apps, read(holding), options).map(file => ({ ...file, path: under(holding.folder, file.path) })));
+}
+
+/** What every person's apps count, together. */
+export function countsOfHoldings(holdings: readonly Holding[]): Required<AppCounts> {
+  const total = { notes: 0, pages: 0, contacts: 0, events: 0, alarms: 0 };
+  for (const holding of holdings) {
+    const counts = countsOf(holding.apps);
+    for (const key of Object.keys(total) as (keyof typeof total)[]) total[key] += counts[key];
   }
   return total;
 }

@@ -47,7 +47,10 @@ COPY --from=runtime-deps /repo/node_modules ./node_modules
 COPY --from=build /repo/server/dist ./dist
 COPY --from=build /repo/web/dist ./web
 # The `node` user (uid 1000) owns the data volume; a new named volume inherits this ownership.
-RUN mkdir -p /data && chown node:node /data
+# `unlease users …` in a shell (`docker exec -it unlease unlease users`): accounts and passwords, for whoever runs the server.
+RUN mkdir -p /data && chown node:node /data \
+ && printf '#!/bin/sh\nexec node --disable-warning=ExperimentalWarning /app/dist/cli.mjs "$@"\n' > /usr/local/bin/unlease \
+ && chmod 755 /usr/local/bin/unlease
 USER node
 VOLUME ["/data"]
 EXPOSE 8080

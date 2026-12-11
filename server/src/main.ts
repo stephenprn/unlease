@@ -11,21 +11,21 @@ import { serve } from '@hono/node-server';
 import { SUITE_SLUG } from '@unlease/core/apps';
 import { Administration } from './admin';
 import { createApp, VERSION } from './app';
-import { createApps, PUSH_REPAIRS, PUSH_RULES } from './apps/registry';
-import { AppRunner } from './apps/runner';
+import { AccountStore } from './accounts/store';
+import { READ_TASK } from './apps/notes/analysis/usage';
+import { ClaudeProvider } from './claude/provider';
+import { UsageStore } from './claude/usage';
 import { RestoreService } from './backup/restore';
 import { BackupService } from './backup/service';
 import { BlobStore } from './blobs/store';
 import { ConfigError, loadConfig, weakTokenWarning, type Config } from './config';
 import { openDatabase } from './db/database';
 import { DriveSync } from './drive/sync';
-import { Housekeeping } from './jobs/housekeeping';
+import { collectFiles } from './jobs/housekeeping';
 import { log } from './log';
+import { createFetcher } from './reading/fetcher';
 import { SettingsStore } from './settings/store';
-import { newestStoredClock, ServerClock, serverNodeId } from './sync/clock';
-import { ChangeNotifier } from './sync/notifier';
-import { RecordStore } from './sync/records';
-import { SyncService } from './sync/service';
+import { Worlds } from './worlds/worlds';
 
 const NAME = `${SUITE_SLUG}-server`;
 
@@ -52,48 +52,65 @@ rmSync(tmpDir, { recursive: true, force: true });
 mkdirSync(tmpDir, { recursive: true });
 const db = openDatabase(join(config.dataDir, `${SUITE_SLUG}.sqlite`));
 
-const records = new RecordStore(db);
-const clock = new ServerClock(serverNodeId(db));
-const newest = newestStoredClock(db);
-if (newest) clock.observe(newest);
-const notifier = new ChangeNotifier();
-const sync = new SyncService({ db, records, clock, notifier, rules: PUSH_RULES, repairs: PUSH_REPAIRS });
-sync.startRun();
+// The platform's parts, every person's: settings, files, Claude's spending.
 const blobs = new BlobStore(db, join(config.dataDir, 'blobs'));
 const settings = new SettingsStore(db, {
   apiKey: config.anthropicApiKey,
   model: config.claudeModel,
   budgetUsd: config.monthlyBudgetUsd,
 });
+const usage = new UsageStore(db, Date.now, { counted: [READ_TASK] });
+const claude = new ClaudeProvider(settings, { effort: config.claudeEffort });
+const fetcher = createFetcher();
+
+// The people: a server from before accounts gets its founding account, whose world is this file.
+const accounts = new AccountStore(db);
+accounts.ensureFounding();
+const worlds = new Worlds(accounts, {
+  dataDir: config.dataDir,
+  db,
+  settings,
+  blobs,
+  usage,
+  apps: { claudeEffort: config.claudeEffort, analysisConcurrency: config.analysisConcurrency, placesUrl: config.placesUrl, claude, fetcher },
+});
+const founding = worlds.founding();
+const { clock } = founding;
 
 // A server from before the first run existed, holding data, was set up; a new one waits for its first run.
-settings.settleSetup(!records.holdsNothing());
+settings.settleSetup(!founding.records.holdsNothing());
 
-// The apps this server can run (their record types load with their packages); the runner follows which are on.
-const suite = createApps({ db, sync, records, blobs, settings, claudeEffort: config.claudeEffort, analysisConcurrency: config.analysisConcurrency, placesUrl: config.placesUrl });
-const { apps } = suite;
-const runner = new AppRunner(apps, settings, sync);
+const { apps } = founding.suite;
+// The files are every person's: collected once no world names them, hourly.
+const collector = setInterval(() => {
+  void collectFiles(blobs, worlds.all().map(world => ({ apps: world.suite.apps, records: world.records, sync: world.sync })), Date.now)
+    .then(removed => {
+      if (removed > 0) log.info('files collected', { removed });
+    })
+    .catch(error => log.error('collecting files failed', { error }));
+}, 3_600_000);
+collector.unref();
+const sessions = setInterval(() => accounts.endIdleSessions(), 6 * 3_600_000);
+sessions.unref();
 
-const housekeeping = new Housekeeping({ db, sync, records, blobs, apps, isOn: id => runner.isOn(id), dataDir: config.dataDir });
-housekeeping.start();
-
-const drive = new DriveSync({ db, records, blobs, settings, apps });
+const drive = new DriveSync({ db, records: founding.records, blobs, settings, apps, holdings: () => worlds.holdings() });
 blobs.useRemote(drive);
 drive.start();
-const backups = new BackupService({ db, records, blobs, settings, sync, tmpDir, version: VERSION, drive, apps });
+const backups = new BackupService({ db, records: founding.records, blobs, settings, sync: founding.sync, tmpDir, version: VERSION, drive, apps, holdings: () => worlds.holdings() });
 backups.start();
-const restore = new RestoreService({ sync, records, blobs, settings, tmpDir, drive, onFiles: () => drive.kick(), exclusive: work => backups.exclusive(work) });
-const admin = new Administration({ db, apps, blobs, backups, drive, restore, tmpDir, version: VERSION });
+const restore = new RestoreService({ sync: founding.sync, records: founding.records, blobs, settings, tmpDir, drive, onFiles: () => drive.kick(), exclusive: work => backups.exclusive(work), accounts, worlds });
+const admin = new Administration({ db, apps, blobs, backups, drive, restore, tmpDir, version: VERSION, holdings: () => worlds.holdings() });
 
 let stopping = false;
-const app = createApp({ config, sync, blobs, settings, apps, routes: suite.routes, checks: suite.checks, admin, stopping: () => stopping });
+const app = createApp({ config, accounts, worlds, blobs, settings, checks: founding.suite.checks, admin, stopping: () => stopping });
 const server = serve({ fetch: app.fetch, port: config.port }, info => {
   const live = settings.effective();
   log.info(`${NAME} listening`, {
     version: VERSION,
     port: info.port,
     dataDir: config.dataDir,
-    apps: runner.on().map(one => one.id),
+    apps: founding.runner.on().map(one => one.id),
+    people: accounts.all().length,
     setup: settings.setupDone() ? 'done' : 'waiting for its first run',
     web: config.webDir ? `the app from ${config.webDir}` : 'API only',
     node: clock.node,
@@ -106,21 +123,19 @@ const server = serve({ fetch: app.fetch, port: config.port }, info => {
   });
 });
 
-runner.start();
+worlds.start();
 
 async function shutdown(signal: string): Promise<void> {
   if (stopping) return;
   stopping = true;
   log.info('stopping', { signal });
   setTimeout(() => process.exit(1), 10_000).unref();
-  housekeeping.stop();
   backups.stop();
   drive.stop();
   // Answer the long polls now; then wait for requests in flight before closing the database.
   const closed = new Promise<void>(resolve => server.close(() => resolve()));
-  notifier.close();
   if ('closeIdleConnections' in server) server.closeIdleConnections();
-  await runner.stop();
+  await worlds.stop();
   await closed;
   db.close();
   process.exit(0);

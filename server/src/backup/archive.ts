@@ -14,6 +14,7 @@ import { filesOf, markdownOf, readmeLines } from '../apps/hooks';
 import type { ServerApp } from '../apps/types';
 import { extensionFor } from '../blobs/names';
 import type { BlobFile, BlobInfo } from '../blobs/store';
+import type { UserRow } from '../accounts/store';
 import type { StoredRecord } from '../sync/records';
 import { FILES_DIR, readme } from './markdown';
 import { TarWriter } from './tar';
@@ -40,14 +41,43 @@ export interface ArchivedFile {
   readonly drive: string | null;
 }
 
+/** A person other than the founding account, with their records (the founding account's are the document's own). */
+export interface ArchivedPerson {
+  readonly id: string;
+  readonly username: string;
+  readonly name: string;
+  readonly color: string;
+  readonly role: 'admin' | 'member';
+  /** Their password's hash (a PHC string), so a server restored from nothing lets them sign in; null when none was set. */
+  readonly password: string | null;
+  readonly disabled: boolean;
+  readonly createdAt: number;
+  readonly epoch: string;
+  readonly records: readonly SyncRecord[];
+}
+
+/** The founding account as the archive knows it (its records are the document's `records`). */
+export interface ArchivedFounder {
+  readonly id: string;
+  readonly username: string;
+  readonly name: string;
+  readonly color: string;
+  readonly password: string | null;
+}
+
 export interface BackupDocument {
   readonly format: typeof BACKUP_FORMAT;
   readonly version: number;
   readonly createdAt: string;
   readonly server: string;
   readonly epoch: string;
+  /** The founding account's records: the whole server's before accounts. */
   readonly records: readonly SyncRecord[];
   readonly files: readonly ArchivedFile[];
+  /** The founding account, its name and password (absent from archives made before accounts). */
+  readonly founder?: ArchivedFounder;
+  /** Every other person, with their records (absent from archives made before accounts). */
+  readonly people?: readonly ArchivedPerson[];
 }
 
 export const SNAPSHOT_NAME = new RegExp(`^${SUITE_SLUG}-\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}Z(?:-complet)?\\.tar\\.gz$`);
@@ -62,9 +92,22 @@ export function storedKey(blob: Pick<BlobInfo, 'id' | 'mime' | 'displayMime' | '
   return `fichiers/${blob.id}.${extensionFor(blob.source === 'link' ? blob.displayMime : blob.mime)}`;
 }
 
-export interface ArchiveInput {
-  /** Every record the server holds, read in one go. */
+/** A person's part of an archive: their account, records, apps, and the folder their files and Markdown go in. */
+export interface PersonInput {
+  readonly user: UserRow;
+  readonly folder: string;
   readonly records: readonly StoredRecord[];
+  readonly apps: readonly ServerApp[];
+  readonly epoch: string;
+}
+
+export interface ArchiveInput {
+  /** Every record of the founding account (the server's whole data before accounts), read in one go. */
+  readonly records: readonly StoredRecord[];
+  /** The founding account, when the server has accounts. */
+  readonly founder?: UserRow;
+  /** Every other person, each read in one go. */
+  readonly people?: readonly PersonInput[];
   /** The apps whose files and Markdown it lays out. */
   readonly apps: readonly ServerApp[];
   readonly blobs: readonly BlobInfo[];
@@ -91,6 +134,9 @@ export async function writeArchive(out: Writable, input: ArchiveInput, open: ((i
   const mimeOf = new Map(input.blobs.map(blob => [blob.id, blob.source === 'link' ? blob.displayMime : blob.mime]));
   const options = { kept: true, mimeOf: (id: string) => mimeOf.get(id) };
   const paths = filesOf(input.apps, input.records, options);
+  for (const person of input.people ?? []) {
+    for (const [id, path] of filesOf(person.apps, person.records, options)) if (!paths.has(id)) paths.set(id, `${person.folder}/${path}`);
+  }
   const files: ArchivedFile[] = input.blobs.map(blob => ({
     id: blob.id,
     mime: blob.mime,
@@ -113,12 +159,32 @@ export async function writeArchive(out: Writable, input: ArchiveInput, open: ((i
     epoch: input.epoch,
     records: input.records.map(({ type, id, fields, clocks }) => ({ type, id, fields, clocks })),
     files,
+    ...(input.founder ? { founder: { id: input.founder.id, username: input.founder.username, name: input.founder.name, color: input.founder.color, password: input.founder.password } } : {}),
+    ...(input.people
+      ? {
+          people: input.people.map(({ user, records, epoch }) => ({
+            id: user.id,
+            username: user.username,
+            name: user.name,
+            color: user.color,
+            role: user.role,
+            password: user.password,
+            disabled: user.disabled,
+            createdAt: user.createdAt,
+            epoch,
+            records: records.map(({ type, id, fields, clocks }) => ({ type, id, fields, clocks })),
+          })),
+        }
+      : {}),
   };
   const tar = new TarWriter(out);
   const at = input.createdAt;
   await tar.file(`${root}/${ARCHIVE_DOCUMENT}`, JSON.stringify(document, null, 1), at);
   await tar.file(`${root}/LISEZMOI.md`, readme(input.createdAt, input.version, open !== null, readmeLines(input.apps)), at);
   for (const file of markdownOf(input.apps, input.records, options)) await tar.file(`${root}/${file.path}`, file.text, at);
+  for (const person of input.people ?? []) {
+    for (const file of markdownOf(person.apps, person.records, options)) await tar.file(`${root}/${person.folder}/${file.path}`, file.text, at);
+  }
   let written = 0;
   let missing = 0;
   if (open) {

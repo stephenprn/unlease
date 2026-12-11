@@ -7,6 +7,7 @@
  * push, runs no chore and no background work (`runner.ts`).
  */
 import type { HttpBindings } from '@hono/node-server';
+import type { Who } from '../accounts/routes';
 import type { Hono } from 'hono';
 import type { AppId } from '@unlease/core/apps';
 import type { AdminStatus } from '@unlease/core/sync/admin';
@@ -14,7 +15,8 @@ import type { SyncRecord } from '@unlease/core/sync/record';
 import type { MarkdownFile } from '../backup/markdown';
 import type { StoredRecord } from '../sync/records';
 
-export type Env = { Bindings: HttpBindings };
+/** The request's bindings and, once its token is read, who sent it (`who`: also handed to a person's own routes as a binding). */
+export type Env = { Bindings: HttpBindings & { readonly who?: Who }; Variables: { who: Who } };
 
 export interface FilesOptions {
   /** The pictures the server kept itself (a link's): an archive has them, the drive holds only what people added. */

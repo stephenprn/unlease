@@ -20,7 +20,7 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 20));
 describe('the apps a server runs', () => {
   it('runs every ready app on a new server, and says which in its health and settings', async () => {
     server = createTestServer();
-    expect(await health()).toEqual({ ok: true, apiVersion: API_VERSION, apps: ['notes', 'pages', 'calendar', 'contacts', 'clock', 'radar', 'tasks'], setup: false, analysis: true });
+    expect(await health()).toEqual({ ok: true, apiVersion: API_VERSION, apps: ['notes', 'pages', 'calendar', 'contacts', 'clock', 'radar', 'tasks'], setup: false, analysis: true, accounts: { claim: true } });
     expect((await get('/api/settings')).body.apps).toEqual({ enabled: ['notes', 'pages', 'calendar', 'contacts', 'clock', 'radar', 'tasks'] });
   });
 

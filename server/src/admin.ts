@@ -5,7 +5,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import type { AdminStatus } from '@unlease/core/sync/admin';
-import { countsOf } from './apps/hooks';
+import { countsOf, countsOfHoldings, type Holding } from './apps/hooks';
 import type { ServerApp } from './apps/types';
 import type { BackupService } from './backup/service';
 import type { RestoreService } from './backup/restore';
@@ -28,6 +28,8 @@ export interface AdministrationOptions {
   /** Where uploaded archives wait for their restore. */
   readonly tmpDir: string;
   readonly version: string;
+  /** Every person's part: what the server holds counts them all. */
+  readonly holdings?: () => readonly Holding[];
   readonly now?: () => number;
 }
 
@@ -48,7 +50,7 @@ export class Administration {
   }
 
   status(): AdminStatus {
-    const counts = countsOf(this.options.apps);
+    const counts = this.options.holdings ? countsOfHoldings(this.options.holdings()) : countsOf(this.options.apps);
     const files = this.options.blobs.totals();
     return {
       server: { version: this.options.version, notes: counts.notes, pages: counts.pages, contacts: counts.contacts, events: counts.events, alarms: counts.alarms, files: files.count, fileBytes: files.bytes },

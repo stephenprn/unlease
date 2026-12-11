@@ -46,6 +46,8 @@ export interface AppDeps {
   readonly records: RecordStore;
   readonly blobs: BlobStore;
   readonly settings: SettingsStore;
+  /** What Claude has cost, shared by every person's apps (the platform's file): one monthly budget. */
+  readonly usage?: UsageStore;
   /** How hard Claude thinks, and how many links are read at once. */
   readonly claudeEffort: Effort;
   readonly analysisConcurrency: number;
@@ -88,7 +90,7 @@ export function createApps(deps: AppDeps): Suite {
   const { db, sync, records, blobs, settings } = deps;
   const now = deps.now ?? Date.now;
   // `analyses` counts Carnet's links read; every app's calls count in the costs.
-  const usage = new UsageStore(db, now, { counted: [READ_TASK] });
+  const usage = deps.usage ?? new UsageStore(db, now, { counted: [READ_TASK] });
   const claude = deps.claude ?? new ClaudeProvider(settings, { effort: deps.claudeEffort });
   const fetcher = deps.fetcher ?? createFetcher();
   const shared = { db, sync, records, blobs, settings, usage, fetcher, now };

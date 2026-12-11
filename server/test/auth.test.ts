@@ -23,7 +23,7 @@ describe('health', () => {
     const response = await server.app.request('/api/health');
     expect(response.status).toBe(200);
     // Not the release a caller without the token could look up flaws of: the Administration says it.
-    expect(await response.json()).toEqual({ ok: true, apiVersion: API_VERSION, apps: ['notes', 'pages', 'calendar', 'contacts', 'clock', 'radar', 'tasks'], setup: false, analysis: true });
+    expect(await response.json()).toEqual({ ok: true, apiVersion: API_VERSION, apps: ['notes', 'pages', 'calendar', 'contacts', 'clock', 'radar', 'tasks'], setup: false, analysis: true, accounts: { claim: true } });
   });
 
   it('says when analysis is off', async () => {
@@ -277,7 +277,7 @@ describe('configuration', () => {
 
 describe('shutting down', () => {
   it('refuses requests at once and closes their connections, so devices back off instead of asking again', async () => {
-    const stopping = createApp({ config: { token: TOKEN, corsOrigins: [] }, sync: server.sync, blobs: server.blobs, settings: server.settings, stopping: () => true });
+    const stopping = createApp({ config: { token: TOKEN, corsOrigins: [] }, accounts: server.accounts, worlds: server.worlds, blobs: server.blobs, settings: server.settings, stopping: () => true });
     const response = await stopping.request('/api/sync', { method: 'POST', headers: { ...AUTH, 'Content-Type': 'application/json' }, body: JSON.stringify({ node: 'phone1', since: 0 }) });
     expect(response.status).toBe(503);
     expect(response.headers.get('connection')).toBe('close');

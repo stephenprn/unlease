@@ -28,7 +28,9 @@ import { log } from '../log';
 import type { SettingsStore } from '../settings/store';
 import type { RecordStore } from '../sync/records';
 import type { SyncService } from '../sync/service';
-import { ARCHIVE_DOCUMENT } from './archive';
+import type { AccountStore } from '../accounts/store';
+import type { Worlds } from '../worlds/worlds';
+import { ARCHIVE_DOCUMENT, type ArchivedFounder, type ArchivedPerson } from './archive';
 import { isColdStorage } from '@unlease/core/sync/settings';
 import { isFrozen, S3Error, s3Problem } from './s3';
 import { filesPrefix, s3Client, snapshotsPrefix, toTempFile } from './service';
@@ -101,6 +103,9 @@ export interface RestoreServiceOptions {
   readonly fetcher?: typeof fetch;
   /** Waits between tries of a request S3 could not answer (tests: none). */
   readonly s3RetryDelaysMs?: readonly number[];
+  /** The people an archive names come back into their own worlds (made when missing); without them, the founding account's records alone. */
+  readonly accounts?: AccountStore;
+  readonly worlds?: Worlds;
   readonly now?: () => number;
 }
 
@@ -158,6 +163,39 @@ export class RestoreService {
       });
   }
 
+  /**
+   * The archive's people: the founding account takes back its name and password while no one has
+   * claimed it (a server restored from nothing signs everyone in as before); each other person's
+   * account is made again when missing (same id, same password), and their records go into their world.
+   */
+  private restorePeople(document: { readonly founder?: unknown; readonly people?: unknown }, requested: RestoreMode): number {
+    const { accounts, worlds } = this.options;
+    if (!accounts || !worlds) return 0;
+    const founder = document.founder as Partial<ArchivedFounder> | undefined;
+    const founding = accounts.founding();
+    if (founding && founding.password === null && founder && typeof founder.password === 'string' && typeof founder.username === 'string' && typeof founder.name === 'string') {
+      try {
+        accounts.update(founding.id, { name: founder.name, username: founder.username, ...(typeof founder.color === 'string' ? { color: founder.color } : {}) });
+        accounts.setPassword(founding.id, founder.password, false);
+      } catch (error) {
+        log.warn('restore: the first account’s name could not come back', { error });
+      }
+    }
+    let written = 0;
+    for (const raw of Array.isArray(document.people) ? (document.people as Partial<ArchivedPerson>[]) : []) {
+      if (typeof raw?.id !== 'string' || !isValidId(raw.id) || typeof raw.username !== 'string' || typeof raw.name !== 'string' || !Array.isArray(raw.records)) continue;
+      const user = accounts.get(raw.id) ?? accounts.adopt({ id: raw.id, username: raw.username, name: raw.name, color: typeof raw.color === 'string' ? raw.color : 'grey', role: raw.role === 'admin' ? 'admin' : 'member', password: typeof raw.password === 'string' ? raw.password : null, disabled: raw.disabled === true, createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : this.now() });
+      const world = worlds.of(user);
+      const records: SyncRecord[] = [];
+      for (const entry of raw.records as unknown[]) {
+        const { record } = sanitizeRecord(entry);
+        if (record) records.push(record);
+      }
+      written += world.sync.restore(records, world.records.holdsNothing() ? 'merge' : requested);
+    }
+    return written;
+  }
+
   private async restore(source: RestoreSource, requested: RestoreMode): Promise<RestoreReport | 'thawing'> {
     const { sync, records, settings, tmpDir } = this.options;
     const work = join(tmpDir, `restore-${randomBytes(6).toString('hex')}`);
@@ -189,7 +227,8 @@ export class RestoreService {
       }
       // A server that holds nothing (but "Non classé") takes the backup as it was: its devices then send back what is newer.
       const mode: RestoreMode = records.holdsNothing() ? 'merge' : requested;
-      const written = sync.restore(incoming, mode);
+      let written = sync.restore(incoming, mode);
+      written += this.restorePeople(document, requested);
 
       let files = 0;
       let missing = 0;

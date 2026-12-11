@@ -1,10 +1,14 @@
 /**
- * The HTTP API: the platform's routes (sync, files, settings, the Administration) and each app's
- * own (`apps/`), answered only while that app is on (`ServerSettings.apps`: 404 otherwise). Everything is JSON except blob bytes, archives and calendars; everything needs the bearer
- * token except the health check, a download by ticket (the ticket is the key), an app's public
- * routes (Agenda's published calendar, its secret in its address) and CORS preflights,
- * which browsers send without it. With a web app's build at hand (`UNLEASE_WEB_DIR`), it also
- * serves the app outside `/api` (`http/web.ts`).
+ * The HTTP API, in two layers. The platform's: the health check, signing in and the people
+ * (`accounts/`), the settings and the Administration (admins only), downloads by ticket, and the web
+ * apps. Then a person's own (`worldRoutes`): the sync, files, and each app's routes (`apps/`),
+ * answered only while that app is on (`ServerSettings.apps`: 404 otherwise), all of it working on
+ * the world of whoever the bearer token names (a session's person, or the founding account for the
+ * server key a device from before accounts holds). Everything is JSON except blob bytes, archives
+ * and calendars; everything needs the token except the health check, the sign-in routes, a download
+ * by ticket (the ticket is the key), an app's public routes (Agenda's published calendar, its secret
+ * in its address) and CORS preflights, which browsers send without it. With a web app's build at hand
+ * (`UNLEASE_WEB_DIR`), it also serves the apps outside `/api` (`http/web.ts`).
  */
 import { randomBytes } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
@@ -21,8 +25,10 @@ import { isRestoreMode } from '@unlease/core/sync/admin';
 import { API_VERSION, parseSyncRequest } from '@unlease/core/sync/protocol';
 import { isValidId } from '@unlease/core/sync/schema';
 import pkg from '../package.json' with { type: 'json' };
+import { accountRoutes, LoginBrake, publicAccountRoutes, type Who } from './accounts/routes';
+import type { AccountStore } from './accounts/store';
 import type { Administration } from './admin';
-import type { Env, ServerApp } from './apps/types';
+import type { Env } from './apps/types';
 import { archiveName, SNAPSHOT_NAME } from './backup/archive';
 import { GLACIER_WAIT, isFrozen, s3Problem } from './backup/s3';
 import { processUpload, UnsupportedImageError } from './blobs/images';
@@ -33,7 +39,8 @@ import { webApp } from './http/web';
 import { log } from './log';
 import type { SettingsStore } from './settings/store';
 import { applySettingsPatch, defaultChecks, type ListModels, type SettingsChecks } from './settings/update';
-import type { SyncService } from './sync/service';
+import type { World } from './worlds/world';
+import type { Worlds } from './worlds/worlds';
 
 const MB = 1024 * 1024;
 const JSON_LIMIT = 1 * MB;
@@ -53,13 +60,12 @@ export const VERSION: string = pkg.version;
 
 export interface AppOptions {
   readonly config: Pick<Config, 'token' | 'corsOrigins'> & Partial<Pick<Config, 'webDir' | 'trustedProxyHeader'>>;
-  readonly sync: SyncService;
+  /** The people, and the devices they signed in on. */
+  readonly accounts: AccountStore;
+  /** Each person's world: their records, and the apps working on them. */
+  readonly worlds: Worlds;
   readonly blobs: BlobStore;
   readonly settings: SettingsStore;
-  /** The apps this server can run (`apps/registry.ts`): their routes beside the platform's, each while it is on. */
-  readonly apps?: readonly ServerApp[];
-  /** Routes the apps share, served whatever is on (Claude's spending). */
-  readonly routes?: (app: Hono<Env>) => void;
   /** How a new Claude key is checked before it is stored. */
   readonly listModels?: ListModels;
   /** How new keys, buckets and drives are tried before they are stored. */
@@ -98,7 +104,7 @@ const blobJson = (info: BlobInfo) => ({ id: info.id, mime: info.mime, width: inf
 const tooLarge = (c: Context) => c.json({ error: 'body too large' }, 413);
 
 export function createApp(options: AppOptions): Hono<Env> {
-  const { config, sync, blobs, settings } = options;
+  const { config, accounts, worlds, blobs, settings } = options;
   const checks: SettingsChecks = { ...defaultChecks, ...(options.listModels ? { listModels: options.listModels } : {}), ...options.checks };
   const admin = options.admin;
   const now = options.now ?? Date.now;
@@ -121,7 +127,7 @@ export function createApp(options: AppOptions): Hono<Env> {
     cors({
       origin: origin => (config.corsOrigins.includes(origin) ? origin : null),
       allowHeaders: ['Authorization', 'Content-Type'],
-      allowMethods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+      allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
       maxAge: 86_400,
     }),
   );
@@ -135,12 +141,14 @@ export function createApp(options: AppOptions): Hono<Env> {
   // What a device learns before it has the token, and needs then: the protocol (a web app finds the
   // server serving it by it), the apps that are on, whether the server's first run is over (the
   // setup's steps) and whether Claude reads links. Not the release: the Administration says it.
+  const founding = () => worlds.founding();
   const enabledApps = () => {
     const enabled = settings.enabledApps();
-    return (options.apps ?? []).map(one => one.id).filter(id => enabled.includes(id));
+    return founding().suite.apps.map(one => one.id).filter(id => enabled.includes(id));
   };
+  // `accounts`: a server that speaks of people; `claim` while its first account waits for the server key.
   app.get('/api/health', c =>
-    c.json({ ok: true, apiVersion: API_VERSION, apps: enabledApps(), setup: settings.setupDone(), analysis: settings.effective().apiKey !== null }),
+    c.json({ ok: true, apiVersion: API_VERSION, apps: enabledApps(), setup: settings.setupDone(), analysis: settings.effective().apiKey !== null, accounts: { claim: accounts.claimable() } }),
   );
 
   // An archive by ticket: a plain link the browser downloads, so no bearer token. A live ticket always
@@ -176,181 +184,83 @@ export function createApp(options: AppOptions): Hono<Env> {
     return c.body(Readable.toWeb(stream) as ReadableStream<Uint8Array>, 200, headers);
   });
 
-  // What an app serves without the token, its own secret in the address (Agenda's published calendar), while it is on.
-  for (const one of options.apps ?? []) {
-    if (!one.publicRoutes) continue;
-    const own = new Hono<Env>();
-    one.publicRoutes(own);
-    const gate: MiddlewareHandler<Env> = async (c, next) => (settings.enabledApps().includes(one.id) ? next() : c.json({ error: 'not found' }, 404));
-    const paths = new Set<string>();
-    for (const { method, path } of own.routes) {
-      if (paths.has(`${method} ${path}`)) continue;
-      paths.add(`${method} ${path}`);
-      app.on(method, path, gate);
+  // What an app serves without the token, its own secret in the address (Agenda's published calendar), while
+  // it is on: each person's world is asked in turn, and the first that knows the secret answers.
+  const publicApps = new WeakMap<World, Hono<Env>>();
+  const publicOf = (world: World): Hono<Env> => {
+    let own = publicApps.get(world);
+    if (!own) {
+      own = new Hono<Env>();
+      for (const one of world.suite.apps) one.publicRoutes?.(own);
+      publicApps.set(world, own);
     }
-    app.route('/', own);
+    return own;
+  };
+  {
+    const paths = new Set<string>();
+    for (const one of founding().suite.apps) {
+      if (!one.publicRoutes) continue;
+      const probe = new Hono<Env>();
+      one.publicRoutes(probe);
+      for (const { method, path } of probe.routes) {
+        if (paths.has(`${method} ${path}`)) continue;
+        paths.add(`${method} ${path}`);
+        app.on(method, path, async c => {
+          if (!settings.enabledApps().includes(one.id)) return c.json({ error: 'not found' }, 404);
+          for (const world of worlds.all()) {
+            const answer = await publicOf(world).fetch(c.req.raw.clone(), c.env);
+            if (answer.status !== 404) return answer;
+          }
+          return c.json({ error: 'not found' }, 404);
+        });
+      }
+    }
   }
 
   // The web apps, before the token is asked for: their pages and files are public, their data is not.
   const web = webApp(config.webDir ?? null, () => settings.enabledApps());
   if (web) app.use('*', web);
 
-  // The right token always passes; wrong ones are counted per client address, and a braked address's are answered 429.
+  const accountOptions = { accounts, worlds, serverKey: config.token, guard, brake: new LoginBrake(now), clientIp, now };
+  publicAccountRoutes(app, accountOptions);
+
+  // A session's token names its person; the server key, the founding account (a device from before
+  // accounts). Wrong ones are counted per client address, and a braked address's are answered 429.
   app.use('*', async (c, next) => {
     if (c.req.method === 'OPTIONS') return next();
-    if (!guard.verify(c.req.header('authorization'))) {
+    const header = c.req.header('authorization') ?? '';
+    const bearer = /^Bearer\s+(.+?)\s*$/i.exec(header)?.[1] ?? '';
+    let who: Who | null = null;
+    if (bearer && guard.verify(header)) {
+      const user = accounts.founding() ?? accounts.ensureFounding();
+      if (!user.disabled) who = { user, sessionId: null, temporary: false };
+    } else if (bearer) {
+      const found = accounts.sessionOf(bearer);
+      if (found) who = { user: found.user, sessionId: found.session.id, temporary: found.session.temporary };
+    }
+    if (!who) {
       const ip = clientIp(c);
       if (guard.isLimited(ip)) return braked(c, ip);
       guard.recordFailure({ ip, path: c.req.path });
       return c.json({ error: 'unauthorized' }, 401, { 'WWW-Authenticate': 'Bearer' });
     }
+    // A password someone else chose is changed before anything else.
+    if (who.user.mustChange && who.sessionId !== null && !c.req.path.startsWith('/api/auth/')) {
+      return c.json({ error: 'Choose your own password first', mustChangePassword: true }, 403);
+    }
+    c.set('who', who);
     c.header('X-Content-Type-Options', 'nosniff');
     return next();
   });
 
-  app.post('/api/sync', bodyLimit({ maxSize: SYNC_LIMIT, onError: tooLarge }), async c => {
-    let body: unknown;
-    try {
-      body = await c.req.json();
-    } catch {
-      return c.json({ error: 'body must be JSON' }, 400);
-    }
-    let parsed: ReturnType<typeof parseSyncRequest>;
-    try {
-      parsed = parseSyncRequest(body);
-    } catch {
-      return c.json({ error: 'malformed records' }, 400);
-    }
-    if (!parsed.request) return c.json({ error: parsed.error ?? 'invalid request' }, 400);
-    if (parsed.rejectedFields > 0) {
-      log.warn('sync: fields refused by the schema', { node: parsed.request.node, fields: parsed.rejectedFields });
-    }
-    return c.json(await sync.exchange(parsed.request, c.req.raw.signal));
-  });
+  accountRoutes(app, accountOptions);
 
-  app.put('/api/blobs/:id', bodyLimit({ maxSize: UPLOAD_LIMIT, onError: tooLarge }), async c => {
-    const id = c.req.param('id');
-    if (!isValidId(id)) return c.json({ error: 'invalid blob id' }, 400);
-    const existing = blobs.get(id);
-    // Already here; one whose original was lost (a power cut, the drive) is taken again.
-    if (existing && (await blobs.holdsKept(id))) return c.json(blobJson(existing));
-
-    const type = (c.req.header('content-type') ?? '').toLowerCase();
-    let data: Buffer;
-    if (type.startsWith('multipart/form-data')) {
-      let form: Awaited<ReturnType<typeof c.req.parseBody>>;
-      try {
-        form = await c.req.parseBody();
-      } catch {
-        return c.json({ error: 'malformed multipart body' }, 400);
-      }
-      const file = form.file;
-      if (!(file instanceof File)) return c.json({ error: 'multipart body needs a "file" field' }, 400);
-      data = Buffer.from(await file.arrayBuffer());
-    } else if (type.startsWith('image/') || type.startsWith('application/octet-stream')) {
-      data = Buffer.from(await c.req.arrayBuffer());
-    } else {
-      return c.json({ error: 'send the image bytes (Content-Type: image/*) or multipart/form-data with a "file" field' }, 415);
-    }
-    if (data.length === 0) return c.json({ error: 'empty body' }, 400);
-    if (existing) await blobs.remove(id);
-
-    let processed;
-    try {
-      processed = await processUpload(data);
-    } catch (error) {
-      if (error instanceof UnsupportedImageError) return c.json({ error: error.message }, 415);
-      throw error;
-    }
-    const info = await blobs.save(
-      {
-        id,
-        mime: processed.mime,
-        width: processed.width,
-        height: processed.height,
-        bytes: data.length,
-        displayMime: processed.display ? 'image/webp' : processed.mime,
-        displayBytes: processed.display?.length ?? data.length,
-        source: 'upload',
-      },
-      { display: processed.display, original: data },
-    );
-    admin?.drive.kick();
-    return c.json(blobJson(info));
-  });
-
-  // A page's video, PDF or any file: kept as sent, nothing decoded or resized.
-  app.put('/api/files/:id', bodyLimit({ maxSize: FILE_LIMIT, onError: tooLarge }), async c => {
-    const id = c.req.param('id');
-    if (!isValidId(id)) return c.json({ error: 'invalid blob id' }, 400);
-    const existing = blobs.get(id);
-    if (existing && (await blobs.holdsKept(id))) return c.json(blobJson(existing));
-    const type = (c.req.header('content-type') ?? '').toLowerCase();
-    let data: Buffer;
-    let declared: string;
-    if (type.startsWith('multipart/form-data')) {
-      let form: Awaited<ReturnType<typeof c.req.parseBody>>;
-      try {
-        form = await c.req.parseBody();
-      } catch {
-        return c.json({ error: 'malformed multipart body' }, 400);
-      }
-      const file = form.file;
-      if (!(file instanceof File)) return c.json({ error: 'multipart body needs a "file" field' }, 400);
-      data = Buffer.from(await file.arrayBuffer());
-      declared = file.type.toLowerCase();
-    } else {
-      data = Buffer.from(await c.req.arrayBuffer());
-      declared = type.split(';')[0]!.trim();
-    }
-    if (data.length === 0) return c.json({ error: 'empty body' }, 400);
-    if (existing) await blobs.remove(id);
-    const mime = SERVED_AS_IS.test(declared) ? declared : 'application/octet-stream';
-    const info = await blobs.save(
-      { id, mime, width: 0, height: 0, bytes: data.length, displayMime: mime, displayBytes: data.length, source: 'upload' },
-      { display: null, original: data },
-    );
-    admin?.drive.kick();
-    return c.json(blobJson(info));
-  });
-
-  app.get('/api/blobs/:id', async c => {
-    const id = c.req.param('id');
-    const variant = c.req.query('variant') ?? 'display';
-    if (variant !== 'display' && variant !== 'original') return c.json({ error: 'variant must be display or original' }, 400);
-    const file = isValidId(id) ? await blobs.open(id, variant) : null;
-    if (!file) return c.json({ error: 'not found' }, 404);
-    const etag = `"${id}.${file.variant === 'display' ? 'd' : 'o'}.${file.size}"`;
-    const headers = {
-      'Cache-Control': 'private, max-age=31536000, immutable',
-      ETag: etag,
-      'Content-Type': file.mime,
-      'Content-Security-Policy': "default-src 'none'; sandbox",
-    };
-    const ifNoneMatch = c.req.header('if-none-match');
-    if (ifNoneMatch && ifNoneMatch.split(',').some(tag => tag.trim().replace(/^W\//, '') === etag)) {
-      return c.body(null, 304, headers);
-    }
-    const bytes = await file.read(c.req.raw.signal);
-    return c.body(bytes.body, 200, { ...headers, 'Content-Length': String(bytes.size) });
-  });
-
-  // Each app's own routes, behind the same token, while it is on: a gate goes before each of its routes.
-  for (const one of options.apps ?? []) {
-    if (!one.routes) continue;
-    const own = new Hono<Env>();
-    one.routes(own);
-    const off = `${APPS[one.id].name} n’est pas activé sur ce serveur`;
-    const gate: MiddlewareHandler<Env> = async (c, next) => (settings.enabledApps().includes(one.id) ? next() : c.json({ error: off }, 404));
-    const paths = new Set<string>();
-    for (const { method, path } of own.routes) {
-      if (paths.has(`${method} ${path}`)) continue;
-      paths.add(`${method} ${path}`);
-      app.on(method, path, gate);
-    }
-    app.route('/', own);
-  }
-  options.routes?.(app);
+  // The server's settings and the Administration: everyone reads the settings (the apps follow what is
+  // set up), only an admin changes them or runs backups, restores and the drive.
+  const adminOnly: MiddlewareHandler<Env> = async (c, next) => (c.get('who').user.role === 'admin' ? next() : c.json({ error: 'Only an admin can do this' }, 403));
+  app.use('/api/admin/*', adminOnly);
+  app.use('/api/admin', adminOnly);
+  app.on('PUT', '/api/settings', adminOnly);
 
   const noStore = { 'Cache-Control': 'no-store' };
   app.get('/api/settings', c => c.json(settings.view(), 200, noStore));
@@ -475,6 +385,176 @@ export function createApp(options: AppOptions): Hono<Env> {
     }
     return c.json({ url: `/api/downloads/${admin.issueTicket({ kind: 'snapshot', name: snapshot })}`, name: snapshot }, 200, noStore);
   });
+
+  // Everything else under /api is the person's own: their world's routes, with who they are as a binding.
+  const worldApps = new WeakMap<World, Hono<Env>>();
+  app.all('/api/*', c => {
+    const who = c.get('who');
+    const world = worlds.of(who.user);
+    let own = worldApps.get(world);
+    if (!own) {
+      own = worldRoutes(world, { blobs, settings, admin });
+      worldApps.set(world, own);
+    }
+    return own.fetch(c.req.raw, { ...c.env, who });
+  });
+
+  return app;
+}
+
+/** A person's own routes: the sync, files, and each app's routes while it is on, all on their world. */
+export function worldRoutes(world: World, platform: { readonly blobs: BlobStore; readonly settings: SettingsStore; readonly admin?: Administration | undefined }): Hono<Env> {
+  const { blobs, settings, admin } = platform;
+  const app = new Hono<Env>();
+  app.onError((error, c) => {
+    log.error('request failed', { method: c.req.method, path: c.req.path, error });
+    return c.json({ error: 'internal error' }, 500);
+  });
+  app.notFound(c => c.json({ error: 'not found' }, 404));
+
+  app.post('/api/sync', bodyLimit({ maxSize: SYNC_LIMIT, onError: tooLarge }), async c => {
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: 'body must be JSON' }, 400);
+    }
+    let parsed: ReturnType<typeof parseSyncRequest>;
+    try {
+      parsed = parseSyncRequest(body);
+    } catch {
+      return c.json({ error: 'malformed records' }, 400);
+    }
+    if (!parsed.request) return c.json({ error: parsed.error ?? 'invalid request' }, 400);
+    if (parsed.rejectedFields > 0) {
+      log.warn('sync: fields refused by the schema', { node: parsed.request.node, fields: parsed.rejectedFields });
+    }
+    return c.json(await world.sync.exchange(parsed.request, c.req.raw.signal));
+  });
+
+  app.put('/api/blobs/:id', bodyLimit({ maxSize: UPLOAD_LIMIT, onError: tooLarge }), async c => {
+    const id = c.req.param('id');
+    if (!isValidId(id)) return c.json({ error: 'invalid blob id' }, 400);
+    const existing = blobs.get(id);
+    // Already here; one whose original was lost (a power cut, the drive) is taken again.
+    if (existing && (await blobs.holdsKept(id))) return c.json(blobJson(existing));
+
+    const type = (c.req.header('content-type') ?? '').toLowerCase();
+    let data: Buffer;
+    if (type.startsWith('multipart/form-data')) {
+      let form: Awaited<ReturnType<typeof c.req.parseBody>>;
+      try {
+        form = await c.req.parseBody();
+      } catch {
+        return c.json({ error: 'malformed multipart body' }, 400);
+      }
+      const file = form.file;
+      if (!(file instanceof File)) return c.json({ error: 'multipart body needs a "file" field' }, 400);
+      data = Buffer.from(await file.arrayBuffer());
+    } else if (type.startsWith('image/') || type.startsWith('application/octet-stream')) {
+      data = Buffer.from(await c.req.arrayBuffer());
+    } else {
+      return c.json({ error: 'send the image bytes (Content-Type: image/*) or multipart/form-data with a "file" field' }, 415);
+    }
+    if (data.length === 0) return c.json({ error: 'empty body' }, 400);
+    if (existing) await blobs.remove(id);
+
+    let processed;
+    try {
+      processed = await processUpload(data);
+    } catch (error) {
+      if (error instanceof UnsupportedImageError) return c.json({ error: error.message }, 415);
+      throw error;
+    }
+    const info = await blobs.save(
+      {
+        id,
+        mime: processed.mime,
+        width: processed.width,
+        height: processed.height,
+        bytes: data.length,
+        displayMime: processed.display ? 'image/webp' : processed.mime,
+        displayBytes: processed.display?.length ?? data.length,
+        source: 'upload',
+      },
+      { display: processed.display, original: data },
+    );
+    admin?.drive.kick();
+    return c.json(blobJson(info));
+  });
+
+  // A page's video, PDF or any file: kept as sent, nothing decoded or resized.
+  app.put('/api/files/:id', bodyLimit({ maxSize: FILE_LIMIT, onError: tooLarge }), async c => {
+    const id = c.req.param('id');
+    if (!isValidId(id)) return c.json({ error: 'invalid blob id' }, 400);
+    const existing = blobs.get(id);
+    if (existing && (await blobs.holdsKept(id))) return c.json(blobJson(existing));
+    const type = (c.req.header('content-type') ?? '').toLowerCase();
+    let data: Buffer;
+    let declared: string;
+    if (type.startsWith('multipart/form-data')) {
+      let form: Awaited<ReturnType<typeof c.req.parseBody>>;
+      try {
+        form = await c.req.parseBody();
+      } catch {
+        return c.json({ error: 'malformed multipart body' }, 400);
+      }
+      const file = form.file;
+      if (!(file instanceof File)) return c.json({ error: 'multipart body needs a "file" field' }, 400);
+      data = Buffer.from(await file.arrayBuffer());
+      declared = file.type.toLowerCase();
+    } else {
+      data = Buffer.from(await c.req.arrayBuffer());
+      declared = type.split(';')[0]!.trim();
+    }
+    if (data.length === 0) return c.json({ error: 'empty body' }, 400);
+    if (existing) await blobs.remove(id);
+    const mime = SERVED_AS_IS.test(declared) ? declared : 'application/octet-stream';
+    const info = await blobs.save(
+      { id, mime, width: 0, height: 0, bytes: data.length, displayMime: mime, displayBytes: data.length, source: 'upload' },
+      { display: null, original: data },
+    );
+    admin?.drive.kick();
+    return c.json(blobJson(info));
+  });
+
+  app.get('/api/blobs/:id', async c => {
+    const id = c.req.param('id');
+    const variant = c.req.query('variant') ?? 'display';
+    if (variant !== 'display' && variant !== 'original') return c.json({ error: 'variant must be display or original' }, 400);
+    const file = isValidId(id) ? await blobs.open(id, variant) : null;
+    if (!file) return c.json({ error: 'not found' }, 404);
+    const etag = `"${id}.${file.variant === 'display' ? 'd' : 'o'}.${file.size}"`;
+    const headers = {
+      'Cache-Control': 'private, max-age=31536000, immutable',
+      ETag: etag,
+      'Content-Type': file.mime,
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+    };
+    const ifNoneMatch = c.req.header('if-none-match');
+    if (ifNoneMatch && ifNoneMatch.split(',').some(tag => tag.trim().replace(/^W\//, '') === etag)) {
+      return c.body(null, 304, headers);
+    }
+    const bytes = await file.read(c.req.raw.signal);
+    return c.body(bytes.body, 200, { ...headers, 'Content-Length': String(bytes.size) });
+  });
+
+  // Each app's own routes, behind the same token, while it is on: a gate goes before each of its routes.
+  for (const one of world.suite.apps) {
+    if (!one.routes) continue;
+    const own = new Hono<Env>();
+    one.routes(own);
+    const off = `${APPS[one.id].name} n’est pas activé sur ce serveur`;
+    const gate: MiddlewareHandler<Env> = async (c, next) => (settings.enabledApps().includes(one.id) ? next() : c.json({ error: off }, 404));
+    const paths = new Set<string>();
+    for (const { method, path } of own.routes) {
+      if (paths.has(`${method} ${path}`)) continue;
+      paths.add(`${method} ${path}`);
+      app.on(method, path, gate);
+    }
+    app.route('/', own);
+  }
+  world.suite.routes(app);
 
   return app;
 }
