@@ -16,7 +16,6 @@ import { navigate } from '@shared/ui/router';
 import { emptyBin, eraseTasks, quickAdd, settleDays } from './app/store/actions';
 import { dayList, listList, taskList, useTasksStore } from './app/store/library';
 import { tasksData } from './data';
-import { isNarrow } from './ui/features/narrow';
 import { openNewTask, openPlanner, openReview, openTask } from './ui/features/open';
 import { TASKS_SETTINGS } from './ui/features/settings/TasksSettings';
 import { TasksImport } from './ui/features/importing/TasksImport';
@@ -34,7 +33,7 @@ export const tasksModule: AppModule = {
   pageUnder: tasksPageUnder,
   pathOf: tasksPathOf,
   // Under 720px « Suivies » and each list are places of the home, as the phone's tabs: the search header heads them.
-  isHome: route => route.name === 'tasks' || (isNarrow() && (route.name === 'tasksStarred' || route.name === 'tasksList')),
+  isHome: (route, narrow) => route.name === 'tasks' || (narrow && (route.name === 'tasksStarred' || route.name === 'tasksList')),
   backTo: () => HOME,
   useTitle: (page, overlay) => useTasksTitle(page, overlay),
   stillThere: tasksStillThere,

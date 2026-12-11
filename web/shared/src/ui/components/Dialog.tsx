@@ -41,11 +41,13 @@ export function DialogFrame({ title, titleId, onClose, foot, children, kind = 'f
   const edges = useScrollEdges({ top: true, bottom: !!foot });
   const parts = (
     <>
-      <div className={styles.frameHead}>
+      {/* A whole page on a phone-sized window heads itself as the phone's form does: the × first, then the title. */}
+      <div className={styles.frameHead} data-leading={sheet && page && onClose ? '' : undefined}>
+        {onClose && sheet && page ? <IconButton icon="close" label={t('Close')} onClick={onClose} /> : null}
         <h2 id={titleId} className={`${styles.frameTitle} t-title`}>
           {title}
         </h2>
-        {onClose && (!sheet || page) ? <IconButton icon="close" label={t('Close')} onClick={onClose} /> : null}
+        {onClose && !sheet ? <IconButton icon="close" label={t('Close')} onClick={onClose} /> : null}
       </div>
       <div ref={edges} className={styles.frameBody}>
         {children}

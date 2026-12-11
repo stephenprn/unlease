@@ -11,7 +11,7 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ### Changed
 
-- On a phone's browser the web apps are laid out as their Android apps: the + button floats over the page at the screen's foot instead of sitting in a bar, Carnet's opens the same short menu of what to make (a note, a list, a drawing, a photo, a link), and Clock keeps its four places (Alarms, Timers, Stopwatch, World clocks) in a bar at the foot.
+- **On a phone's browser, every web app now looks and works like its Android app**, on the demo and on your own server: the + button floats over the page instead of sitting in a bar (Carnet's and Agenda's open the same short menu of what to make), Clock keeps its four places in a bar at the foot, Agenda opens on the schedule under the phone's own head, Contacts has its letter rail and square faces, Tasks, Radar and Pages lay out their lists, pages and forms as on the phone, and forms open as full pages with their × first. Wide windows are unchanged.
 
 - The web demo, https://demo.unlease.org, is published on Cloudflare Pages beside the website, at the same address. If you publish a fork's demo, set it up again: `docs/RELEASING.md` has the four steps (two secrets, one run, a domain).
 

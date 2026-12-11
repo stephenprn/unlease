@@ -562,6 +562,13 @@
   .frameFoot {
     padding: 12px 16px 4px;
   }
+  /* A whole page's head, the phone's top bar: the × against the edge, the title after it. */
+  .frameHead[data-leading] {
+    justify-content: flex-start;
+    gap: 8px;
+    min-height: 56px;
+    padding: 4px 16px 4px 4px;
+  }
   .frame:not([data-foot]) {
     padding-bottom: 4px;
   }

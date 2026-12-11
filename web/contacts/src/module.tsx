@@ -14,7 +14,6 @@ import { useContactsStore } from './app/store/library';
 import { showUndo } from '@shared/app/store/ui';
 import type { AppModule, ShortcutGroup, SpotLabel } from '@shared/modules';
 import { navigate, paths as shellPaths } from '@shared/ui/router';
-import { NARROW } from '@shared/ui/useMedia';
 import { contactsData } from './data';
 import { contactsBackTo, ContactsBottomBar, ContactsHeaderActions, ContactsNav, ContactsNavFoot, contactsOpened, contactsPathOf, ContactsScreen, contactsStillThere, useContactsTitle } from './ui/ContactsShell';
 import { exportContacts } from './ui/features/exporting';
@@ -24,12 +23,6 @@ import { ContactsHeaderCover, useSelecting } from './ui/features/SelectionBar';
 import { CONTACTS_SETTINGS } from './ui/features/settings/ContactsSettings';
 import { CONTACTS_SPOT_KINDS } from './ui/features/spotlight/kinds';
 import { CONTACTS_ROUTES, HOME, parseContactsRoute, paths } from './ui/routes';
-
-/**
- * A phone-sized window: there the favourites and a label's list are the home's own views, as on the
- * phone (one screen, the drawer narrowing it): the search header, the pebble, no top bar.
- */
-const narrowWindow = (): boolean => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(NARROW).matches;
 
 let labelsCache: { readonly state: ReturnType<typeof useContactsStore.getState>; readonly labels: readonly SpotLabel[] } | null = null;
 
@@ -69,7 +62,8 @@ export const contactsModule: AppModule = {
   routes: { names: CONTACTS_ROUTES, parse: parseContactsRoute },
   Screen: ContactsScreen,
   pathOf: contactsPathOf,
-  isHome: route => route.name === 'contacts' || (narrowWindow() && (route.name === 'contactsFavorites' || route.name === 'contactsLabel')),
+  // On a phone-sized window the favourites and a label's list are the home's own views, as on the phone (one screen, the drawer narrowing it).
+  isHome: (route, narrow) => route.name === 'contacts' || (narrow && (route.name === 'contactsFavorites' || route.name === 'contactsLabel')),
   backTo: contactsBackTo,
   useTitle: page => useContactsTitle(page),
   stillThere: contactsStillThere,

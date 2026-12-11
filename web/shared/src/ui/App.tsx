@@ -168,7 +168,7 @@ export function App() {
   const title = useTabTitle(own, page, route);
   // The phone's chrome: away from an app's home (the board, the pages' home), a top bar with the back pebble instead of the search header.
   const narrow = useMedia(NARROW);
-  const home = own !== null && own.isHome(page);
+  const home = own !== null && own.isHome(page, narrow);
   const topBar = narrow && !home;
   const overHead = own?.overHead?.(page) ?? false;
   const [slot, setSlot] = useState<HTMLElement | null>(null);

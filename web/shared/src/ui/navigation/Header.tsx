@@ -171,7 +171,7 @@ function SearchStrip({ route, narrow, covered }: { route: Route; narrow: boolean
           onChange={event => {
             setQuery(event.target.value);
             // Results live on the app's home: searching from elsewhere goes there.
-            if (home && !module.isHome(route)) navigate(home);
+            if (home && !module.isHome(route, narrow)) navigate(home);
           }}
           onKeyDown={event => {
             if (event.key === 'Escape' && query) {
@@ -211,7 +211,7 @@ function HeaderComponent({ route, enter = null }: HeaderProps) {
   // The same hook on every render: the app never changes while the page lives.
   const covered = (module.useHeaderCovered ?? NOT_COVERED)();
   // Back ends a search before it leaves the home.
-  useBackCloses(query.length > 0 && module.isHome(route), endSearch);
+  useBackCloses(query.length > 0 && module.isHome(route, narrow), endSearch);
   // As it was when it came: on a phone-sized window it comes with the home, and stays while the home's views change in place.
   const [arrival] = useState(enter);
   const Cover = module.HeaderCover;

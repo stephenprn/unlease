@@ -213,8 +213,8 @@ export interface AppModule {
   readonly pageUnder?: (route: Route, background: string | undefined) => Route | null;
   /** The address of one of its pages, for the history and the last place visited. */
   readonly pathOf: (route: Route) => string;
-  /** Its homes, where a phone-sized window keeps the search header (the board, the pages' home). */
-  readonly isHome: (route: Route) => boolean;
+  /** Its homes, where a phone-sized window keeps the search header (the board, the pages' home); `narrow` on a phone-sized window, where a place may be one of the home's own views (a list, as the phone's). */
+  readonly isHome: (route: Route, narrow: boolean) => boolean;
   /** Back from one of its pages on a phone-sized window, when there is no history. */
   readonly backTo?: (route: Route) => string;
   /** A page whose top bar lies over its head (a collection's), on a phone-sized window. */
