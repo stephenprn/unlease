@@ -4,14 +4,15 @@
  * the shell's), « Suivre un sujet » beside the search and as the pebble at the foot of a phone-sized
  * window, a subject's form over the page it was opened from, the tab's title.
  */
-import { useMemo, useState, type AnimationEvent } from 'react';
+import { useMemo } from 'react';
 
 import { t } from '@unlease/core/i18n';
 import { subjectStates } from '@unlease/radar/services/subjects';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
+import { FabMenu } from '@shared/ui/components/FabMenu';
 import { Icon } from '@shared/ui/components/Icon';
-import { useLeaving, usePresence } from '@shared/ui/components/presence';
+import { useLeaving } from '@shared/ui/components/presence';
 import { NavAction, NavGlyph, NavRow } from '@shared/ui/navigation/NavParts';
 import shell from '@shared/ui/navigation/shell.module.css';
 import { goBack, parseRoute, type Arrival, type Route } from '@shared/ui/router';
@@ -137,23 +138,9 @@ export function RadarHeaderActions({ route }: { route: Route }) {
   );
 }
 
-const BAR_EXIT_MS = 200;
-
-export function RadarBottomBar({ route, enter }: { route: Route; enter: Arrival | null }) {
-  const { present, closing, done } = usePresence(isRadarPlace(route), BAR_EXIT_MS);
-  const [arrival] = useState(enter);
-  if (!present) return null;
-  const gone = (event: AnimationEvent<HTMLDivElement>): void => {
-    if (closing && event.target === event.currentTarget) done();
-  };
-  return (
-    <div className={`${shell.bottomBar} paper`} data-enter={(!closing && arrival) || undefined} data-closing={closing || undefined} inert={closing} onAnimationEnd={gone}>
-      <div className={shell.bottomActions} />
-      <button type="button" className={shell.fab} data-pebble-under={0} aria-label={t('Follow a subject')} onClick={openNewSubject}>
-        <Icon name="plus" size={26} />
-      </button>
-    </div>
-  );
+/** A phone-sized window's pebble on Radar's places, floating at their foot: it follows a subject. */
+export function RadarBottomBar({ route }: { route: Route; enter: Arrival | null }) {
+  return <FabMenu actions={[{ icon: 'plus', label: t('Follow a subject'), run: openNewSubject }]} visible={isRadarPlace(route)} />;
 }
 
 const EXIT_MS = 340;

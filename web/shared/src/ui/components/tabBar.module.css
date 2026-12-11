@@ -1,0 +1,125 @@
+/*
+ * An app's places at a phone-sized window's foot (`TabBar`), as the phone's: 72 over the gesture
+ * bar's room, the ground under it, its top line always drawn. A place is its glyph over its name in
+ * label; the chosen one lies on the primary's wash at the row radius (up to 104 wide, 6 in from the
+ * top line), the wash sliding to the place chosen (250, standard).
+ */
+
+.bar {
+  /* The ground itself, fixed to the window like the page's: no sheet grain over it. */
+  --grain: 0;
+  --slot: calc(100% / var(--count, 4));
+  --sheet: min(104px, var(--slot) - 12px);
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9;
+  display: none;
+  height: calc(72px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--ground-paint);
+  border-top: 1px solid var(--hairline);
+}
+
+@media (max-width: 719px) {
+  .bar {
+    display: flex;
+  }
+
+  /* The page keeps clear of it, and the capture pebble floats over it (`FabMenu`). */
+  :global(:root):has(.bar) {
+    --tab-bar-room: 72px;
+    --screen-foot: 212px;
+  }
+}
+
+/* The chosen place's wash: one sheet under the glyph and the name together, sliding to the place chosen. */
+.wash {
+  position: absolute;
+  top: 6px;
+  left: calc(var(--at, 0) * var(--slot) + (var(--slot) - var(--sheet)) / 2);
+  width: var(--sheet);
+  height: 60px;
+  border-radius: var(--cut-tab);
+  background: var(--action-container);
+  pointer-events: none;
+  transition: left var(--duration-medium) var(--ease-standard);
+}
+
+.place {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin: 6px 6px 4px;
+  padding: 0 4px;
+  border-radius: var(--cut-tab);
+  color: var(--ink-muted);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--duration-short) var(--ease-standard),
+    background-color var(--duration-short) var(--ease-standard);
+}
+
+.place[aria-current='page'] {
+  --icon-solid: 1;
+  color: var(--on-action-container);
+}
+
+@media (hover: hover) {
+  .place:not([aria-current='page']):hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.place:active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.place:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.mark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+}
+
+.dot {
+  position: absolute;
+  top: 1px;
+  right: -1px;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid var(--wall);
+  border-radius: 50%;
+}
+
+.name {
+  max-width: 100%;
+  padding: 0 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.place[aria-current='page'] .name {
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wash {
+    transition: none;
+  }
+}

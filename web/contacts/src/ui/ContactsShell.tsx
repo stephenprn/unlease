@@ -4,7 +4,7 @@
  * foot; the import and the export live in Réglages › Données, as on the phone), « Créer un contact » beside the search and as the pebble at the foot of a phone-sized
  * list, the tab's title of each place.
  */
-import { useEffect, useRef, useState, type AnimationEvent } from 'react';
+import { useEffect } from 'react';
 
 import { t } from '@unlease/core/i18n';
 import { spotKey } from '@unlease/core/services/spotlight';
@@ -16,9 +16,9 @@ import { contactName } from '@unlease/contacts/services/names';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { useDuplicates, useLabelCounts, useLiveContacts, useLiveLabels } from '../app/hooks/useContacts';
 import { useContactsStore, type ContactsState } from '../app/store/library';
+import { FabMenu } from '@shared/ui/components/FabMenu';
 import { Icon } from '@shared/ui/components/Icon';
 import { LabelTag } from '@shared/ui/components/LabelMark';
-import { usePresence } from '@shared/ui/components/presence';
 import { NavAction, NavFold, NavGlyph, NavRow, navStyles } from '@shared/ui/navigation/NavParts';
 import shell from '@shared/ui/navigation/shell.module.css';
 import { Link, navigate, paths as shellPaths, type Arrival, type Route } from '@shared/ui/router';
@@ -236,24 +236,7 @@ export function ContactsHeaderActions({ route }: { route: Route }) {
   );
 }
 
-/** Its slide away (`--duration-short`), and a little longer for the fallback that lets it go. */
-const BAR_EXIT_MS = 200;
-
-/** A phone-sized window's bar on the list: its pebble makes a contact. Mounted with its page: `enter` is how that page came. */
-export function ContactsBottomBar({ route, enter }: { route: Route; enter: Arrival | null }) {
-  const { present, closing, done } = usePresence(route.name === 'contacts', BAR_EXIT_MS);
-  const [arrival] = useState(enter);
-  const fab = useRef<HTMLButtonElement>(null);
-  if (!present) return null;
-  const gone = (event: AnimationEvent<HTMLDivElement>): void => {
-    if (closing && event.target === event.currentTarget) done();
-  };
-  return (
-    <div className={`${shell.bottomBar} paper`} data-enter={(!closing && arrival) || undefined} data-closing={closing || undefined} inert={closing} onAnimationEnd={gone}>
-      <div className={shell.bottomActions} />
-      <button ref={fab} type="button" className={shell.fab} data-pebble-under={0} aria-label={t('Create contact')} onClick={() => openNewContact()}>
-        <Icon name="plus" size={26} />
-      </button>
-    </div>
-  );
+/** A phone-sized window's pebble on the list, floating at its foot: it makes a contact. */
+export function ContactsBottomBar({ route }: { route: Route; enter: Arrival | null }) {
+  return <FabMenu actions={[{ icon: 'plus', label: t('Create contact'), run: () => openNewContact() }]} visible={route.name === 'contacts'} />;
 }

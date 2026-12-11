@@ -6,7 +6,7 @@
  * ticket, a club's season; the export stays in Réglages), « Ajouter en quelques mots »
  * beside the search, the tab's title of each place.
  */
-import { useEffect, useId, useMemo, useRef, useState, type AnimationEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { APPS } from '@unlease/core/apps';
 import { getLocale, t } from '@unlease/core/i18n';
@@ -21,6 +21,7 @@ import { addDays, deviceZone, instantToWall, monthGrid, startOfMonth } from '@un
 import { selectServer, useSettingsStore } from '@shared/app/store/settings';
 import { useServerSettingsStore } from '@shared/app/store/serverSettings';
 import { showError } from '@shared/app/store/ui';
+import { FabMenu } from '@shared/ui/components/FabMenu';
 import { Icon } from '@shared/ui/components/Icon';
 import { LabelCheck } from '@shared/ui/components/LabelMark';
 import { Menu, type MenuItem } from '@shared/ui/components/Menu';
@@ -29,7 +30,6 @@ import { isApple } from '@shared/ui/dom';
 import { NavFold, NavGlyph, NavRow, navStyles } from '@shared/ui/navigation/NavParts';
 import shell from '@shared/ui/navigation/shell.module.css';
 import { navigate, paths as shellPaths, type Arrival, type Route } from '@shared/ui/router';
-import { usePresence } from '@shared/ui/components/presence';
 import { askParse } from '../app/api';
 import { readFeedAgain } from '../app/feedReading';
 import { useItems, LAYER_COLORS } from '../app/hooks/useItems';
@@ -420,23 +420,7 @@ export function CalendarHeaderActions({ route }: { route: Route }) {
   );
 }
 
-/** Its slide away (`--duration-short`), and a little longer for the fallback that lets it go. */
-const BAR_EXIT_MS = 200;
-
-/** A phone-sized window's bar on the calendar: its pebble makes an event. Mounted with its page: `enter` is how that page came. */
-export function CalendarBottomBar({ route, enter }: { route: Route; enter: Arrival | null }) {
-  const { present, closing, done } = usePresence(route.name === 'agenda', BAR_EXIT_MS);
-  const [arrival] = useState(enter);
-  if (!present) return null;
-  const gone = (event: AnimationEvent<HTMLDivElement>): void => {
-    if (closing && event.target === event.currentTarget) done();
-  };
-  return (
-    <div className={`${shell.bottomBar} paper`} data-enter={(!closing && arrival) || undefined} data-closing={closing || undefined} inert={closing} onAnimationEnd={gone}>
-      <div className={shell.bottomActions} />
-      <button type="button" className={shell.fab} data-pebble-under={0} aria-label={t('Create an event')} onClick={() => navigate(paths.newEvent())}>
-        <Icon name="plus" size={26} />
-      </button>
-    </div>
-  );
+/** A phone-sized window's pebble on the calendar, floating at its foot: it makes an event. */
+export function CalendarBottomBar({ route }: { route: Route; enter: Arrival | null }) {
+  return <FabMenu actions={[{ icon: 'calendar', label: t('Create an event'), run: () => navigate(paths.newEvent()) }]} visible={route.name === 'agenda'} />;
 }

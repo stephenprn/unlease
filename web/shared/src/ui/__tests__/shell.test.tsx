@@ -32,7 +32,7 @@ function open(path: string): void {
   initHistory();
 }
 
-const bottomBar = () => screen.queryByRole('button', { name: 'Nouvelle note' });
+const bottomBar = () => screen.queryByRole('button', { name: 'Créer' });
 
 describe('the shell', () => {
   beforeEach(async () => {
@@ -49,7 +49,7 @@ describe('the shell', () => {
       phoneSized();
     });
 
-    it('heads the board with the search strip and ends it with the capture bar', () => {
+    it('heads the board with the search strip and floats the capture pebble at its foot', () => {
       open('/notes');
       render(<App />);
       expect(screen.getByRole('searchbox', { name: 'Rechercher' })).toHaveAttribute('placeholder', 'Rechercher dans vos notes');
@@ -57,7 +57,7 @@ describe('the shell', () => {
       expect(bottomBar()).toBeInTheDocument();
     });
 
-    it('gives every other page the phone’s top bar: Back, the title, no search, no capture bar', async () => {
+    it('gives every other page the phone’s top bar: Back, the title, no search, no capture pebble', async () => {
       const user = userEvent.setup();
       open('/notes/settings');
       render(<App />);
@@ -117,12 +117,14 @@ describe('the shell', () => {
       const user = userEvent.setup();
       open('/notes');
       render(<App />);
-      await user.click(screen.getByRole('button', { name: 'Classer un lien' }));
-      const sheet = screen.getByRole('dialog', { name: 'Classer un lien' });
+      // The link is one of the pebble's choices, as on the phone.
+      await user.click(screen.getByRole('button', { name: 'Créer' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Lien' }));
+      const sheet = await screen.findByRole('dialog', { name: 'Classer un lien' });
       expect(within(sheet).queryByRole('button', { name: 'Fermer' })).not.toBeInTheDocument();
     });
 
-    it('sends the capture bar away while notes are picked, and brings it back after', async () => {
+    it('sends the capture pebble away while notes are picked, and brings it back after', async () => {
       const id = createNote({ kind: 'text', title: 'À ranger' });
       open('/notes');
       render(<App />);
@@ -157,7 +159,7 @@ describe('the shell', () => {
     expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Fermer la recherche' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Effacer la recherche' })).toHaveClass('compact');
-    // The header's own (the bottom bar's is the phone's).
+    // The header's own (the pebble's menu is the phone's).
     await user.click(screen.getAllByRole('button', { name: 'Classer un lien' })[0]!);
     expect(within(screen.getByRole('dialog', { name: 'Classer un lien' })).getByRole('button', { name: 'Fermer' })).toBeInTheDocument();
   });

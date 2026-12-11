@@ -1,0 +1,219 @@
+/*
+ * The capture pebble of a phone-sized window (`FabMenu`), as the phone's: the brand's pebble in leaf
+ * matcha, 66 by 60, flat, floating 16 in from the right and the foot over what scrolls (a tab bar's
+ * room under it when the app pins one). It settles in from 0.9 (250, decelerate) and steps aside
+ * faster (150, accelerate). Its menu's choices are paper sheets rising out of its side.
+ */
+
+.fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom) + var(--tab-bar-room, 0px));
+  z-index: 9;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 66px;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--on-leaf);
+  cursor: pointer;
+  --pebble-fill: var(--leaf);
+  animation: fab-in var(--duration-medium) var(--ease-decelerate);
+  transition: bottom var(--duration-medium) var(--ease-standard);
+}
+
+@media (max-width: 719px) {
+  .fab {
+    display: inline-flex;
+  }
+}
+
+.fab > svg {
+  transition: transform var(--duration-medium) var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .fab:hover {
+    --pebble-fill: color-mix(in srgb, var(--on-leaf) 8%, var(--leaf));
+  }
+}
+
+.fab:active {
+  --pebble-fill: color-mix(in srgb, var(--on-leaf) 8%, var(--leaf));
+}
+
+.fab[data-closing] {
+  animation: fab-out var(--duration-short) var(--ease-accelerate) forwards;
+}
+
+@keyframes fab-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes fab-out {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* ── the menu, over the dim ─────────────────────────────────────────────── */
+
+/* The pebble and the choices over it, where the pebble lies on the page. */
+.stack {
+  position: absolute;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom) + var(--tab-bar-room, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 16px;
+  pointer-events: none;
+  animation: hold var(--duration-medium) linear;
+}
+
+.stack > * {
+  pointer-events: auto;
+}
+
+/* Its own pebble, the same place as the page's: in the flow of the stack, not fixed. */
+.cross {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  display: inline-flex;
+  animation: none;
+}
+
+/* The plus turns an eighth into the cross on the spring, and back as the menu goes. */
+.cross > svg {
+  animation: turn-in var(--duration-medium) var(--ease-spring) both;
+  transform: rotate(45deg);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+/* A sheet of paper lifted off the dim: the glyph in the primary, the name in ink; the first nearest the thumb rises first, each 30 after the one under it. */
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 20px 0 16px;
+  border: 1px solid var(--outline);
+  border-radius: var(--cut-button);
+  background: var(--paper);
+  box-shadow: var(--shadow-raised);
+  color: var(--ink);
+  cursor: pointer;
+  transform-origin: bottom right;
+  animation: item-in var(--duration-medium) var(--ease-decelerate) both;
+  animation-delay: calc(var(--order, 0) * 30ms);
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+.item > svg {
+  flex: none;
+  color: var(--action);
+}
+
+@media (hover: hover) {
+  .item:hover {
+    background: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  }
+}
+
+.item:active {
+  background: color-mix(in srgb, var(--ink) 10%, var(--paper));
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@keyframes item-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.9);
+  }
+}
+
+@keyframes turn-in {
+  from {
+    transform: rotate(0deg);
+  }
+}
+
+/* Gone: every sheet at once, the cross back to a plus. */
+:global([data-state='closed']) > .stack {
+  animation: hold var(--duration-short) linear forwards;
+}
+
+:global([data-state='closed']) > .stack .item {
+  animation: item-out var(--duration-short) var(--ease-accelerate) forwards;
+  animation-delay: 0ms;
+}
+
+:global([data-state='closed']) > .stack .cross > svg {
+  animation: turn-out var(--duration-short) var(--ease-accelerate) forwards;
+}
+
+@keyframes item-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+}
+
+@keyframes turn-out {
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+/* The stack's own clock: the layer lets go once it has run (`animationend` on the panel). */
+@keyframes hold {
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab,
+  .item {
+    animation-name: fade-in;
+  }
+  .fab[data-closing],
+  :global([data-state='closed']) > .stack .item {
+    animation-name: fade-out;
+  }
+  .cross > svg,
+  :global([data-state='closed']) > .stack .cross > svg {
+    animation: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}

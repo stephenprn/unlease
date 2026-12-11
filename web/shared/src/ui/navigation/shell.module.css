@@ -582,7 +582,7 @@
 /*
  * Going to another page on a phone-sized window: Android's own transition, a short shift and a
  * quick fade, front-loaded; from the other side when going back. The page comes whole, as the
- * phone's screen does: its top bar and title (or the board's header) and its bottom bar with it.
+ * phone's screen does: its top bar and title (or the board's header) with it.
  * The board's views change in place.
  */
 @media (max-width: 719px) {
@@ -590,13 +590,11 @@
     overflow-x: clip;
   }
   .header[data-enter='forward'],
-  .page[data-enter='forward'],
-  .bottomBar[data-enter='forward'] {
+  .page[data-enter='forward'] {
     animation: page-forward var(--duration-medium) var(--ease-decelerate);
   }
   .header[data-enter='back'],
-  .page[data-enter='back'],
-  .bottomBar[data-enter='back'] {
+  .page[data-enter='back'] {
     animation: page-back var(--duration-medium) var(--ease-decelerate);
   }
 }
@@ -617,8 +615,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .header[data-enter],
-  .page[data-enter],
-  .bottomBar[data-enter] {
+  .page[data-enter] {
     animation-name: fade-in;
   }
 }
@@ -658,93 +655,3 @@
   top: 12px;
 }
 
-/*
- * A phone-sized window: the phone's bottom bar (habits-garden's tab bar), the ground's own paper under
- * a hairline while the board runs on under it, with the matcha pebble at its end; no lift, no blur.
- * It rises in its own height and steps back down, never just vanishing.
- */
-.bottomBar {
-  /* The ground itself, fixed to the window like the page's: the gradient and its grain run on under the bar (no sheet grain over it). */
-  --grain: 0;
-  background: var(--ground-paint);
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 9;
-  display: none;
-  align-items: center;
-  height: calc(80px + env(safe-area-inset-bottom));
-  padding: 0 16px env(safe-area-inset-bottom) 8px;
-  /*
-   * Its hairline while the page runs on under it (`usePageEdges`), none once the page has ended above
-   * it.
-   */
-  border-top: 1px solid color-mix(in srgb, var(--hairline) calc(var(--page-below-k, 1) * 100%), transparent);
-  animation: bar-in var(--duration-medium) var(--ease-decelerate);
-}
-
-.bottomBar[data-closing] {
-  animation: bar-out var(--duration-short) var(--ease-accelerate) forwards;
-}
-
-/* Its own height and a little more, so the whole motion is seen and nothing is left showing. */
-@keyframes bar-in {
-  from {
-    transform: translateY(calc(100% + 24px));
-  }
-}
-
-@keyframes bar-out {
-  to {
-    transform: translateY(calc(100% + 24px));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bottomBar {
-    animation-name: fade-in;
-  }
-  .bottomBar[data-closing] {
-    animation-name: fade-out;
-  }
-}
-
-@media (max-width: 719px) {
-  .bottomBar {
-    display: flex;
-  }
-}
-
-.bottomActions {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* The capture button: the brand's pebble in leaf matcha, flat on the ground, no lift. Under the finger it gives toward round and springs back. */
-.fab {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 62px;
-  height: 58px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--on-leaf);
-  --pebble-fill: var(--leaf);
-}
-
-@media (hover: hover) {
-  .fab:hover {
-    --pebble-fill: color-mix(in srgb, var(--on-leaf) 8%, var(--leaf));
-  }
-}
-
-.fab:active {
-  --pebble-fill: color-mix(in srgb, var(--on-leaf) 8%, var(--leaf));
-}

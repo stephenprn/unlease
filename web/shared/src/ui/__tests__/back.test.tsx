@@ -73,8 +73,10 @@ describe('Back closes what is open before it leaves the page', () => {
       const user = userEvent.setup();
       open('/notes');
       render(<App />);
-      await user.click(screen.getByRole('button', { name: 'Classer un lien' }));
-      expect(shown('dialog', 'Classer un lien')).toBeInTheDocument();
+      // The link is one of the capture pebble's choices, as on the phone.
+      await user.click(screen.getByRole('button', { name: 'Créer' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Lien' }));
+      expect(await screen.findByRole('dialog', { name: 'Classer un lien' })).toBeInTheDocument();
       // Its own entry, above the page's, at the same address.
       await waitFor(() => expect(here()).toEqual({ path: '/notes', index: 1, base: 0 }));
 

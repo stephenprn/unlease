@@ -539,7 +539,7 @@ Per device, never synced (`Appearance`, `design/appearance.ts`), resolved for ea
 - The ground's grain is a switch of its own ("Grain sur le fond").
 
 ### Neutral
-- **The Ground** (ground-top, ground-bottom; `GROUNDS`, `groundGradient`): what every screen lies on, two tones from the window's top to its foot, fixed while content scrolls, under its own grain. By day cream to a warmer sand (#F4F0E2 to #E8D9B5, as deep as the pigments allow: Sarcelle, Safran and Sauge keep 3:1 at the foot); at night grey to near-black (#292725 to #11100F). The drawer paints it whole; a pinned bar (the header, a top bar, the bottom bar) paints the slice it covers (`GroundSlice`), so it reads as the ground and still hides what scrolls under it; the browser chrome takes its top.
+- **The Ground** (ground-top, ground-bottom; `GROUNDS`, `groundGradient`): what every screen lies on, two tones from the window's top to its foot, fixed while content scrolls, under its own grain. By day cream to a warmer sand (#F4F0E2 to #E8D9B5, as deep as the pigments allow: Sarcelle, Safran and Sauge keep 3:1 at the foot); at night grey to near-black (#292725 to #11100F). The drawer paints it whole; a pinned bar (the header, a top bar, Clock's tab bar) paints the slice it covers (`GroundSlice`), so it reads as the ground and still hides what scrolls under it; the browser chrome takes its top.
 - **Paper Ground** (wall): the ground's flat colour: sheets, dialogs, side sheets, the fallback under the gradient.
 - **Cream Card** (paper): cards, chips, menus, the chosen segment, the paper pebble under a chosen cut-out. At night a card stands 1.15:1 off the ground's top and 1.5:1 off its foot.
 - **Field Cream** (field): a step lighter than a card by day; chips and swatches drawn on the field's paper.
@@ -554,7 +554,7 @@ Per device, never synced (`Appearance`, `design/appearance.ts`), resolved for ea
   - outline: the firmer edge of menus, dialogs, the drawer's open side, sheet lips, the search, add-link and new-label strips, a link's image frame and footer chips; also the sheet handle and reading dashes;
   - track: sinks the segmented control;
   - dashed: the "+ Collection".
-- **Signals:** danger, on-danger; ok (deep matcha) and waiting (Safran) for the sync dot, which breathes down to 0.6 while it syncs on the web; scrim (warm ink, 32% by day, 56% at night) under sheets, the drawer and every phone overlay; scrim-soft (20% and 48%) under a centred web dialog, over its blur; viewer behind a full photo; shadow for the web bottom bar's upward lift.
+- **Signals:** danger, on-danger; ok (deep matcha) and waiting (Safran) for the sync dot, which breathes down to 0.6 while it syncs on the web; scrim (warm ink, 32% by day, 56% at night) under sheets, the drawer and every phone overlay; scrim-soft (20% and 48%) under a centred web dialog, over its blur; viewer behind a full photo.
 
 ### Named Rules
 **The Pigment Belongs To Cut-Outs Rule.** Pigments fill emblems, label tags and the snip's cut; a note and a stone wear the pigment's wash or a gradient, never the pigment itself. Chrome stays paper, terracotta and matcha. On a page, a person's own words may take a pigment's text ink or its wash, and code takes text inks: content, never chrome.
@@ -621,14 +621,14 @@ Per device, never synced (`Appearance`, `design/appearance.ts`), resolved for ea
 
 **One frame for every screen (web).**
 - Every screen starts the same distance under the header, on the search strip's left edge (`--screen-top` 8, `--screen-side` 24; 4 and 12 under 720px), its title in one 56 head (`.viewHead`, `PageHead`), so a title lands in the same place everywhere.
-- Carnet's and Pages' homes open alike: "Créer une note…" and "Créer une page…" are one strip (`ComposerStrip`, its key at its end: C, P), their section heads the wall's 40 band; under 720px both take the search header and the bottom bar (the pages' pebble makes a page).
+- Carnet's and Pages' homes open alike: "Créer une note…" and "Créer une page…" are one strip (`ComposerStrip`, its key at its end: C, P), their section heads the wall's 40 band; under 720px both take the search header and the floating capture pebble (the pages' makes a page).
 - An empty place (`EmptyState`) is centred on the reading column under the search strip (760), so it never moves between screens.
 - While a layer is open the page holds still and the scrollbar's room becomes padding (`html[data-locked]`): nothing shifts and the scrim reaches the window's edge.
 
 **Web breakpoints.** Header row 64; the search strip caps at 760px (height 50).
 
 **Page widths (web).** Two, in every app (`--page-narrow` 760 and `--page-wide` 1120, `base.css`), so a page's right edge never wanders: narrow for what is read or filled in (Réglages, a contact, a form, Clock's alarms, Agenda's day), wide for what is laid out as many (a collection in every layout, the collections, the contacts, a calendar, Pages' home, a collection's facts). A page's head takes its body's width: its actions end where the body ends. Pages' document column (below) is its own, centred.
-- **Under 720px,** the phone layout: the search header heads the homes alone; every other page takes the phone's top bar (the ground, a back button, the title, its one action), pinned while the page scrolls; a page's title fades into the bar (150) only once its own has gone up under it. Carnet's bottom bar shows on the notes and a label; it slides away while notes are picked (150, accelerate) and back (250, decelerate). Another page comes in whole with a 24px shift and a fade (250, decelerate), from the left going back.
+- **Under 720px,** the phone layout: the search header heads the homes alone; every other page takes the phone's top bar (the ground, a back button, the title, its one action), pinned while the page scrolls; a page's title fades into the bar (150) only once its own has gone up under it. The capture pebble floats at the foot of each app's home, as on the phone (`FabMenu`, never a bar under it): on Carnet's notes and a label it steps aside while notes are picked (150, accelerate) and back (250, decelerate). Clock pins its four places at the foot in the suite's tab bar, the pebble floating over it. Another page comes in whole with a 24px shift and a fade (250, decelerate), from the left going back.
 - **Under 900px** the header's action ("Classer un lien", "Nouvelle page") folds to its icon.
 - **From 1100px** a docked navigation column (264px) lists the app's places.
 
@@ -642,7 +642,6 @@ Paper off the ground: a 1px hairline edge plus a soft, warm two-layer lift by da
 - **Card** (`0 1px 1px rgba(46, 43, 37, 0.05), 0 2px 6px rgba(46, 43, 37, 0.05)`; night `0 1px 2px rgba(0, 0, 0, 0.35)`): cards, chips, the search strip, the composer, the chosen segment.
 - **Raised** (`0 2px 3px rgba(46, 43, 37, 0.08), 0 6px 14px rgba(46, 43, 37, 0.09)`; night `0 2px 6px rgba(0, 0, 0, 0.45)`): a card or the composer under the pointer.
 - **Float** (`0 4px 10px rgba(46, 43, 37, 0.12), 0 14px 30px rgba(46, 43, 37, 0.14)`; night `0 6px 20px rgba(0, 0, 0, 0.6)`): sheets, dialogs, menus, the drawer, the slip.
-- **Bar lift** (the `shadow` colour, cast upwards: `0 -1px 3px` at 70% and `0 -6px 16px` at 60%): the web bottom bar alone.
 
 ### Named Rules
 **The Shadow Moves, Text Never Does Rule.** Hover lifts a card from Card to Raised; selection is a ring laid over the sheet; content never shifts, and nothing tilts or jumps under the pointer.
@@ -737,7 +736,7 @@ Material 3's curves and one set of durations on both clients (`mobile/shared/src
 - **Phone** (`FabMenu`): 66 by 60, 16 in from the right and the foot, over what scrolls (lists keep `FAB_CLEARANCE` under their last row). In from 0.6 (250, decelerate); steps aside the same way while notes are picked.
 - **One thing or several:** an app that makes one thing (Pages, Contacts) makes it; one that makes several (Carnet: Note, Liste, Dessin, Photo, Lien; Agenda: Événement, Ajout rapide, Note du jour) opens Material's FAB menu.
 - **Menu:** the scrim dims the screen; the plus turns an eighth into the cross (spatial spring); the choices rise as paper sheets, 52 high, button radius, outline edge, Raised lift, glyph in the accent, name in bodyStrong, right-aligned, 10 apart, the first nearest the thumb, each 14 up from 0.9 (250, decelerate), 30 after the one under it. A choice, a press outside, Back or the cross closes them (120, at once).
-- **Web:** 62 by 58 in the bottom bar (the tint fills it under the finger; hover darkens it 8% toward its ink); a flat 32 pebble in the composer, giving when the composer is pressed.
+- **Web** (`FabMenu`, under 720px): the phone's, 66 by 60, fixed 16 in from the right and the foot (and over a tab bar, `--tab-bar-room`), its menu a bare layer over the dim with the cross in the pebble's place; hover darkens it 8% toward its ink. From 720px the header's actions make things instead. A flat 32 pebble in the composer, giving when the composer is pressed.
 
 ### Collection Chips, Stones and Emblems
 - **Stone** (`EmblemStone`): the emblem on a pebble in the collection's wash, turned the collection's own way for life (`pebbleTurnOf(id)`). Identity, never decoration: in the navigation only the chosen place stands on one.
@@ -1292,7 +1291,7 @@ The home is the week of mornings, not a list of times; the same anatomy on both 
 - A repeating alarm adds the switch row « Pas les jours fériés ni de congé » (`bellOff`). The sound: a sheet grouped by mood, each row playing as chosen.
 - **For an event:** in place of the days, a panel: the `today` glyph, « Pour « … » » in body strong over when and « 1 h avant » in meta, « Délier » as a small text button at its end; under it four chips drawn as presets (30 min, 1 h, 1 h 30, 2 h).
 
-**The four places** (phone: a bar at the foot, `ClockTabBar`; web: the navigation's rows)
+**The four places** (phone and a phone-sized window: a bar at the foot, `ClockTabBar` and the web's `TabBar`, a place a link that replaces the page shown; wider web: the navigation's rows)
 - « Alarmes », « Minuteurs », « Chronomètre », « Horloges », glyphs `alarm`, `timer`, `stopwatch`, `globe`. On the phone a place is kept once shown (coming back draws nothing again), its clocks and waves still while hidden. The bar: 72 over the gesture bar's room, the ground's slice, its top line always drawn. A place is its glyph over its name in label (the suite's `TabBar`); the chosen one lies on the primary's wash at the row radius, glyph and name together (up to 104 wide, 6 in from the top line), as the drawer's chosen row and the day strip's chosen day: the wash slides to the place chosen (250, standard), the inks changing halfway, its glyph solid and its name in label strong in the wash's ink; the wash leaves the moment a place is pressed, before the place is drawn. No pebble: an oval around a lone glyph reads as a stray button. A place where something runs wears a 7 dot in link ink (a timer ringing: the accent). Places fade through: the one left goes in 90 (accelerate), the one chosen comes 70 later from 0.98 (150, decelerate); a timer that starts to ring brings its place forward.
 - The timers', stopwatch's and world clocks' head: the drawer's button alone, as tall as the alarms' search strip; the place's name is the bar's, never written twice (TalkBack hears it as the head). On Clock's home the slip floats over the bar and the pebble (`setSnackClearance`), and a sheet opened from a place lies over both. The capture pebble floats over the bar and makes what the place holds (an alarm, a timer, a city); none on the stopwatch.
 

@@ -11,6 +11,8 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ### Changed
 
+- On a phone's browser the web apps are laid out as their Android apps: the + button floats over the page at the screen's foot instead of sitting in a bar, Carnet's opens the same short menu of what to make (a note, a list, a drawing, a photo, a link), and Clock keeps its four places (Alarms, Timers, Stopwatch, World clocks) in a bar at the foot.
+
 - The web demo, https://demo.unlease.org, is published on Cloudflare Pages beside the website, at the same address. If you publish a fork's demo, set it up again: `docs/RELEASING.md` has the four steps (two secrets, one run, a domain).
 
 - Contacts fits a pasted phone number to its field at once, on Android and on the web: a number that carries its country code (« +33 6 12 34 56 78 », « 0033… », « +33 (0)6… », copied from WhatsApp or another app's contacts) sets the code beside the field and keeps only the rest; a national one loses the leading 0 the code replaces, and bare French digits come grouped in pairs.

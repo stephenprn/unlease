@@ -6,18 +6,19 @@
  * page it was opened from, the tab's title (« Temps écoulé » while a timer rings), and the ringer that
  * rings this browser's timers on every page.
  */
-import { useRef, useState, type AnimationEvent } from 'react';
-
 import { t } from '@unlease/core/i18n';
 import { spotKey } from '@unlease/core/services/spotlight';
+import { isRunning } from '@unlease/clock/models/stopwatch';
 import { runName, timerName } from '@unlease/clock/services/timers';
 import { alarmName } from '@unlease/clock/services/words';
 import type { GlyphName } from '@unlease/design/glyphs';
 
 import { useClockStore, type ClockState } from '../app/store/library';
 import { useToolsStore } from '../app/store/tools';
+import { FabMenu } from '@shared/ui/components/FabMenu';
 import { Icon } from '@shared/ui/components/Icon';
-import { useLeaving, usePresence } from '@shared/ui/components/presence';
+import { useLeaving } from '@shared/ui/components/presence';
+import { TabBar } from '@shared/ui/components/TabBar';
 import { NavGlyph, NavRow } from '@shared/ui/navigation/NavParts';
 import shell from '@shared/ui/navigation/shell.module.css';
 import { goBack, parseRoute, type Arrival, type Route } from '@shared/ui/router';
@@ -174,30 +175,32 @@ export function ClockHeaderActions({ route }: { route: Route }) {
   );
 }
 
-/** Its slide away (`--duration-short`), and a little longer for the fallback that lets it go. */
-const BAR_EXIT_MS = 200;
-
-/** A phone-sized window's bar on a place that makes something: its pebble makes it. Mounted with its page: `enter` is how that page came. */
-export function ClockBottomBar({ route, enter }: { route: Route; enter: Arrival | null }) {
-  const maker = makerOf(route);
-  const { present, closing, done } = usePresence(maker !== null, BAR_EXIT_MS);
-  const [arrival] = useState(enter);
-  // The last place that made something: its pebble stays while the bar leaves.
-  const [kept, setKept] = useState(maker);
-  if (maker && maker.label !== kept?.label) setKept(maker);
-  const fab = useRef<HTMLButtonElement>(null);
-  const shown = maker ?? kept;
-  if (!present || !shown) return null;
-  const gone = (event: AnimationEvent<HTMLDivElement>): void => {
-    if (closing && event.target === event.currentTarget) done();
+/** A place's state the bar shows: something under way there (a timer, the stopwatch), or a timer ringing (the accent). */
+function useTabDots(): Readonly<Partial<Record<Route['name'], { readonly dot: string; readonly state: string }>>> {
+  const ringing = useToolsStore(state => state.runs.some(run => run.state === 'ringing'));
+  const running = useToolsStore(state => state.runs.some(run => run.state === 'running'));
+  const watching = useToolsStore(state => isRunning(state.stopwatch));
+  const under = { dot: 'var(--link)', state: t('Under way') };
+  return {
+    clockTimers: ringing ? { dot: 'var(--action)', state: t('Ringing') } : running ? under : undefined,
+    clockStopwatch: watching ? under : undefined,
   };
+}
+
+/**
+ * A phone-sized window's foot, as the phone's: the four places in the suite's tab bar, and the
+ * pebble floating over it on a place that makes something (an alarm, a timer, a city).
+ */
+export function ClockBottomBar({ route }: { route: Route; enter: Arrival | null }) {
+  const maker = makerOf(route);
+  const dots = useTabDots();
+  if (!isClockPlace(route)) return null;
+  const places = PLACES.map(place => ({ key: place.name, to: place.to, icon: place.glyph, name: place.label(), dot: dots[place.name]?.dot ?? null, state: dots[place.name]?.state }));
   return (
-    <div className={`${shell.bottomBar} paper`} data-enter={(!closing && arrival) || undefined} data-closing={closing || undefined} inert={closing} onAnimationEnd={gone}>
-      <div className={shell.bottomActions} />
-      <button ref={fab} type="button" className={shell.fab} data-pebble-under={0} aria-label={shown.label} onClick={shown.run}>
-        <Icon name="plus" size={26} />
-      </button>
-    </div>
+    <>
+      <TabBar places={places} chosen={route.name} />
+      <FabMenu actions={maker ? [{ icon: 'plus', label: maker.label, run: maker.run }] : []} />
+    </>
   );
 }
 

@@ -3,7 +3,7 @@
  * results), a page, the bin; its navigation (the home, then the tree), « Nouvelle page » beside the
  * search and as the pebble at the foot of a phone-sized home.
  */
-import { useRef, useState, type AnimationEvent } from 'react';
+import { useState } from 'react';
 
 import { t } from '@unlease/core/i18n';
 import { TRASH_RETENTION_DAYS } from '@unlease/notes/models/entities';
@@ -13,8 +13,8 @@ import { spotKey } from '@unlease/core/services/spotlight';
 import { useTrashedPages } from '../app/hooks/usePages';
 import { useBlocksStore, type BlocksState } from '../app/store/blocks';
 import { EmptyState } from '@shared/ui/components/EmptyState';
+import { FabMenu } from '@shared/ui/components/FabMenu';
 import { Icon } from '@shared/ui/components/Icon';
-import { usePresence } from '@shared/ui/components/presence';
 import { NavGlyph, NavRow, NavStill } from '@shared/ui/navigation/NavParts';
 import { PageHead } from '@shared/ui/navigation/PageHead';
 import shell from '@shared/ui/navigation/shell.module.css';
@@ -116,25 +116,8 @@ export function PagesHeaderActions({ route }: { route: Route }) {
   );
 }
 
-/** Its slide away (`--duration-short`), and a little longer for the fallback that lets it go. */
-const BAR_EXIT_MS = 200;
-
-/** A phone-sized window's bar on the pages' home: its pebble makes a page. Mounted with its page: `enter` is how that page came. */
-export function PagesBottomBar({ route, enter }: { route: Route; enter: Arrival | null }) {
-  const { present, closing, done } = usePresence(route.name === 'pages', BAR_EXIT_MS);
-  const [arrival] = useState(enter);
-  const fab = useRef<HTMLButtonElement>(null);
-  if (!present) return null;
-  const gone = (event: AnimationEvent<HTMLDivElement>): void => {
-    if (closing && event.target === event.currentTarget) done();
-  };
-  return (
-    <div className={`${shell.bottomBar} paper`} data-enter={(!closing && arrival) || undefined} data-closing={closing || undefined} inert={closing} onAnimationEnd={gone}>
-      <div className={shell.bottomActions} />
-      <button ref={fab} type="button" className={shell.fab} data-pebble-under={0} aria-label={t('New page')} onClick={() => openNewPage(null)}>
-        <Icon name="plus" size={26} />
-      </button>
-    </div>
-  );
+/** A phone-sized window's pebble on the pages' home, floating at its foot: it makes a page. */
+export function PagesBottomBar({ route }: { route: Route; enter: Arrival | null }) {
+  return <FabMenu actions={[{ icon: 'plus', label: t('New page'), run: () => openNewPage(null) }]} visible={route.name === 'pages'} />;
 }
 
