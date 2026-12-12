@@ -229,6 +229,17 @@ export class Sharing {
       entry.records.push(record);
       routed.owners.set(one.share.id, entry);
     };
+    // A member putting the shared record in their bin leaves it, whatever else the push carries: what
+    // came with it (its tasks binned with a list, its blocks with a page) never reaches the owner's.
+    const leaving = new Set(
+      joined
+        .filter(one => {
+          const spec = shareSpec(one.share.root.type);
+          const root = request.records.find(record => keyOf(record) === one.rootKey);
+          return spec && root && spec.leaveOn.some(field => root.fields[field] !== null && root.fields[field] !== undefined && typeof root.clocks[field] === 'string');
+        })
+        .map(one => one.share.id),
+    );
     const inShare = (key: string): Joined | undefined => joined.find(one => one.keys.has(key));
     const pushedKeys = new Set(request.records.map(keyOf));
     let waiting = [...request.records];
@@ -243,6 +254,10 @@ export class Sharing {
           continue;
         }
         const one = inShare(key);
+        if (one && leaving.has(one.share.id) && key !== one.rootKey) {
+          routed.forget.push({ type: record.type, id: record.id });
+          continue;
+        }
         if (one) {
           this.intoShare(user, one, record, send, routed);
           continue;
@@ -256,7 +271,7 @@ export class Sharing {
         const parentKey = parent ? keyOf(parent) : null;
         const under = parentKey ? inShare(parentKey) : undefined;
         if (under) {
-          if (under.role === 'viewer') routed.forget.push({ type: record.type, id: record.id });
+          if (under.role === 'viewer' || leaving.has(under.share.id)) routed.forget.push({ type: record.type, id: record.id });
           else {
             under.keys.add(key);
             send(under, record);

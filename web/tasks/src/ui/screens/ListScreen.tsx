@@ -15,7 +15,7 @@ import { childrenByParent, listsInOrder, listTitle, listView, starredTasks } fro
 import { dayOf } from '../../app/store/actions';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
-import { showUndo } from '@shared/app/store/ui';
+import { showError, showSnack, showUndo } from '@shared/app/store/ui';
 import { Confirm } from '@shared/ui/components/Dialog';
 import { EmptyLine } from '@shared/ui/components/EmptyLine';
 import { EmptyState } from '@shared/ui/components/EmptyState';
@@ -37,6 +37,7 @@ import { doneOn } from '@unlease/tasks/services/repeat';
 import { HOME } from '../routes';
 import styles from '../tasks.module.css';
 import { SharedFaces, useShareAction } from '@shared/ui/features/sharing/ShareDialog';
+import { leaveShare } from '@shared/app/sharing';
 
 const SORT_NAMES: Readonly<Record<TaskSort, string>> = { mine: tx('My order'), date: tx('Date'), starred: tx('Starred recently'), title: tx('Title') };
 
@@ -150,7 +151,23 @@ export function ListScreen({ route, listId }: { route: Route; listId: string | n
             showUndo(t('{tasks} moved to the bin', { tasks: plural(count, 'task') }), undo);
           },
         },
-        ...(list.id !== DEFAULT_LIST_ID ? [{ label: sharing.share && sharing.share.role !== 'owner' ? t('Leave the list') : t('Delete the list'), icon: 'trash' as const, danger: true, onSelect: () => setDeleting(true) }] : []),
+        ...(list.id !== DEFAULT_LIST_ID
+          ? [
+              sharing.share && sharing.share.role !== 'owner'
+                ? {
+                    // A member leaves the list: it goes from their lists, its owner keeps it whole.
+                    label: t('Leave the list'),
+                    icon: 'trash' as const,
+                    danger: true,
+                    onSelect: () =>
+                      void leaveShare(sharing.share!.id).then(
+                        () => showSnack(t('You left “{title}”', { title }), undefined, { tone: 'success' }),
+                        (failure: unknown) => showError(failure instanceof Error ? failure.message : t('Server unreachable')),
+                      ),
+                  }
+                : { label: t('Delete the list'), icon: 'trash' as const, danger: true, onSelect: () => setDeleting(true) },
+            ]
+          : []),
       ]
     : [];
 

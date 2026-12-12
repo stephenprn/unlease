@@ -155,6 +155,21 @@ describe('sharing a note', () => {
     expect((await call('GET', '/api/auth/me', undefined, camille.token)).status).toBe(200);
   });
 
+  it('lets a member leave a list by deleting it, without binning the owner’s tasks with it', async () => {
+    const { camille, lea } = await household();
+    await sync(camille, [
+      rec('taskList', 'house', { title: 'Maison', position: 'a1', sort: 'mine', createdAt: T0, deletedAt: null }, T0 - 9000, camille.node),
+      rec('task', 't1', { listId: 'house', parentId: null, title: 'Aspirateur', position: 'a0', createdAt: T0, trashedAt: null, deletedAt: null }, T0 - 9000, camille.node),
+    ]);
+    await call('POST', '/api/shares', { rootType: 'taskList', rootId: 'house', members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    await sync(lea);
+    // Léa's app deletes the list and bins its tasks in one push, the tasks first.
+    const left = await sync(lea, [rec('task', 't1', { trashedAt: T0 + 100 }, T0 + 100, lea.node), rec('taskList', 'house', { deletedAt: T0 + 100 }, T0 + 100, lea.node)]);
+    expect(left.forget?.map(ref => ref.id).sort()).toEqual(['house', 't1']);
+    expect(server.records.get('task', 't1')?.fields.trashedAt).toBeNull();
+    expect(server.records.get('taskList', 'house')?.fields.deletedAt).toBeNull();
+  });
+
   it('forgets it on the members’ devices once unshared', async () => {
     const { camille, lea } = await household();
     await groceries(camille);
