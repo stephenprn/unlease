@@ -5,8 +5,8 @@
  */
 import type { StatementSync } from 'node:sqlite';
 import type { Clocks, Fields, SyncRecord } from '@unlease/core/sync/record';
-import { seededRecords } from '@unlease/core/sync/schema';
-import type { Database } from '../db/database';
+import { parentOf, seededRecords } from '@unlease/core/sync/schema';
+import { readMeta, transaction, writeMeta, type Database } from '../db/database';
 
 export interface StoredRecord extends SyncRecord {
   readonly seq: number;
@@ -40,6 +40,9 @@ export class RecordStore {
   private readonly byType: StatementSync;
   private readonly everything: StatementSync;
   private readonly someLive: StatementSync;
+  private readonly setParent: StatementSync;
+  private readonly dropParent: StatementSync;
+  private readonly subtreeOf: StatementSync;
 
   constructor(readonly db: Database) {
     this.getOne = db.prepare('SELECT type, id, fields, clocks, seq FROM records WHERE type = ? AND id = ?');
@@ -55,6 +58,43 @@ export class RecordStore {
     this.byType = db.prepare('SELECT type, id, fields, clocks, seq FROM records WHERE type = ?');
     this.everything = db.prepare('SELECT type, id, fields, clocks, seq FROM records ORDER BY seq');
     this.someLive = db.prepare(`SELECT type, id FROM records WHERE json_extract(fields, '$.deletedAt') IS NULL LIMIT ?`);
+    this.setParent = db.prepare('INSERT INTO parents (key, parent) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET parent = excluded.parent');
+    this.dropParent = db.prepare('DELETE FROM parents WHERE key = ?');
+    this.subtreeOf = db.prepare('WITH RECURSIVE under(key) AS (SELECT ? UNION SELECT parents.key FROM parents JOIN under ON parents.parent = under.key) SELECT key FROM under');
+    this.indexParents();
+  }
+
+  /** What every record belongs to, written once for a store from before sharing. */
+  private indexParents(): void {
+    if (readMeta(this.db, 'parents') === 1) return;
+    transaction(this.db, () => {
+      for (const record of this.all()) this.noteParent(record);
+      writeMeta(this.db, 'parents', 1);
+    });
+  }
+
+  private noteParent(record: SyncRecord): void {
+    const parent = parentOf(record.type, record.fields);
+    const key = `${record.type}:${record.id}`;
+    if (parent) this.setParent.run(key, `${parent.type}:${parent.id}`);
+    else this.dropParent.run(key);
+  }
+
+  /** The keys (`type:id`) of a record and of everything under it, at any depth. */
+  subtree(type: string, id: string): Set<string> {
+    return new Set((this.subtreeOf.all(`${type}:${id}`) as unknown as { key: string }[]).map(row => row.key));
+  }
+
+  /** A new sequence with no record behind it (a member's own values on a shared record changed): devices pulling past it see what it marks. */
+  nextSeq(): number {
+    return Number((this.bump.get() as { value: number }).value);
+  }
+
+  /** Records of `keys` stored after `since`, in order, at most `limit`. */
+  sinceAmong(since: number, keys: ReadonlySet<string>, limit: number): StoredRecord[] {
+    if (keys.size === 0) return [];
+    const rows = this.db.prepare(`SELECT type, id, fields, clocks, seq FROM records WHERE seq > ? AND (type || ':' || id) IN (SELECT value FROM json_each(?)) ORDER BY seq LIMIT ?`).all(since, JSON.stringify([...keys]), limit);
+    return (rows as unknown as Row[]).map(fromRow);
   }
 
   get(type: string, id: string): StoredRecord | undefined {
@@ -71,6 +111,7 @@ export class RecordStore {
   put(record: SyncRecord): number {
     const seq = Number((this.bump.get() as { value: number }).value);
     this.upsert.run(record.type, record.id, JSON.stringify(record.fields), JSON.stringify(record.clocks), seq);
+    this.noteParent(record);
     return seq;
   }
 

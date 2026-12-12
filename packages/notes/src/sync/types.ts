@@ -22,6 +22,7 @@ import {
   str,
   styleKey,
   time,
+  parentIn,
   type Check,
 } from '@unlease/core/sync/schema';
 import { isLineColor } from '@unlease/design/colors';
@@ -64,6 +65,12 @@ const strokes = (limit: number) => ({ limit, merge: mergeStrokes });
 export const NOTES_RECORD_TYPES = defineRecordTypes({
   note: {
     app: 'notes',
+    // Shared, a note (or a collection) is everyone's to write in; where each files, pins and colours it is their own.
+    share: {
+      personal: ['pinned', 'archived', 'labelIds', 'position', 'color', 'pattern', 'locked', 'reminderAt'],
+      fresh: { pinned: false, archived: false, labelIds: [], locked: false, reminderAt: null },
+      leaveOn: ['trashedAt', 'deletedAt'],
+    },
     fields: {
       kind: oneOf(NOTE_KINDS),
       title: str(TEXT_LIMITS.note.title),
@@ -98,6 +105,7 @@ export const NOTES_RECORD_TYPES = defineRecordTypes({
   },
   check: {
     app: 'notes',
+    parent: parentIn('note', 'noteId'),
     fields: {
       noteId: id,
       text: str(TEXT_LIMITS.check.text),
@@ -111,6 +119,7 @@ export const NOTES_RECORD_TYPES = defineRecordTypes({
   },
   link: {
     app: 'notes',
+    parent: parentIn('note', 'noteId'),
     fields: {
       noteId: id,
       url: str(4000),
@@ -196,6 +205,7 @@ export const NOTES_RECORD_TYPES = defineRecordTypes({
   },
   attachment: {
     app: 'notes',
+    parent: parentIn('note', 'noteId'),
     fields: {
       noteId: id,
       mime: oneOf(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/avif']),

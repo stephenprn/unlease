@@ -569,6 +569,27 @@ export class SyncService {
    * changes are written, each record with one fresh clock that sorts after
    * every clock the fields it writes carry (`ServerClock.stampOver`).
    */
+  /**
+   * Writes again, under a clock after `over` (a device's own clocks for them), the values these
+   * fields hold now: what a device wrote and the server refused (a viewer's edit, a move out of a
+   * share) is undone on it, as on every other device, by the next pull. Fields the record lacks are left.
+   */
+  reassert(type: string, id: string, fields: readonly string[], over: readonly (Hlc | undefined)[]): StoredRecord | null {
+    const { db, records, clock } = this.options;
+    const written = transaction(db, () => {
+      const current = records.get(type, id);
+      if (!current) return null;
+      const changes: Fields = {};
+      for (const field of fields) if (Object.hasOwn(current.fields, field)) changes[field] = current.fields[field];
+      if (Object.keys(changes).length === 0) return null;
+      clock.observeRecord(current);
+      const next = writeFields(current, changes, clock.stampOver([...Object.keys(changes).map(field => current.clocks[field]), ...over]));
+      return { ...next, seq: records.put(next) };
+    });
+    if (written) this.options.notifier.notify();
+    return written;
+  }
+
   apply(edits: readonly ServerEdit[]): StoredRecord[] {
     const { db, records, clock } = this.options;
     const written = transaction(db, () => {

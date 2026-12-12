@@ -17,6 +17,7 @@ import {
   position,
   str,
   time,
+  parentIn,
   type Check,
 } from '@unlease/core/sync/schema';
 import { isLineColor } from '@unlease/design/colors';
@@ -45,6 +46,15 @@ const typed = (limit: number) => ({ limit });
 export const CALENDAR_RECORD_TYPES = defineRecordTypes({
   calendarEvent: {
     app: 'calendar',
+    // A changed occurrence belongs to its series.
+    parent: parentIn('calendarEvent', 'recurringId'),
+    // An event shared (people invited): its when, where and words are everyone's; its reminders, labels and colour each person's own.
+    share: {
+      personal: ['reminders', 'labelIds', 'color'],
+      fresh: { labelIds: [], color: null },
+      leaveOn: ['trashedAt', 'deletedAt'],
+      eligible: fields => !fields.feedId && !fields.recurringId,
+    },
     fields: {
       title: str(EVENT_LIMITS.title),
       description: str(EVENT_LIMITS.description),

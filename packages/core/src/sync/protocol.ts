@@ -4,6 +4,8 @@
  */
 import { REF_TYPE_PATTERN } from '../refs';
 import { sanitizeRecord, type SyncRecord } from './record';
+import type { RecordRef } from './schema';
+import { parseForget, parseSharedCursors, parseShares, type ShareInfo } from './sharing';
 import { isMergeable, isMergedTextField } from './textMerge';
 
 export const API_VERSION = 1;
@@ -38,6 +40,10 @@ export interface SyncRequest {
    * sends only those. Absent: every type. A device that changes its list pulls again from 0.
    */
   readonly types?: readonly string[];
+  /** For each share this device holds of other people's (`sharing.ts`): the sequence of it seen. */
+  readonly shared?: Readonly<Record<string, number>>;
+  /** The shares this device knows, as last told (`sharesTag`): another tag brings them again. */
+  readonly sharesTag?: string;
 }
 
 export interface SyncResponse {
@@ -57,6 +63,13 @@ export interface SyncResponse {
   readonly head?: number;
   /** The server run that handed out `head` (each start of the server is a run); absent for an empty server and from older servers. */
   readonly run?: string;
+  /** Each share's sequence now, for the shares whose records came (or could have): the device's next `shared`. */
+  readonly sharedCursors?: Readonly<Record<string, number>>;
+  /** The shares this device's person is in, when they changed since `sharesTag`. */
+  readonly shares?: readonly ShareInfo[];
+  readonly sharesTag?: string;
+  /** Records to drop from this device without a trace: a share left or lost, something moved out of one, an edit refused. */
+  readonly forget?: readonly RecordRef[];
 }
 
 /** What a device keeps of the last answer to vouch for later: the server's head and its run. */
@@ -82,7 +95,7 @@ export function parseSyncRequest(body: unknown): ParsedRequest {
   if (typeof body !== 'object' || body === null) {
     return { request: null, error: 'body must be a JSON object', rejectedFields: 0 };
   }
-  const raw = body as { node?: unknown; since?: unknown; records?: unknown; wait?: unknown; bases?: unknown; epoch?: unknown; head?: unknown; run?: unknown; time?: unknown; types?: unknown };
+  const raw = body as { node?: unknown; since?: unknown; records?: unknown; wait?: unknown; bases?: unknown; epoch?: unknown; head?: unknown; run?: unknown; time?: unknown; types?: unknown; shared?: unknown; sharesTag?: unknown };
   if (typeof raw.node !== 'string' || !/^[a-z0-9]{4,16}$/.test(raw.node)) {
     return { request: null, error: 'node is missing or malformed', rejectedFields: 0 };
   }
@@ -111,6 +124,9 @@ export function parseSyncRequest(body: unknown): ParsedRequest {
   const time = typeof raw.time === 'number' && Number.isFinite(raw.time) && raw.time > 0 ? raw.time : undefined;
   const types = parseTypes(raw.types);
   if (types === null) return { request: null, error: 'types must be a list of record types', rejectedFields: 0 };
+  const shared = parseSharedCursors(raw.shared);
+  if (shared === null) return { request: null, error: 'shared must map share ids to sequences', rejectedFields: 0 };
+  const tag = typeof raw.sharesTag === 'string' && raw.sharesTag.length <= 32 ? raw.sharesTag : undefined;
   return {
     request: {
       node: raw.node,
@@ -122,6 +138,8 @@ export function parseSyncRequest(body: unknown): ParsedRequest {
       ...(mark ?? {}),
       ...(time !== undefined ? { time } : {}),
       ...(types !== undefined ? { types } : {}),
+      ...(shared !== undefined ? { shared } : {}),
+      ...(tag !== undefined ? { sharesTag: tag } : {}),
     },
     error: null,
     rejectedFields,
@@ -161,7 +179,7 @@ function parseBases(value: unknown, records: readonly SyncRecord[]): SyncRecord[
 
 export function parseSyncResponse(body: unknown): SyncResponse | null {
   if (typeof body !== 'object' || body === null) return null;
-  const raw = body as { records?: unknown; cursor?: unknown; more?: unknown; serverTime?: unknown; epoch?: unknown; head?: unknown; run?: unknown };
+  const raw = body as { records?: unknown; cursor?: unknown; more?: unknown; serverTime?: unknown; epoch?: unknown; head?: unknown; run?: unknown; sharedCursors?: unknown; shares?: unknown; sharesTag?: unknown; forget?: unknown };
   if (!Array.isArray(raw.records) || typeof raw.cursor !== 'number') return null;
   const records: SyncRecord[] = [];
   for (const entry of raw.records) {
@@ -175,6 +193,16 @@ export function parseSyncResponse(body: unknown): SyncResponse | null {
     serverTime: typeof raw.serverTime === 'number' ? raw.serverTime : Date.now(),
     ...(isEpoch(raw.epoch) ? { epoch: raw.epoch } : {}),
     ...(isEpoch(raw.run) && isSequence(raw.head) ? { head: raw.head, run: raw.run } : {}),
+    ...((): Partial<SyncResponse> => {
+      const cursors = parseSharedCursors(raw.sharedCursors);
+      const shares = parseShares(raw.shares);
+      const forget = parseForget(raw.forget);
+      return {
+        ...(cursors ? { sharedCursors: cursors } : {}),
+        ...(shares && typeof raw.sharesTag === 'string' ? { shares, sharesTag: raw.sharesTag } : {}),
+        ...(forget.length > 0 ? { forget } : {}),
+      };
+    })(),
   };
 }
 

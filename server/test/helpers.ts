@@ -45,6 +45,8 @@ import { AccountStore } from '../src/accounts/store';
 import { READ_TASK } from '../src/apps/notes/analysis/usage';
 import { UsageStore } from '../src/claude/usage';
 import { Worlds } from '../src/worlds/worlds';
+import { Sharing } from '../src/sharing/service';
+import { ShareStore } from '../src/sharing/store';
 import { FakeS3, FakeSeafile } from './fakes';
 
 export const TOKEN = 'test-token-4f1c2a9b7e';
@@ -93,6 +95,7 @@ export interface TestServer {
   /** The people, and each one's world (the founding account's is this server's `db`). */
   readonly accounts: AccountStore;
   readonly worlds: Worlds;
+  readonly sharing: Sharing;
   readonly time: { value: number };
   readonly now: () => number;
   close(): void;
@@ -164,10 +167,12 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
   const backups = new BackupService({ db, records, blobs, settings, sync, tmpDir, version: 'test', fetcher: s3.fetch, s3RetryDelaysMs: [], drive, apps, holdings: () => worlds.holdings(), now });
   const restore = new RestoreService({ sync, records, blobs, settings, tmpDir, fetcher: s3.fetch, s3RetryDelaysMs: [], drive, now, onFiles: () => drive.kick(), exclusive: work => backups.exclusive(work), accounts, worlds });
   const admin = new Administration({ db, apps, blobs, backups, drive, restore, tmpDir, version: 'test', holdings: () => worlds.holdings(), now });
+  const sharing = new Sharing({ accounts, worlds, store: new ShareStore(db, now), now });
   const app = createApp({
     config: { token: TOKEN, corsOrigins: options.corsOrigins ?? ['https://carnet.example.fr'], webDir: options.webDir ?? null, trustedProxyHeader: options.trustedProxyHeader ?? null },
     accounts,
     worlds,
+    sharing,
     blobs,
     settings,
     listModels: options.listModels ?? (async () => ({ data: [] })),
@@ -204,6 +209,7 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
     app,
     accounts,
     worlds,
+    sharing,
     time,
     now,
     close() {

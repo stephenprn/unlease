@@ -215,6 +215,56 @@ const MIGRATIONS: readonly string[] = [
   ) STRICT;
   CREATE INDEX sessions_by_user ON sessions (user_id);
   `,
+  // Sharing (`sharing/`). In every world: what each record belongs to (`parents`, from its type's
+  // `parent`), so everything under a shared record is found at once. In the platform's file: the
+  // shares, their members, what each member keeps to themselves on a shared record (`share_views`),
+  // and what each member's devices were sent of each share (`share_sent`), so what leaves a share
+  // (moved out of it, or the share left) is taken off their devices.
+  `
+  CREATE TABLE parents (
+    key TEXT PRIMARY KEY,
+    parent TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX parents_by_parent ON parents (parent);
+  CREATE TABLE shares (
+    id TEXT PRIMARY KEY,
+    owner TEXT NOT NULL,
+    root_type TEXT NOT NULL,
+    root_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    UNIQUE (owner, root_type, root_id)
+  ) STRICT;
+  CREATE TABLE share_members (
+    share_id TEXT NOT NULL REFERENCES shares (id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('editor', 'viewer')),
+    added_at INTEGER NOT NULL,
+    PRIMARY KEY (share_id, user_id)
+  ) STRICT;
+  CREATE INDEX share_members_by_user ON share_members (user_id);
+  CREATE TABLE share_views (
+    share_id TEXT NOT NULL REFERENCES shares (id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL,
+    fields TEXT NOT NULL,
+    clocks TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    PRIMARY KEY (share_id, user_id)
+  ) STRICT;
+  CREATE TABLE share_sent (
+    share_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    key TEXT NOT NULL,
+    gone_seq INTEGER,
+    gone_at INTEGER,
+    PRIMARY KEY (share_id, user_id, key)
+  ) STRICT;
+  CREATE TABLE share_left (
+    share_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    left_at INTEGER NOT NULL,
+    PRIMARY KEY (share_id, user_id)
+  ) STRICT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -25,6 +25,8 @@ import { collectFiles } from './jobs/housekeeping';
 import { log } from './log';
 import { createFetcher } from './reading/fetcher';
 import { SettingsStore } from './settings/store';
+import { Sharing } from './sharing/service';
+import { ShareStore } from './sharing/store';
 import { Worlds } from './worlds/worlds';
 
 const NAME = `${SUITE_SLUG}-server`;
@@ -90,6 +92,16 @@ const collector = setInterval(() => {
     .catch(error => log.error('collecting files failed', { error }));
 }, 3_600_000);
 collector.unref();
+// Sharing between people: every sync goes through it; shares whose record is gone end hourly.
+const sharing = new Sharing({ accounts, worlds, store: new ShareStore(db) });
+const shareTidy = setInterval(() => {
+  try {
+    sharing.tidy();
+  } catch (error) {
+    log.error('tidying shares failed', { error });
+  }
+}, 3_600_000);
+shareTidy.unref();
 const sessions = setInterval(() => accounts.endIdleSessions(), 6 * 3_600_000);
 sessions.unref();
 
@@ -102,7 +114,7 @@ const restore = new RestoreService({ sync: founding.sync, records: founding.reco
 const admin = new Administration({ db, apps, blobs, backups, drive, restore, tmpDir, version: VERSION, holdings: () => worlds.holdings() });
 
 let stopping = false;
-const app = createApp({ config, accounts, worlds, blobs, settings, checks: founding.suite.checks, admin, stopping: () => stopping });
+const app = createApp({ config, accounts, worlds, sharing, blobs, settings, checks: founding.suite.checks, admin, stopping: () => stopping });
 const server = serve({ fetch: app.fetch, port: config.port }, info => {
   const live = settings.effective();
   log.info(`${NAME} listening`, {
@@ -135,6 +147,7 @@ async function shutdown(signal: string): Promise<void> {
   // Answer the long polls now; then wait for requests in flight before closing the database.
   const closed = new Promise<void>(resolve => server.close(() => resolve()));
   if ('closeIdleConnections' in server) server.closeIdleConnections();
+  sharing.changes.close();
   await worlds.stop();
   await closed;
   db.close();

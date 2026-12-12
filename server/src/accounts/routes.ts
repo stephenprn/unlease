@@ -85,6 +85,8 @@ export interface AccountRoutesOptions {
   readonly brake: LoginBrake;
   readonly clientIp: (c: Context<Env>) => string;
   readonly now: () => number;
+  /** What a deleted person shared ends, and they leave what was shared with them. */
+  readonly sharing?: { removePerson(userId: string): void };
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
@@ -378,6 +380,7 @@ export function accountRoutes(app: Hono<Env>, options: AccountRoutesOptions): vo
     if (id === who(c).user.id) return c.json({ error: 'You cannot delete your own account' }, 409);
     try {
       const user = accounts.remove(id);
+      options.sharing?.removePerson(user.id);
       await worlds.erase(user);
       log.info('account deleted', { user: user.username, by: who(c).user.username });
       return c.body(null, 204);

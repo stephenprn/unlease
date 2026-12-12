@@ -5,7 +5,7 @@
  * one is a migration on every device.
  */
 import { REF_TYPE_PATTERN } from '@unlease/core/refs';
-import { bool, defineRecordTypes, id, int, nullableId, nullableTime, oneOf, position, signed, smallJson, str, time, type Check } from '@unlease/core/sync/schema';
+import { bool, defineRecordTypes, id, int, nullableId, nullableTime, oneOf, parentIn, position, signed, smallJson, str, time, type Check } from '@unlease/core/sync/schema';
 import { DAY_LIMITS, DAY_OUTCOMES } from '../models/day';
 import { DAY_CAP_RANGE, LEFTOVER_RULES, TASKS_SETTINGS_DEFAULTS, TASKS_SETTINGS_ID } from '../models/settings';
 import { DEFAULT_LIST_ID, isDay, isRepeat, isTime, TASK_FIELD_DEFAULTS, TASK_LIMITS, TASK_SORTS } from '../models/task';
@@ -31,6 +31,8 @@ const entries: Check = signed(value => {
 export const TASKS_RECORD_TYPES = defineRecordTypes({
   taskList: {
     app: 'tasks',
+    // A list shared (the groceries, the house): its tasks are everyone's; where each keeps it in their lists is their own.
+    share: { personal: ['position', 'sort'], leaveOn: ['deletedAt'], eligible: fields => fields.deletedAt === null || fields.deletedAt === undefined },
     fields: {
       title: str(TASK_LIMITS.list),
       position,
@@ -43,6 +45,7 @@ export const TASKS_RECORD_TYPES = defineRecordTypes({
   },
   task: {
     app: 'tasks',
+    parent: parentIn('taskList', 'listId'),
     fields: {
       listId: id,
       parentId: nullableId,

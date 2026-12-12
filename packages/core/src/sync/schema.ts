@@ -30,9 +30,35 @@ export interface MergedField {
   readonly set?: true;
 }
 
+/** Where a record lies: the record it belongs to (a checklist line's note, a task's list, a block's page). */
+export interface RecordRef {
+  readonly type: string;
+  readonly id: string;
+}
+
+/**
+ * A record people can share (`core/sync/sharing.ts`): it and everything under it (`parent`) are seen
+ * and edited by the people it is shared with, from its owner's data. What each person keeps to
+ * themselves on it (`personal`: where they pin, file or colour it) never reaches the others.
+ */
+export interface ShareSpec {
+  /** Fields each person keeps their own value of (the owner's stay on the record). */
+  readonly personal: readonly string[];
+  /** What a new member starts with in a personal field, instead of the owner's value (not pinned, in no label). */
+  readonly fresh?: Readonly<Record<string, unknown>>;
+  /** Fields whose value set by a member means they put it away (its bin): they leave the share. */
+  readonly leaveOn: readonly string[];
+  /** Whether this one can be shared (a page, not any block; one's own event, not a subscription's). */
+  readonly eligible?: (fields: Readonly<Record<string, unknown>>) => boolean;
+}
+
 export interface RecordTypeSpec {
   /** The app whose records these are. */
   readonly app: AppId;
+  /** The record this one belongs to, read from its fields (`parentIn`); none: it stands alone. Sharing follows it. */
+  readonly parent?: ParentOf;
+  /** It can be shared, with what each person keeps their own. */
+  readonly share?: ShareSpec;
   readonly fields: Readonly<Record<string, Check>>;
   readonly merged?: Readonly<Record<string, MergedField>>;
   /** What a field reads as before it is first written (one written only once it is used): a rollback writes it back where a backup never had it. */
@@ -54,6 +80,33 @@ export function defineRecordTypes<const T extends Readonly<Record<string, Record
     TYPES.set(name, spec);
   }
   return types;
+}
+
+/** The record `fields` (of `type`) belongs to; null when it stands alone or names none. */
+export function parentOf(type: string, fields: Readonly<Record<string, unknown>>): RecordRef | null {
+  return TYPES.get(type)?.parent?.(fields) ?? null;
+}
+
+/** How a type is shared; undefined when it is not. */
+export function shareSpec(type: string): ShareSpec | undefined {
+  return TYPES.get(type)?.share;
+}
+
+/** How a type finds its record's container, and the one field that holds it. */
+export type ParentOf = ((fields: Readonly<Record<string, unknown>>) => RecordRef | null) & { readonly field: string };
+
+/** A parent read from a field holding an id. */
+export function parentIn(type: string, field: string): ParentOf {
+  const of = (fields: Readonly<Record<string, unknown>>): RecordRef | null => {
+    const value = fields[field];
+    return typeof value === 'string' && value ? { type, id: value } : null;
+  };
+  return Object.assign(of, { field });
+}
+
+/** The field holding a type's container, if it has one. */
+export function parentField(type: string): string | undefined {
+  return TYPES.get(type)?.parent?.field;
 }
 
 export function recordTypeSpec(type: string): RecordTypeSpec | undefined {

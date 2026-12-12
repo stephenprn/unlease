@@ -39,6 +39,8 @@ import { webApp } from './http/web';
 import { log } from './log';
 import type { SettingsStore } from './settings/store';
 import { applySettingsPatch, defaultChecks, type ListModels, type SettingsChecks } from './settings/update';
+import type { Sharing } from './sharing/service';
+import { sharingRoutes } from './sharing/routes';
 import type { World } from './worlds/world';
 import type { Worlds } from './worlds/worlds';
 
@@ -66,6 +68,8 @@ export interface AppOptions {
   readonly worlds: Worlds;
   readonly blobs: BlobStore;
   readonly settings: SettingsStore;
+  /** Sharing between people (`sharing/`): every sync goes through it; without it, each person's world alone. */
+  readonly sharing?: Sharing;
   /** How a new Claude key is checked before it is stored. */
   readonly listModels?: ListModels;
   /** How new keys, buckets and drives are tried before they are stored. */
@@ -221,7 +225,7 @@ export function createApp(options: AppOptions): Hono<Env> {
   const web = webApp(config.webDir ?? null, () => settings.enabledApps());
   if (web) app.use('*', web);
 
-  const accountOptions = { accounts, worlds, serverKey: config.token, guard, brake: new LoginBrake(now), clientIp, now };
+  const accountOptions = { accounts, worlds, serverKey: config.token, guard, brake: new LoginBrake(now), clientIp, now, ...(options.sharing ? { sharing: { removePerson: (id: string) => options.sharing!.removePerson(id) } } : {}) };
   publicAccountRoutes(app, accountOptions);
 
   // A session's token names its person; the server key, the founding account (a device from before
@@ -254,6 +258,7 @@ export function createApp(options: AppOptions): Hono<Env> {
   });
 
   accountRoutes(app, accountOptions);
+  if (options.sharing) sharingRoutes(app, options.sharing);
 
   // The server's settings and the Administration: everyone reads the settings (the apps follow what is
   // set up), only an admin changes them or runs backups, restores and the drive.
@@ -393,7 +398,7 @@ export function createApp(options: AppOptions): Hono<Env> {
     const world = worlds.of(who.user);
     let own = worldApps.get(world);
     if (!own) {
-      own = worldRoutes(world, { blobs, settings, admin });
+      own = worldRoutes(world, { blobs, settings, admin, ...(options.sharing ? { sharing: options.sharing } : {}) });
       worldApps.set(world, own);
     }
     return own.fetch(c.req.raw, { ...c.env, who });
@@ -403,8 +408,8 @@ export function createApp(options: AppOptions): Hono<Env> {
 }
 
 /** A person's own routes: the sync, files, and each app's routes while it is on, all on their world. */
-export function worldRoutes(world: World, platform: { readonly blobs: BlobStore; readonly settings: SettingsStore; readonly admin?: Administration | undefined }): Hono<Env> {
-  const { blobs, settings, admin } = platform;
+export function worldRoutes(world: World, platform: { readonly blobs: BlobStore; readonly settings: SettingsStore; readonly admin?: Administration | undefined; readonly sharing?: Sharing }): Hono<Env> {
+  const { blobs, settings, admin, sharing } = platform;
   const app = new Hono<Env>();
   app.onError((error, c) => {
     log.error('request failed', { method: c.req.method, path: c.req.path, error });
@@ -429,7 +434,8 @@ export function worldRoutes(world: World, platform: { readonly blobs: BlobStore;
     if (parsed.rejectedFields > 0) {
       log.warn('sync: fields refused by the schema', { node: parsed.request.node, fields: parsed.rejectedFields });
     }
-    return c.json(await world.sync.exchange(parsed.request, c.req.raw.signal));
+    const who = c.env?.who;
+    return c.json(sharing && who ? await sharing.exchange(who.user, parsed.request, c.req.raw.signal) : await world.sync.exchange(parsed.request, c.req.raw.signal));
   });
 
   app.put('/api/blobs/:id', bodyLimit({ maxSize: UPLOAD_LIMIT, onError: tooLarge }), async c => {

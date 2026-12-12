@@ -22,6 +22,7 @@ import {
   str,
   styleKey,
   time,
+  parentIn,
   type Check,
 } from '@unlease/core/sync/schema';
 import { DRAWING_LIMITS } from '@unlease/notes/models/drawing';
@@ -66,6 +67,14 @@ const strokes = (limit: number) => ({ limit, merge: mergeStrokes });
 export const PAGES_RECORD_TYPES = defineRecordTypes({
   block: {
     app: 'pages',
+    parent: parentIn('block', 'parentId'),
+    // A page shared, with every page and block under it; where it sits in each person's own pages is theirs.
+    share: {
+      personal: ['parentId', 'position', 'locked'],
+      fresh: { parentId: null, locked: false },
+      leaveOn: ['trashedAt', 'deletedAt'],
+      eligible: fields => fields.kind === 'page',
+    },
     fields: {
       parentId: nullableId,
       position,

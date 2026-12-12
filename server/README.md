@@ -53,6 +53,10 @@ The routes are listed in `packages/core/src/sync/accounts.ts`. Without a token: 
 
 `npm run users` (`dist/cli.mjs`, the image's `unlease users`) does the same from a shell: `list`, `add <username> --name … [--admin]`, `password <username>`, `role`, `disable`, `enable`, `signout` (`src/cli.ts`).
 
+### Sharing: `/api/shares`
+
+A person shares one of their records (a type whose schema declares `share`: a Carnet note or collection, a Tasks list, an Agenda event, a Pages page) with others of the server, each an `editor` or a `viewer`: `POST /api/shares` (`{ rootType, rootId, members: [{ userId, role }] }`), `PUT /api/shares/:id` (`{ members }`), `DELETE /api/shares/:id`, and a member's `POST /api/shares/:id/leave`. It stays in its owner's world; `POST /api/sync` (`src/sharing/service.ts`) sends each member what changes in it and everything under it (each type's `parent`, indexed in each world's `parents` table), with the member's own values in the type's `personal` fields (pinned, labels, colour, a page's place…), and routes a member's pushes into the owner's world: an editor's go through, a viewer's are undone on their device (the server writes the current value again under a later clock) or forgotten (`forget`), a move across people's data is refused, and a member putting the shared record in their bin leaves it. The request names each share's cursor (`shared`) and the shares' version it knows (`sharesTag`); the answer carries `sharedCursors`, `shares` when they changed, and `forget` for what left a share or a share left. Shares whose record is gone for good end hourly.
+
 ### `GET /api/health`
 
 `{ "ok": true, "apiVersion": 1, "apps": ["notes", "pages"], "setup": true, "analysis": true }`: `apiVersion` the sync protocol's (a web app finds the server serving it by it), `apps` lists the apps this server runs right now (`APPS` in `@unlease/core/apps`, those turned on), `setup` whether its own first run is over (a device that connects then skips the server's steps), `analysis` whether a Claude key is set right now. It says what a device needs before it has the token, not the server's release: `GET /api/admin` and the start's log line do.
