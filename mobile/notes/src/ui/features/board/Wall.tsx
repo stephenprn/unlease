@@ -12,6 +12,7 @@ import { LayoutAnimationConfig } from 'react-native-reanimated';
 import type { WallMetrics } from '@unlease/notes/services/wall';
 import type { BoardSections } from '@app/hooks/useBoard';
 import { useLibraryStore } from '@app/store/libraryStore';
+import { selectShares, useSharesStore } from '@shared/app/store/sharesStore';
 
 import { AppText, EdgeScrollView } from '../../components';
 import { listIn, listMove, listOut } from '@shared/ui/theme/motion';
@@ -94,10 +95,12 @@ function WallComponent({ sections, metrics, columns, query, selection, onPress, 
   const moving = whole;
   // The layout reads the whole library, so it follows its revision.
   const revision = useLibraryStore(s => s.revision);
+  // Who a note is shared with is a row of faces at its card's foot: a share made or ended lays the wall out again.
+  const shares = useSharesStore(selectShares);
   const layout = useMemo(
     () => layoutWall(sections, useLibraryStore.getState(), metrics, columns),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sections, metrics, columns, revision],
+    [sections, metrics, columns, revision, shares],
   );
 
   // Cards that were not on the last layout arrive; the first layout and cards scrolled into the window do not.

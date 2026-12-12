@@ -4,7 +4,8 @@
  * apps, `openPlace`; a long press copies it; the weather of that day beside it), who with (each face and name a tap into Contacts), its reminders, labels and calendar, its description (mentions open their app),
  * its files (each opened in the phone's app for its type) and address; « Mentionné dans » the pages and notes; « Créer une page de notes » in Pages,
  * and for an event still to come at an hour « Me réveiller pour cet événement », Clock's new alarm linked to it.
- * The bar: edit, and a menu (duplicate, delete, with the scope a repeating event asks). A subscribed
+ * The bar: who else it is shared with, edit, and a menu (duplicate, share with people of the server,
+ * delete with the scope a repeating event asks, or leave what another shared). A subscribed
  * calendar's event is read-only: « Copier dans mon agenda » stands on the line that says so.
  */
 import React, { useState } from 'react';
@@ -42,6 +43,7 @@ import { openKeptFile } from '@shared/app/openFile';
 import { openPlace } from '@shared/app/openPlace';
 import { mapsChoiceName, useMapsChoice } from '@shared/app/store/mapsStore';
 import { copyText } from '@shared/platform/clipboard';
+import { SharedFacesButton, useShareAction } from '@shared/ui/features/sharing/ShareSheet';
 
 import { AppText, Button, EdgeScrollView, EmptyState, Grain, Ground, Icon, IconButton, LabelTag, Menu, Organic, placedRow, RowPanel, Tappable, TopBar, usePanelRowCorners, type MenuItem, type RowPlace } from '@shared/ui/components';
 import { corners } from '@shared/ui/theme/shape';
@@ -127,6 +129,10 @@ export function EventScreen({ navigation, route }: ScreenProps<'Event'>) {
   // A place that is a web address opens it: no map, no weather there.
   const placeAddress = placeLink(occurrence?.event.place ?? '');
   const weather = useWeather(placeAddress ? '' : (occurrence?.event.place ?? ''), occurrence?.firstDay ?? '')?.day ?? null;
+  // An event of one's own, shared: the people invited see it in their Agenda, its reminders, labels and colour their own.
+  const sharing = useShareAction(occurrence && isOwn(occurrence.event) ? { type: 'calendarEvent', id: occurrence.seriesId } : null, occurrence?.event.title.trim() || t('Untitled'), t('Each person keeps their own reminders, labels and colour.'), {
+    onLeft: () => navigation.goBack(),
+  });
 
   if (!occurrence || occurrence.event.deletedAt !== null) {
     return (
@@ -140,7 +146,9 @@ export function EventScreen({ navigation, route }: ScreenProps<'Event'>) {
 
   const event = occurrence.event;
   const series = events[occurrence.seriesId] ?? event;
-  const own = isOwn(event);
+  // A shared event this person only views is not theirs to change.
+  const viewing = sharing.share?.role === 'viewer';
+  const own = isOwn(event) && !viewing;
   const paint = paintOf(theme, eventColor(event, labels, feeds, prefs.ownColor));
   const rule = series.rrule ? parseRule(series.rrule) : null;
   const feed = event.feedId ? feeds[event.feedId] : undefined;
@@ -184,7 +192,9 @@ export function EventScreen({ navigation, route }: ScreenProps<'Event'>) {
   const menuItems: MenuItem[] = [
     // A subscription's is read-only: it is copied into one's own (the web's words).
     { label: own ? t('Duplicate') : t('Copy to my calendar'), icon: 'copy', onPress: copy },
-    ...(own && !trashed ? [{ label: t('Delete'), icon: 'trash' as const, danger: true, onPress: () => (asksScope(occurrence) ? setScoping(true) : remove('all')) }] : []),
+    ...(sharing.item ? [sharing.item] : []),
+    // A member leaves it (the owner's event stays theirs); its owner deletes it.
+    ...(sharing.leave ? [sharing.leave] : own && !trashed ? [{ label: t('Delete'), icon: 'trash' as const, danger: true, onPress: () => (asksScope(occurrence) ? setScoping(true) : remove('all')) }] : []),
   ];
 
   return (
@@ -194,6 +204,7 @@ export function EventScreen({ navigation, route }: ScreenProps<'Event'>) {
         onBack={() => navigation.goBack()}
         actions={
           <>
+            <SharedFacesButton share={sharing.share} onPress={sharing.open} ring={theme.color.wall} />
             {own && !trashed ? <IconButton icon="edit" label={t('Edit')} onPress={() => navigation.navigate('Edit', { id: occurrence.seriesId, at: occurrence.occurrence })} /> : null}
             <IconButton icon="more" label={t('More actions')} onPress={() => setMenu(true)} />
           </>
@@ -372,6 +383,7 @@ export function EventScreen({ navigation, route }: ScreenProps<'Event'>) {
       </EdgeScrollView>
       <Menu visible={menu} items={menuItems} onDismiss={() => setMenu(false)} />
       <ScopeSheet visible={scoping} deleting onDismiss={() => setScoping(false)} onScope={remove} />
+      {sharing.sheet}
     </View>
   );
 }

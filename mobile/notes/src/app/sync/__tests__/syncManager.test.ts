@@ -4,8 +4,14 @@ import { closeDatabase, openDatabase } from '@shared/data/db/database';
 import { countPending } from '@shared/data/repositories/recordRepository';
 import { readSyncState, writeSyncState } from '@shared/data/repositories/stateRepository';
 
+import { formatHlc } from '@unlease/core/sync/hlc';
+import type { ShareInfo } from '@unlease/core/sync/sharing';
+import { loadAllRecords } from '@shared/data/repositories/recordRepository';
+import { useSharesStore } from '@shared/app/store/sharesStore';
+import { claimLocalData } from '@shared/app/owner';
+
 import { createNote, ensureInbox, updateNote } from '../../store/actions';
-import { loadLibrary, resetLibrary } from '../../store/libraryStore';
+import { loadLibrary, resetLibrary, useLibraryStore } from '../../store/libraryStore';
 import { useSettingsStore } from '@shared/app/store/settingsStore';
 import { useSyncStore } from '@shared/app/store/syncStore';
 import { addSyncTask, flushNow, onBeforePause, pauseSync, pendingCount, startBackgroundSync, startSync, stopSync, syncInBackground } from '@shared/app/sync/syncManager';
@@ -263,3 +269,78 @@ describe('a session that ends', () => {
     expect(useSettingsStore.getState().server).toEqual({ url: 'https://carnet.test', token: 'jeton' });
   });
 });
+
+describe('what others share with this person', () => {
+  const LEA = { id: 'u-lea', name: 'Léa', color: 'peach' };
+  const SHARE: ShareInfo = { id: 'share-1', root: { type: 'note', id: 'shared-note' }, owner: LEA, members: [{ person: { id: 'u-sam', name: 'Sam', color: 'sky' }, role: 'editor' }], role: 'editor' };
+  const sharedNote = { type: 'note', id: 'shared-note', fields: { kind: 'text', title: 'Courses de Léa', body: '' }, clocks: { kind: formatHlc(1_000, 0, 'lea1'), title: formatHlc(1_000, 0, 'lea1'), body: formatHlc(1_000, 0, 'lea1') } };
+  /** What the server answers, exchange after exchange (the last one again once they run out). */
+  function answers(...bodies: Record<string, unknown>[]): void {
+    (global.fetch as jest.Mock).mockImplementation(async (url: string, init?: RequestInit) => {
+      if (!String(url).endsWith('/api/sync')) return json({});
+      requests.push(JSON.parse(String(init?.body)) as SyncRequest);
+      return json({ records: [], cursor: 10, more: false, serverTime: Date.now(), ...(bodies.length > 1 ? bodies.shift() : bodies[0]) });
+    });
+  }
+
+  it('asks for them, keeps their cursors and the shares, and names both in the next exchange', async () => {
+    answers({ records: [sharedNote], sharedCursors: { 'share-1': 7 }, shares: [SHARE], sharesTag: 'tag-1' }, {});
+    await pullNowForTest();
+    // Even with nothing kept yet, the request says it keeps share cursors: the server sends shares only then.
+    expect(requests[0]!.shared).toEqual({});
+    expect(requests[0]!.sharesTag).toBeUndefined();
+    expect(useSharesStore.getState().shares).toEqual([SHARE]);
+    expect(useLibraryStore.getState().notes['shared-note']?.title).toBe('Courses de Léa');
+    await pullNowForTest();
+    expect(requests[1]!.shared).toEqual({ 'share-1': 7 });
+    expect(requests[1]!.sharesTag).toBe('tag-1');
+    // Read again from the phone, as at the next start.
+    loadLibrary(2_000);
+    expect(useSharesStore.getState().shares).toEqual([SHARE]);
+  });
+
+  it('pulls every share again with the cursor when the types it pulls change', async () => {
+    answers({ sharedCursors: { 'share-1': 7 }, shares: [SHARE], sharesTag: 'tag-1' }, {});
+    await pullNowForTest();
+    writeSyncState('cursorTypes', 'note');
+    writeSyncState('sharedTypes', 'note');
+    await pullNowForTest();
+    expect(requests[1]!.since).toBe(0);
+    expect(requests[1]!.shared).toEqual({});
+  });
+
+  it('forgets what it is told to, without a trace or anything to send, and draws the app again', async () => {
+    answers({ records: [sharedNote], sharedCursors: { 'share-1': 7 }, shares: [SHARE], sharesTag: 'tag-1' }, { forget: [{ type: 'note', id: 'shared-note' }], sharedCursors: {}, shares: [], sharesTag: 'tag-2' });
+    await pullNowForTest();
+    expect(useLibraryStore.getState().notes['shared-note']).toBeDefined();
+    const revision = useLibraryStore.getState().revision;
+    await pullNowForTest();
+    expect(useLibraryStore.getState().notes['shared-note']).toBeUndefined();
+    expect(useLibraryStore.getState().revision).toBeGreaterThan(revision);
+    expect(loadAllRecords().some(stored => stored.record.id === 'shared-note')).toBe(false);
+    expect(countPending()).toBe(0);
+    expect(useSharesStore.getState().shares).toEqual([]);
+    // The phone's own notes stay.
+    expect(useLibraryStore.getState().notes.inbox).toBeDefined();
+  });
+
+  it('lets them go with the records when another person signs in', async () => {
+    useSettingsStore.setState({ server: { url: 'https://carnet.test', token: 'jeton', account: { id: 'u-sam', name: 'Sam', username: 'sam', color: 'sky', role: 'member', mustChangePassword: false, serverKey: false } } });
+    claimLocalData();
+    answers({ sharedCursors: { 'share-1': 7 }, shares: [SHARE], sharesTag: 'tag-1' });
+    await pullNowForTest();
+    expect(useSharesStore.getState().shares).toHaveLength(1);
+    useSettingsStore.setState({ server: { url: 'https://carnet.test', token: 'autre', account: { id: 'u-tom', name: 'Tom', username: 'tom', color: 'leaf', role: 'member', mustChangePassword: false, serverKey: false } } });
+    expect(claimLocalData()).toBe(true);
+    expect(useSharesStore.getState().shares).toEqual([]);
+    expect(readSyncState('shares')).toBeNull();
+    expect(readSyncState('shared')).toBeNull();
+    expect(readSyncState('sharesTag')).toBeNull();
+  });
+});
+
+/** One exchange now, whether or not anything waits (`flushNow` sends only what is pending). */
+async function pullNowForTest(): Promise<void> {
+  createNote({ kind: 'text', title: `échange ${requests.length}` });
+  await flushNow();
+}

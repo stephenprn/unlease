@@ -12,6 +12,8 @@ import { APPS } from '@unlease/core/apps';
 import { t, tc } from '@unlease/core/i18n';
 import { cutNotice, formatEdited } from '@unlease/core/services/format';
 import { TEXT_LIMITS } from '@unlease/notes/sync/types';
+import { INBOX_ID } from '@unlease/notes/models/entities';
+import { SharedFacesButton, useShareAction } from '@shared/ui/features/sharing/ShareSheet';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { pickInto } from '@app/media';
 import {
@@ -133,7 +135,15 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
   // The title grows with its lines, which stay still as one is added.
   const titleGrowing = useGrowingInput();
   const timers = useRef<{ title?: ReturnType<typeof setTimeout> }>({});
-  const editable = !!note && note.trashedAt === null && note.deletedAt === null;
+  // Shared with people of the server (« Non classé » never is): its menu's « Partager avec des personnes », the others' faces in the bar, a member's « Quitter ».
+  const sharing = useShareAction(id !== INBOX_ID ? { type: 'note', id } : null, note?.title.trim() || t('Untitled note'), t('Each person keeps their own pin, labels, colour and archive.'), { onLeft: () => navigation.goBack() });
+  // Shared with this person as a viewer: its words are read, not changed; where they keep it (pin, colour, labels, archive) is still theirs.
+  const viewing = sharing.share?.role === 'viewer' && !!note && note.trashedAt === null;
+  const editable = !!note && note.trashedAt === null && note.deletedAt === null && !viewing;
+  const handled = editable || viewing;
+  // A shared note left empty is never discarded on the way out: it is the others' too.
+  const shared = useRef(false);
+  shared.current = sharing.share !== null;
   // « Annuler » and « Rétablir »: this session's changes to the note, what is typed saved first (a drawing's strokes keep their own pair).
   const flushTyped = useRef<() => void>(() => undefined);
   const history = useNoteHistory(id, editable && note.kind !== 'drawing', useCallback(() => flushTyped.current(), []));
@@ -197,7 +207,7 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
     () => () => {
       flushTitle(latest.current.title);
       flushBody();
-      if (isEmptyNote(id)) deleteForever([id]);
+      if (!shared.current && isEmptyNote(id)) deleteForever([id]);
     },
     [flushTitle, flushBody, id],
   );
@@ -339,8 +349,9 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
         <TopBar
           onBack={back}
           actions={
-            editable ? (
+            handled ? (
               <>
+                <SharedFacesButton share={sharing.share} onPress={sharing.open} ring={backdrop.backgroundColor} />
                 <IconButton
                   icon="pin"
                   label={note.pinned ? t('Unpin') : t('Pin')}
@@ -354,7 +365,13 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
             ) : null
           }
         />
-        {!editable ? (
+        {viewing && sharing.share ? (
+          <View style={styles.trashBanner}>
+            <AppText variant="meta" style={styles.trashText}>
+              {t('{owner} shares this note with you: you can view it.', { owner: sharing.share.owner.name })}
+            </AppText>
+          </View>
+        ) : !editable ? (
           <View style={styles.trashBanner}>
             <AppText variant="meta" style={styles.trashText}>
               {t('A note in the bin can’t be edited.')}
@@ -405,7 +422,7 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
           {chipsShown ? (
             <View style={styles.chips}>
               {noteLabels.map(label => (
-                <Tappable key={label!.id} onPress={() => openSheet('labels')} disabled={!editable} ownDisabled hitSlop={CHIP_SLOP} style={[styles.chip, CHIP, { borderColor: theme.color.outline }]} accessibilityLabel={t('Label {name}', { name: label!.name })}>
+                <Tappable key={label!.id} onPress={() => openSheet('labels')} disabled={!handled} ownDisabled hitSlop={CHIP_SLOP} style={[styles.chip, CHIP, { borderColor: theme.color.outline }]} accessibilityLabel={t('Label {name}', { name: label!.name })}>
                   <LabelMark name={label!.name} color={label!.color} />
                 </Tappable>
               ))}
@@ -430,9 +447,10 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
                   </Animated.View>
                 ) : (
                   <Animated.View key="note" entering={BAR_IN} exiting={BAR_OUT} style={styles.toolbarRow}>
-                    {editable ? (
+                    {handled ? (
                       <>
-                        <IconButton icon="plus" label={t('Add')} onPress={() => openSheet('add')} shape={0} />
+                        {/* A viewer adds nothing to it: its colour and labels are still their own. */}
+                        {editable ? <IconButton icon="plus" label={t('Add')} onPress={() => openSheet('add')} shape={0} /> : null}
                         <IconButton icon="palette" label={t('Colour and paper')} onPress={() => openSheet('color')} shape={1} />
                         <IconButton icon="tag" label={tc('notes', 'Labels')} onPress={() => openSheet('labels')} shape={2} />
                       </>
@@ -470,7 +488,7 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
                         </Animated.View>
                       )}
                     </View>
-                    {editable ? (
+                    {handled ? (
                       <IconButton icon="more" label={t('More actions')} shape={1} onPress={() => {
                           Keyboard.dismiss();
                           setMenu(true);
@@ -489,33 +507,40 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
           visible={menu}
           onDismiss={() => setMenu(false)}
           bottom={56}
-          items={[
-            // A drawing's words are its title alone: there is nothing to share as text (as on the web, where it has no « Copier le texte »).
-            ...(note.kind === 'drawing' ? [] : [{ label: t('Share'), icon: 'share' as const, onPress: shareText }]),
-            {
-              label: t('Duplicate'),
-              icon: 'copy',
-              // An empty note's copy would be discarded the moment it was left: nothing to duplicate yet.
-              disabled: !canDuplicate(id, { title, body: body.text }),
-              onPress: () => {
-                flushTitle(title);
-                flushBody();
-                if (!canDuplicate(id)) return;
-                const copy = duplicateNote(id);
-                // As on the web: the copy is a tap away, opened over this note (Back comes back to it).
-                if (copy) showSnack(t('Note duplicated'), { label: t('Open'), run: () => navigationRef.isReady() && navigationRef.dispatch(StackActions.push('Note', { id: copy })) }, { tone: 'success' });
-              },
-            },
-            // A checklist's items, or a text note's lines, all addresses: a collection of them.
-            ...(note.kind === 'text' || note.kind === 'checklist'
-              ? [{ label: t('Turn into a collection'), icon: 'collections' as const, disabled: !(convertible || (note.kind === 'text' && body.text.trim().length > 0)), onPress: toCollection }]
-              : []),
-            // Reminders are Tasks': its form, filled in with the note and pointing back at it, saved there or not at all.
-            ...(editable && tasksRuns && note.kind !== 'links' ? [{ label: t('Add to {app}', { app: APPS.tasks.name }), icon: 'boxChecked' as const, onPress: toTasks }] : []),
-            // The protected section, while Réglages has it on; « Non classé » never leaves the board.
-            ...(editable && (section || guarded) ? [guarded ? { label: t('Stop protecting'), icon: 'unlock' as const, onPress: protect } : { label: t('Protect'), icon: 'lock' as const, onPress: protect }] : []),
-            { label: t('Delete'), icon: 'trash', onPress: trash, danger: true },
-          ]}
+          items={
+            viewing
+              ? // A viewer's: with whom it is shared, and leaving it.
+                [...(sharing.item ? [sharing.item] : []), ...(sharing.leave ? [sharing.leave] : [])]
+              : [
+                ...(sharing.item ? [sharing.item] : []),
+                // A drawing's words are its title alone: there is nothing to share as text (as on the web, where it has no « Copier le texte »).
+                ...(note.kind === 'drawing' ? [] : [{ label: t('Share'), icon: 'share' as const, onPress: shareText }]),
+                {
+                  label: t('Duplicate'),
+                  icon: 'copy',
+                  // An empty note's copy would be discarded the moment it was left: nothing to duplicate yet.
+                  disabled: !canDuplicate(id, { title, body: body.text }),
+                  onPress: () => {
+                    flushTitle(title);
+                    flushBody();
+                    if (!canDuplicate(id)) return;
+                    const copy = duplicateNote(id);
+                    // As on the web: the copy is a tap away, opened over this note (Back comes back to it).
+                    if (copy) showSnack(t('Note duplicated'), { label: t('Open'), run: () => navigationRef.isReady() && navigationRef.dispatch(StackActions.push('Note', { id: copy })) }, { tone: 'success' });
+                  },
+                },
+                // A checklist's items, or a text note's lines, all addresses: a collection of them.
+                ...(note.kind === 'text' || note.kind === 'checklist'
+                  ? [{ label: t('Turn into a collection'), icon: 'collections' as const, disabled: !(convertible || (note.kind === 'text' && body.text.trim().length > 0)), onPress: toCollection }]
+                  : []),
+                // Reminders are Tasks': its form, filled in with the note and pointing back at it, saved there or not at all.
+                ...(editable && tasksRuns && note.kind !== 'links' ? [{ label: t('Add to {app}', { app: APPS.tasks.name }), icon: 'boxChecked' as const, onPress: toTasks }] : []),
+                // The protected section, while Réglages has it on; « Non classé » never leaves the board.
+                ...(editable && (section || guarded) ? [guarded ? { label: t('Stop protecting'), icon: 'unlock' as const, onPress: protect } : { label: t('Protect'), icon: 'lock' as const, onPress: protect }] : []),
+                // A member's « Supprimer » is « Quitter »: the owner's note stays theirs.
+                sharing.leave ?? { label: t('Delete'), icon: 'trash', onPress: trash, danger: true },
+              ]
+          }
         />
         <NoteColorSheet
           visible={sheet === 'color'}
@@ -581,6 +606,7 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
           onCancel={() => setConfirmForever(false)}
           onConfirm={deleteNow}
         />
+        {sharing.sheet}
         {/* « Transformer en collection » refused: which items are not links, and one « OK ». */}
         <Dialog visible={refusal !== null} title={refusal?.title ?? ''} message={refusal?.message} confirmLabel={t('OK')} cancelLabel={null} onConfirm={closeRefusal} onCancel={closeRefusal}>
           <View style={styles.refusal}>

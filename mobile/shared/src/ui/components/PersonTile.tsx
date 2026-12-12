@@ -5,7 +5,7 @@
  * faces) fills it with the primary's wash, the one organic form marking what is chosen.
  */
 import React, { memo } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { initialsOf, type Person } from '@unlease/core/sync/accounts';
 import { isLineColor } from '@unlease/design/colors';
@@ -18,12 +18,39 @@ import { fontFamily } from '../theme/typography';
 import { AppText } from './AppText';
 import { Organic } from './Organic';
 
-function PersonTileComponent({ person, size = 40, chosen = false }: { person: Pick<Person, 'id' | 'name' | 'color'>; size?: number; chosen?: boolean }) {
+function PersonTileComponent({
+  person,
+  size = 40,
+  chosen = false,
+  bare = false,
+  ring,
+  style,
+}: {
+  person: Pick<Person, 'id' | 'name' | 'color'>;
+  size?: number;
+  chosen?: boolean;
+  /** The tile alone, without its pebble's room (faces side by side, `SharedFaces`). */
+  bare?: boolean;
+  /** A bare tile's edge, in the paper it lies on, so faces overlapping stay apart. */
+  ring?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
   const theme = useTheme();
   const letters = initialsOf(person.name);
   const swatch = theme.line[isLineColor(person.color) ? person.color : 'grey'];
   const radius = Math.min(RADII.frame, size * 0.3);
   const type = { color: swatch.text, fontFamily: fontFamily(theme, 'SemiBold'), fontSize: Math.round(size * (letters.length > 1 ? 0.38 : 0.44)), lineHeight: Math.round(size * 0.5) };
+  if (bare) {
+    return (
+      <Organic
+        style={[styles.tile, { width: size, height: size, backgroundColor: swatch.tint, borderColor: ring ?? theme.color.hairline }, ring ? styles.ringed : null, corners([radius, radius, radius, radius]), style]}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <AppText style={type}>{letters}</AppText>
+      </Organic>
+    );
+  }
   return (
     <Organic
       pebble={pebbleTurnOf(person.id)}
@@ -41,6 +68,7 @@ function PersonTileComponent({ person, size = 40, chosen = false }: { person: Pi
 const styles = StyleSheet.create({
   slot: { alignItems: 'center', justifyContent: 'center' },
   tile: { alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
+  ringed: { borderWidth: 2 },
 });
 
 export const PersonTile = memo(PersonTileComponent);

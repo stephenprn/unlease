@@ -14,6 +14,7 @@ import { removePath } from '@shared/platform/media';
 import { ownerDecision } from './accounts';
 import { closeLock, receiveLock } from './lock';
 import { useSettingsStore } from './store/settingsStore';
+import { setShares } from './store/sharesStore';
 import { setSyncState } from './store/syncStore';
 import { stopSync } from './sync/syncManager';
 
@@ -28,9 +29,10 @@ export function claimLocalData(): boolean {
     const files = handOver(owner, empty);
     for (const path of files) void removePath(path).catch(() => undefined);
     if (empty) {
-      // The last person's lock and sync state go with their records.
+      // The last person's lock, shares and sync state go with their records (the shares' cursors and tag left with the sync's table).
       receiveLock(undefined);
       closeLock();
+      setShares([]);
       setSyncState({ pending: 0, lastSyncAt: null, message: null });
     }
     return empty;

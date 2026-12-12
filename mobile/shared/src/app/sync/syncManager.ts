@@ -12,6 +12,7 @@ import { t } from '@unlease/core/i18n';
 import { syncOnce, type SyncStore } from '@unlease/core/sync/engine';
 import type { ServerMark } from '@unlease/core/sync/protocol';
 import { schemaFingerprint } from '@unlease/core/sync/schema';
+import { parseSharedCursors } from '@unlease/core/sync/sharing';
 import { countPending, pendingRecords } from '@shared/data/repositories/recordRepository';
 import { readSyncState, writeSyncState } from '@shared/data/repositories/stateRepository';
 import { markAllFilesPending } from '@shared/data/repositories/fileRepository';
@@ -20,6 +21,7 @@ import { configureBackgroundSync, noteBackgroundSync, syncSoonInBackground, type
 
 import { refreshAccount } from '../accounts';
 import { activeLibrary, syncedTypes } from '../store/library';
+import { readSharesTag, writeShares } from '../store/sharesStore';
 import { setSyncState, useSyncStore } from '../store/syncStore';
 import { forgetSession, rememberServerSettings, selectSignedServer, useSettingsStore, type ServerConfig } from '../store/settingsStore';
 import { createTransport, fetchServerSettings, SyncError } from './transport';
@@ -52,6 +54,18 @@ const schemaKey = (): string => {
   return schemaOf.schema;
 };
 
+/** What the share cursors were pulled with: another list of types, or another build's fingerprint, pulls every share again with the cursor. */
+const pulledWith = (): string => `${typesKey()} ${schemaKey()}`;
+
+function readShared(): Readonly<Record<string, number>> {
+  if (readSyncState('sharedTypes') !== pulledWith()) return {};
+  try {
+    return parseSharedCursors(JSON.parse(readSyncState('shared') ?? '{}')) ?? {};
+  } catch {
+    return {};
+  }
+}
+
 const store: SyncStore = {
   pendingRecords: limit => pendingRecords(limit),
   applyRemote: records => {
@@ -76,6 +90,15 @@ const store: SyncStore = {
   },
   observeServerTime: (serverTime, localTime) => activeLibrary().observeServerTime(serverTime, localTime),
   deviceTime: () => activeLibrary().deviceTime(),
+  // The shares (`core/sync/sharing.ts`): having them is what makes the server send them (`shared`, even empty).
+  readShared,
+  writeShared: cursors => {
+    writeSyncState('shared', JSON.stringify(cursors));
+    writeSyncState('sharedTypes', pulledWith());
+  },
+  readSharesTag: () => readSharesTag(),
+  writeShares: (shares, tag) => writeShares(shares, tag),
+  forget: refs => activeLibrary().forget(refs),
 };
 
 /** The exchange with the server, naming the types this app syncs. */

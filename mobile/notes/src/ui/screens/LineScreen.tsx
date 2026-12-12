@@ -40,6 +40,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button, EmptyState, Ground, GroundSlice, Icon, IconButton, Menu, Organic, ScrollEdges, settleIn, TopBar, usePullToSync } from '../components';
 import { CollectionHeader } from '../features/lines/CollectionHeader';
 import { DeleteLineSheet, type LinksFate } from '../features/lines/DeleteLineSheet';
+import { useShareAction } from '@shared/ui/features/sharing/ShareSheet';
 import { EditLineSheet } from '../features/lines/EditLineSheet';
 import { FilteredEmpty, LAYOUT_GLYPHS, LineRefineBar, LineViewSheets, ReadAllBanner, type LineViewSheet } from '../features/lines/LineRefine';
 import { ModulesSheet } from '../features/lines/ModulesSheet';
@@ -182,6 +183,8 @@ export function LineScreen({ navigation, route }: ScreenProps<'Line'>) {
   const section = useLockState().section;
   const guarded = isLockedNote(line);
   useSecureWhile(guarded && lockOpen);
+  // Shared with people of the server as a note is (« Non classé » never is): the menu's « Partager avec des personnes », a member's « Quitter ».
+  const sharing = useShareAction(id !== INBOX_ID ? { type: 'note', id } : null, line?.title.trim() || t('Untitled'), t('Each person keeps their own pin, labels, colour and archive.'), { onLeft: () => navigation.goBack() });
 
   if (!line || line.deletedAt !== null) {
     // Gone while open (deleted on another device): a way back, never a blank screen.
@@ -434,6 +437,7 @@ export function LineScreen({ navigation, route }: ScreenProps<'Line'>) {
         items={[
           { label: t('Edit the collection'), icon: 'edit', onPress: () => setEditing(true) },
           { label: t('Modules'), icon: 'puzzle', onPress: () => setModulesOpen(true) },
+          ...(sharing.item ? [sharing.item] : []),
           // What Claude reads on its links: « Non classé » reads each by its kind.
           ...(inbox || !reading ? [] : [{ label: t('Facts Claude notes'), icon: 'list' as const, onPress: () => navigation.navigate('Template', { collection: id }) }]),
           ...(canReview ? [{ label: t('Check links'), icon: 'sparkle' as const, onPress: () => setReviewing(true) }] : []),
@@ -460,9 +464,12 @@ export function LineScreen({ navigation, route }: ScreenProps<'Line'>) {
                   },
                 },
               ]),
+          // A member's « Supprimer » is « Quitter »: the owner's collection stays theirs.
           ...(inbox
             ? []
-            : [
+            : sharing.leave
+              ? [sharing.leave]
+              : [
                 {
                   label: t('Delete the collection'),
                   icon: 'trash' as const,
@@ -491,6 +498,7 @@ export function LineScreen({ navigation, route }: ScreenProps<'Line'>) {
       <ModulesSheet id={id} visible={modulesOpen} onDismiss={() => setModulesOpen(false)} />
       <LineViewSheets open={refining} view={view} counts={{ all, unread, failed, priceDrop }} priced={priced} onChange={next => setLineView(id, next)} onDismiss={() => setRefining(null)} />
       <ReviewSheet id={id} visible={reviewing} onDismiss={() => setReviewing(false)} />
+      {sharing.sheet}
       <DeleteLineSheet ids={[id]} visible={deleting} onDismiss={() => setDeleting(false)} onChoose={remove} onPickLine={() => setPicking(true)} />
       <MoveSheet visible={picking} currentLineId={null} exclude={[id]} title={t('Move the links to')} onDismiss={() => setPicking(false)} onPick={target => remove({ kind: 'move', to: target })} />
       <MoveSheet

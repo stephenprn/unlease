@@ -37,6 +37,8 @@ import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 import { SHAPES } from '@unlease/design/shapes';
+import { useShareFor } from '@shared/app/sharing';
+import { SharedFacesButton, useShareAction } from '@shared/ui/features/sharing/ShareSheet';
 
 import { DaySheet } from '../features/DaySheet';
 import { ListNameDialog } from '../features/ListDialogs';
@@ -201,7 +203,7 @@ function TodayView({ now, onOpen, onPlan, onReview, onGiveDay }: { now: number; 
   );
 }
 
-function ListView({ listId, now, onOpen, onRename, onDelete }: { listId: string; now: number; onOpen: (id: string) => void; onRename: () => void; onDelete: () => void }) {
+function ListView({ listId, now, onOpen, onRename, onDelete, onLeft }: { listId: string; now: number; onOpen: (id: string) => void; onRename: () => void; onDelete: () => void; onLeft: () => void }) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const tasks = useLibraryStore(s => s.tasks);
@@ -213,6 +215,10 @@ function ListView({ listId, now, onOpen, onRename, onDelete }: { listId: string;
   const [sorting, setSorting] = useState(false);
   const today = todayOf(now);
   const name = listTitle(list ?? { id: listId, title: '' });
+  // A list shared (the groceries, the house): « Partager avec… » in its menu, the others' faces by its title. The default list stays one's own.
+  const sharing = useShareAction(listId !== DEFAULT_LIST_ID ? { type: 'taskList', id: listId } : null, name, t('Each person keeps the list where they like among theirs.'), { onLeft, leaveLabel: t('Leave the list') });
+  // Shared with this person to view: its tasks are read, never added to or changed from its menu (its order is still theirs).
+  const viewing = sharing.share?.role === 'viewer';
   const add = (): void => {
     if (quickAdd(typed, listId, false)) setTyped('');
   };
@@ -230,10 +236,19 @@ function ListView({ listId, now, onOpen, onRename, onDelete }: { listId: string;
             </AppText>
           ) : null}
         </View>
+        <SharedFacesButton share={sharing.share} onPress={sharing.open} ring={theme.color.wall} />
         <IconButton icon="more" label={t('List actions')} onPress={() => setMenu(true)} />
       </View>
-      <NewItemField value={typed} onChangeText={setTyped} onSubmit={add} placeholder={t('Add a task')} accessibilityLabel={t('Add a task')} submitLabel={t('Add')} maxLength={TASK_LIMITS.title} keepKeyboard style={styles.field} />
-      <ReadLine typed={typed} style={styles.read} />
+      {viewing && sharing.share ? (
+        <AppText variant="meta" color={theme.color.inkMuted} style={styles.viewing}>
+          {t('{owner} shares this list with you: you can view it.', { owner: sharing.share.owner.name })}
+        </AppText>
+      ) : (
+        <>
+          <NewItemField value={typed} onChangeText={setTyped} onSubmit={add} placeholder={t('Add a task')} accessibilityLabel={t('Add a task')} submitLabel={t('Add')} maxLength={TASK_LIMITS.title} keepKeyboard style={styles.field} />
+          <ReadLine typed={typed} style={styles.read} />
+        </>
+      )}
       {view.open.map(row => (
         <TaskRow key={row.task.id} task={row.task} done={doneOn(row.task, today, dayOf)} today={today} now={now} subtasks={row.children} onOpen={onOpen} />
       ))}
@@ -249,12 +264,15 @@ function ListView({ listId, now, onOpen, onRename, onDelete }: { listId: string;
         visible={menu}
         onDismiss={() => setMenu(false)}
         items={[
-          { label: t('Rename'), icon: 'edit', onPress: onRename },
+          ...(viewing ? [] : [{ label: t('Rename'), icon: 'edit' as const, onPress: onRename }]),
+          ...(sharing.item ? [sharing.item] : []),
           { label: t('Sort by'), icon: 'sort', onPress: () => setSorting(true) },
-          { label: t('Delete done tasks'), icon: 'broom', disabled: view.done.length === 0, onPress: () => showUndo(t('Done tasks moved to the bin'), clearDone(listId)) },
-          ...(listId === DEFAULT_LIST_ID ? [] : [{ label: t('Delete the list'), icon: 'trash' as const, danger: true, separatorBefore: true, onPress: onDelete }]),
+          ...(viewing ? [] : [{ label: t('Delete done tasks'), icon: 'broom' as const, disabled: view.done.length === 0, onPress: () => showUndo(t('Done tasks moved to the bin'), clearDone(listId)) }]),
+          // A member leaves the list (its tasks stay its owner's, never to the bin); its owner deletes it.
+          ...(listId === DEFAULT_LIST_ID ? [] : [sharing.leave ?? { label: t('Delete the list'), icon: 'trash' as const, danger: true, separatorBefore: true, onPress: onDelete }]),
         ]}
       />
+      {sharing.sheet}
       <Sheet visible={sorting} onDismiss={() => setSorting(false)} title={t('Sort by')}>
         <SheetScroll contentContainerStyle={styles.sheet}>
           {TASK_SORTS.map(each => (
@@ -319,7 +337,9 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
 
   const show = useCallback((place: HomePlace) => navigation.setParams({ place, list: undefined }), [navigation]);
   const open = useCallback((id: string) => navigation.navigate('Task', { id }), [navigation]);
-  const add = (): void => navigation.navigate('Task', shown === 'today' ? { today: today } : shownList ? { listId: shownList } : undefined);
+  // A list shared with this person to view takes no task: the new one goes to their own default list.
+  const viewingList = useShareFor(shownList ? { type: 'taskList', id: shownList } : null)?.role === 'viewer';
+  const add = (): void => navigation.navigate('Task', shown === 'today' ? { today: today } : shownList && !viewingList ? { listId: shownList } : undefined);
 
   useFocusEffect(
     useCallback(() => {
@@ -382,7 +402,7 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
         <Tabs shown={shown} onShow={show} onNewList={() => setNaming('new')} />
         {shown === 'today' ? <TodayView now={now} onOpen={open} onPlan={() => navigation.navigate('Plan')} onReview={day => navigation.navigate('Review', day ? { day } : undefined)} onGiveDay={setDating} /> : null}
         {shown === 'starred' ? <StarredView now={now} onOpen={open} /> : null}
-        {shownList ? <ListView key={shownList} listId={shownList} now={now} onOpen={open} onRename={() => setNaming('rename')} onDelete={() => setDeleting(true)} /> : null}
+        {shownList ? <ListView key={shownList} listId={shownList} now={now} onOpen={open} onRename={() => setNaming('rename')} onDelete={() => setDeleting(true)} onLeft={() => show('today')} /> : null}
       </>
     );
 
@@ -470,6 +490,7 @@ function makeStyles(theme: Theme) {
     place: { gap: 2 },
     head: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 8, gap: 2 },
     headActions: { flexDirection: 'row', gap: 8, marginTop: 10 },
+    viewing: { marginHorizontal: 24, marginBottom: 8 },
     listHead: { flexDirection: 'row', alignItems: 'center', paddingLeft: 24, paddingRight: 8, paddingTop: 8, paddingBottom: 8 },
     panel: { marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 16, paddingVertical: 16, gap: 10, backgroundColor: theme.color.paper, borderWidth: 1, borderColor: theme.color.hairline, boxShadow: theme.lift.card },
     panelHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },

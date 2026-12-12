@@ -1,0 +1,136 @@
+/**
+ * Sharing a note from the phone (the web's `ShareDialog`): its owner picks people of the server in
+ * « Partager avec des personnes », the server is asked, and the note's bar shows their faces; a note
+ * someone shares with this person to view reads as it is, with « Quitter » in place of « Supprimer ».
+ */
+import React from 'react';
+import { TextInput } from 'react-native';
+import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
+
+import type { AccountView } from '@unlease/core/sync/accounts';
+import type { ShareInfo } from '@unlease/core/sync/sharing';
+import { closeDatabase, openDatabase } from '@shared/data/db/database';
+import { writePreference } from '@shared/data/repositories/stateRepository';
+import { setShares, useSharesStore } from '@shared/app/store/sharesStore';
+import { resetBootstrap } from '@app/bootstrap';
+import { createNote } from '@app/store/actions';
+import { resetLibrary } from '@app/store/libraryStore';
+import { AppProviders } from '@app/providers/AppProviders';
+import { navigationRef } from '@ui/navigation/navigationRef';
+
+jest.useFakeTimers();
+
+Object.assign((TextInput as unknown as { prototype: object }).prototype, { setSelection: jest.fn(), focus: jest.fn() });
+
+const ME: AccountView = { id: 'u-sam', name: 'Sam', username: 'sam', color: 'sky', role: 'admin', mustChangePassword: false, serverKey: false };
+const LEA = { id: 'u-lea', name: 'Léa', color: 'peach' };
+const TOM = { id: 'u-tom', name: 'Tom', color: 'leaf' };
+
+interface Call {
+  readonly method: string;
+  readonly path: string;
+  readonly body: unknown;
+}
+let calls: Call[] = [];
+
+const answer = (body: unknown, code = 200) => ({ ok: code < 400, status: code, headers: { get: () => null }, json: async () => body, clone: () => answer(body, code) });
+
+/** The server's routes as sharing uses them; a sync waits forever (nothing comes). */
+function fakeFetch(input: string, init?: { method?: string; body?: unknown }) {
+  const url = new URL(input);
+  const method = init?.method ?? 'GET';
+  const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : null;
+  calls.push({ method, path: `${url.pathname}${url.search}`, body });
+  if (url.pathname === '/api/sync') return new Promise(() => {});
+  if (url.pathname === '/api/auth/me') return Promise.resolve(answer(ME));
+  if (url.pathname === '/api/users' && url.search === '?directory') return Promise.resolve(answer([{ id: ME.id, name: ME.name, color: ME.color }, LEA, TOM]));
+  if (url.pathname === '/api/shares' && method === 'POST') {
+    const asked = body as { rootType: string; rootId: string; members: { userId: string; role: string }[] };
+    return Promise.resolve(
+      answer({ id: 'share-1', root: { type: asked.rootType, id: asked.rootId }, owner: { id: ME.id, name: ME.name, color: ME.color }, members: asked.members.map(member => ({ person: member.userId === LEA.id ? LEA : TOM, role: member.role })), role: 'owner' }, 201),
+    );
+  }
+  if (/^\/api\/shares\/[^/]+\/leave$/.test(url.pathname)) return Promise.resolve(answer(null, 204));
+  return Promise.resolve(answer({ error: 'not found' }, 404));
+}
+
+const pressable = (tree: ReactTestRenderer, label: string): ReactTestInstance[] => tree.root.findAll(node => node.props.accessibilityLabel === label && typeof node.props.onPress === 'function', { deep: false });
+
+/** A menu's item by its words. */
+const menuItem = (tree: ReactTestRenderer, label: string): ReactTestInstance | undefined =>
+  tree.root.find(node => node.props.accessibilityRole === 'menu').findAll(node => node.props.accessibilityRole === 'menuitem' && typeof node.props.onPress === 'function' && node.findAll(inner => inner.props.children === label).length > 0, { deep: false })[0];
+
+const texts = (tree: ReactTestRenderer): string[] => tree.root.findAll(node => typeof node.props.children === 'string').map(node => node.props.children as string);
+
+async function press(node: ReactTestInstance | undefined): Promise<void> {
+  expect(node).toBeDefined();
+  await act(async () => {
+    node!.props.onPress();
+    jest.advanceTimersByTime(400);
+  });
+}
+
+async function openNote(): Promise<{ tree: ReactTestRenderer; id: string }> {
+  closeDatabase();
+  resetLibrary();
+  resetBootstrap();
+  openDatabase({ name: 'sharing.sqlite' });
+  writePreference('onboarded', true);
+  writePreference('server', { url: 'https://unlease.test', token: 'jeton', account: ME });
+  calls = [];
+  jest.spyOn(global, 'fetch').mockImplementation(((input: string, init?: { method?: string; body?: unknown }) => fakeFetch(input, init)) as unknown as typeof fetch);
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(<AppProviders />);
+  });
+  let id = '';
+  await act(async () => {
+    id = createNote({ kind: 'text', title: 'Courses', body: 'Pain' });
+  });
+  await act(async () => {
+    (navigationRef.navigate as (...args: unknown[]) => void)('Note', { id });
+    jest.advanceTimersByTime(400);
+  });
+  return { tree, id };
+}
+
+afterEach(() => jest.restoreAllMocks());
+
+it('shares a note with people of the server, and shows their faces in its bar', async () => {
+  const { tree, id } = await openNote();
+  await press(pressable(tree, 'Plus d’actions')[0]);
+  await press(menuItem(tree, 'Partager avec des personnes'));
+  // The people of the server, this person left out; none chosen yet, so nothing to send.
+  expect(texts(tree)).toEqual(expect.arrayContaining(['Partager « Courses »', 'Chacun garde son épingle, ses libellés, sa couleur et ses archives.', 'Personnes du serveur', 'Léa', 'Tom']));
+  expect(pressable(tree, 'Sam')).toHaveLength(0);
+  await press(pressable(tree, 'Léa')[0]);
+  // Chosen, she can edit until told otherwise; « Peut voir » is a tap away.
+  expect(texts(tree)).toEqual(expect.arrayContaining(['Partagé avec', 'Peut modifier', 'Peut voir', 'Ajouter une personne']));
+  await press(pressable(tree, 'Partager').at(-1));
+  expect(calls.find(call => call.method === 'POST' && call.path === '/api/shares')?.body).toEqual({ rootType: 'note', rootId: id, members: [{ userId: LEA.id, role: 'editor' }] });
+  expect(useSharesStore.getState().shares.map(share => share.root)).toEqual([{ type: 'note', id }]);
+  // Her face in the note's bar, which opens the sheet again.
+  expect(pressable(tree, 'Partagé avec…').length).toBeGreaterThan(0);
+  await act(async () => tree.unmount());
+});
+
+it('reads a note shared to view, and leaves it instead of deleting it', async () => {
+  const { tree, id } = await openNote();
+  const share: ShareInfo = { id: 'share-2', root: { type: 'note', id }, owner: LEA, members: [{ person: { id: ME.id, name: ME.name, color: ME.color }, role: 'viewer' }], role: 'viewer' };
+  await act(async () => {
+    setShares([share]);
+    jest.advanceTimersByTime(400);
+  });
+  expect(texts(tree)).toContain('Léa vous partage cette note : vous pouvez la voir.');
+  const title = tree.root.findAll(node => node.type === TextInput && node.props.accessibilityLabel === 'Titre')[0];
+  expect(title?.props.editable).toBe(false);
+  await press(pressable(tree, 'Plus d’actions')[0]);
+  expect(menuItem(tree, 'Supprimer')).toBeUndefined();
+  await press(menuItem(tree, 'Quitter'));
+  // Asked first: the note stays Léa's.
+  expect(texts(tree)).toContain('Il quitte vos applications ; Léa le garde et peut vous le partager de nouveau.');
+  await press(pressable(tree, 'Quitter').at(-1));
+  expect(calls.some(call => call.method === 'POST' && call.path === '/api/shares/share-2/leave')).toBe(true);
+  expect(useSharesStore.getState().shares).toEqual([]);
+  await act(async () => tree.unmount());
+});

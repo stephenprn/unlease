@@ -19,10 +19,11 @@ import { baseAfterAck, baseAfterWrite, resolveTypedText } from '@unlease/core/sy
 import { sameClocks } from '@unlease/core/sync/engine';
 import { createClock, hlcNode, observeClocks, randomNodeId, tick, type ClockState } from '@unlease/core/sync/hlc';
 import { adoptReplacedClocks, mergeRecord, writeFields, type Fields, type SyncRecord } from '@unlease/core/sync/record';
-import { appOfType, fitField, typesOfApps } from '@unlease/core/sync/schema';
+import { appOfType, fitField, typesOfApps, type RecordRef } from '@unlease/core/sync/schema';
 import { mergeField } from '@unlease/core/sync/textMerge';
 import {
   acknowledge as acknowledgeRows,
+  forgetRecords,
   loadAllRecords,
   markAllPending as markAllRowsPending,
   saveBases,
@@ -31,6 +32,7 @@ import {
 } from '@shared/data/repositories/recordRepository';
 import { readSyncState, writeSyncState } from '@shared/data/repositories/stateRepository';
 
+import { loadShares, setShares } from './sharesStore';
 import { setSyncState, useSyncStore } from './syncStore';
 
 /** What every projection's state carries: bumped by every change, a cheap invalidation for derived caches like search. */
@@ -83,6 +85,10 @@ export interface LibraryEngine {
   markAllPending(): void;
   basesFor(sent: readonly SyncRecord[]): SyncRecord[];
   observeServerTime(serverTime: number, localTime?: number): void;
+  /** Drops records without a trace (no tombstone, nothing to send), the app's view drawn again: what the server says to forget. */
+  forget(refs: readonly RecordRef[]): void;
+  /** The library's revision, in a component: it draws again with every change (what reads records outside the projection, `useShareFor`). */
+  useRevision(): number;
 }
 
 export interface Library<S extends LibraryBase> extends LibraryEngine {
@@ -157,6 +163,8 @@ export function createLibrary<S extends LibraryBase>(app: AppId, projection: Lib
     // Never mint a clock behind one this device has already written or seen.
     observeClocks(clock, loaded, now + clockOffset);
     useStore.setState(decode(projection.empty, loaded), true);
+    // The shares kept beside them (emptied with them by a hand-over to another person).
+    loadShares();
   }
 
   function writeLocal(changes: readonly LocalChange[], now: number = Date.now()): void {
@@ -288,6 +296,25 @@ export function createLibrary<S extends LibraryBase>(app: AppId, projection: Lib
     return next;
   }
 
+  /**
+   * A share this person left or lost, something moved out of one, an edit the server refused: the
+   * rows go first (in one transaction), then memory, then the app's projection is drawn again whole
+   * (a record gone is not a change a projection decodes).
+   */
+  function forget(refs: readonly RecordRef[]): void {
+    const gone = refs.filter(ref => records.has(keyOf(ref.type, ref.id)));
+    if (gone.length === 0) return;
+    forgetRecords(gone);
+    for (const ref of gone) {
+      const key = keyOf(ref.type, ref.id);
+      records.delete(key);
+      bases.delete(key);
+    }
+    projection.clear();
+    const all = [...records.values()];
+    useStore.setState(state => ({ ...projection.decode(projection.empty, all), revision: state.revision + 1 }), true);
+  }
+
   function writeImported(incoming: readonly SyncRecord[], now: number = Date.now()): number {
     const written: SyncRecord[] = [];
     observeClocks(ready(), incoming, now + clockOffset);
@@ -311,6 +338,7 @@ export function createLibrary<S extends LibraryBase>(app: AppId, projection: Lib
     projection.clear();
     clock = null;
     useStore.setState(projection.empty, true);
+    setShares([]);
   }
 
   const library: Library<S> = {
@@ -332,6 +360,8 @@ export function createLibrary<S extends LibraryBase>(app: AppId, projection: Lib
       return () => localWriteListeners.delete(listener);
     },
     writeImported,
+    forget,
+    useRevision: () => useStore(state => state.revision),
     reset,
   };
   active = library;

@@ -130,6 +130,17 @@ export function acknowledge(sent: readonly SyncRecord[], basesOf: BasesOf = () =
   });
 }
 
+/**
+ * Drops rows without a trace (no tombstone, no pending mark left to send): what the server told this
+ * phone to forget (`SyncResponse.forget`: a share left or lost, something moved out of one, an edit refused).
+ */
+export function forgetRecords(refs: readonly { readonly type: string; readonly id: string }[]): void {
+  if (refs.length === 0) return;
+  transaction(() => {
+    for (const ref of refs) run('DELETE FROM records WHERE type = ? AND id = ?', [ref.type, ref.id]);
+  });
+}
+
 /** The server lost data: everything goes again. */
 export function markAllPending(): void {
   run('UPDATE records SET pending = 1');

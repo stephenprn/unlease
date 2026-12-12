@@ -15,6 +15,7 @@ import { pebbleTurn } from '@unlease/design/pebbles';
 import { t } from '@unlease/core/i18n';
 import { asLineColor } from '@unlease/design/colors';
 import { shownTitle } from '@unlease/notes/models/entities';
+import type { ShareInfo } from '@unlease/core/sync/sharing';
 import { cardBody, cardInnerWidth, COLLECTION_CARD, cutFadeHeight, drawingCardHeight, drawingCut, MAX_CHECK_ROWS, photoHeight, THUMBS_PER_STRIP, thumbSize, type WallMetrics } from '@unlease/notes/services/wall';
 import { noteDrawingRatio } from '@unlease/notes/services/drawing';
 import { bodyText, noteCardLines } from '@unlease/notes/services/noteBody';
@@ -31,6 +32,8 @@ import type { Theme } from '@shared/ui/theme/theme';
 import { DrawingPreview } from '../drawing/DrawingPreview';
 import { CardNoteText } from '../note/noteText';
 import { cardOf } from './wallLayout';
+import { sharedRoot, useSharesStore } from '@shared/app/store/sharesStore';
+import { SharedFaces } from '@shared/ui/features/sharing/ShareSheet';
 import { CardFaces } from '../people/PeopleChips';
 import { peopleNames } from '@unlease/notes/services/noteMentions';
 
@@ -70,6 +73,8 @@ function NoteCardComponent({ id, width, height, metrics, query, selected, onPres
   const theme = useTheme();
   const note = useLibraryStore(s => s.notes[id]);
   const hasPhoto = useLibraryStore(s => (s.attachmentsByNote[id]?.length ?? 0) > 0);
+  // Shared (by this person or with them): the others' faces at its foot, the card sized again as it is shared or no longer.
+  const share = useSharesStore(s => sharedRoot('note', id, s.shares));
   // The lines the wall counted when it sized this card: the text is cut to exactly those.
   const lines = useLibraryStore(
     useShallow(s => {
@@ -121,7 +126,7 @@ function NoteCardComponent({ id, width, height, metrics, query, selected, onPres
           unstable_pressDelay={listPressDelay}
           onPress={() => onPress(id)}
           onLongPress={() => onLongPress(id)}
-          accessibilityLabel={[named, labelNames.length > 0 ? `${labelNames.length > 1 ? 'labels' : 'label'} ${labelNames.join(', ')}` : '', people.length > 0 ? t('People: {names}', { names: people.join(', ') }) : ''].filter(Boolean).join(', ')}
+          accessibilityLabel={[named, labelNames.length > 0 ? `${labelNames.length > 1 ? 'labels' : 'label'} ${labelNames.join(', ')}` : '', people.length > 0 ? t('People: {names}', { names: people.join(', ') }) : '', shareWords(share)].filter(Boolean).join(', ')}
           accessibilityState={{ selected }}
         >
           {!collection ? <CardPhoto noteId={id} width={width} height={photo} /> : null}
@@ -155,7 +160,7 @@ function NoteCardComponent({ id, width, height, metrics, query, selected, onPres
             {collection ? <LineSummary noteId={id} metrics={metrics} /> : null}
           </View>
           {lines.footer ? (
-            <CardFooter labelIds={note.labelIds} contactIds={note.contactIds} height={metrics.footer} />
+            <CardFooter labelIds={note.labelIds} contactIds={note.contactIds} height={metrics.footer} share={share} ring={backdrop.backgroundColor} />
           ) : null}
         </Tappable>
       </Organic>
@@ -169,6 +174,12 @@ function NoteCardComponent({ id, width, height, metrics, query, selected, onPres
       ) : null}
     </Organic>
   );
+}
+
+/** Read out with the card, as its faces show it: « Partagé avec Léa » for its owner, « Partagé par Léa » for the others. */
+function shareWords(share: ShareInfo | null): string {
+  if (!share) return '';
+  return share.role === 'owner' ? t('Shared with {people}', { people: share.members.map(member => member.person.name).join(', ') }) : t('Shared by {owner}', { owner: share.owner.name });
 }
 
 const firstPhoto = (s: LibraryState, noteId: string) => {
@@ -298,11 +309,13 @@ const Thumb = memo(function ThumbView({ blobId, size, index }: { blobId: string;
   );
 });
 
-/** The labels and the people's faces. */
-const CardFooter = memo(function CardFooterView({ labelIds, contactIds, height }: { labelIds: readonly string[]; contactIds: readonly string[]; height: number }) {
+/** Who else has it, the labels and the people's faces. */
+const CardFooter = memo(function CardFooterView({ labelIds, contactIds, height, share, ring }: { labelIds: readonly string[]; contactIds: readonly string[]; height: number; share: ShareInfo | null; ring: string }) {
   const labels = useLibraryStore(useShallow(s => labelIds.map(lid => s.labels[lid]).filter(l => !!l && l.deletedAt === null)));
   return (
     <View style={[footerStyles.footer, { height }]}>
+      {/* Who else has it, first: shared is what a glance should catch. */}
+      <SharedFaces share={share} size={20} max={3} ring={ring} />
       {labels.slice(0, 3).map(label => (
         <LabelMark key={label!.id} name={label!.name} color={label!.color} />
       ))}

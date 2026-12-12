@@ -12,6 +12,7 @@ import { cardBody, MAX_CHECK_ROWS, layoutCard, packWall, type CardLayout, type C
 import { noteDrawingRatio } from '@unlease/notes/services/drawing';
 import { linesText, noteCardLines, noteCardParagraphs } from '@unlease/notes/services/noteBody';
 import type { LibraryState } from '@app/store/libraryStore';
+import { sharedRoot } from '@shared/app/store/sharesStore';
 
 export const PAGE_PADDING = 12;
 export const SECTION_HEIGHT = 40;
@@ -59,8 +60,8 @@ export function shapeOf(state: LibraryState, id: string): CardShape | null {
     hasCheckedSummary: checks.length > open,
     hasPhoto: note.kind !== 'links' && (state.attachmentsByNote[id]?.length ?? 0) > 0,
     hasThumbs: note.kind === 'links' && links.some(lid => (state.links[lid]?.imageIds.length ?? 0) > 0 && !state.links[lid]?.done),
-    // The people it names are faces at its foot, beside its labels: those this device can name.
-    hasFooter: note.labelIds.length > 0 || peopleNames(note.contactIds).length > 0,
+    // The people it names are faces at its foot, beside its labels: those this device can name; and who it is shared with (the web's too).
+    hasFooter: note.labelIds.length > 0 || peopleNames(note.contactIds).length > 0 || sharedRoot('note', id) !== null,
   };
 }
 
@@ -75,6 +76,8 @@ interface Sizing extends SizedCard {
   readonly metrics: WallMetrics;
   readonly names: number;
   readonly photos: number;
+  /** Shared (its foot shows the others' faces): a share made or ended sizes it again. */
+  readonly shared: boolean;
   readonly checkIds: readonly string[] | undefined;
   readonly checks: readonly unknown[];
   readonly linkIds: readonly string[] | undefined;
@@ -94,17 +97,18 @@ const same = (ids: readonly string[] | undefined, records: Readonly<Record<strin
 /**
  * A card's shape and layout. Sizing one wraps its words, and the wall asks for every note's at each
  * change of the library (so does every card on screen): a note, its items, its links and its photos
- * being the records they were, and the names its people go by, the last answer stands.
+ * being the records they were, the names its people go by and whether it is shared, the last answer stands.
  */
 export function cardOf(state: LibraryState, id: string, metrics: WallMetrics): SizedCard | null {
   const note = state.notes[id];
   if (!note) return null;
   const names = mentionsVersion();
   const photos = state.attachmentsByNote[id]?.length ?? 0;
+  const shared = sharedRoot('note', id) !== null;
   const checkIds = state.checksByNote[id];
   const linkIds = state.linksByNote[id];
   const kept = sizings.get(note);
-  if (kept && kept.metrics === metrics && kept.names === names && kept.photos === photos && kept.checkIds === checkIds && kept.linkIds === linkIds && same(checkIds, state.checks, kept.checks) && same(linkIds, state.links, kept.links)) {
+  if (kept && kept.metrics === metrics && kept.names === names && kept.photos === photos && kept.shared === shared && kept.checkIds === checkIds && kept.linkIds === linkIds && same(checkIds, state.checks, kept.checks) && same(linkIds, state.links, kept.links)) {
     return kept;
   }
   const shape = shapeOf(state, id);
@@ -115,6 +119,7 @@ export function cardOf(state: LibraryState, id: string, metrics: WallMetrics): S
     metrics,
     names,
     photos,
+    shared,
     checkIds,
     checks: (checkIds ?? []).map(cid => state.checks[cid]),
     linkIds,

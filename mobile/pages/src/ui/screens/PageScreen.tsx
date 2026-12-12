@@ -29,6 +29,7 @@ import { lockByHand, lockState, useLockOpen, useSecureWhile } from '@shared/app/
 import { showSnack } from '@shared/app/store/uiStore';
 import { contactPlace, eventPlace, notesPlace, openInApp } from '@shared/app/openApp';
 import { useMinute } from '@shared/app/hooks/useMinute';
+import { SharedFaces, SharedFacesButton, useShareAction } from '@shared/ui/features/sharing/ShareSheet';
 
 import { AppText, Button, EdgeScrollView, EmptyState, Ground, Icon, IconButton, Menu, Organic, Tappable } from '@shared/ui/components';
 import { useGrowingInput } from '@shared/ui/components/useGrowingInput';
@@ -256,6 +257,11 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
   const title = useLibraryStore(s => s.blocks[id]?.text.trim() || t(UNTITLED_PAGE));
   const icon = useLibraryStore(s => s.blocks[id]?.icon ?? null);
   const binned = useLibraryStore(s => isInBin(s.blocks, id));
+  // A page shared with everything under it; where it sits in each person's pages is theirs.
+  const sharing = useShareAction({ type: 'block', id }, title, t('Each person keeps the page where they like among their own.'), { onLeft: () => navigation.goBack() });
+  // Shared with this person as a viewer (itself, or a page above it): read, never written.
+  const viewing = sharing.share?.role === 'viewer';
+  const readOnly = binned || viewing;
   const empty = useLibraryStore(s => (s.blocksByParent[id]?.length ?? 0) === 0);
   const blank = useBlankPage(id);
   // Read again with every change, so the arrows know whether there is a step to take.
@@ -403,7 +409,7 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
     [navigation],
   );
 
-  const context = useMemo<PageContextValue>(() => ({ page: id, readOnly: binned, openTarget, jumpTo }), [id, binned, openTarget, jumpTo]);
+  const context = useMemo<PageContextValue>(() => ({ page: id, readOnly, openTarget, jumpTo }), [id, readOnly, openTarget, jumpTo]);
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
     const under = event.nativeEvent.contentOffset.y > titleBottom.current;
@@ -419,7 +425,7 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
 
   /** A press under the last block: into its words when it is an empty paragraph, else a new one. */
   const writeAtEnd = (): void => {
-    if (binned) return;
+    if (readOnly) return;
     flushAll();
     const { blocks, blocksByParent } = useLibraryStore.getState();
     const children = blocksByParent[id] ?? [];
@@ -481,8 +487,20 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
       showSnack(t('Page moved to the bin'), { label: t('Undo'), run: undo }, { tone: 'success' });
     },
   };
+  // A member of this very page leaves it (the owner's page stays theirs), never bins it.
+  const away = sharing.leave ?? toBin;
   // Behind the shut lock, only what its title allows: a move, its protection, the bin.
-  const shutItems = [{ label: t('Move to…'), icon: 'transfer' as const, onPress: () => openPageSheet({ kind: 'movePage', page: id }) }, ...lockItems, toBin];
+  const shutItems = [{ label: t('Move to…'), icon: 'transfer' as const, onPress: () => openPageSheet({ kind: 'movePage', page: id }) }, ...lockItems, away];
+  const markdown = {
+    label: t('Share as Markdown'),
+    icon: 'share' as const,
+    onPress: () => {
+      flushAll();
+      Share.share({ message: pageMarkdown(id), title }).catch(() => {});
+    },
+  };
+  // A viewer's: its words to take elsewhere, with whom it is shared, and leaving it.
+  const viewerItems = [markdown, ...(sharing.item ? [sharing.item] : []), ...(sharing.leave ? [sharing.leave] : [])];
   const menuItems = [
     ...(ask && !kept ? [{ label: t('Ask Claude'), icon: 'sparkle' as const, onPress: () => openPagesAsk(id) }] : []),
     {
@@ -505,14 +523,8 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
         if (copy) navigation.dispatch(StackActions.replace('Page', { id: copy }));
       },
     },
-    {
-      label: t('Share as Markdown'),
-      icon: 'share' as const,
-      onPress: () => {
-        flushAll();
-        Share.share({ message: pageMarkdown(id), title }).catch(() => {});
-      },
-    },
+    markdown,
+    ...(sharing.item ? [sharing.item] : []),
     {
       label: t('Version history'),
       icon: 'clock' as const,
@@ -536,7 +548,7 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
         ]
       : []),
     ...lockItems,
-    toBin,
+    away,
   ];
 
   return (
@@ -549,7 +561,7 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
             <AppText variant="title" numberOfLines={1} style={[styles.barTitle, { opacity: titleUnder ? 1 : 0 }]} accessibilityElementsHidden={!titleUnder}>
               {icon ? `${icon} ${title}` : title}
             </AppText>
-            {binned ? null : shut ? (
+            {binned ? null : shut || viewing ? (
               <IconButton icon="more" label={t('More actions')} shape={0} onPress={() => setMenu(true)} />
             ) : (
               <>
@@ -573,6 +585,11 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
           </View>
         </View>
         {binned ? <BinBanner id={id} onDelete={() => setDeleting(id)} /> : null}
+        {viewing && !binned && sharing.share ? (
+          <AppText variant="meta" color={theme.color.inkMuted} style={styles.viewing}>
+            {t('{owner} shares this page with you: you can view it.', { owner: sharing.share.owner.name })}
+          </AppText>
+        ) : null}
         <View
           ref={frame}
           onLayout={() => frame.current?.measureInWindow((_x, y, _width, height) => setFrameBottom(y + height))}
@@ -582,12 +599,14 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
             <View style={styles.pageBar}>
               <Breadcrumb id={id} onOpen={openPage} onFold={() => setFolding(true)} />
               <Edited id={id} />
+              {/* Who else has this page (shared itself, or within a shared page): their faces by its date, opening « Partager » when it is the one shared. */}
+              {sharing.item ? <SharedFacesButton share={sharing.share} onPress={sharing.open} ring={theme.color.wall} /> : <SharedFaces share={sharing.share} ring={theme.color.wall} />}
             </View>
             {icon ? (
-              <Tappable accessibilityLabel={t('Change the icon')} disabled={binned || shut} ownDisabled onPress={() => openPageSheet({ kind: 'emoji', block: id, allowNone: true })} pebble={1} style={styles.icon}>
+              <Tappable accessibilityLabel={t('Change the icon')} disabled={readOnly || shut} ownDisabled onPress={() => openPageSheet({ kind: 'emoji', block: id, allowNone: true })} pebble={1} style={styles.icon}>
                 <AppText style={styles.iconGlyph}>{icon}</AppText>
               </Tappable>
-            ) : binned || shut ? null : (
+            ) : readOnly || shut ? null : (
               <Tappable onPress={() => openPageSheet({ kind: 'emoji', block: id, allowNone: true })} hitSlop={{ top: 4, bottom: 4 }} style={styles.addIcon} accessibilityRole="button">
                 <Icon name="smiley" size={18} color={theme.color.inkMuted} />
                 <AppText variant="label" color={theme.color.inkMuted}>
@@ -600,7 +619,7 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
                 titleBottom.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height - 8;
               }}
             >
-              <TitleField id={id} readOnly={binned || shut} onFocusChange={setTitleFocused} />
+              <TitleField id={id} readOnly={readOnly || shut} onFocusChange={setTitleFocused} />
             </View>
             {shut ? (
               <View style={styles.shut}>
@@ -613,7 +632,7 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
                     <BlockList parentId={id} depth={0} paced whole={!!target} />
                   </LayoutAnimationConfig>
                 </View>
-                {empty && !binned ? (
+                {empty && !readOnly ? (
                   <Tappable noTint onPress={writeAtEnd} style={styles.hint} accessibilityLabel={t('Write at the end of the page')}>
                     <AppText variant="body" color={theme.color.inkFaint}>
                       {titleFocused ? t('Enter to write the page') : t('Tap here to write. The + in the bar adds a heading, a list, a table, a picture…')}
@@ -621,30 +640,31 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
                   </Tappable>
                 ) : null}
                 {/* While it holds nothing: the templates it may start from, under the hint (or the empty paragraph being written). */}
-                {blank && !binned ? <PageTemplates page={id} /> : null}
+                {blank && !readOnly ? <PageTemplates page={id} /> : null}
                 {/* Under the last block, a press writes there; while the hint says so, a screen reader hears it once. */}
                 <Tappable
                   noTint
-                  disabled={binned}
+                  disabled={readOnly}
                   ownDisabled
                   onPress={writeAtEnd}
                   style={styles.end}
                   accessibilityLabel={t('Write at the end of the page')}
-                  accessibilityElementsHidden={empty && !binned}
-                  importantForAccessibility={empty && !binned ? 'no-hide-descendants' : 'auto'}
+                  accessibilityElementsHidden={empty && !readOnly}
+                  importantForAccessibility={empty && !readOnly ? 'no-hide-descendants' : 'auto'}
                 />
                 {/* The events that mention the page, in Agenda. */}
                 <EventsMentioning type="page" id={id} />
               </>
             )}
           </EdgeScrollView>
-          {editing && !shut ? <BlockBar /> : null}
+          {editing && !shut && !readOnly ? <BlockBar /> : null}
         </View>
         <PageSheets page={id} openPage={openPage} />
         <TableSheetHost />
         <MediaHost />
       </PageContext.Provider>
-      <Menu visible={menu} items={shut ? shutItems : menuItems} onDismiss={() => setMenu(false)} />
+      <Menu visible={menu} items={shut ? shutItems : viewing ? viewerItems : menuItems} onDismiss={() => setMenu(false)} />
+      {sharing.sheet}
       <LockPasswordSheet visible={choosing} reason={t('Choose the password that will protect this page.')} onDismiss={() => setChoosing(false)} onSaved={() => setPageLocked(id, true)} />
       <Menu visible={folding} items={foldedItems} onDismiss={() => setFolding(false)} />
       <PageAskSheet pageId={id} onCite={openAt} />
@@ -664,6 +684,8 @@ const makeStyles = (theme: Theme) =>
     binBanner: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 4, marginHorizontal: 16, marginBottom: 8, paddingVertical: 10, paddingLeft: 16, paddingRight: 8, backgroundColor: theme.color.paperHigh },
     binText: { flexGrow: 1, flexBasis: 200, color: theme.color.ink },
     binActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    // A page shared with this person to view: said once, under its bar.
+    viewing: { marginHorizontal: 16, marginBottom: 8 },
     content: { paddingHorizontal: 16, paddingTop: 4 },
     // The breadcrumb, then when the page last changed at the line's end (under it when the line is short).
     pageBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, marginBottom: 4, minHeight: 36 },
