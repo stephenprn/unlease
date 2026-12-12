@@ -5,6 +5,7 @@ import { loadSettings } from '@shared/app/store/settingsStore';
 import { startBackgroundSync } from '@shared/app/sync/syncManager';
 import { startLauncherIcon } from '@shared/app/launcherIcon';
 import { startSuiteLink } from '@shared/app/suiteLink';
+import { claimLocalData, followPerson } from '@shared/app/owner';
 import { databaseDirectory } from '@shared/platform/storage';
 
 import { ensureDefaultList } from './store/actions';
@@ -24,6 +25,8 @@ export function bootstrap(): BootResult {
   try {
     openDatabase({ name: DATABASE_NAME, snapshotDirectory: databaseDirectory() });
     loadSettings();
+    // What this database holds is one person's: another person's records go before anything reads them.
+    claimLocalData();
     loadPrefs();
     loadLibrary();
     ensureDefaultList();
@@ -31,6 +34,11 @@ export function bootstrap(): BootResult {
     startSuiteLink();
     startLauncherIcon();
     startBackgroundSync();
+    // A sign-in as someone else, or a sign-out: the last person's records leave, the library is read again.
+    followPerson(() => {
+      loadLibrary();
+      ensureDefaultList();
+    });
     booted = true;
     return { ok: true };
   } catch (error) {

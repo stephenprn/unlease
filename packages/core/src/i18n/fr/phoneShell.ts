@@ -16,4 +16,14 @@ export const FR_PHONE_SHELL: Dictionary = {
   'Data Saver: sync stops while the app is closed.': 'Économiseur de données : la synchronisation s’arrête tant que l’application est fermée.',
   'Agenda’s week and Clock’s “Workdays” follow them.': 'La semaine d’Agenda et « Jours travaillés » de Clock les suivent.',
   'No key': 'Aucune clé',
+
+  // Accounts on the phone (the web's words are `accounts.ts`).
+  'No account: everything stays on this phone': 'Pas de compte : tout reste sur ce téléphone',
+  'Sign out of this app?': 'Se déconnecter de cette application ?',
+  '{changes} not sent yet will be lost. Your data stays on the server; this app forgets it until you sign in again.': '{changes} pas encore envoyées seront perdues. Vos données restent sur le serveur ; cette application les oublie jusqu’à votre prochaine connexion.',
+  'Your data stays on the server; this app forgets it until you sign in again.': 'Vos données restent sur le serveur ; cette application les oublie jusqu’à votre prochaine connexion.',
+  'Your server has accounts now: sign in with yours, so each person keeps their own data and this phone can be signed out on its own.': 'Votre serveur a désormais des comptes : connectez-vous avec le vôtre, pour que chacun garde ses propres données et que ce téléphone puisse être déconnecté à part.',
+  'Copy refused by the phone': 'Copie refusée par le téléphone',
+  'Your password': 'Votre mot de passe',
+  'The one you sign in with.': 'Celui avec lequel vous vous connectez.',
 };

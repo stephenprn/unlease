@@ -16,6 +16,7 @@ import { LOCK_ID, LOCK_TYPE, lockOpens, lockStamp, makeLockCheck, NO_LOCK, readL
 import { readPreferences, writePreference } from '@shared/data/repositories/stateRepository';
 import { lockNative, phoneKdf } from '@shared/platform/lock';
 
+import { checkPassword } from './accounts';
 import { activeLibrary, type LocalChange } from './store/library';
 import { useSettingsStore } from './store/settingsStore';
 
@@ -150,8 +151,21 @@ export async function setLockPassword(password: string): Promise<void> {
   offerAfterPassword();
 }
 
-/** Whether `typed` is this phone's server token: what lets a forgotten password be replaced. */
-export const tokenOpensReset = (typed: string): boolean => tokenResets(typed, useSettingsStore.getState().server?.token);
+/** Whether a forgotten password is replaced with the person's account password (signed in) rather than the server's token. */
+export const resetsByAccount = (): boolean => {
+  const server = useSettingsStore.getState().server;
+  return !!server?.token && !!server.account && !server.account.serverKey;
+};
+
+/**
+ * Whether `typed` lets a forgotten password be replaced: the account's password, which the server
+ * checks, for a person signed in; else the server's token as this phone holds it.
+ */
+export async function resetOpens(typed: string): Promise<boolean> {
+  const server = useSettingsStore.getState().server;
+  if (server && resetsByAccount()) return checkPassword(server, typed);
+  return tokenResets(typed, server?.token);
+}
 
 /** Carnet's protected section shown on every device, or not; `also` in the same batch (its notes back on the board). */
 export function setLockSection(on: boolean, also: readonly LocalChange[] = []): void {

@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import { DEFAULT_APPEARANCE, parseAppearance, type Appearance } from '@unlease/design/appearance';
 import { isLocale, setLocale, type Locale } from '@unlease/core/i18n';
 import { isAppId, type AppId } from '@unlease/core/apps';
+import { parseAccount, type AccountView } from '@unlease/core/sync/accounts';
 import { DEFAULT_WORK_DAYS, isClaudeModel, parseEnabledApps, parsePagesAsk, parseServerFeatures, parseWorkDays, serverFeatures, type ClaudeModel, type PagesAskSettings, type ServerFeature, type ServerFeatures, type ServerSettings } from '@unlease/core/sync/settings';
 import { readPreferences, writePreference } from '@shared/data/repositories/stateRepository';
 import { deviceLanguage } from '@shared/platform/locale';
@@ -17,7 +18,14 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 export interface ServerConfig {
   /** Origin of the suite's server, e.g. `https://unlease.example.org`. */
   readonly url: string;
+  /**
+   * The bearer token: a session's, from signing in (this app's own, never a sibling's), or the server
+   * key a phone connected before accounts still holds. Empty once signed out: the address is kept and
+   * the sign-in screen shows.
+   */
   readonly token: string;
+  /** Who the token signs in, as the server last said; absent until it has (a phone from before accounts). */
+  readonly account?: AccountView;
 }
 
 export interface SettingsState {
@@ -103,6 +111,20 @@ export const selectReading = (s: SettingsState): boolean | null => s.reading;
 export const selectGrain = (s: SettingsState): boolean => s.grain;
 export const selectAppearance = (s: SettingsState): Appearance => s.appearance;
 export const selectLocale = (s: SettingsState): Locale => s.locale;
+/** The person signed in on this phone; null without a server, before the server said, or signed out. */
+export const selectAccount = (s: SettingsState): AccountView | null => (s.server?.token ? (s.server.account ?? null) : null);
+/** A server whose person signed out (or whose session ended): the sign-in screen shows. */
+export const selectSignedOut = (s: SettingsState): boolean => s.server !== null && s.server.token === '';
+/** A person signed in with a password someone else chose (an admin's reset, a new account): they choose their own first. */
+export const selectMustChoose = (s: SettingsState): boolean => s.server !== null && s.server.token !== '' && s.server.account?.mustChangePassword === true;
+/**
+ * Whether this phone shows the Administration: without a server (it connects one there), with the
+ * server key (the first account, an admin, before it signs in), or for an admin.
+ */
+export const selectAdminShown = (s: SettingsState): boolean => !s.server || !s.server.account || s.server.account.serverKey || s.server.account.role === 'admin';
+export const useAdminShown = (): boolean => useSettingsStore(selectAdminShown);
+/** The server, while someone is signed in to it (or the server key is held): what the sync and the apps' routes use. */
+export const selectSignedServer = (s: SettingsState): ServerConfig | null => (s.server?.token ? s.server : null);
 /** Links get read: a server is connected and has not said it lacks a key (unknown counts as yes). */
 export const selectCanRead = (s: SettingsState): boolean => s.server !== null && s.reading !== false;
 export const selectSeerr = (s: SettingsState): boolean => s.server !== null && s.seerr !== '';
@@ -153,11 +175,17 @@ function isServer(value: unknown): value is ServerConfig {
   );
 }
 
+/** A stored server, its person read leniently (one this build cannot read is left out, asked again). */
+function readServer(value: ServerConfig): ServerConfig {
+  const account = parseAccount((value as { account?: unknown }).account);
+  return { url: value.url, token: value.token, ...(account ? { account } : {}) };
+}
+
 export function loadSettings(): void {
   const stored = readPreferences();
   useSettingsStore.setState({
     theme: stored.theme === 'light' || stored.theme === 'dark' ? stored.theme : 'system',
-    server: isServer(stored.server) && stored.server.url ? stored.server : null,
+    server: isServer(stored.server) && stored.server.url ? readServer(stored.server) : null,
     onboarded: stored.onboarded === true,
     reading: typeof stored.reading === 'boolean' ? stored.reading : null,
     seerr: typeof stored.seerr === 'string' ? stored.seerr : '',
@@ -339,5 +367,29 @@ export function setServer(config: ServerConfig | null): void {
     save('immich', '');
     save('serverFeatures', {});
   }
-  save('server', { url: origin, token: config.token.trim() });
+  save('server', { url: origin, token: config.token.trim(), ...(config.account ? { account: config.account } : {}) });
+}
+
+/** What the server said of the person signed in (their name, colour or role changed): kept for the next start. */
+export function setAccount(account: AccountView): void {
+  const server = useSettingsStore.getState().server;
+  if (!server || !server.token) return;
+  if (JSON.stringify(server.account) === JSON.stringify(account)) return;
+  save('server', { ...server, account });
+}
+
+/**
+ * The token goes, the address stays: the sign-in screen shows. Signed out on purpose, the person goes
+ * too (what this phone holds of them is emptied, `app/owner`); a session that ended (`keepPerson`: the
+ * server refused the token) keeps who it was, so the same person signing in again finds their unsent edits.
+ */
+export function forgetSession(keepPerson: boolean): void {
+  const server = useSettingsStore.getState().server;
+  if (server) save('server', { url: server.url, token: '', ...(keepPerson && server.account ? { account: server.account } : {}) });
+}
+
+/** Back to the first run, without a server (signed out, another server wanted): what this phone holds stays until someone else signs in. */
+export function restartSetup(): void {
+  setServer(null);
+  save('onboarded', false);
 }

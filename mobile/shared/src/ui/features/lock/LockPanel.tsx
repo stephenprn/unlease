@@ -11,7 +11,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import Animated, { FadeOut, useReducedMotion } from 'react-native-reanimated';
 
 import { t } from '@unlease/core/i18n';
-import { openLock, openWithFingerprint, takeShutByHand, tokenOpensReset, useFingerprintOn, useLockState } from '@shared/app/lock';
+import { openLock, openWithFingerprint, resetOpens, resetsByAccount, takeShutByHand, useFingerprintOn, useLockState } from '@shared/app/lock';
 import { showSnack } from '@shared/app/store/uiStore';
 import { AppText, Button, Icon, Organic, TextField } from '@shared/ui/components';
 import { decelerate, duration } from '@shared/ui/theme/motion';
@@ -73,10 +73,12 @@ export function LockPanel({ ghosts, what }: { ghosts: LockedGhosts; what: string
     }, [fingerprint, check, byFingerprint]),
   );
   useEffect(() => setError(null), [typed]);
+  // Signed in, the account's password stands for the forgotten one; else the server's token.
+  const byAccount = resetsByAccount();
 
   const open = async (): Promise<void> => {
     if (!typed.trim()) {
-      setError(mode === 'password' ? t('Type the password.') : t('Type the server’s token.'));
+      setError(mode === 'password' ? t('Type the password.') : byAccount ? t('Type your account’s password.') : t('Type the server’s token.'));
       return;
     }
     setBusy(true);
@@ -89,8 +91,15 @@ export function LockPanel({ ghosts, what }: { ghosts: LockedGhosts; what: string
         setTyped('');
         return;
       }
-      if (!tokenOpensReset(typed)) {
-        setError(t('This isn’t this server’s token.'));
+      let opens: boolean;
+      try {
+        opens = await resetOpens(typed);
+      } catch (failure) {
+        setError(failure instanceof Error ? failure.message : t('Server unreachable'));
+        return;
+      }
+      if (!opens) {
+        setError(byAccount ? t('This isn’t your account’s password.') : t('This isn’t this server’s token.'));
         return;
       }
       setTyped('');
@@ -112,14 +121,14 @@ export function LockPanel({ ghosts, what }: { ghosts: LockedGhosts; what: string
             <AppText variant="title" accessibilityRole="header">
               {t('Locked')}
             </AppText>
-            <AppText variant="meta">{mode === 'password' ? what : t('Type the server’s token (UNLEASE_TOKEN) to choose a new password.')}</AppText>
+            <AppText variant="meta">{mode === 'password' ? what : byAccount ? t('Type your account’s password to choose a new one for the lock.') : t('Type the server’s token (UNLEASE_TOKEN) to choose a new password.')}</AppText>
           </View>
         </View>
         {withFingerprint ? <Button icon="fingerprint" label={t('Unlock with your fingerprint')} onPress={() => void byFingerprint()} /> : null}
         <TextField
-          label={mode === 'password' ? t('Password') : t('Server’s token')}
+          label={mode === 'password' ? t('Password') : byAccount ? t('Your account’s password') : t('Server’s token')}
           kind="secret"
-          revealLabels={mode === 'password' ? { show: t('Show the password'), hide: t('Hide the password') } : { show: t('Show the token'), hide: t('Hide the token') }}
+          revealLabels={mode === 'password' || byAccount ? { show: t('Show the password'), hide: t('Hide the password') } : { show: t('Show the token'), hide: t('Hide the token') }}
           value={typed}
           onChangeText={setTyped}
           error={error}

@@ -6,7 +6,7 @@ import React, { memo } from 'react';
 
 import { t } from '@unlease/core/i18n';
 
-import { DrawerItem, NavDrawer } from '@shared/ui/components/NavDrawer';
+import { AdminDrawerItem, DrawerItem, NavDrawer } from '@shared/ui/components/NavDrawer';
 
 /** A place the drawer can show as chosen. */
 export type DrawerPlace = 'settings' | 'admin' | null;
@@ -22,7 +22,7 @@ function DrawerComponent({ open, current, onClose, onPlace }: DrawerProps) {
   return (
     <NavDrawer open={open} app="clock" onClose={onClose}>
       <DrawerItem label={t('Settings')} icon="settings" selected={current === 'settings'} onPress={() => onPlace('settings')} />
-      <DrawerItem label={t('Administration')} icon="server" selected={current === 'admin'} onPress={() => onPlace('admin')} />
+      <AdminDrawerItem selected={current === 'admin'} onPress={() => onPlace('admin')} />
     </NavDrawer>
   );
 }

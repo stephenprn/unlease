@@ -5,6 +5,7 @@ import { loadSettings } from '@shared/app/store/settingsStore';
 import { startBackgroundSync } from '@shared/app/sync/syncManager';
 import { startLauncherIcon } from '@shared/app/launcherIcon';
 import { startSuiteLink } from '@shared/app/suiteLink';
+import { claimLocalData, followPerson } from '@shared/app/owner';
 import { databaseDirectory } from '@shared/platform/storage';
 
 import { startEngine } from './engine';
@@ -27,6 +28,8 @@ export function bootstrap(): BootResult {
   try {
     openDatabase({ name: DATABASE_NAME, snapshotDirectory: databaseDirectory() });
     loadSettings();
+    // What this database holds is one person's: another person's records go before anything reads them.
+    claimLocalData();
     loadLibrary();
     loadClockUi();
     // The alarm engine is handed every alarm and how this phone rings them, now and whenever either changes.
@@ -43,6 +46,10 @@ export function bootstrap(): BootResult {
     startLauncherIcon();
     // Sync with the app closed.
     startBackgroundSync();
+    // A sign-in as someone else, or a sign-out: the last person's records leave, the library is read again.
+    followPerson(() => {
+      loadLibrary();
+    });
     booted = true;
     return { ok: true };
   } catch (error) {

@@ -2,11 +2,13 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
-import { selectServer, useSettingsStore } from '../store/settingsStore';
+import { useSettingsStore } from '../store/settingsStore';
 import { pauseSync, startSync, stopSync } from '../sync/syncManager';
 
 export function useAppLifecycle(onForeground?: () => void): void {
-  const server = useSettingsStore(selectServer);
+  // The connection, not the person's name or colour: a sign-in, a sign-out or another server restarts the loop.
+  const url = useSettingsStore(s => s.server?.url ?? null);
+  const token = useSettingsStore(s => s.server?.token ?? null);
 
   useEffect(() => {
     if (AppState.currentState === 'active') startSync();
@@ -22,6 +24,6 @@ export function useAppLifecycle(onForeground?: () => void): void {
       subscription.remove();
       stopSync();
     };
-    // Restart when the server settings change.
-  }, [server, onForeground]);
+    // Restart when the connection changes.
+  }, [url, token, onForeground]);
 }

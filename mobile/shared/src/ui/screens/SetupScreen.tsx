@@ -3,7 +3,7 @@
  * parameterised by the app this phone is (`app`):
  *
  * 1. The welcome: the app's brand and what it does, the interface's language, and one decision:
- *    connect to the server (when a sibling app on this phone is connected, « Utiliser la configuration
+ *    connect to the server (its address, then who you are on it: `SignIn`; when a sibling app on this phone is connected, « Utiliser la configuration
  *    de Carnet » takes its connection and its look in one tap, and the setup skips the look; « L'utiliser,
  *    et choisir l'apparence » takes the connection only), or keep everything on this phone.
  * 2. On a server whose own setup is not done: « Vos applications » (which apps it runs, this one
@@ -64,7 +64,8 @@ import { useMinute } from '@shared/app/hooks/useMinute';
 import { selectAppearance, selectLocale, selectServer, setAppearance, setInterfaceLocale, setOnboarded, setReading, setServer, setServerApps, takeLook, useSettingsStore, type ServerConfig } from '@shared/app/store/settingsStore';
 import { showSnack } from '@shared/app/store/uiStore';
 import { connectedSibling, findSiblings, type Sibling } from '@shared/app/suiteLink';
-import { checkServer, fetchAdminStatus, saveServerSettings, SyncError, type Health } from '@shared/app/sync/transport';
+import { checkServer, fetchAdminStatus, reachServer, saveServerSettings, SyncError, type Health } from '@shared/app/sync/transport';
+import { siblingSession } from '@shared/app/accounts';
 import { startSync, stopSync } from '@shared/app/sync/syncManager';
 
 import { AppText, Button, CheckMark, Collage, Dialog, EdgeScrollView, footEdge, FormMessage, Ground, Icon, ListRow, Organic, PanelTappable, placedRow, TextField, useForm, type RowPlace } from '../components';
@@ -79,6 +80,7 @@ import { SEERR_INFO, SeerrSection } from '../features/admin/SeerrSection';
 import { IMMICH_INFO, ImmichSection } from '../features/admin/ImmichSection';
 import { HOLIDAYS_INFO, HolidaysSection } from '../features/admin/HolidaysSection';
 import { SetupRestore } from '../features/admin/SetupRestore';
+import { SignIn } from '../features/accounts/SignIn';
 import { ImportHost, type ImportWizardProps } from '../features/importing/ImportFlow';
 import { toneColor } from '../features/admin/StatusRow';
 import { InfoBubble, InfoButton, useInfoBubble } from '../features/settings/InfoBubble';
@@ -186,9 +188,10 @@ export function SetupScreen({ app, onDone, claudeExtra, appSections, importer }:
     };
   }, [app]);
 
+  // Not while the welcome still asks who you are: signed in, the server is kept before it says whether it is set up.
   useEffect(() => {
-    if (serverSetup && !settingUp) setSettingUp(true);
-  }, [serverSetup, settingUp]);
+    if (serverSetup && !settingUp && place.step !== 'server') setSettingUp(true);
+  }, [serverSetup, settingUp, place.step]);
 
   // Resumed: the server's first status says whether it started empty, its settings whether its setup is done.
   useEffect(() => {
@@ -576,11 +579,12 @@ function StepHead({ app, steps, step, task, status, importSource }: { app: AppId
 
 /**
  * The welcome: the app's brand and what it does, the interface's language, and the one decision:
- * connect to the server (its address and its token, each saying where it comes from; or, when a
- * sibling app on this phone is connected, its setup in one tap: its connection and its look, or its
- * connection only, the look chosen next), or keep everything on this phone. Connected, it reads
- * whether the server holds anything before this device sends a thing. Keeping everything here leaves
- * no server behind.
+ * connect to the server (its address first, then who you are on it: `SignIn`, the faces and a
+ * password, or its first account; a server from before accounts asks its token, as before; or, when
+ * a sibling app on this phone is connected, its setup in one tap: a session of this app's own for
+ * the same person, and its look, or its connection only, the look chosen next), or keep everything
+ * on this phone. Connected, it reads whether the server holds anything before this device sends a
+ * thing. Keeping everything here leaves no server behind.
  */
 function Welcome({ app, siblings, onConnected, onLater }: { app: AppId; siblings: readonly Sibling[]; onConnected: (startedEmpty: boolean, health: Health, tookLook: boolean) => void; onLater: () => void }) {
   const styles = useThemedStyles(makeStyles);
@@ -590,46 +594,78 @@ function Welcome({ app, siblings, onConnected, onLater }: { app: AppId; siblings
   const locale = useSettingsStore(selectLocale);
   const other = locale === 'fr' ? 'en' : 'fr';
   const [url, setUrl] = useState(server?.url ?? '');
-  const [token, setToken] = useState(server?.token ?? '');
+  // A server from before accounts: its token is typed, as it always was.
+  const [token, setToken] = useState(server && !server.account ? server.token : '');
+  const [legacy, setLegacy] = useState(false);
+  // The address answered: who you are comes next.
+  const [reached, setReached] = useState<{ readonly url: string; readonly health: Health } | null>(null);
   // Which of the sibling's buttons is at work: its whole setup, or its connection only.
   const [siblingBusy, setSiblingBusy] = useState<'setup' | 'connection' | null>(null);
   const sibling = connectedSibling(siblings);
 
-  const typed = (): ServerConfig => {
-    const address = url.trim().replace(/\/+$/, '');
-    return { url: /^https?:\/\//.test(address) ? address : `https://${address}`, token: token.trim() };
+  const address = (): string => {
+    const typed = url.trim().replace(/\/+$/, '');
+    return /^https?:\/\//.test(typed) ? typed : `https://${typed}`;
   };
 
   // A failure says what went wrong under the field it points at (`fail`), and keeps what was typed.
-  // The keyboard goes from the address to the token, whose « OK » connects.
   const form = useForm(
     {
       address: url.trim() ? null : t('Enter your server’s address.'),
-      token: token.trim() ? null : t('Enter your server’s token.'),
+      token: !legacy || token.trim() ? null : t('Enter your server’s token.'),
     },
-    { order: ['address', 'token'], sendOnDone: () => connect(typed()) },
+    // The address alone: its « OK » goes on; with the token, the keyboard goes from one to the other.
+    { order: legacy ? ['address', 'token'] : ['address'], sendOnDone: () => next() },
   );
+
+  /** Connected (the session kept, or the token checked): what the server holds, then on. */
+  async function connected(config: ServerConfig, health: Health, fromSibling: Sibling | null = null, withLook = false): Promise<void> {
+    const status = await fetchAdminStatus(config);
+    setReading(health.analysis);
+    if (fromSibling && withLook) takeLook(fromSibling.theme, fromSibling.appearance);
+    startSync();
+    onConnected(serverEmpty(status), health, fromSibling !== null && withLook);
+  }
 
   /** `fromSibling`: its connection, and with `withLook` its look too (theme, colours, ground). */
   async function connect(config: ServerConfig, fromSibling: Sibling | null = null, withLook = false): Promise<boolean> {
     try {
       const health = await checkServer(config);
-      const status = await fetchAdminStatus(config);
       setServer(config);
-      setReading(health.analysis);
-      if (fromSibling && withLook) takeLook(fromSibling.theme, fromSibling.appearance);
-      startSync();
-      onConnected(serverEmpty(status), health, fromSibling !== null && withLook);
+      await connected(config, health, fromSibling, withLook);
       return true;
     } catch (failure) {
       const message = failure instanceof Error ? t(failure.message) : t('Server unreachable');
-      // The sibling's address lands in the fields, for the failure to point at.
+      // The sibling's address lands in the fields (its token too, from a server before accounts), for the failure to point at.
+      const tokenShown = legacy || (fromSibling !== null && !config.account);
       if (fromSibling) {
         setUrl(config.url);
-        setToken(config.token);
+        if (tokenShown) {
+          setLegacy(true);
+          setToken(config.token);
+        }
       }
-      if (failure instanceof SyncError) form.fail(connectFailureField(failure.kind, failure.status), connectFailureMessage(failure.kind, message));
-      else form.fail('address', message);
+      const field = failure instanceof SyncError ? connectFailureField(failure.kind, failure.status) : 'address';
+      form.fail(field === 'token' && !tokenShown ? null : field, failure instanceof SyncError ? connectFailureMessage(failure.kind, message) : message);
+      return false;
+    }
+  }
+
+  /** « Continuer »: the address reached, then who you are; on a server from before accounts, its token checked. */
+  async function next(): Promise<boolean> {
+    if (legacy) return connect({ url: address(), token: token.trim() });
+    try {
+      const health = await reachServer(address());
+      // A server from before accounts takes its token; one with accounts asks who you are.
+      if (!health.accounts) {
+        setLegacy(true);
+        // The token field starts clean, its help showing.
+        form.reset();
+      } else setReached({ url: address(), health });
+      return true;
+    } catch (failure) {
+      const message = failure instanceof Error ? t(failure.message) : t('Server unreachable');
+      form.fail('address', failure instanceof SyncError ? connectFailureMessage(failure.kind, message) : message);
       return false;
     }
   }
@@ -648,7 +684,10 @@ function Welcome({ app, siblings, onConnected, onLater }: { app: AppId; siblings
   const takeSibling = (withLook: boolean) => {
     if (!sibling) return;
     setSiblingBusy(withLook ? 'setup' : 'connection');
-    void connect(sibling.server, sibling, withLook).finally(() => setSiblingBusy(null));
+    // A session of this app's own for the same person; a server from before accounts takes the sibling's token, as before.
+    void siblingSession(sibling.server)
+      .then(own => connect(own ?? { url: sibling.server.url, token: sibling.server.token }, sibling, withLook))
+      .finally(() => setSiblingBusy(null));
   };
 
   return (
@@ -664,63 +703,88 @@ function Welcome({ app, siblings, onConnected, onLater }: { app: AppId; siblings
           {setupWelcomeLead(app)}
         </AppText>
       </View>
-      <Collage scene="welcome" width={264} />
-      {sibling && words ? (
-        <Organic outline="card" style={[styles.sibling, { backgroundColor: theme.color.paperHigh }]}>
-          <AppText variant="body">{words.note}</AppText>
-          {/* Its whole setup first: connected and looking the same, the app opens (by way of the import when it is due). */}
-          <Button
-            label={words.action}
-            icon="link"
-            busy={siblingBusy === 'setup'}
-            disabled={form.busy || siblingBusy === 'connection'}
-            onPress={() => takeSibling(true)}
-            style={styles.submit}
-          />
-          {/* Its connection only: the setup asks the look next, started from the sibling's. */}
-          <Button
-            kind="text"
-            label={words.lookAction}
-            icon="palette"
-            busy={siblingBusy === 'connection'}
-            disabled={form.busy || siblingBusy === 'setup'}
-            onPress={() => takeSibling(false)}
-            style={styles.centered}
-          />
-        </Organic>
-      ) : null}
-      <View style={styles.form}>
-        <TextField label={t('Server address')} kind="serverAddress" value={url} onChangeText={setUrl} field={form.field('address')} help={setupFieldHelp('address')} />
-        <TextField
-          label={t('Token')}
-          kind="serverToken"
-          value={token}
-          onChangeText={setToken}
-          field={form.field('token')}
-          help={setupFieldHelp('token')}
-          revealLabels={{ show: t('Show the token'), hide: t('Hide the token') }}
+      {reached ? (
+        <SignIn
+          url={reached.url}
+          onDone={() => {
+            const config = useSettingsStore.getState().server;
+            if (config) void connected(config, reached.health).catch(() => undefined);
+          }}
+          foot={<Button kind="text" small icon="server" label={t('Another server')} onPress={() => setReached(null)} style={styles.centered} />}
         />
-        <FormMessage message={form.message} />
-        <Button
-          kind={sibling ? 'tonal' : 'filled'}
-          label={t('Connect')}
-          icon="server"
-          busy={form.busy}
-          disabled={siblingBusy !== null}
-          onPress={() => void form.submit(() => connect(typed()))}
-          style={styles.submit}
-        />
-        <View style={styles.local}>
-          <Button kind="text" label={t('Keep everything on this phone')} onPress={later} style={styles.centered} />
-          <AppText variant="meta" style={styles.center}>
-            {t('You can connect a server later, in the Administration.')}
-          </AppText>
-        </View>
-      </View>
-      <View style={styles.guide}>
-        <AppText variant="meta">{t('No server yet?')}</AppText>
-        <Button kind="text" small label={t('The installation guide')} onPress={() => void Linking.openURL(SELF_HOSTING_GUIDE)} />
-      </View>
+      ) : (
+        <>
+          <Collage scene="welcome" width={264} />
+          {sibling && words ? (
+            <Organic outline="card" style={[styles.sibling, { backgroundColor: theme.color.paperHigh }]}>
+              <AppText variant="body">{words.note}</AppText>
+              {/* Its whole setup first: connected and looking the same, the app opens (by way of the import when it is due). */}
+              <Button
+                label={words.action}
+                icon="link"
+                busy={siblingBusy === 'setup'}
+                disabled={form.busy || siblingBusy === 'connection'}
+                onPress={() => takeSibling(true)}
+                style={styles.submit}
+              />
+              {/* Its connection only: the setup asks the look next, started from the sibling's. */}
+              <Button
+                kind="text"
+                label={words.lookAction}
+                icon="palette"
+                busy={siblingBusy === 'connection'}
+                disabled={form.busy || siblingBusy === 'setup'}
+                onPress={() => takeSibling(false)}
+                style={styles.centered}
+              />
+            </Organic>
+          ) : null}
+          <View style={styles.form}>
+            <TextField
+              label={t('Server address')}
+              kind="serverAddress"
+              value={url}
+              onChangeText={value => {
+                setUrl(value);
+                setLegacy(false);
+              }}
+              field={form.field('address')}
+              help={setupFieldHelp('address')}
+            />
+            {legacy ? (
+              <TextField
+                label={t('Token')}
+                kind="serverToken"
+                value={token}
+                onChangeText={setToken}
+                field={form.field('token')}
+                help={setupFieldHelp('token')}
+                revealLabels={{ show: t('Show the token'), hide: t('Hide the token') }}
+              />
+            ) : null}
+            <FormMessage message={form.message} />
+            <Button
+              kind={sibling ? 'tonal' : 'filled'}
+              label={legacy ? t('Connect') : t('Continue')}
+              icon="server"
+              busy={form.busy}
+              disabled={siblingBusy !== null}
+              onPress={() => void form.submit(next)}
+              style={styles.submit}
+            />
+            <View style={styles.local}>
+              <Button kind="text" label={t('Keep everything on this phone')} onPress={later} style={styles.centered} />
+              <AppText variant="meta" style={styles.center}>
+                {t('You can connect a server later, in the Administration.')}
+              </AppText>
+            </View>
+          </View>
+          <View style={styles.guide}>
+            <AppText variant="meta">{t('No server yet?')}</AppText>
+            <Button kind="text" small label={t('The installation guide')} onPress={() => void Linking.openURL(SELF_HOSTING_GUIDE)} />
+          </View>
+        </>
+      )}
     </EdgeScrollView>
   );
 }

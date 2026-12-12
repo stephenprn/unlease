@@ -13,12 +13,13 @@ import { NavigationContainer, type InitialState, type LinkingOptions, type Navig
 
 import type { AppId } from '@unlease/core/apps';
 import { t } from '@unlease/core/i18n';
-import { selectLocale, selectOnboarded, useSettingsStore } from '@shared/app/store/settingsStore';
+import { selectLocale, selectMustChoose, selectOnboarded, selectSignedOut, useSettingsStore } from '@shared/app/store/settingsStore';
 import { useBackgroundSyncWarning } from '@shared/app/hooks/useBackgroundHealth';
 
 import { AppText, Snackbar } from './components';
 import { LookShareSheet } from './features/appearance/LookShare';
 import { AppOffScreen, useAppOff } from './screens/AppOffScreen';
+import { SignInScreen } from './screens/SignInScreen';
 import type { Theme } from './theme/theme';
 import { ThemeProvider, useTheme, useThemedStyles } from './theme/ThemeProvider';
 import { fontFamily } from './theme/typography';
@@ -77,6 +78,10 @@ function Gate<P extends object>({ boot, app, linking, navigationRef, children, o
   const off = useAppOff(app);
   // The first run asks one thing at a time: what Android holds back is said once the app is set up.
   const onboarded = useSettingsStore(selectOnboarded);
+  // Signed out, a session that ended, or a temporary password to replace: who you are, before anything else.
+  const signedOut = useSettingsStore(selectSignedOut);
+  const mustChoose = useSettingsStore(selectMustChoose);
+  const signIn = onboarded && (signedOut || mustChoose);
   if (!boot.ok) {
     return (
       <View style={styles.centre}>
@@ -100,15 +105,22 @@ function Gate<P extends object>({ boot, app, linking, navigationRef, children, o
       }}
       fallback={<View style={styles.blank} />}
     >
-      {/* Off, the app's screens stay mounted under its notice, out of TalkBack's reach. */}
-      <View style={styles.fill} importantForAccessibility={off ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={off}>
+      {/* Off, or signed out, the app's screens stay mounted under its notice, out of TalkBack's reach. */}
+      <View style={styles.fill} importantForAccessibility={off || signIn ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={off || signIn}>
         {children}
         {overlays}
         <LookShareSheet />
       </View>
-      {off ? <AppOffScreen app={app} onSettings={onSettings} /> : null}
+      {off && !signIn ? <AppOffScreen app={app} onSettings={onSettings} /> : null}
+      {signIn ? (
+        <SignInScreen
+          app={app}
+          // « Un autre serveur »: back to the first run, on its welcome.
+          onAnotherServer={() => (navigationRef as unknown as NavigationContainerRefWithCurrent<Record<string, object | undefined>>).reset({ index: 0, routes: [{ name: 'Setup' }] })}
+        />
+      ) : null}
       <Snackbar />
-      <BackgroundSyncWarning enabled={!off && onboarded} />
+      <BackgroundSyncWarning enabled={!off && !signIn && onboarded} />
     </NavigationContainer>
   );
 }

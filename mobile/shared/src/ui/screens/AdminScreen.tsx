@@ -6,13 +6,14 @@
  * is a screen of its own (the `Admin` screen with its `section`), its « how it works » first; one
  * that needs a server says so until one is connected.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Linking, StyleSheet, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 
 import { t } from '@unlease/core/i18n';
 import { APPS, type AppId } from '@unlease/core/apps';
-import { appsLine, backupLine, CLAUDE_INFO, claudeLine, driveLine, formatMoment, immichLine, serverLine, SHARED_ADMIN_SECTIONS, SHARED_ADMIN_TITLES, type SharedAdminSection, type StatusLine } from '@unlease/core/services/admin';
+import { PEOPLE_INFO } from '@unlease/core/services/accounts';
+import { appsLine, backupLine, CLAUDE_INFO, claudeLine, driveLine, formatMoment, immichLine, peopleLine, serverLine, SHARED_ADMIN_SECTIONS, SHARED_ADMIN_TITLES, type SharedAdminSection, type StatusLine } from '@unlease/core/services/admin';
 import type { ServerSettings } from '@unlease/core/sync/settings';
 import type { GlyphName } from '@unlease/design/glyphs';
 import { serverEmpty } from '@unlease/core/services/setup';
@@ -20,7 +21,7 @@ import { formatBytes } from '@unlease/core/services/format';
 import type { BackupSnapshot, RestoreMode } from '@unlease/core/sync/admin';
 import { useAdmin, useBackups, type AdminState } from '@shared/app/hooks/useAdmin';
 import { useMinute } from '@shared/app/hooks/useMinute';
-import { selectServer, useSettingsStore, type ServerConfig } from '@shared/app/store/settingsStore';
+import { selectServer, useAdminShown, useSettingsStore, type ServerConfig } from '@shared/app/store/settingsStore';
 import { showSnack } from '@shared/app/store/uiStore';
 import { requestDownload, restoreFile, restoreSnapshot } from '@shared/app/sync/transport';
 import { removePath } from '@shared/platform/media';
@@ -33,6 +34,7 @@ import { DRIVE_INFO, DriveSection } from '../features/admin/DriveSection';
 import { IMMICH_INFO, ImmichSection } from '../features/admin/ImmichSection';
 import type { AdminOverlays, Confirmation, RestoreTarget } from '../features/admin/overlays';
 import { RestoreDialog } from '../features/admin/RestoreDialog';
+import { usePeopleSection } from '../features/accounts/PeopleSection';
 import { SERVER_INFO, ServerSection } from '../features/admin/ServerSection';
 import { toneColor } from '../features/admin/StatusRow';
 import { InfoBubble, InfoButton, useInfoBubble } from '../features/settings/InfoBubble';
@@ -84,9 +86,9 @@ export interface AdminScreenProps {
   readonly appSections?: readonly AppAdminSection[];
 }
 
-const SHARED_ICONS: Record<SharedAdminSection, GlyphName> = { apps: 'apps', server: 'server', reading: 'sparkle', backup: 'cloud', drive: 'file', immich: 'image' };
+const SHARED_ICONS: Record<SharedAdminSection, GlyphName> = { apps: 'apps', people: 'people', server: 'server', reading: 'sparkle', backup: 'cloud', drive: 'file', immich: 'image' };
 
-const SHARED_INFO: Partial<Record<SharedAdminSection, string>> = { apps: APPS_INFO, server: SERVER_INFO, reading: CLAUDE_INFO, backup: BACKUP_INFO, drive: DRIVE_INFO, immich: IMMICH_INFO };
+const SHARED_INFO: Partial<Record<SharedAdminSection, string>> = { apps: APPS_INFO, people: PEOPLE_INFO, server: SERVER_INFO, reading: CLAUDE_INFO, backup: BACKUP_INFO, drive: DRIVE_INFO, immich: IMMICH_INFO };
 
 /** A section as the home lists it and its screen heads it. */
 interface Place {
@@ -117,6 +119,11 @@ export function AdminScreen({ app, section, onBack, onOpen, claudeExtra, appSect
   const [sending, setSending] = useState<RestoreTarget['kind'] | null>(null);
   const restoreBusy = sending !== null || admin.status?.restore.running === true;
   const bubble = useInfoBubble();
+  // The server's settings are its admins': anyone else goes back to Réglages.
+  const shown = useAdminShown();
+  useEffect(() => {
+    if (!shown) onBack();
+  }, [shown, onBack]);
 
   const overlays: AdminOverlays = {
     ask: setConfirmation,
@@ -155,12 +162,16 @@ export function AdminScreen({ app, section, onBack, onOpen, claudeExtra, appSect
     }
   };
 
+  const people = usePeopleSection(server, focused && section === 'people', setConfirmation, admin.reload);
+
   const unavailable = <ListRow icon="info" title={t('Server settings unavailable')} supporting={admin.unavailable ? t('The server isn’t answering for now.') : t('Reading the server’s settings…')} onPress={admin.reload} />;
   const empty = serverEmpty(admin.status);
   const settings = server ? admin.settings : null;
 
   const sharedLine = (id: SharedAdminSection): StatusLine | null => {
     switch (id) {
+      case 'people':
+        return server ? peopleLine(admin.status) : null;
       // Nothing is said of the apps or of Claude before the settings are read (never « Aucune clé » while they load).
       case 'apps':
         return server && settings ? appsLine(settings) : null;
@@ -174,6 +185,8 @@ export function AdminScreen({ app, section, onBack, onOpen, claudeExtra, appSect
         return settings ? driveLine(settings.drive, admin.status?.drive ?? null, now) : null;
       case 'immich':
         return settings ? immichLine(settings.immich) : null;
+      default:
+        return null;
     }
   };
   const shared: Place[] = SHARED_ADMIN_SECTIONS.map(id => ({ id, title: SHARED_ADMIN_TITLES[id], icon: SHARED_ICONS[id], info: SHARED_INFO[id], needsServer: id !== 'server', line: sharedLine(id) }));
@@ -215,6 +228,8 @@ export function AdminScreen({ app, section, onBack, onOpen, claudeExtra, appSect
     if (!server) return <ListRow icon="server" title={t('Connect a server')} onPress={() => onOpen('server')} />;
     if (shown.own) return admin.settings ? shown.own.render({ server, admin, overlays, unavailable }) : unavailable;
     switch (shown.id) {
+      case 'people':
+        return people.body;
       case 'apps':
         return admin.settings ? <AppsSection server={server} admin={admin} own={app} overlays={overlays} /> : unavailable;
       case 'reading':
@@ -256,6 +271,8 @@ export function AdminScreen({ app, section, onBack, onOpen, claudeExtra, appSect
         )}
       </EdgeScrollView>
       </KeyboardAvoidingView>
+
+      {people.overlays}
 
       <Sheet visible={snapshotOpen} onDismiss={() => setSnapshotOpen(false)} title={snapshot ? t('Backup of {moment}', { moment: formatMoment(snapshot.at, now) }) : undefined}>
         <ListRow

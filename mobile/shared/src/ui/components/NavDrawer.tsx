@@ -17,6 +17,7 @@ import type { GlyphName } from '@unlease/design/glyphs';
 import { GEOMETRY } from '@unlease/design/palette';
 import { SHAPES } from '@unlease/design/shapes';
 import { t } from '@unlease/core/i18n';
+import { useAdminShown } from '@shared/app/store/settingsStore';
 
 import { BrandMark } from '../icons/BrandMark';
 import { haptic } from '../../platform/haptics';
@@ -266,6 +267,12 @@ export const DrawerItem = memo(function DrawerItem({ label, icon = null, selecte
 const HEADING_SLOP = 8;
 
 /** A group's name, and at its end the way to all of them (« Tout voir », « Modifier »). */
+/** The navigation's way to the Administration: its admins' (and a phone's without a server); a member never sees it. */
+export function AdminDrawerItem({ selected = false, onPress }: { selected?: boolean; onPress: () => void }): React.ReactElement | null {
+  const shown = useAdminShown();
+  return shown ? <DrawerItem label={t('Administration')} icon="server" selected={selected} onPress={onPress} /> : null;
+}
+
 export function DrawerHeading({ title, action }: { title: string; action?: { readonly label: string; readonly accessibilityLabel: string; readonly onPress: () => void } }) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();

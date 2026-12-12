@@ -15,7 +15,7 @@ import { ImportScreen } from '../screens/ImportScreen';
 import { PlanScreen } from '../screens/PlanScreen';
 import { ReviewScreen } from '../screens/ReviewScreen';
 import { RoutinesScreen } from '../screens/RoutinesScreen';
-import { AppearanceSettingsScreen, SettingsScreen } from '../screens/SettingsScreen';
+import { AccountSettingsScreen, AppearanceSettingsScreen, SettingsScreen } from '../screens/SettingsScreen';
 import { SetupScreen } from '../screens/SetupScreen';
 import { TaskScreen } from '../screens/TaskScreen';
 import type { RootStackParamList } from './types';
@@ -80,6 +80,7 @@ export function RootNavigator(): React.ReactElement {
       <Stack.Screen name="Import" component={ImportScreen} options={DEEPER} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={DEEPER} />
       <Stack.Screen name="Appearance" component={AppearanceSettingsScreen} options={DEEPER} />
+      <Stack.Screen name="Account" component={AccountSettingsScreen} options={DEEPER} />
       <Stack.Screen name="Erase" component={EraseScreen} options={DEEPER} />
       <Stack.Screen name="Admin" component={AdminScreen} options={DEEPER} />
     </Stack.Navigator>

@@ -16,6 +16,7 @@ import { restoreSummary } from '@unlease/core/services/admin';
 import { keepImportAction } from '@unlease/notes/services/keepImport';
 import type { AdminStatus, RestoreReport } from '@unlease/core/sync/admin';
 import type { ServerSettings } from '@unlease/core/sync/settings';
+import type { AccountView } from '@unlease/core/sync/accounts';
 import { closeDatabase, openDatabase } from '@shared/data/db/database';
 import { readPreferences, writePreference } from '@shared/data/repositories/stateRepository';
 import { resetBootstrap } from '@app/bootstrap';
@@ -49,7 +50,13 @@ interface Server {
   notes: number;
   restoring: boolean;
   report: RestoreReport | null;
+  /** A server with accounts: its people, and whether its first account waits for the server key; absent, one from before accounts. */
+  accounts?: { claim: boolean; people: AccountView[] };
 }
+
+const LEA: AccountView = { id: 'u-lea', name: 'Léa Martin', username: 'lea', color: 'peach', role: 'admin', mustChangePassword: false, serverKey: false };
+const TOM: AccountView = { id: 'u-tom', name: 'Tom Durand', username: 'tom', color: 'sky', role: 'member', mustChangePassword: false, serverKey: false };
+let tokens = 0;
 
 let server: Server;
 
@@ -70,7 +77,10 @@ interface Call {
 
 let calls: Call[] = [];
 
-const answer = (body: unknown, code = 200) => ({ ok: code < 400, status: code, headers: { get: () => null }, json: async () => body });
+const answer = (body: unknown, code = 200) => {
+  const response = { ok: code < 400, status: code, headers: { get: () => null }, json: async () => body, clone: () => response };
+  return response;
+};
 
 /** The server's routes, as the setup uses them; a sync waits forever (no records come). */
 function fakeFetch(input: string, init?: { method?: string; body?: unknown }) {
@@ -79,7 +89,38 @@ function fakeFetch(input: string, init?: { method?: string; body?: unknown }) {
   const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null;
   calls.push({ method, path: `${url.pathname}${url.search}`, body });
   if (url.pathname === '/api/sync') return new Promise(() => {});
-  if (url.pathname === '/api/health') return Promise.resolve(answer({ ok: true, analysis: false, version: '0.1.0', apps: server.settings.apps.enabled, setup: server.settings.setup.done }));
+  if (url.pathname === '/api/health') {
+    return Promise.resolve(answer({ ok: true, analysis: false, version: '0.1.0', apps: server.settings.apps.enabled, setup: server.settings.setup.done, ...(server.accounts ? { accounts: { claim: server.accounts.claim } } : {}) }));
+  }
+  const accounts = server.accounts;
+  if (url.pathname.startsWith('/api/auth/') && !accounts) return Promise.resolve(answer({ error: 'not found' }, 404));
+  if (accounts && url.pathname === '/api/auth/profiles') return Promise.resolve(answer({ profiles: accounts.people.map(({ id, name, username, color }) => ({ id, name, username, color })), claim: accounts.claim }));
+  if (accounts && url.pathname === '/api/auth/sessions' && method === 'POST') {
+    const person = accounts.people.find(one => one.username === body?.user);
+    if (!person || body?.password !== 'mot de passe') return Promise.resolve(answer({ error: 'Wrong name or password' }, 401));
+    tokens += 1;
+    return Promise.resolve(answer({ token: `session-${person.username}-${tokens}-0123456789`, account: person }));
+  }
+  if (accounts && url.pathname === '/api/auth/claim') {
+    if (body?.serverKey !== 'cle-du-serveur') return Promise.resolve(answer({ error: 'This is not the server key' }, 401));
+    const founder: AccountView = { id: 'u-founder', name: String(body.name), username: String(body.username), color: 'leaf', role: 'admin', mustChangePassword: false, serverKey: false };
+    accounts.claim = false;
+    accounts.people.push(founder);
+    return Promise.resolve(answer({ token: `session-${founder.username}-founder-0123456789`, account: founder }));
+  }
+  if (accounts && url.pathname === '/api/auth/sibling') {
+    tokens += 1;
+    return Promise.resolve(answer({ token: `session-sibling-${tokens}-0123456789`, account: LEA }));
+  }
+  if (accounts && url.pathname === '/api/auth/password' && method === 'PUT') {
+    accounts.people = accounts.people.map(one => ({ ...one, mustChangePassword: false }));
+    return Promise.resolve({ ok: true, status: 204, headers: { get: () => null }, json: async () => ({}), clone() { return this; } });
+  }
+  if (accounts && url.pathname === '/api/auth/me') {
+    const token = String((init as { headers?: Record<string, string> } | undefined)?.headers?.Authorization ?? '');
+    const person = accounts.people.find(one => token.includes(`-${one.username}-`)) ?? LEA;
+    return Promise.resolve(answer(person));
+  }
   if (url.pathname === '/api/settings' && method === 'PUT') {
     if (Array.isArray(body?.apps)) server.settings = { ...server.settings, apps: { enabled: body.apps as ServerSettings['apps']['enabled'] } };
     if (body?.setupDone === true) server.settings = { ...server.settings, setup: { done: true } };
@@ -178,6 +219,7 @@ beforeEach(() => {
   resetMedia();
   resetSuite();
   server = { settings: UNSET, notes: 0, restoring: false, report: null };
+  tokens = 0;
   global.fetch = jest.fn(fakeFetch) as unknown as typeof fetch;
   jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
     backs.push(handler);
@@ -187,19 +229,23 @@ beforeEach(() => {
 
 const puts = () => calls.filter(call => call.method === 'PUT' && call.path === '/api/settings').map(call => call.body);
 
-async function connect(tree: ReactTestRenderer, address = 'carnet.test'): Promise<void> {
-  const [field, token] = fields(tree);
-  await type(field!, address);
-  await type(token!, 'jeton');
+/** A server from before accounts: the address, then its token (asked once the health says it has no accounts). */
+async function connect(tree: ReactTestRenderer, address = 'carnet.test', token = 'jeton'): Promise<void> {
+  await type(fields(tree)[0]!, address);
+  await press(tree, 'Continuer');
+  await type(fields(tree)[1]!, token);
   await press(tree, 'Se connecter');
 }
 
 describe('the first run', () => {
   it('sets a new server up: its apps, then its list (S3 from Scaleway in Paris, the newest snapshot restored), the appearance, then the board', async () => {
     const tree = await boot(false);
+    await type(fields(tree)[0]!, 'carnet.test');
+    await press(tree, 'Continuer');
     // Each field says where its value comes from.
     expect(textOf(tree)).toContain('La valeur de UNLEASE_TOKEN');
-    await connect(tree);
+    await type(fields(tree)[1]!, 'jeton');
+    await press(tree, 'Se connecter');
     expect(useSettingsStore.getState().server).toEqual({ url: 'https://carnet.test', token: 'jeton' });
     // Not onboarded until the end.
     expect(useSettingsStore.getState().onboarded).toBe(false);
@@ -368,10 +414,7 @@ describe('the first run', () => {
       return fakeFetch(input, init);
     }) as unknown as typeof fetch;
     const tree = await boot(false);
-    const [address, token] = fields(tree);
-    await type(address!, 'carnet.test');
-    await type(token!, 'mauvais');
-    await press(tree, 'Se connecter');
+    await connect(tree, 'carnet.test', 'mauvais');
     expect(textOf(tree)).toContain('Jeton refusé par le serveur');
     expect(useSettingsStore.getState().server).toBeNull();
     expect(fields(tree)[0]!.props.value).toBe('carnet.test');
@@ -380,23 +423,30 @@ describe('the first run', () => {
 
   it('says what is missing under each field first, then goes from the address to the token, whose « OK » connects', async () => {
     const tree = await boot(false);
-    let [address, token] = fields(tree);
-    // The keyboard's action moves on, then closes it on the last field.
-    expect(address!.props.returnKeyType).toBe('next');
-    expect(token!.props.returnKeyType).toBe('done');
+    // The address alone first: its « OK » goes on.
+    expect(fields(tree)).toHaveLength(1);
+    expect(fields(tree)[0]!.props.returnKeyType).toBe('done');
     // Autofill keeps the pair: the person's own server.
-    expect(address!.props.autoComplete).toBe('username');
-    expect(token!.props.autoComplete).toBe('password');
-    await press(tree, 'Se connecter');
+    expect(fields(tree)[0]!.props.autoComplete).toBe('username');
+    await press(tree, 'Continuer');
     expect(textOf(tree)).toContain('Saisissez l’adresse de votre serveur.');
-    expect(textOf(tree)).toContain('Saisissez le jeton de votre serveur.');
-    expect(textOf(tree)).toContain('2 champs sont à corriger.');
     expect(calls.filter(call => call.path === '/api/health')).toEqual([]);
-    [address, token] = fields(tree);
-    await type(address!, 'carnet.test');
+    await type(fields(tree)[0]!, 'carnet.test');
     // Right again at once: its problem goes as it is typed.
     expect(textOf(tree)).not.toContain('Saisissez l’adresse de votre serveur.');
-    await type(fields(tree)[1]!, 'jeton');
+    await act(async () => {
+      fields(tree)[0]!.props.onSubmitEditing({ nativeEvent: { text: 'carnet.test' } });
+    });
+    await settle();
+    // A server from before accounts: its token next, the keyboard going from the address to it.
+    let [address, token] = fields(tree);
+    expect(address!.props.returnKeyType).toBe('next');
+    expect(token!.props.returnKeyType).toBe('done');
+    expect(token!.props.autoComplete).toBe('password');
+    await press(tree, 'Se connecter');
+    expect(textOf(tree)).toContain('Saisissez le jeton de votre serveur.');
+    [address, token] = fields(tree);
+    await type(token!, 'jeton');
     await act(async () => {
       fields(tree)[1]!.props.onSubmitEditing({ nativeEvent: { text: 'jeton' } });
     });
@@ -411,7 +461,7 @@ describe('the first run', () => {
     expect(textOf(tree)).toContain('Vos applications');
     expect(textOf(tree)).toContain('Étape 2 sur 5');
     expect(await pressBack()).toBe(true);
-    expect(textOf(tree)).toContain('Se connecter');
+    expect(textOf(tree)).toContain('Continuer');
     expect(fields(tree)[0]!.props.value).toBe('https://carnet.test');
     // On the first step, Back leaves the app.
     expect(await pressBack()).toBe(false);
@@ -504,5 +554,133 @@ describe('the first run', () => {
     expect(Object.values(useLibraryStore.getState().notes).some(note => note.title === 'Idée')).toBe(true);
     await press(tree, 'Continuer');
     expect(textOf(tree)).toContain('Palettes');
+  });
+});
+
+describe('signing in on a server with accounts', () => {
+  const people = (claim = false, list: AccountView[] = [LEA, TOM]) => ({ claim, people: list.map(one => ({ ...one })) });
+
+  it('asks the address, then who you are: a face, then their password', async () => {
+    server.settings = { ...UNSET, setup: { done: true } };
+    server.notes = 2;
+    server.accounts = people();
+    const tree = await boot(false);
+    await type(fields(tree)[0]!, 'carnet.test');
+    await press(tree, 'Continuer');
+    // No token asked: the server's faces.
+    expect(textOf(tree)).toContain('Qui êtes-vous ?');
+    expect(textOf(tree)).not.toContain('Jeton');
+    expect(pressables(tree, 'Léa Martin')).toHaveLength(1);
+    expect(pressables(tree, 'Tom Durand')).toHaveLength(1);
+    // A face first.
+    await press(tree, 'Se connecter');
+    expect(textOf(tree)).toContain('Choisissez d’abord votre visage.');
+    await press(tree, 'Tom Durand');
+    expect(textOf(tree)).toContain('Mot de passe de Tom Durand');
+    await type(fields(tree).at(-1)!, 'faux');
+    await press(tree, 'Se connecter');
+    // A wrong pair is said under the password, in the server's words.
+    expect(textOf(tree)).toContain('Nom ou mot de passe incorrect');
+    expect(useSettingsStore.getState().server).toBeNull();
+    await type(fields(tree).at(-1)!, 'mot de passe');
+    await press(tree, 'Se connecter');
+    const signIn = calls.filter(call => call.path === '/api/auth/sessions').at(-1);
+    expect(signIn?.body).toMatchObject({ user: 'tom', password: 'mot de passe', device: { app: 'notes' } });
+    expect(useSettingsStore.getState().server).toMatchObject({ url: 'https://carnet.test', token: 'session-tom-1-0123456789', account: { id: 'u-tom', role: 'member' } });
+    // On to the setup's next step: a server set up already, Carnet's notes there.
+    expect(textOf(tree)).toContain('Étape 2 sur 2');
+    await press(tree, 'Commencer');
+    expect(useSettingsStore.getState().onboarded).toBe(true);
+  });
+
+  it('types the username when the faces are hidden, and replaces a temporary password before going on', async () => {
+    server.settings = { ...UNSET, setup: { done: true } };
+    server.notes = 2;
+    server.accounts = people(false, [{ ...TOM, mustChangePassword: true }]);
+    global.fetch = jest.fn((input: string, init?: { method?: string; body?: unknown }) => {
+      if (new URL(input).pathname === '/api/auth/profiles') return Promise.resolve(answer({ profiles: null, claim: false }));
+      return fakeFetch(input, init);
+    }) as unknown as typeof fetch;
+    const tree = await boot(false);
+    await type(fields(tree)[0]!, 'carnet.test');
+    await press(tree, 'Continuer');
+    expect(textOf(tree)).toContain('Votre nom d’utilisateur et votre mot de passe sur ce serveur.');
+    const [username, password] = fields(tree).slice(-2);
+    await type(username!, 'tom');
+    await type(password!, 'mot de passe');
+    await press(tree, 'Se connecter');
+    // Signed in, but with a password someone else chose: its own first.
+    expect(textOf(tree)).toContain('Choisissez votre mot de passe');
+    await type(fields(tree).at(-1)!, 'court');
+    await press(tree, 'Enregistrer');
+    expect(textOf(tree)).toContain('8 caractères au moins');
+    await type(fields(tree).at(-1)!, 'une phrase à moi');
+    await press(tree, 'Enregistrer');
+    expect(calls.find(call => call.path === '/api/auth/password')?.body).toEqual({ next: 'une phrase à moi' });
+    expect(useSettingsStore.getState().server?.account?.mustChangePassword).toBe(false);
+    expect(textOf(tree)).toContain('Étape 2 sur 2');
+  });
+
+  it('makes a new server’s first account with the server key', async () => {
+    server.accounts = people(true, []);
+    const tree = await boot(false);
+    await type(fields(tree)[0]!, 'carnet.test');
+    await press(tree, 'Continuer');
+    expect(textOf(tree)).toContain('Le premier compte du serveur');
+    const [name, , password, key] = fields(tree).slice(-4);
+    await type(name!, 'Léa Martin');
+    // The username follows the name until it is typed.
+    expect(fields(tree).at(-3)!.props.value).toBe('lea.martin');
+    await type(password!, 'une phrase à moi');
+    await type(key!, 'mauvaise');
+    await press(tree, 'Créer le compte');
+    expect(textOf(tree)).toContain('Ce n’est pas la clé du serveur');
+    await type(fields(tree).at(-1)!, 'cle-du-serveur');
+    await press(tree, 'Créer le compte');
+    expect(calls.find(call => call.path === '/api/auth/claim' && (call.body as { serverKey?: string }).serverKey === 'cle-du-serveur')?.body).toMatchObject({ name: 'Léa Martin', username: 'lea.martin', device: { app: 'notes' } });
+    expect(useSettingsStore.getState().server).toMatchObject({ token: 'session-lea.martin-founder-0123456789', account: { id: 'u-founder', role: 'admin' } });
+    // A new server: its apps next.
+    expect(textOf(tree)).toContain('Vos applications');
+  });
+
+  it('takes a sibling app’s connection as a session of its own, never its token', async () => {
+    server.settings = { ...UNSET, setup: { done: true } };
+    server.notes = 3;
+    server.accounts = people();
+    suite.siblings = [{ packageName: 'com.stephenprn.pages', server: 'https://carnet.test', token: 'session-de-pages-0123456789', appearance: JSON.stringify(DEFAULT_APPEARANCE), grain: '', locale: '' }];
+    const tree = await boot(false);
+    await press(tree, 'Utiliser la configuration de Pages');
+    await settle();
+    const asked = calls.find(call => call.path === '/api/auth/sibling');
+    expect(asked?.body).toMatchObject({ device: { app: 'notes' } });
+    expect(useSettingsStore.getState().server).toMatchObject({ url: 'https://carnet.test', token: 'session-sibling-1-0123456789', account: { id: 'u-lea' } });
+    expect(useSettingsStore.getState().server?.token).not.toBe('session-de-pages-0123456789');
+    expect(useSettingsStore.getState().onboarded).toBe(true);
+  });
+
+  it('shows the sign-in screen over the app once the session ended, the person remembered and their face chosen', async () => {
+    server.settings = { ...UNSET, setup: { done: true } };
+    server.accounts = people();
+    const previous = mounted;
+    if (previous) await act(async () => previous.unmount());
+    closeDatabase();
+    resetLibrary();
+    resetBootstrap();
+    openDatabase({ name: 'setup.sqlite' });
+    writePreference('server', { url: 'https://carnet.test', token: '', account: TOM });
+    writePreference('onboarded', true);
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(<AppProviders />);
+    });
+    await settle();
+    mounted = tree;
+    expect(textOf(tree)).toContain('Votre session a pris fin : reconnectez-vous.');
+    // Tom's face comes chosen: his password is asked at once.
+    expect(textOf(tree)).toContain('Mot de passe de Tom Durand');
+    await type(fields(tree).at(-1)!, 'mot de passe');
+    await press(tree, 'Se connecter');
+    expect(useSettingsStore.getState().server).toMatchObject({ token: 'session-tom-1-0123456789', account: { id: 'u-tom' } });
+    expect(textOf(tree)).not.toContain('Votre session a pris fin');
   });
 });

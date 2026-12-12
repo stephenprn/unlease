@@ -30,6 +30,7 @@ import { BackgroundSyncSection } from '@shared/ui/features/settings/BackgroundSy
 import { Section } from '@shared/ui/features/settings/Section';
 import { SettingsScroll } from '@shared/ui/features/settings/SettingsScroll';
 import { AppearanceScreen } from '@shared/ui/screens/AppearanceScreen';
+import { AccountScreen } from '@shared/ui/screens/AccountScreen';
 import { useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 import { SoundSheet } from '../features/editor/SoundSheet';
@@ -131,7 +132,7 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
         </Section>
 
         {/* What is set once and rarely, last. */}
-        <AdminEntrySection onOpen={() => navigation.navigate('Admin')} />
+        <AdminEntrySection onOpen={() => navigation.navigate('Admin')} onAccount={() => navigation.navigate('Account')} />
 
         <AppText variant="meta" style={styles.about}>
           {t('{app} · your alarms, at home', { app: APP_NAME })}
@@ -151,6 +152,11 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
 }
 
 /** Réglages' « Apparence » page, from its row or a search. */
+/** « Compte »: the person signed in, their password and devices (`@shared/ui/screens/AccountScreen`). */
+export function AccountSettingsScreen({ navigation }: ScreenProps<'Account'>) {
+  return <AccountScreen onBack={() => navigation.goBack()} onServer={() => navigation.navigate('Admin', { section: 'server' })} />;
+}
+
 export function AppearanceSettingsScreen({ navigation, route }: ScreenProps<'Appearance'>) {
   return <AppearanceScreen section={route.params?.section} onBack={() => navigation.goBack()} />;
 }

@@ -16,7 +16,7 @@ import { useLibraryStore } from '@app/store/libraryStore';
 import { useLockState } from '@shared/app/lock';
 
 import { AppText, Emblem, LabelTag } from '../components';
-import { DrawerDivider, DrawerHeading, DrawerItem, NavDrawer } from '@shared/ui/components/NavDrawer';
+import { AdminDrawerItem, DrawerDivider, DrawerHeading, DrawerItem, NavDrawer } from '@shared/ui/components/NavDrawer';
 import { useTheme } from '@shared/ui/theme/ThemeProvider';
 
 /** A collection's open links, at the row's end as on the web's navigation; nothing at zero. */
@@ -89,7 +89,7 @@ function DrawerComponent({ open, current, onClose, onView, onLine, onLines, onNe
       <DrawerDivider />
       <DrawerItem label={t('Bin')} icon="trash" selected={current === 'trash'} onPress={() => onView('trash')} />
       <DrawerItem label={t('Settings')} icon="settings" selected={current === 'settings'} onPress={onSettings} />
-      <DrawerItem label={t('Administration')} icon="server" selected={current === 'admin'} onPress={onAdmin} />
+      <AdminDrawerItem selected={current === 'admin'} onPress={onAdmin} />
     </NavDrawer>
   );
 }

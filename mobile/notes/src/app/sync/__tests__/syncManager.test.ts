@@ -234,3 +234,32 @@ describe('with the app closed (the background sync)', () => {
     expect(pendingCount()).toBe(before);
   });
 });
+
+describe('a session that ends', () => {
+  const LEA = { id: 'u-lea', name: 'Léa', username: 'lea', color: 'peach', role: 'admin', mustChangePassword: false, serverKey: false } as const;
+
+  it('forgets the token, keeps the person and their unsent edits, and syncs nothing until they sign in again', async () => {
+    useSettingsStore.setState({ server: { url: 'https://carnet.test', token: 'session', account: LEA } });
+    const id = createNote({ kind: 'text', title: 'pas encore envoyée' });
+    (global.fetch as jest.Mock).mockImplementation(async () => json({ error: 'unauthorized' }, 401));
+    startSync();
+    await until(() => useSyncStore.getState().phase === 'unauthorized');
+    expect(useSettingsStore.getState().server).toEqual({ url: 'https://carnet.test', token: '', account: LEA });
+    expect(countPending()).toBeGreaterThan(0);
+    // Signed out: no exchange at all, in front or with the app closed.
+    (global.fetch as jest.Mock).mockClear();
+    startSync();
+    expect(await syncInBackground()).toBe('done');
+    await flushNow();
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(useSyncStore.getState().phase).toBe('unauthorized');
+    expect(pushed(id, 'pas encore envoyée')).toBe(false);
+  });
+
+  it('keeps the token of a server from before accounts, which has no sign-in', async () => {
+    (global.fetch as jest.Mock).mockImplementation(async () => json({ error: 'unauthorized' }, 401));
+    createNote({ kind: 'text', title: 'jeton refusé' });
+    expect(await syncInBackground()).toBe('done');
+    expect(useSettingsStore.getState().server).toEqual({ url: 'https://carnet.test', token: 'jeton' });
+  });
+});

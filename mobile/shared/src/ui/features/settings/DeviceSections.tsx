@@ -17,7 +17,8 @@ import { SETTINGS_SECTIONS } from '@unlease/core/services/settingsSearch';
 import { lookWords } from '@unlease/design/appearance';
 import { useServerFeature } from '@shared/app/hooks/useServerFeature';
 import { ownApp } from '@shared/app/store/library';
-import { selectAppearance, selectGrain, selectLocale, selectThemePreference, setGrain, setInterfaceLocale, setTheme, useSettingsStore } from '@shared/app/store/settingsStore';
+import { ROLE_NAMES } from '@unlease/core/services/accounts';
+import { selectAccount, selectAppearance, selectGrain, selectLocale, selectServer, selectThemePreference, setGrain, setInterfaceLocale, setTheme, useAdminShown, useSettingsStore } from '@shared/app/store/settingsStore';
 
 import { AppText, groundStyle, Icon, ListRow, Organic, Segmented } from '../../components';
 import { useTheme, useThemedStyles } from '../../theme/ThemeProvider';
@@ -25,13 +26,37 @@ import type { Theme } from '../../theme/theme';
 import { SwitchRow } from '../appearance/SwitchRow';
 import { Section } from './Section';
 
-/** Réglages' last section, the way to the Administration, in the same words in every app and on the web: its row names it, so no title repeats it. */
-export function AdminEntrySection({ onOpen }: { onOpen: () => void }) {
+/**
+ * Réglages' last sections: « Compte », the person signed in (their account, password and devices, on
+ * a screen of its own, `onAccount`), then the way to the Administration, in the same words in every
+ * app and on the web: its row names it, so no title repeats it. The Administration is its admins'
+ * (and a phone's without a server, which connects one there): a member never sees it.
+ */
+export function AdminEntrySection({ onOpen, onAccount }: { onOpen: () => void; onAccount?: () => void }) {
   const theme = useTheme();
+  const server = useSettingsStore(selectServer);
+  const account = useSettingsStore(selectAccount);
+  const adminShown = useAdminShown();
+  const host = server ? server.url.replace(/^https?:\/\//, '') : '';
+  const accountLine = !server
+    ? t('No account: everything stays on this phone')
+    : !account || account.serverKey
+      ? t('Connected with the server key')
+      : `@${account.username} · ${ROLE_NAMES[account.role]} · ${host}`;
+  const chevron = <Icon name="chevronRight" size={20} color={theme.color.inkMuted} />;
   return (
-    <Section>
-      <ListRow icon="server" title={t('Administration')} supporting={t('Server, apps, Claude, backups and files')} trailing={<Icon name="chevronRight" size={20} color={theme.color.inkMuted} />} onPress={onOpen} />
-    </Section>
+    <>
+      {onAccount ? (
+        <Section>
+          <ListRow icon="person" title={account && !account.serverKey ? account.name : t('Account')} supporting={accountLine} trailing={chevron} onPress={onAccount} />
+        </Section>
+      ) : null}
+      {adminShown ? (
+        <Section>
+          <ListRow icon="server" title={t('Administration')} supporting={t('Server, apps, Claude, backups and files')} trailing={chevron} onPress={onOpen} />
+        </Section>
+      ) : null}
+    </>
   );
 }
 

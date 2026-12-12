@@ -16,6 +16,7 @@ export type RootStackParamList = {
   Settings: { readonly section?: string } | undefined;
   /** Réglages' « Apparence » page, or one of its sections (`appearance`, `colors`, `ground`), from its row or a search. */
   Appearance: { readonly section?: string } | undefined;
+  Account: undefined;
   /** Réglages › Données › « Importer »: Markdown files read as pages. */
   Import: undefined;
   /** Réglages › Données › « Effacer des données ». */

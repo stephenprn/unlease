@@ -11,7 +11,7 @@ import { t } from '@unlease/core/i18n';
 import { subjectStates } from '@unlease/radar/services/subjects';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { useMinute } from '@shared/app/hooks/useMinute';
-import { DrawerDivider, DrawerItem, NavDrawer } from '@shared/ui/components/NavDrawer';
+import { AdminDrawerItem, DrawerDivider, DrawerItem, NavDrawer } from '@shared/ui/components/NavDrawer';
 import { Icon } from '@shared/ui/components';
 import { useTheme } from '@shared/ui/theme/ThemeProvider';
 import { SubjectMark } from '../features/SubjectMark';
@@ -61,7 +61,7 @@ function DrawerComponent({ open, shown, onClose, onSubject, onNew, onPlace }: Dr
       <DrawerDivider />
       <DrawerItem label={t('Bin')} icon="trash" onPress={() => onPlace('bin')} />
       <DrawerItem label={t('Settings')} icon="settings" onPress={() => onPlace('settings')} />
-      <DrawerItem label={t('Administration')} icon="server" onPress={() => onPlace('admin')} />
+      <AdminDrawerItem onPress={() => onPlace('admin')} />
     </NavDrawer>
   );
 }

@@ -18,7 +18,7 @@ import { useLibraryStore } from '@app/store/libraryStore';
 import { setExpanded, usePagesUiStore } from '@app/store/pagesUi';
 
 import { AppText, Icon, Tappable } from '@shared/ui/components';
-import { DrawerDivider, DrawerHeading, DrawerItem, NavDrawer } from '@shared/ui/components/NavDrawer';
+import { AdminDrawerItem, DrawerDivider, DrawerHeading, DrawerItem, NavDrawer } from '@shared/ui/components/NavDrawer';
 import { duration, standard } from '@shared/ui/theme/motion';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
@@ -117,7 +117,7 @@ function DrawerComponent({ open, current, onClose, onPages, onPage, onPageAction
       <DrawerDivider />
       <DrawerItem label={t('Bin')} icon="trash" selected={current === 'trash'} onPress={onTrash} />
       <DrawerItem label={t('Settings')} icon="settings" selected={current === 'settings'} onPress={onSettings} />
-      <DrawerItem label={t('Administration')} icon="server" selected={current === 'admin'} onPress={onAdmin} />
+      <AdminDrawerItem selected={current === 'admin'} onPress={onAdmin} />
     </NavDrawer>
   );
 }

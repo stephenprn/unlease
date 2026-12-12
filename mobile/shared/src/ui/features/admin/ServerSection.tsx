@@ -69,12 +69,32 @@ export function ServerSection({ status, ask }: { status: AdminStatus | null; ask
           : phase === 'syncing'
             ? t('Syncing…')
             : `${lastSync ? t('Synced {when}', { when: formatRelative(lastSync, Date.now()) }) : t('Connected')}${clock ? ` · ${clock}` : ''}`;
+  // Signed in with an account: the address goes with the session (another server means signing in there, from « Compte »).
+  const signedIn = server?.token ? !!server.account && !server.account.serverKey : false;
   const tone: StatusTone = phase === 'synced' ? 'ok' : phase === 'unauthorized' ? 'danger' : phase === 'local' ? 'off' : 'waiting';
 
   return (
     <>
       {/* The same head as every section's: the dot on the state's first line. */}
       <StatusRow line={{ tone, title: words, meta: server && status ? serverFacts(status.server) : '' }} />
+      {signedIn && server?.account ? (
+        <>
+          <ListRow icon="person" title={t('Signed in as {name}', { name: server.account.name })} supporting={server.url.replace(/^https?:\/\//, '')} />
+          <View style={styles.fields}>
+            <View style={styles.row}>
+              <Button
+                kind="tonal"
+                label={t('Sync')}
+                icon="refresh"
+                onPress={() => {
+                  startSync();
+                  requestSync();
+                }}
+              />
+            </View>
+          </View>
+        </>
+      ) : (
       <View style={styles.fields}>
         <TextField label={t('Address')} kind="serverAddress" value={url} onChangeText={setUrl} field={form.field('address')} help={setupFieldHelp('address')} />
         <TextField label={t('Token')} kind="serverToken" value={token} onChangeText={setToken} field={form.field('token')} revealLabels={{ show: t('Show the token'), hide: t('Hide the token') }} />
@@ -94,9 +114,10 @@ export function ServerSection({ status, ask }: { status: AdminStatus | null; ask
           ) : null}
         </View>
       </View>
+      )}
       {/* What Android holds back of the sync with the app closed, with what fixes it. */}
       {server ? <BackgroundSyncRows /> : null}
-      {server ? (
+      {server && !signedIn ? (
         <ListRow
           icon="cloudOff"
           title={t('Disconnect from the server')}

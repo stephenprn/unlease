@@ -46,6 +46,7 @@ export { useArrivals } from './useArrivals';
 export { PULL_SPIN_MS, usePullToSync } from './usePullToSync';
 export { footEdge, FormFoot } from './FormFoot';
 export { FormMessage } from './FormMessage';
+export { PersonTile } from './PersonTile';
 export { PickerField, type PickerFieldProps } from './PickerField';
 export { TopBar } from './TopBar';
 export { WeekdayToggles, type WeekdayTogglesProps } from './WeekdayToggles';

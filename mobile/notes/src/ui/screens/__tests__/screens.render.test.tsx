@@ -109,7 +109,8 @@ function seedLibrary(): void {
 describe('first run', () => {
   it('opens on the setup screen', async () => {
     const tree = await boot(false);
-    expect(textOf(tree)).toContain('Se connecter');
+    // The address first; who you are on the server comes after it.
+    expect(textOf(tree)).toContain('Continuer');
     expect(textOf(tree)).toContain('Tout garder sur ce téléphone');
   });
 });

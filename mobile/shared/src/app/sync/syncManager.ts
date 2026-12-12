@@ -18,9 +18,10 @@ import { markAllFilesPending } from '@shared/data/repositories/fileRepository';
 import { onOnline } from '@shared/platform/connectivity';
 import { configureBackgroundSync, noteBackgroundSync, syncSoonInBackground, type BackgroundOutcome } from '@shared/platform/backgroundSync';
 
+import { refreshAccount } from '../accounts';
 import { activeLibrary, syncedTypes } from '../store/library';
 import { setSyncState, useSyncStore } from '../store/syncStore';
-import { rememberServerSettings, useSettingsStore, type ServerConfig } from '../store/settingsStore';
+import { forgetSession, rememberServerSettings, selectSignedServer, useSettingsStore, type ServerConfig } from '../store/settingsStore';
 import { createTransport, fetchServerSettings, SyncError } from './transport';
 
 const LONG_POLL_MS = 25_000;
@@ -194,6 +195,12 @@ async function loop(myGeneration: number): Promise<void> {
       setSyncState({ phase: 'local', message: null });
       return;
     }
+    // Signed out meanwhile: nothing syncs until someone signs in.
+    if (!config.token) {
+      setSyncState({ phase: 'unauthorized', pending: pendingCount() });
+      running = false;
+      return;
+    }
     const pending = countPending();
     waitingOnServer = pending === 0;
     inFlight = new AbortController();
@@ -213,6 +220,7 @@ async function loop(myGeneration: number): Promise<void> {
       if (error instanceof SyncError && error.kind === 'unauthorized') {
         setSyncState({ phase: 'unauthorized', message: error.message, pending: pendingCount() });
         running = false;
+        sessionEnded(config);
         return;
       }
       // A server that says when to come back (stopping to restart) is believed; the doubling starts again after.
@@ -228,10 +236,28 @@ async function loop(myGeneration: number): Promise<void> {
   }
 }
 
+/**
+ * The server refused this app's token (signed out from another device, a password changed, an
+ * account disabled): the sign-in screen shows, and the same person signing in again finds their
+ * unsent edits here. A token from before accounts (an older server, which has no sign-in) is kept,
+ * as it always was: the Administration puts it right.
+ */
+function sessionEnded(config: ServerConfig): void {
+  const server = useSettingsStore.getState().server;
+  if (!server || server.url !== config.url || server.token !== config.token || !server.account) return;
+  forgetSession(true);
+}
+
 export function startSync(): void {
   stopSync();
-  if (!useSettingsStore.getState().server) {
+  const server = useSettingsStore.getState().server;
+  if (!server) {
     setSyncState({ phase: 'local', pending: pendingCount(), message: null });
+    return;
+  }
+  // Signed out: nothing syncs until someone signs in (the sign-in screen shows).
+  if (!server.token) {
+    setSyncState({ phase: 'unauthorized', pending: pendingCount(), message: null });
     return;
   }
   running = true;
@@ -254,8 +280,10 @@ export function startSync(): void {
 
 /** Ask the server what it does (reads links, which apps it runs…); remembered for what is done offline. */
 export function refreshReading(): void {
-  const config = useSettingsStore.getState().server;
+  const config = selectSignedServer(useSettingsStore.getState());
   if (!config) return;
+  // Who is signed in, as the server says now (a name, a colour or a role changed; the first account for the server key).
+  void refreshAccount();
   fetchServerSettings(config).then(settings => {
     if (settings) rememberServerSettings(settings);
   });
@@ -306,7 +334,7 @@ export function flushNow(): Promise<void> {
 export async function syncInBackground(): Promise<BackgroundOutcome> {
   // One exchange at a time: another may have started while this one waited for the last.
   while (flushing) await flushing.catch(() => undefined);
-  const config = useSettingsStore.getState().server;
+  const config = selectSignedServer(useSettingsStore.getState());
   if (!config || running) return 'done';
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), BACKGROUND_TIMEOUT_MS);
@@ -320,6 +348,7 @@ export async function syncInBackground(): Promise<BackgroundOutcome> {
     } catch (error) {
       if (error instanceof SyncError && error.kind === 'unauthorized') {
         setSyncState({ phase: 'unauthorized', message: error.message, pending: pendingCount() });
+        sessionEnded(config);
         return 'done';
       }
       setSyncState({ phase: 'offline', pending: pendingCount(), message: failureMessage(error) });
@@ -348,12 +377,13 @@ export function startBackgroundSync(): void {
   if (watching) return;
   watching = true;
   if (useSyncStore.getState().lastSyncAt === null) setSyncState({ lastSyncAt: storedLastSync(), pending: pendingCount() });
-  configureBackgroundSync(useSettingsStore.getState().server !== null);
-  useSettingsStore.subscribe(state => configureBackgroundSync(state.server !== null));
+  // Only while someone is signed in: signed out, nothing would go.
+  configureBackgroundSync(selectSignedServer(useSettingsStore.getState()) !== null);
+  useSettingsStore.subscribe(state => configureBackgroundSync(selectSignedServer(state) !== null));
   noteBackgroundSync(useSyncStore.getState().pending, useSyncStore.getState().lastSyncAt);
   useSyncStore.subscribe(state => noteBackgroundSync(state.pending, state.lastSyncAt));
   activeLibrary().onLocalWrite(() => {
-    if (running || !useSettingsStore.getState().server) return;
+    if (running || !selectSignedServer(useSettingsStore.getState())) return;
     setSyncState({ pending: pendingCount() });
     syncSoonInBackground(SOON_AFTER_WRITE_S);
   });
@@ -370,7 +400,7 @@ export function pullNow(): Promise<void> {
 }
 
 function exchangeNow(): Promise<void> {
-  const config = useSettingsStore.getState().server;
+  const config = selectSignedServer(useSettingsStore.getState());
   if (!config) return Promise.resolve();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FLUSH_TIMEOUT_MS);

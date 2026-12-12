@@ -2,7 +2,7 @@
  * « Effacer des données » on the phone (the web's `EraseScreen`; `core/services/erase`), each app's
  * screen from Réglages › Données: the app's parts, each ticked with how many things it holds (all of
  * them at first: the person unticks what they keep), a backup to S3 first when the server has one,
- * then the server's token typed again and the word typed in capitals; the danger button, pinned at the
+ * then the person's password (signed in; else the server's token) typed again and the word typed in capitals; the danger button, pinned at the
  * foot over the keyboard, counts what goes. Pressed with a problem, it says it under its field; the
  * server refusing the token says it under the token. Then what waits here is sent, the backup runs and
  * must succeed, the tombstones go in one batch, and the app opens on its home with a slip.
@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { APPS, type AppId } from '@unlease/core/apps';
 import { t } from '@unlease/core/i18n';
 import { formatMoment } from '@unlease/core/services/admin';
+import { accountProblem } from '@unlease/core/services/accounts';
 import {
   ERASE_PROGRESS,
   eraseAction,
@@ -36,7 +37,9 @@ import type { GlyphName } from '@unlease/design/glyphs';
 
 import { useAdmin } from '../../app/hooks/useAdmin';
 import { useMinute } from '../../app/hooks/useMinute';
-import { selectServer, useSettingsStore, type ServerConfig } from '../../app/store/settingsStore';
+import { selectServer, useAdminShown, useSettingsStore, type ServerConfig } from '../../app/store/settingsStore';
+import { checkPassword } from '../../app/accounts';
+import { resetsByAccount } from '../../app/lock';
 import { showSnack } from '../../app/store/uiStore';
 import { flushNow, pullNow, requestSync } from '../../app/sync/syncManager';
 import { checkServer, fetchAdminStatus, startBackup, SyncError } from '../../app/sync/transport';
@@ -97,9 +100,13 @@ export function EraseScreen({ app, parts, run, onBack, onDone }: EraseScreenProp
   const [backup, setBackup] = useState(true);
   const [stage, setStage] = useState<EraseProgress | null>(null);
   const connected = server !== null;
-  const configured = admin.settings?.backup.configured === true;
+  const adminShown = useAdminShown();
+  // A backup first is an admin's to run: a member's erase goes without it.
+  const configured = admin.settings?.backup.configured === true && adminShown;
+  // Signed in, the person's own password confirms; a phone holding the server key types the key again.
+  const byAccount = resetsByAccount();
   const total = eraseTotal(parts, chosen);
-  const form = useForm({ token: connected ? eraseTokenProblem(token) : null, word: eraseWordProblem(word) }, { order: ['token', 'word'] });
+  const form = useForm({ token: connected ? (byAccount ? accountProblem('password', token) : eraseTokenProblem(token)) : null, word: eraseWordProblem(word) }, { order: ['token', 'word'] });
 
   const toggle = (id: string): void => {
     const next = new Set(chosen);
@@ -118,7 +125,12 @@ export function EraseScreen({ app, parts, run, onBack, onDone }: EraseScreenProp
       if (server) {
         setStage('checking');
         try {
-          await checkServer({ url: server.url, token: token.trim() });
+          if (byAccount) {
+            if (!(await checkPassword(server, token))) {
+              form.fail('token', t('This is not your password'));
+              return false;
+            }
+          } else await checkServer({ url: server.url, token: token.trim() });
         } catch (failure) {
           const message = failure instanceof Error ? t(failure.message) : t('Server unreachable');
           if (failure instanceof SyncError && connectFailureField(failure.kind, failure.status) === 'token') form.fail('token', message);
@@ -185,7 +197,17 @@ export function EraseScreen({ app, parts, run, onBack, onDone }: EraseScreenProp
         ) : null}
         <Section title={t('Confirm')}>
           <View style={styles.fields}>
-            {connected ? (
+            {connected && byAccount ? (
+              <TextField
+                label={t('Your password')}
+                kind="password"
+                value={token}
+                onChangeText={setToken}
+                field={form.field('token')}
+                help={t('The one you sign in with.')}
+                revealLabels={{ show: t('Show the password'), hide: t('Hide the password') }}
+              />
+            ) : connected ? (
               <TextField
                 label={t('Server token')}
                 kind="serverToken"

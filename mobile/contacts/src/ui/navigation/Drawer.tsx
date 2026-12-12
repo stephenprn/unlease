@@ -12,7 +12,7 @@ import { useDuplicates, useLabelCounts } from '@app/hooks/useContacts';
 import { useLibraryStore } from '@app/store/libraryStore';
 
 import { AppText, LabelTag } from '@shared/ui/components';
-import { DrawerDivider, DrawerHeading, DrawerItem, NavDrawer } from '@shared/ui/components/NavDrawer';
+import { AdminDrawerItem, DrawerDivider, DrawerHeading, DrawerItem, NavDrawer } from '@shared/ui/components/NavDrawer';
 import { useTheme } from '@shared/ui/theme/ThemeProvider';
 
 /** A place the drawer can show as chosen. */
@@ -65,7 +65,7 @@ function DrawerComponent({ open, current, onClose, onPlace }: DrawerProps) {
       {duplicates > 0 ? <DrawerItem label={t('Duplicates')} icon="copy" selected={current === 'duplicates'} onPress={() => onPlace('duplicates')} trailing={<Count count={duplicates} />} /> : null}
       <DrawerItem label={t('Bin')} icon="trash" selected={current === 'trash'} onPress={() => onPlace('trash')} />
       <DrawerItem label={t('Settings')} icon="settings" selected={current === 'settings'} onPress={() => onPlace('settings')} />
-      <DrawerItem label={t('Administration')} icon="server" selected={current === 'admin'} onPress={() => onPlace('admin')} />
+      <AdminDrawerItem selected={current === 'admin'} onPress={() => onPlace('admin')} />
     </NavDrawer>
   );
 }

@@ -23,6 +23,7 @@ export type RootStackParamList = {
   Settings: { readonly section?: string } | undefined;
   /** Réglages' « Apparence » page, or one of its sections (`appearance`, `colors`, `ground`), from its row or a search. */
   Appearance: { readonly section?: string } | undefined;
+  Account: undefined;
   /** The Administration's home, or one of its sections (`server`, `apps`…). */
   Admin: { readonly section?: string } | undefined;
   /** « Effacer des données », from Réglages › Données. */

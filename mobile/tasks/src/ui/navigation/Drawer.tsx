@@ -9,7 +9,7 @@ import { t } from '@unlease/core/i18n';
 import { listsInOrder, listTitle, openCount } from '@unlease/tasks/services/lists';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { AppText, Icon } from '@shared/ui/components';
-import { DrawerDivider, DrawerHeading, DrawerItem, NavDrawer } from '@shared/ui/components/NavDrawer';
+import { AdminDrawerItem, DrawerDivider, DrawerHeading, DrawerItem, NavDrawer } from '@shared/ui/components/NavDrawer';
 import { useTheme } from '@shared/ui/theme/ThemeProvider';
 
 import type { HomePlace } from './types';
@@ -62,7 +62,7 @@ function DrawerComponent({ open, shown, onClose, onHome, onNewList, onPlace }: D
       <DrawerDivider />
       <DrawerItem label={t('Bin')} icon="trash" onPress={() => onPlace('bin')} />
       <DrawerItem label={t('Settings')} icon="settings" onPress={() => onPlace('settings')} />
-      <DrawerItem label={t('Administration')} icon="server" onPress={() => onPlace('admin')} />
+      <AdminDrawerItem onPress={() => onPlace('admin')} />
     </NavDrawer>
   );
 }

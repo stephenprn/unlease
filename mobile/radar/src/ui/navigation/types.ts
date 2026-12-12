@@ -9,6 +9,7 @@ export type RootStackParamList = {
   Bin: undefined;
   Settings: { readonly section?: string } | undefined;
   Appearance: { readonly section?: string } | undefined;
+  Account: undefined;
   Erase: undefined;
   Admin: { readonly section?: string } | undefined;
 };

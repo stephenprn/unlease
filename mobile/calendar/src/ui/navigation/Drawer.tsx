@@ -34,7 +34,7 @@ import { AppText, Icon, LabelTag, ListRow, Sheet, SwitchMark, Tappable } from '@
 import type { TappableProps } from '@shared/ui/components/Tappable';
 import { listPressDelay } from '@shared/ui/theme/motion';
 import { FeedStone } from '../features/calendar/FeedStone';
-import { DrawerDivider, DrawerHeading, DrawerItem, NavDrawer, useDrawerGo } from '@shared/ui/components/NavDrawer';
+import { AdminDrawerItem, DrawerDivider, DrawerHeading, DrawerItem, NavDrawer, useDrawerGo } from '@shared/ui/components/NavDrawer';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
@@ -239,7 +239,7 @@ function DrawerComponent({ open, view, label, onClose, onPlace }: DrawerProps) {
         {ask ? <DrawerItem label={t('Ask Claude')} icon="sparkle" onPress={() => onPlace('ask')} /> : null}
         <DrawerItem label={t('Bin')} icon="trash" onPress={() => onPlace('trash')} />
         <DrawerItem label={t('Settings')} icon="settings" onPress={() => onPlace('settings')} />
-        <DrawerItem label={t('Administration')} icon="server" onPress={() => onPlace('admin')} />
+        <AdminDrawerItem onPress={() => onPlace('admin')} />
       </NavDrawer>
       {/* Over the drawer, which stays open: its switches show what changed. */}
       <ShownSheet held={holding} listed={listed} onDismiss={() => setHolding(null)} />

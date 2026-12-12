@@ -318,3 +318,125 @@ describe('the other services’ sheets', () => {
     expect(useUiStore.getState().snack).toBeNull();
   });
 });
+
+describe('people and accounts', () => {
+  const LEA = { id: 'u-lea', name: 'Léa Martin', username: 'lea', color: 'peach', role: 'admin', mustChangePassword: false, serverKey: false } as const;
+  const TOM = { id: 'u-tom', name: 'Tom Durand', username: 'tom', color: 'sky', role: 'member', mustChangePassword: false, serverKey: false } as const;
+  const summary = (person: typeof LEA | typeof TOM, extra: Record<string, unknown> = {}) => ({ ...person, disabled: false, founding: person.id === 'u-lea', createdAt: 1, lastSeenAt: null, devices: 1, ...extra });
+  let people: Record<string, unknown>[] = [];
+
+  const text = (tree: ReactTestRenderer): string => {
+    const parts: string[] = [];
+    const walk = (node: unknown): void => {
+      if (typeof node === 'string') parts.push(node);
+      else if (Array.isArray(node)) node.forEach(walk);
+      else if (node && typeof node === 'object' && 'children' in node) walk((node as { children: unknown }).children);
+    };
+    walk(tree.toJSON());
+    return parts.join(' ');
+  };
+
+  function accountsFetch(input: string, init?: { method?: string; body?: unknown; signal?: AbortSignal }) {
+    const url = new URL(input);
+    const method = init?.method ?? 'GET';
+    // A sync is held until it is given up, as a real request is.
+    if (url.pathname === '/api/sync') return new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))));
+    const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null;
+    if (url.pathname === '/api/users' && method === 'GET') {
+      calls.push({ method, path: url.pathname, body });
+      return Promise.resolve(answer(people));
+    }
+    if (url.pathname === '/api/users' && method === 'POST') {
+      calls.push({ method, path: url.pathname, body });
+      const made = { ...summary({ ...TOM, id: 'u-sam', name: String(body?.name), username: String(body?.username) } as never), mustChangePassword: true };
+      people = [...people, made];
+      return Promise.resolve(answer({ user: made, temporaryPassword: 'tulipe-orage-42' }));
+    }
+    if (url.pathname === '/api/users/settings') return Promise.resolve(answer({ showProfiles: true }));
+    if (url.pathname === '/api/auth/me') return Promise.resolve(answer(useSettingsStore.getState().server?.account ?? LEA));
+    if (url.pathname === '/api/auth/sessions' && method === 'GET') {
+      return Promise.resolve(answer([{ id: 's1', device: 'Pixel 9', app: 'notes', createdAt: 1, lastSeenAt: 2, current: true }, { id: 's2', device: 'Firefox · macOS', app: 'web', createdAt: 1, lastSeenAt: 2, current: false }]));
+    }
+    if (url.pathname === '/api/auth/sessions/current' && method === 'DELETE') {
+      calls.push({ method, path: url.pathname, body });
+      return Promise.resolve({ ok: true, status: 204, headers: { get: () => null }, json: async () => ({}) });
+    }
+    return fakeFetch(input, init);
+  }
+
+  async function openAs(route: string, account: typeof LEA | typeof TOM, params?: object): Promise<ReactTestRenderer> {
+    const previous = mounted;
+    if (previous) await act(async () => previous.unmount());
+    closeDatabase();
+    resetLibrary();
+    resetBootstrap();
+    openDatabase({ name: 'admin.sqlite' });
+    writePreference('onboarded', true);
+    writePreference('server', { url: 'https://carnet.test', token: 'session-0123456789', account });
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(<AppProviders />);
+    });
+    await act(async () => {
+      (navigationRef.navigate as (...args: unknown[]) => void)(route, params);
+      jest.advanceTimersByTime(400);
+    });
+    await settle();
+    mounted = tree;
+    return tree;
+  }
+
+  beforeEach(() => {
+    people = [summary(LEA), summary(TOM, { lastSeenAt: null })];
+    global.fetch = jest.fn(accountsFetch) as unknown as typeof fetch;
+  });
+
+  it('lists the people for an admin, adds one with a temporary password said once, copied', async () => {
+    const tree = await openAs('Admin', LEA, { section: 'people' });
+    expect(text(tree)).toMatch(/2\s+personnes/u);
+    expect(text(tree)).toContain('Léa Martin · vous');
+    expect(text(tree)).toContain('@tom · Membre · Jamais connecté');
+    await press(pressables(tree, 'Ajouter une personne')[0]);
+    const name = tree.root.findAllByType(TextInput).find(field => field.props.accessibilityLabel === 'Nom');
+    expect(name).toBeDefined();
+    await act(async () => {
+      name!.props.onChangeText('Sam Petit');
+    });
+    expect(tree.root.findAllByType(TextInput).some(field => field.props.value === 'sam.petit')).toBe(true);
+    await press(pressables(tree, 'Ajouter').at(-1));
+    expect(calls.find(call => call.method === 'POST' && call.path === '/api/users')?.body).toEqual({ name: 'Sam Petit', username: 'sam.petit', role: 'member' });
+    expect(text(tree)).toContain('Mot de passe provisoire de Sam Petit');
+    expect(text(tree)).toContain('tulipe-orage-42');
+    await press(pressables(tree, 'Copier le mot de passe')[0]);
+    expect(clipboard.text).toBe('tulipe-orage-42');
+  });
+
+  it('shows « Compte » to everyone and the Administration to admins only', async () => {
+    let tree = await openAs('Settings', TOM);
+    expect(pressables(tree, 'Tom Durand')).toHaveLength(1);
+    expect(pressables(tree, 'Administration')).toHaveLength(0);
+    tree = await openAs('Settings', LEA);
+    expect(pressables(tree, 'Administration')).toHaveLength(1);
+  });
+
+  it('lists the devices on « Compte », and signs out after counting what is not sent', async () => {
+    const tree = await openAs('Account', TOM);
+    expect(text(tree)).toContain('@tom · Membre');
+    expect(text(tree)).toContain('Pixel 9 · Carnet');
+    expect(text(tree)).toContain('Cet appareil');
+    expect(text(tree)).toContain('Firefox · macOS · Web');
+    await press(pressables(tree, 'Se déconnecter').at(-1));
+    // What waits is sent first (this stand-in never answers a sync: the flush gives up), then counted.
+    await act(async () => {
+      jest.advanceTimersByTime(16_000);
+    });
+    await settle();
+    expect(text(tree)).toContain('Se déconnecter de cette application ?');
+    const confirm = pressables(tree, 'Se déconnecter').at(-1);
+    await press(confirm);
+    expect(calls.some(call => call.method === 'DELETE' && call.path === '/api/auth/sessions/current')).toBe(true);
+    expect(useSettingsStore.getState().server).toEqual({ url: 'https://carnet.test', token: '' });
+    // The sign-in screen lies over the app.
+    expect(text(tree)).toContain('carnet.test');
+  });
+});

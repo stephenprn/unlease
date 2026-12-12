@@ -3,7 +3,7 @@
  * health and settings, Claude's usage and the Administration. An app's own routes go through
  * `askServer` (Carnet's modules, Pages' questions).
  */
-import { APP_IDS, type AppId } from '@unlease/core/apps';
+import { APP_IDS, SUITE_NAME, type AppId } from '@unlease/core/apps';
 import { t } from '@unlease/core/i18n';
 import { parseAdminStatus, parseBackupList, parseDownloadTicket, type AdminStatus, type BackupList, type RestoreMode } from '@unlease/core/sync/admin';
 import { authHeader, parseSyncResponse, type SyncRequest, type SyncResponse } from '@unlease/core/sync/protocol';
@@ -35,7 +35,7 @@ const REQUEST_TIMEOUT_MS = 45_000;
 /** A backup archive sent from the phone: the upload ends before the server restores it. */
 const RESTORE_UPLOAD_TIMEOUT_MS = 10 * 60_000;
 
-async function request(url: string, init: RequestInit, signal?: AbortSignal, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
+export async function request(url: string, init: RequestInit, signal?: AbortSignal, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const onAbort = () => controller.abort();
@@ -58,8 +58,9 @@ function unreachable(url: string): string {
   return !__DEV__ && url.startsWith('http://') ? t('This version only accepts https:// addresses') : t('Server unreachable');
 }
 
-function check(response: Response): void {
+export function check(response: Response): void {
   if (response.status === 401) throw new SyncError('unauthorized', t('Token refused by the server'), 401);
+  if (response.status === 429) throw new SyncError('http', t('Too many attempts, try again in a minute'), 429, retryAfter(response));
   if (!response.ok) throw new SyncError('http', t('The server answered {status}', { status: response.status }), response.status, retryAfter(response));
 }
 
@@ -93,6 +94,24 @@ export interface Health {
   readonly apps: readonly AppId[] | null;
   /** Whether its own setup is done (the apps, « Votre serveur »); null from an older server, which counts as done. */
   readonly setup: boolean | null;
+  /** It has accounts (people sign in); an older server takes its token alone. */
+  readonly accounts: boolean;
+}
+
+/** What `/api/health` says, without a token; null when it is not a health at all. */
+export function parseHealth(body: unknown): Health | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const raw = body as { ok?: unknown; analysis?: unknown; version?: unknown; apps?: unknown; setup?: unknown; accounts?: unknown };
+  return { ok: raw.ok === true, analysis: raw.analysis === true, version: String(raw.version ?? ''), apps: healthApps(raw.apps), setup: typeof raw.setup === 'boolean' ? raw.setup : null, accounts: typeof raw.accounts === 'object' && raw.accounts !== null };
+}
+
+/** "Is this the right address?": its health, before anyone signs in. Throws a `SyncError` saying what went wrong. */
+export async function reachServer(url: string): Promise<Health> {
+  const response = await request(`${url}/api/health`, { method: 'GET' }, undefined, 15_000);
+  check(response);
+  const parsed = parseHealth(await response.json().catch(() => null));
+  if (!parsed) throw new SyncError('protocol', t('This address doesn’t answer like a {app} server', { app: SUITE_NAME }));
+  return parsed;
 }
 
 /** `/api/health`'s list of apps, as this build knows them. */
@@ -105,12 +124,14 @@ function healthApps(value: unknown): AppId[] | null {
 export async function checkServer(config: ServerConfig): Promise<Health> {
   const health = await request(`${config.url}/api/health`, { method: 'GET' });
   check(health);
-  const body = (await health.json()) as { ok?: unknown; analysis?: unknown; version?: unknown; apps?: unknown; setup?: unknown };
+  const body: unknown = await health.json();
   // Health needs no token. The server checks the token before any route, so any answer but 401
   // (and 429, which comes before the check) proves it, at the cost of one small read.
   const probe = await request(`${config.url}/api/settings`, { method: 'GET', headers: authHeader(config.token) });
   if (probe.status === 401 || probe.status === 429) check(probe);
-  return { ok: body.ok === true, analysis: body.analysis === true, version: String(body.version ?? ''), apps: healthApps(body.apps), setup: typeof body.setup === 'boolean' ? body.setup : null };
+  const parsed = parseHealth(body);
+  if (!parsed) throw new SyncError('protocol', t('Unreadable server response'));
+  return parsed;
 }
 
 const EXTENSIONS: Record<string, string> = {
