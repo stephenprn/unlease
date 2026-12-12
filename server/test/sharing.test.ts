@@ -178,6 +178,15 @@ describe('sharing a note', () => {
     expect(ids(woken)).toEqual(['milk']);
   });
 
+  it('sends a device that keeps no share cursors (an older app) nothing of the shares', async () => {
+    const { camille, lea } = await household();
+    await groceries(camille);
+    await call('POST', '/api/shares', { rootType: 'note', rootId: 'list', members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    const older = await postSync(server, { node: 'old001', since: 0 }, { Authorization: `Bearer ${lea.token}` });
+    expect(older.body.records).toEqual([]);
+    expect(older.body.sharedCursors).toBeUndefined();
+  });
+
   it('refuses to share what is not one’s own, or not shareable', async () => {
     const { camille, lea } = await household();
     await groceries(camille);

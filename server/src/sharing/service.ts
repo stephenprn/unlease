@@ -148,7 +148,9 @@ export class Sharing {
     const cursors: Record<string, number> = {};
     let more = own.more;
     const types = request.types ? new Set(request.types) : null;
-    for (const one of joined) {
+    // Only a device that keeps share cursors (`shared`, even empty) is sent shares: one that does not would get them whole at every sync.
+    const feeds = request.shared !== undefined ? joined : [];
+    for (const one of feeds) {
       const pulled = this.pullShare(user, one, request.shared?.[one.share.id] ?? 0);
       for (const record of pulled.records) if (!types || types.has(record.type)) records.push(record);
       forget.push(...pulled.forget);
@@ -166,7 +168,7 @@ export class Sharing {
       ...own,
       records,
       more,
-      ...(joined.length > 0 ? { sharedCursors: cursors } : {}),
+      ...(feeds.length > 0 ? { sharedCursors: cursors } : {}),
       ...(tag !== request.sharesTag ? { shares: infos, sharesTag: tag } : {}),
       ...(forget.length > 0 ? { forget: dedupe(forget) } : {}),
     };
