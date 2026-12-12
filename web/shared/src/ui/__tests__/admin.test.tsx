@@ -295,7 +295,7 @@ describe('the Administration', () => {
     fakeServer({ drive: SEAFILE });
     render(<AdminScreen route={parseRoute('/notes/admin')} />);
     const shared = screen.getByRole('region', { name: 'Pour toutes les applications' });
-    expect(within(shared).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/notes/admin/apps', '/notes/admin/server', '/notes/admin/reading', '/notes/admin/backup', '/notes/admin/drive', '/notes/admin/immich']);
+    expect(within(shared).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/notes/admin/apps', '/notes/admin/people', '/notes/admin/server', '/notes/admin/reading', '/notes/admin/backup', '/notes/admin/drive', '/notes/admin/immich']);
     expect(await within(shared).findByText(/^Immich non relié/)).toBeInTheDocument();
     // The state alone, one line: what it holds and its budget are on the section's page.
     expect(await within(shared).findByText('carnet.test')).toBeInTheDocument();
@@ -352,7 +352,7 @@ describe('the settings', () => {
     // The page's sheets, each named by its title or by its one row.
     const page = screen.getByRole('heading', { level: 1, name: 'Réglages' }).parentElement!.parentElement!;
     const names = [...page.querySelectorAll(':scope > section')].map(section => document.getElementById(section.getAttribute('aria-labelledby') ?? '')?.textContent);
-    expect(names).toEqual(['Carnet', 'Apparence', 'Langue', 'Raccourcis clavier', 'Données', 'Administration']);
+    expect(names).toEqual(['Carnet', 'Apparence', 'Langue', 'Raccourcis clavier', 'Données', 'Compte', 'Administration']);
     // The board's layout is Carnet's own now (reminders are Tasks'); the look is on its own page.
     const own = screen.getByRole('region', { name: 'Carnet' });
     expect(within(own).getByRole('radiogroup', { name: 'Disposition du tableau' })).toBeInTheDocument();

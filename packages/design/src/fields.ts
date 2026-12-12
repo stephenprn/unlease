@@ -46,7 +46,12 @@ export type FieldKind =
   | 'secret'
   /** The person's own server: kept with its token by a password manager. */
   | 'serverAddress'
-  | 'serverToken';
+  | 'serverToken'
+  /** The person's own account on the server: their username and password, kept by a password manager. */
+  | 'username'
+  | 'password'
+  /** A password being chosen: a password manager may offer one it makes. */
+  | 'newPassword';
 
 export type WebAutoCapitalize = 'off' | 'sentences' | 'words' | 'characters';
 
@@ -99,7 +104,7 @@ interface Spec {
   /** Whether the device may correct and suggest words. */
   readonly corrected: boolean;
   /** The person's own value a password manager keeps, or none. */
-  readonly own?: 'username' | 'password';
+  readonly own?: 'username' | 'password' | 'newPassword';
   readonly hidden?: boolean;
 }
 
@@ -126,6 +131,9 @@ const SPECS: Record<FieldKind, Spec> = {
   secret: { keyboard: KEYBOARDS.machine, capitals: 'none', corrected: false, hidden: true },
   serverAddress: { keyboard: KEYBOARDS.url, capitals: 'none', corrected: false, own: 'username' },
   serverToken: { keyboard: KEYBOARDS.machine, capitals: 'none', corrected: false, own: 'password', hidden: true },
+  username: { keyboard: KEYBOARDS.words, capitals: 'none', corrected: false, own: 'username' },
+  password: { keyboard: KEYBOARDS.words, capitals: 'none', corrected: false, own: 'password', hidden: true },
+  newPassword: { keyboard: KEYBOARDS.words, capitals: 'none', corrected: false, own: 'newPassword', hidden: true },
 };
 
 const WEB_CAPITALS: Record<Spec['capitals'], WebAutoCapitalize> = { none: 'off', sentences: 'sentences', words: 'words', characters: 'characters' };
@@ -137,7 +145,7 @@ export function fieldInput(kind: FieldKind): FieldInput {
     type: spec.hidden ? 'password' : spec.keyboard.type,
     inputMode: spec.keyboard.inputMode,
     // A hidden key that is not the person's own: `off` (a password field still asks the browser; `new-password` would offer to make one up).
-    autoComplete: spec.own === 'username' ? 'username' : spec.own === 'password' ? 'current-password' : 'off',
+    autoComplete: spec.own === 'username' ? 'username' : spec.own === 'password' ? 'current-password' : spec.own === 'newPassword' ? 'new-password' : 'off',
     autoCapitalize: WEB_CAPITALS[spec.capitals],
     autoCorrect: spec.corrected ? 'on' : 'off',
     spellCheck: spec.corrected,
@@ -145,7 +153,7 @@ export function fieldInput(kind: FieldKind): FieldInput {
   const phone: PhoneFieldInput = {
     // A hidden field keeps the default keyboard: Android's own password keyboard, which learns nothing.
     keyboardType: spec.hidden ? 'default' : spec.keyboard.keyboardType,
-    autoComplete: spec.own ?? 'off',
+    autoComplete: spec.own === 'newPassword' ? 'password' : (spec.own ?? 'off'),
     importantForAutofill: spec.own ? 'yes' : 'no',
     autoCapitalize: spec.capitals,
     autoCorrect: spec.corrected,

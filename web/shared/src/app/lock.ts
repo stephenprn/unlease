@@ -11,6 +11,7 @@ import { createSHA256, pbkdf2 } from 'hash-wasm';
 import { create } from 'zustand';
 
 import { fromBase64Url, toBase64Url } from '@unlease/core/services/bytes';
+import { checkPassword } from './accounts';
 import { LOCK_ID, LOCK_TYPE, lockOpens, makeLockCheck, readLockFields, tokenResets, type LockKdf, type LockState } from '@unlease/core/services/lock';
 
 import { getRecord, useRecordsRevision, writeLocal } from './store/records';
@@ -67,8 +68,21 @@ export async function setLockPassword(password: string): Promise<void> {
   setOpen(true);
 }
 
-/** Whether `typed` is this device's server token: what lets a forgotten password be replaced. */
-export const tokenOpensReset = (typed: string): boolean => tokenResets(typed, useSettingsStore.getState().server?.token);
+/** Whether a forgotten password is replaced with the person's account password (signed in) rather than the server's token. */
+export const resetsByAccount = (): boolean => {
+  const server = useSettingsStore.getState().server;
+  return !!server?.token && !!server.account && !server.account.serverKey;
+};
+
+/**
+ * Whether `typed` lets a forgotten password be replaced: the account's password, which the server
+ * checks, for a person signed in; else the server's token as this device holds it.
+ */
+export async function resetOpens(typed: string): Promise<boolean> {
+  const server = useSettingsStore.getState().server;
+  if (server && resetsByAccount()) return checkPassword(server, typed);
+  return tokenResets(typed, server?.token);
+}
 
 /** Carnet's protected section shown on every device, or not. */
 export function setLockSection(on: boolean, also: readonly { readonly type: string; readonly id: string; readonly patch: Record<string, unknown> }[] = []): void {

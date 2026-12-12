@@ -23,6 +23,7 @@ import { setStorageName } from '@shared/app/env';
 import { addCheck, createNote } from '@notes/app/store/actions';
 
 import { DEMO_SERVER, FakeServer } from './fakeServer';
+import { DEMO_TOKEN, demoAccount } from './fakeAccounts';
 import { writeImported } from '@shared/app/store/records';
 import { buildDemoRecords } from './demoData';
 
@@ -69,7 +70,8 @@ export async function startDemo(mode: string): Promise<() => void> {
           locale,
           onboarded: true,
           theme: 'system',
-          server: mode === 'empty' ? null : { url: DEMO_SERVER, token: 'jeton-de-demonstration' },
+          // Camille, the server's first account and its admin, signed in.
+          server: mode === 'empty' ? null : { url: DEMO_SERVER, token: DEMO_TOKEN, account: demoAccount() },
           // What the app would have cached from an earlier visit: the apps, and whether Claude reads links.
           serverApps: mode === 'empty' ? null : apps,
           serverFeatures: mode === 'empty' ? {} : { claude: reading },

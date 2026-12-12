@@ -14,7 +14,7 @@ import { t } from '@unlease/core/i18n';
 
 import { useAppOff } from '../app/apps';
 import { useSyncLifecycle } from '../app/sync/loop';
-import { selectGrain, selectLocale, selectOnboarded, selectServerApps, selectThemePreference, useSettingsStore } from '../app/store/settings';
+import { selectGrain, selectLocale, selectOnboarded, selectServerApps, selectSignedOut, selectThemePreference, useSettingsStore } from '../app/store/settings';
 import { recordVisit } from '../app/store/spotlight';
 import { moduleOfRoute, theApp, type AppModule } from '../modules';
 import { adminPlace } from './features/admin/places';
@@ -39,6 +39,8 @@ import { AppOffScreen } from './screens/AppOffScreen';
 import { NotFound } from './screens/NotFound';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { SetupScreen } from './screens/SetupScreen';
+import { SignInScreen } from './screens/SignInScreen';
+import { AccountScreen } from './screens/AccountScreen';
 import { useGlobalKeys } from './shortcuts';
 import { NARROW, useMedia } from './useMedia';
 
@@ -108,7 +110,7 @@ function pathOf(route: Route): string {
 function Page({ route, module }: { route: Route; module: AppModule | null }) {
   switch (route.name) {
     case 'settings':
-      return route.page === 'appearance' ? <AppearanceScreen /> : route.page === 'import' ? <ImportScreen /> : route.page === 'erase' ? <EraseScreen /> : <SettingsScreen />;
+      return route.page === 'appearance' ? <AppearanceScreen /> : route.page === 'import' ? <ImportScreen /> : route.page === 'erase' ? <EraseScreen /> : route.page === 'account' ? <AccountScreen /> : <SettingsScreen />;
     case 'admin':
       return <AdminScreen route={route} />;
     case 'home':
@@ -132,6 +134,7 @@ function useTabTitle(module: AppModule | null, page: Route, route: Route): strin
     return section ? `${section.title} · ${t('Administration')} · ${name}` : `${t('Administration')} · ${name}`;
   }
   if (page.name === 'settings' && page.page === 'appearance') return `${t('Appearance')} · ${t('Settings')} · ${name}`;
+  if (page.name === 'settings' && page.page === 'account') return `${t('Account')} · ${t('Settings')} · ${name}`;
   if (page.name === 'settings' && page.page === 'import') return `${t('Import')} · ${t('Settings')} · ${name}`;
   if (page.name === 'settings' && page.page === 'erase') return `${t('Erase data')} · ${t('Settings')} · ${name}`;
   const title = (module ? own : null) ?? (page.name === 'settings' ? t('Settings') : null);
@@ -153,6 +156,8 @@ export function App() {
   useGrainEffect();
   useAppearanceEffect();
   const onboarded = useSettingsStore(selectOnboarded);
+  const signedOut = useSettingsStore(selectSignedOut);
+  const mustChoose = useSettingsStore(s => s.server?.token !== '' && s.server?.account?.mustChangePassword === true);
   // Not during the first-run setup: a letter typed there must not make a note or a page.
   useGlobalKeys(onboarded);
   useHeaderHeight();
@@ -196,6 +201,17 @@ export function App() {
   useEffect(() => {
     if (opened) recordVisit(opened);
   }, [opened]);
+
+  // Signed out, a session that ended, or a temporary password to replace: who you are, before anything else.
+  if (onboarded && (signedOut || mustChoose)) {
+    return (
+      <>
+        <SignInScreen />
+        <Snackbar />
+        <Tooltip />
+      </>
+    );
+  }
 
   if (!onboarded) {
     return (

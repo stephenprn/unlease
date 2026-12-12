@@ -1,0 +1,173 @@
+/* The sign-in: one column on the welcome's sheet (or the sign-in screen's), the faces in a wrapping row. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.head p {
+  color: var(--ink-muted);
+}
+
+.waiting {
+  padding: 8px 0;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+/* The faces: each a tile over its name, a 72 column; the chosen one lies on the primary's pebble. */
+.faces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 4px;
+  margin: 0 -6px;
+}
+
+.face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 6px 4px 8px;
+  border: 0;
+  border-radius: var(--cut-row);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.face:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.faceName {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The quieter ways: another account, a forgotten password. */
+.quiet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  color: var(--ink-muted);
+}
+
+/* « Votre compte » and « Personnes »: the person at the head of their page. */
+.person {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+}
+
+.personText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.personText > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A temporary password said once: large, tabular, on the well, with its copy button. */
+.secret {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 12px 16px;
+  border-radius: var(--cut-field);
+  background: var(--paper-high);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  user-select: all;
+}
+
+.secret > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The colours a person picks for their tile: painted pebbles in a wrapping row, the chosen ringed and ticked. */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.swatch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--on);
+  cursor: pointer;
+  --pebble-fill: var(--fill);
+  --edge-color: transparent;
+  --edge-width: 3px;
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.swatch:active {
+  --pebble-fill: color-mix(in srgb, var(--fill) 86%, var(--ink));
+}
+
+.swatch[aria-checked='true'] {
+  --edge-color: var(--ink);
+}
+
+/* « Personnes »: the people's rows, a disabled one quieter. */
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list [data-receded] {
+  color: var(--ink-muted);
+}
+
+.list [data-receded] > span:first-child {
+  opacity: 0.55;
+}
+
+.you {
+  color: var(--ink-muted);
+  font-weight: 400;
+}

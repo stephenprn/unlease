@@ -22,6 +22,7 @@ import { t } from '@unlease/core/i18n';
 import { syncOnce, type SyncStore, type SyncTransport } from '@unlease/core/sync/engine';
 
 import { removeStoredFile, readStoredFile, storedFileIds } from '../media/files';
+import { refreshAccount } from '../accounts';
 import { syncedTypes } from '../apps';
 import { appData, type FileOwner } from '../../modules';
 import {
@@ -48,7 +49,7 @@ import {
   writeMark,
 } from '../store/records';
 import { setServerHealth, setServerSettings } from '../store/serverSettings';
-import { selectServer, useSettingsStore, type ServerConfig } from '../store/settings';
+import { forgetSession, selectServer, useSettingsStore, type ServerConfig } from '../store/settings';
 import { setSyncState, useSyncStore } from '../store/syncStatus';
 import { createTransport, fetchHealth, fetchServerSettings, SyncError, uploadBlob, uploadFile } from './transport';
 
@@ -245,6 +246,9 @@ async function loop(myGeneration: number): Promise<void> {
       if (error instanceof SyncError && error.kind === 'unauthorized') {
         setSyncState({ phase: 'unauthorized', message: error.message, pending: countPending() });
         running = false;
+        // The session ended (signed out from another device, a password changed, an account disabled):
+        // the sign-in screen shows, and the same person signing in again finds their unsent edits here.
+        forgetSession(true);
         return;
       }
       // A server that says when to come back (stopping to restart) is believed; the doubling starts again after.
@@ -268,8 +272,14 @@ async function loop(myGeneration: number): Promise<void> {
 export function startSync(): void {
   stopSync();
   if (useSyncStore.getState().lastSyncAt === null) setSyncState({ lastSyncAt: readLastSync() });
-  if (!useSettingsStore.getState().server) {
+  const server = useSettingsStore.getState().server;
+  if (!server) {
     setSyncState({ phase: 'local', pending: countPending(), message: null });
+    return;
+  }
+  // Signed out: nothing syncs until someone signs in (the sign-in screen shows).
+  if (!server.token) {
+    setSyncState({ phase: 'unauthorized', pending: countPending(), message: null });
     return;
   }
   running = true;
@@ -291,6 +301,8 @@ export function startSync(): void {
 export function refreshReading(): void {
   const config = useSettingsStore.getState().server;
   if (!config) return;
+  // Who is signed in, as the server says now (a name, a colour or a role changed; the first account for the server key).
+  if (config.token) void refreshAccount();
   // A late answer for a server that is no longer the one configured is dropped.
   const still = (): boolean => useSettingsStore.getState().server?.url === config.url;
   void fetchServerSettings(config).then(settings => {

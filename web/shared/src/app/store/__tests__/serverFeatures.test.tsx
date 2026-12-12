@@ -37,7 +37,7 @@ describe('useServerFeature', () => {
     const view = render(<Probe />);
     act(() => setServerSettings(settings(true)));
     expect(view.container.textContent).toBe('claude on, backup on');
-    act(() => setServerHealth({ ok: true, analysis: false, version: 'test', apps: ['notes'], setup: true }));
+    act(() => setServerHealth({ ok: true, analysis: false, version: 'test', apps: ['notes'], setup: true, accounts: false }));
     expect(view.container.textContent).toBe('claude off, backup on');
     act(() => setServerSettings(settings(true)));
 

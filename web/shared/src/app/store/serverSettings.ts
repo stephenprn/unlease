@@ -22,6 +22,8 @@ export interface Health {
   readonly apps: readonly AppId[];
   /** Its own first run is over. */
   readonly setup: boolean;
+  /** It has accounts (people sign in); an older server takes its token alone. */
+  readonly accounts: boolean;
 }
 
 interface ServerSettingsState {

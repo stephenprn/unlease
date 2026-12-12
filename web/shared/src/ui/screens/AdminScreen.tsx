@@ -15,12 +15,13 @@ import { serverFacts, type StatusTone } from '@unlease/core/services/admin';
 
 import { useMinute } from '../../app/hooks/useMinute';
 import { selectServerSettings, useServerSettingsStore } from '../../app/store/serverSettings';
-import { selectServer, selectServerApps, useSettingsStore } from '../../app/store/settings';
+import { selectServer, selectServerApps, useAdminShown, useSettingsStore } from '../../app/store/settings';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { OutlinedBox } from '../components/Outline';
 import { adminGroups, adminPlace, type AdminFacts, type AdminPlace } from '../features/admin/places';
 import admin from '../features/admin/admin.module.css';
+import { PeopleSection } from '../features/accounts/PeopleSection';
 import { AppsSection } from '../features/settings/AppsSection';
 import { BackupSection } from '../features/settings/BackupSection';
 import { ClaudeSection } from '../features/settings/ClaudeSection';
@@ -31,13 +32,18 @@ import { ServerSection } from '../features/settings/ServerSection';
 import styles from '../features/settings/settings.module.css';
 import { useAdmin, type Admin } from '../features/settings/useAdmin';
 import { PageHead } from '../navigation/PageHead';
-import { adminPath, Link, navigate, type Route } from '../router';
+import { adminPath, Link, navigate, paths, type Route } from '../router';
 
 /** The server's page, its address field ready to type. */
 const ADDRESS = 'address';
 const connect = (): void => navigate(`${adminPath('server')}#${ADDRESS}`);
 
 export function AdminScreen({ route }: { route: Route }) {
+  // The server's settings are its admins': anyone else lands in Réglages.
+  const shown = useAdminShown();
+  useEffect(() => {
+    if (!shown) navigate(paths.settings, { replace: true });
+  }, [shown]);
   const section = route.name === 'admin' ? route.section : null;
   const on = useSettingsStore(selectServerApps);
   const place = section ? adminPlace(section, on) : null;
@@ -152,6 +158,8 @@ function SectionBody({ place, admin: state }: { place: AdminPlace; admin: Admin 
   switch (place.id) {
     case 'apps':
       return <AppsSection key={key} server={server} settings={settings} />;
+    case 'people':
+      return server ? <PeopleSection key={key} server={server} onChange={() => void state.refresh()} /> : null;
     case 'server':
       return <ServerSection address={address} facts={server && state.status ? serverFacts(state.status.server) : null} />;
     case 'reading':

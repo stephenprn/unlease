@@ -32,9 +32,9 @@ export const SETTINGS_SECTIONS = { appearance: 'appearance', colors: 'colors', g
  * grain, the colours, the ground), opened from its one row on the overview, as Android's settings
  * give a large group a page of its own; and the two of « Données » that are flows of their own, the
  * import's wizard and « Effacer des données ». The web's `/<app>/settings/appearance`, the phone's
- * screens.
+ * screens. « Compte », the person signed in: their name and colour, their password, their devices.
  */
-export type SettingsPage = 'appearance' | 'import' | 'erase';
+export type SettingsPage = 'appearance' | 'import' | 'erase' | 'account';
 
 /** The sections on the look's page; the import's and the erase's are pages of their own; every other is on the overview. */
 const LOOK_SECTIONS: readonly string[] = [SETTINGS_SECTIONS.appearance, SETTINGS_SECTIONS.colors, SETTINGS_SECTIONS.ground];
@@ -47,7 +47,7 @@ export function settingsPageOf(section: string | null): SettingsPage | null {
 }
 
 /** A page's name, French (`tx`), as a place's second line says where it is. */
-const SETTINGS_PAGE_TITLES: Readonly<Record<SettingsPage, string>> = { appearance: tx('Appearance'), import: tx('Import'), erase: tx('Erase data') };
+const SETTINGS_PAGE_TITLES: Readonly<Record<SettingsPage, string>> = { appearance: tx('Appearance'), import: tx('Import'), erase: tx('Erase data'), account: tx('Account') };
 
 /** A place a search finds. `G` is the glyph's name: the design system's, which the core does not know (each app's package types its own). */
 export interface SettingsPlace<G extends string = string> {

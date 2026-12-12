@@ -95,6 +95,13 @@
   clip-path: var(--outline-clip, none);
 }
 
+/* The address step's fields, in the sheet's own column. */
+.setupFields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 /* Keeping the notes here: the quieter way, and what it leaves open. */
 .setupLocal {
   display: flex;

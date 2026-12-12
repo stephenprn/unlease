@@ -2,7 +2,6 @@
 import type { Dictionary } from '@unlease/core/i18n';
 
 export const FR_SHARED: Dictionary = {
-  'Done': 'Terminé',
   'To-do': 'À faire',
   'Bold': 'Gras',
   'Italic': 'Italique',
@@ -25,7 +24,6 @@ export const FR_SHARED: Dictionary = {
   'Mention a contact or an event': 'Mentionner un contact ou un événement',
   'No contact or event goes by that name.': 'Aucun contact ni événement ne s’appelle ainsi.',
   'Contacts and events': 'Contacts et événements',
-  'People': 'Personnes',
   'Who it is for, or about': 'Pour qui, ou à propos de qui',
   'Search for someone': 'Chercher une personne',
   'Nobody in your contacts goes by that name.': 'Personne ne s’appelle ainsi dans vos contacts.',

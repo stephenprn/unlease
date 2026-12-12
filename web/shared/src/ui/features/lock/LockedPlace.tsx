@@ -8,7 +8,7 @@ import { useId, useState } from 'react';
 
 import { t } from '@unlease/core/i18n';
 
-import { closeLock, openLock, tokenOpensReset, useLockState } from '../../../app/lock';
+import { closeLock, openLock, resetOpens, resetsByAccount, useLockState } from '../../../app/lock';
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/Icon';
 import { OutlinedBox } from '../../components/Outline';
@@ -82,7 +82,9 @@ export function LockPanel({ what, bare = false }: LockPanelProps) {
   const [mode, setMode] = useState<'password' | 'token'>(check ? 'password' : 'token');
   const [typed, setTyped] = useState('');
   const [renew, setRenew] = useState(false);
-  const form = useForm({ typed: typed.trim() ? null : mode === 'password' ? t('Type the password.') : t('Type the server’s token.') });
+  // Signed in, the account's password stands for the forgotten one; else the server's token.
+  const byAccount = resetsByAccount();
+  const form = useForm({ typed: typed.trim() ? null : mode === 'password' ? t('Type the password.') : byAccount ? t('Type your account’s password.') : t('Type the server’s token.') });
 
   const open = async (): Promise<void> => {
     if (mode === 'password') {
@@ -93,15 +95,22 @@ export function LockPanel({ what, bare = false }: LockPanelProps) {
       setTyped('');
       return;
     }
-    if (!tokenOpensReset(typed)) {
-      form.fail('typed', t('This isn’t this server’s token.'));
+    let opens: boolean;
+    try {
+      opens = await resetOpens(typed);
+    } catch (failure) {
+      form.fail('typed', failure instanceof Error ? failure.message : t('Server unreachable'));
+      return;
+    }
+    if (!opens) {
+      form.fail('typed', byAccount ? t('This isn’t your account’s password.') : t('This isn’t this server’s token.'));
       return;
     }
     setTyped('');
     setRenew(true);
   };
 
-  const words = mode === 'password' ? what : t('Type the server’s token (UNLEASE_TOKEN) to choose a new password.');
+  const words = mode === 'password' ? what : byAccount ? t('Type your account’s password to choose a new one for the lock.') : t('Type the server’s token (UNLEASE_TOKEN) to choose a new password.');
   const body = (
     <>
       {bare ? (
@@ -121,9 +130,9 @@ export function LockPanel({ what, bare = false }: LockPanelProps) {
       )}
       <form className={styles.form} onSubmit={form.onSubmit(open)} noValidate>
         <TextField
-          label={mode === 'password' ? t('Password') : t('Server’s token')}
+          label={mode === 'password' ? t('Password') : byAccount ? t('Your account’s password') : t('Server’s token')}
           kind="secret"
-          revealLabels={mode === 'password' ? { show: t('Show the password'), hide: t('Hide the password') } : { show: t('Show the token'), hide: t('Hide the token') }}
+          revealLabels={mode === 'password' || byAccount ? { show: t('Show the password'), hide: t('Hide the password') } : { show: t('Show the token'), hide: t('Hide the token') }}
           autoFocus
           value={typed}
           onChange={setTyped}

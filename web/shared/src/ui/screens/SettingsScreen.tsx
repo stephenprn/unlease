@@ -18,7 +18,9 @@ import { plural } from '@unlease/core/services/format';
 import { SETTINGS_SECTIONS } from '@unlease/core/services/settingsSearch';
 import { lookWords } from '@unlease/design/appearance';
 
-import { LANGUAGES, selectAppearance, selectLanguages, selectLocale, selectServer, selectThemePreference, setInterfaceLocale, setLanguage, useSettingsStore } from '../../app/store/settings';
+import { ROLE_NAMES } from '@unlease/core/services/accounts';
+
+import { LANGUAGES, selectAccount, selectAppearance, selectLanguages, selectLocale, selectServer, selectThemePreference, setInterfaceLocale, setLanguage, useAdminShown, useSettingsStore } from '../../app/store/settings';
 import { useRecordsRevision } from '../../app/store/records';
 import { useServerFeature } from '../../app/store/serverSettings';
 import { setShortcutsOpen, showSnack } from '../../app/store/ui';
@@ -92,6 +94,16 @@ export function SettingsScreen() {
   useRecordsRevision();
   const binned = app.binCount?.() ?? null;
   const adminId = useId();
+  const accountId = useId();
+  const account = useSettingsStore(selectAccount);
+  const adminShown = useAdminShown();
+  const accountLine = !server
+    ? t('No account: everything stays in this browser')
+    : !account
+      ? t('Connected with the server key')
+      : account.serverKey
+        ? t('Connected with the server key')
+        : `@${account.username} · ${ROLE_NAMES[account.role]} · ${hostOf(server.url)}`;
   const keysId = useId();
   // `#language`, `#import` from a search; `#colors` (the look's, from before its page) goes on there.
   useSectionLanding(null);
@@ -182,19 +194,35 @@ export function SettingsScreen() {
 
       {placed('last')}
 
-      {/* Last, the server's: its one row names it, no section title over it saying the same. */}
-      <Section labelledBy={adminId}>
-        <button type="button" className={styles.row} onClick={() => navigate(paths.admin)}>
-          <Icon name={ADMIN_GLYPH} size={24} />
+      {/* The person signed in: their account, password and devices, on a page of its own. */}
+      <Section labelledBy={accountId}>
+        <button type="button" className={styles.row} onClick={() => navigate(paths.account)}>
+          <Icon name="person" size={24} />
           <span className={styles.rowText}>
-            <span id={adminId} className="t-body">
-              {t('Administration')}
+            <span id={accountId} className="t-body">
+              {account ? account.name : t('Account')}
             </span>
-            {server ? <span className="t-meta">{hostOf(server.url)}</span> : null}
+            <span className="t-meta">{accountLine}</span>
           </span>
           <Icon name="chevronRight" size={20} />
         </button>
       </Section>
+
+      {/* Last, the server's: its one row names it, no section title over it saying the same. Its admins only, once the server has people. */}
+      {adminShown ? (
+        <Section labelledBy={adminId}>
+          <button type="button" className={styles.row} onClick={() => navigate(paths.admin)}>
+            <Icon name={ADMIN_GLYPH} size={24} />
+            <span className={styles.rowText}>
+              <span id={adminId} className="t-body">
+                {t('Administration')}
+              </span>
+              {server ? <span className="t-meta">{hostOf(server.url)}</span> : null}
+            </span>
+            <Icon name="chevronRight" size={20} />
+          </button>
+        </Section>
+      ) : null}
 
       <Confirm
         open={confirmTrash}

@@ -27,15 +27,18 @@ import {
   type EraseProgress,
 } from '@unlease/core/services/erase';
 import { connectFailureField, setupFieldHelp } from '@unlease/core/services/setup';
+import { accountProblem } from '@unlease/core/services/accounts';
 import type { AdminStatus } from '@unlease/core/sync/admin';
 import type { GlyphName } from '@unlease/design/glyphs';
 
 import { useMinute } from '../../app/hooks/useMinute';
 import { useRecordsRevision } from '../../app/store/records';
 import { selectServerSettings, useServerSettingsStore } from '../../app/store/serverSettings';
-import { selectServer, useSettingsStore, type ServerConfig } from '../../app/store/settings';
+import { selectServer, useAdminShown, useSettingsStore, type ServerConfig } from '../../app/store/settings';
 import { showSnack } from '../../app/store/ui';
 import { flushNow, requestSync } from '../../app/sync/loop';
+import { checkPassword } from '../../app/accounts';
+import { resetsByAccount } from '../../app/lock';
 import { checkServer, fetchAdminStatus, startBackup, SyncError } from '../../app/sync/transport';
 import { theApp } from '../../modules';
 import { Button } from '../components/Button';
@@ -83,6 +86,7 @@ export function EraseScreen() {
   const server = useSettingsStore(selectServer);
   const settings = useServerSettingsStore(selectServerSettings);
   const admin = useAdmin(server);
+  const adminShown = useAdminShown();
   const now = useMinute();
   // The parts' counts, read again at every write (a sync may bring more).
   useRecordsRevision();
@@ -94,9 +98,12 @@ export function EraseScreen() {
   const [backup, setBackup] = useState(true);
   const [stage, setStage] = useState<EraseProgress | null>(null);
   const connected = server !== null;
-  const configured = settings?.backup.configured === true;
+  // A backup first is an admin's to run: a member's erase goes without it.
+  const configured = settings?.backup.configured === true && adminShown;
+  // Signed in, the person's own password confirms; a browser holding the server key types the key again.
+  const byAccount = resetsByAccount();
   const total = eraseTotal(parts, chosen);
-  const form = useForm({ token: connected ? eraseTokenProblem(token) : null, word: eraseWordProblem(word) });
+  const form = useForm({ token: connected ? (byAccount ? accountProblem('password', token) : eraseTokenProblem(token)) : null, word: eraseWordProblem(word) });
 
   if (!erase) {
     return (
@@ -128,7 +135,12 @@ export function EraseScreen() {
       if (server) {
         setStage('checking');
         try {
-          await checkServer({ url: server.url, token: token.trim() });
+          if (byAccount) {
+            if (!(await checkPassword(server, token))) {
+              form.fail('token', t('This is not your password'));
+              return false;
+            }
+          } else await checkServer({ url: server.url, token: token.trim() });
         } catch (failure) {
           const message = failure instanceof Error ? t(failure.message) : t('Server unreachable');
           if (failure instanceof SyncError && connectFailureField(failure.kind, failure.status) === 'token') form.fail('token', message);
@@ -200,7 +212,9 @@ export function EraseScreen() {
 
       <Section title={t('Confirm')}>
         <form className={styles.block} onSubmit={form.onSubmit(run)} noValidate>
-          {connected ? (
+          {connected && byAccount ? (
+            <TextField label={t('Your password')} kind="password" value={token} onChange={setToken} field={form.field('token')} help={t('The one you sign in with.')} revealLabels={{ show: t('Show the password'), hide: t('Hide the password') }} />
+          ) : connected ? (
             <TextField
               label={t('Server token')}
               kind="serverToken"

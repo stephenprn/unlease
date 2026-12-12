@@ -54,6 +54,7 @@ import { APPS, isReadyApp, type AppId } from '@unlease/core/apps';
 import { createId } from '@unlease/core/services/ids';
 import { keysBetween } from '@unlease/core/services/fractionalIndex';
 import { parseEnabledApps, PAGES_ASK_DEFAULTS, PAGES_REACH_CHARS, BACKUP_KEEP_MAX, DRIVE_FOLDER_DEFAULT, isBackupRecurrence, isClaudeModel, isColdStorage, isPagesReach, isStorageClass, type BackupSettings, type DriveSettings, type PagesAskSettings, type SeerrSettings, type ImmichSettings, type ServerSettings, type CalendarSettings, parseCalendarPatch } from '@unlease/core/sync/settings';
+import { accountRoute, demoPeopleCount } from './fakeAccounts';
 import { immichRoute } from './fakeImmich';
 import { refreshAsked } from '@unlease/radar/services/schedule';
 import { briefingFields, subjectFromRecord } from '@unlease/radar/sync/entities';
@@ -722,7 +723,7 @@ export class FakeServer {
     const interval = { off: 0, '6h': 6 * HOUR, daily: 24 * HOUR, weekly: 7 * 24 * HOUR }[this.backup.recurrence];
     const lastAt = this.lastRun?.finishedAt ?? null;
     return {
-      server: { version: 'demo', notes, pages, contacts, events, alarms, files, fileBytes: bytes },
+      server: { version: 'demo', notes, pages, contacts, events, alarms, files, fileBytes: bytes, people: demoPeopleCount() },
       backup: {
         running: this.backupRunning,
         last: this.lastRun,
@@ -1241,7 +1242,13 @@ export class FakeServer {
   async handle(url: URL, init: RequestInit | undefined): Promise<Response> {
     const method = (init?.method ?? 'GET').toUpperCase();
     const json = (value: unknown): Response => new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json' } });
-    if (url.pathname === '/api/health') return json({ ok: true, version: 'demo', apiVersion: 1, apps: this.apps, setup: this.setupDone, analysis: this.settings.enabled });
+    if (url.pathname === '/api/health') return json({ ok: true, version: 'demo', apiVersion: 1, apps: this.apps, setup: this.setupDone, analysis: this.settings.enabled, accounts: { claim: false } });
+    if (url.pathname.startsWith('/api/auth/') || url.pathname.startsWith('/api/users')) {
+      await delay(80);
+      const body = method === 'GET' || method === 'DELETE' || !init?.body ? null : (JSON.parse(String(init.body)) as Record<string, unknown>);
+      const answer = accountRoute(url, method, body);
+      if (answer) return answer;
+    }
     if (url.pathname === '/api/settings') {
       if (method === 'PUT') return this.updateSettings(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
       await delay(80);

@@ -51,11 +51,11 @@ import { setupImportLead } from '@unlease/core/services/importFlow';
 import type { ServerSettings } from '@unlease/core/sync/settings';
 
 import { useMinute } from '../../app/hooks/useMinute';
-import { selectServerSettings, setServerHealth, setServerSettings, useServerSettingsStore } from '../../app/store/serverSettings';
+import { selectServerSettings, setServerHealth, setServerSettings, useServerSettingsStore, type Health } from '../../app/store/serverSettings';
 import { normalizeServer, selectAppearance, selectLocale, selectServer, setAppearance, setInterfaceLocale, setOnboarded, setServer, useSettingsStore, type ServerConfig } from '../../app/store/settings';
 import { showError } from '../../app/store/ui';
 import { startSync, stopSync } from '../../app/sync/loop';
-import { checkServer, restoreFile, restoreSnapshot, saveServerSettings, servedByServer, SyncError } from '../../app/sync/transport';
+import { checkServer, reachServer, restoreFile, restoreSnapshot, saveServerSettings, servedByServer, SyncError } from '../../app/sync/transport';
 import { theApp } from '../../modules';
 import { BrandMark } from '../components/BrandMark';
 import { Button } from '../components/Button';
@@ -79,6 +79,7 @@ import { Section, StatusRow, toneColor } from '../features/settings/Section';
 import settingsStyles from '../features/settings/settings.module.css';
 import { useAdmin, useBackups, type Admin } from '../features/settings/useAdmin';
 import { AppMark } from '../navigation/AppBrand';
+import { SignIn } from '../features/accounts/SignIn';
 import styles from './screens.module.css';
 
 interface Place {
@@ -419,19 +420,23 @@ function AppsStep({ server, settings }: { server: ServerConfig; settings: Server
  */
 function Welcome({ initial, onNext }: { initial: ServerConfig | null; onNext: (serverDone: boolean | null) => void }) {
   // The form is a sheet in its own outline, lifted by its wrapper.
-  const { ref: formRef, vars: formVars } = useOutline<HTMLFormElement>('dialog');
+  const { ref: formRef, vars: formVars } = useOutline<HTMLDivElement>('dialog');
   const locale = useSettingsStore(selectLocale);
   const other = locale === 'fr' ? 'en' : 'fr';
   const [url, setUrl] = useState(initial?.url ?? '');
+  // A server from before accounts: its token is typed, as it always was.
   const [token, setToken] = useState(initial?.token ?? '');
-  // This page's own server: its address is known, only the token is left to type.
+  const [legacy, setLegacy] = useState(false);
+  // The address answered: who you are comes next.
+  const [reached, setReached] = useState<{ readonly url: string; readonly health: Health } | null>(null);
+  // This page's own server: its address is known, only who you are is left.
   const [served, setServed] = useState(false);
   const [editAddress, setEditAddress] = useState(false);
   const addressShown = served && !editAddress && url === window.location.origin;
   // A failure says what went wrong under the field it points at (`fail`), and keeps what was typed.
   const form = useForm({
     address: addressShown ? null : connectionProblem('address', url),
-    token: connectionProblem('token', token),
+    token: legacy ? connectionProblem('token', token) : null,
   });
 
   useEffect(() => {
@@ -458,24 +463,45 @@ function Welcome({ initial, onNext }: { initial: ServerConfig | null; onNext: (s
     onNext(null);
   };
 
-  const connect = async (): Promise<boolean> => {
-    const config = normalizeServer({ url, token });
+  const signedIn = (health: Health): void => {
+    // Known at once: the apps it runs, whether its setup is done, whether a link saved before the first sync is read.
+    setServerHealth(health);
+    startSync();
+    onNext(health.setup);
+  };
+
+  const next = async (): Promise<boolean> => {
+    const address = normalizeServer({ url, token: '' }).url;
     try {
-      const health = await checkServer(config);
-      setServer(config);
-      // Known at once: the apps it runs, whether its setup is done, whether a link saved before the first sync is read.
-      setServerHealth(health);
-      startSync();
-      onNext(health.setup);
+      if (legacy) {
+        const config = normalizeServer({ url, token });
+        const health = await checkServer(config);
+        setServer(config);
+        signedIn(health);
+        return true;
+      }
+      const health = await reachServer(address);
+      // A server from before accounts takes its token; one with accounts asks who you are.
+      if (!health.accounts) setLegacy(true);
+      else setReached({ url: address, health });
       return true;
     } catch (failure) {
       const message = failure instanceof Error ? t(failure.message) : t('Server unreachable');
       const field = failure instanceof SyncError ? connectFailureField(failure.kind, failure.status) : 'address';
       if (field === 'address') setEditAddress(true);
-      form.fail(field, failure instanceof SyncError ? connectFailureMessage(failure.kind, message) : message);
+      form.fail(legacy ? field : 'address', failure instanceof SyncError ? connectFailureMessage(failure.kind, message) : message);
       return false;
     }
   };
+
+  const local = (
+    <div className={styles.setupLocal}>
+      <Button kind="text" onClick={later} stretch>
+        {t('Keep everything in this browser')}
+      </Button>
+      <p className="t-meta">{t('You can connect a server later, in the Administration.')}</p>
+    </div>
+  );
 
   return (
     <main className={styles.setup}>
@@ -492,56 +518,72 @@ function Welcome({ initial, onNext }: { initial: ServerConfig | null; onNext: (s
           <h1 className="t-display">{APPS[theApp().id].name}</h1>
           <p className={`${styles.tagline} t-body`}>{setupWelcomeLead(theApp().id)}</p>
         </div>
-        <div className={styles.setupArt}>
-          <Collage scene="welcome" width={264} />
-        </div>
+        {reached ? null : (
+          <div className={styles.setupArt}>
+            <Collage scene="welcome" width={264} />
+          </div>
+        )}
         <OutlineLift lift="raised" className={styles.setupLift}>
-          <form ref={formRef} style={formVars} className={`${styles.setupForm} paper`} onSubmit={form.onSubmit(connect)} noValidate>
-            {addressShown ? (
-              <div className={styles.setupServed}>
-                <Icon name="server" size={22} />
-                <span className={settingsStyles.rowText}>
-                  <span className="t-body-strong">{url.replace(/^https?:\/\//, '')}</span>
-                  <span className="t-meta">{setupFieldHelp('served')}</span>
-                </span>
-                <Button kind="text" small onClick={() => setEditAddress(true)}>
-                  {t('Another address')}
-                </Button>
-                {/* The address a password manager keeps beside the token, when it is not typed. */}
-                <input type="text" name="address" autoComplete="username" value={url} readOnly hidden />
-              </div>
-            ) : (
-              <TextField
-                label={t('Server address')}
-                kind="serverAddress"
-                value={url}
-                onChange={setUrl}
-                field={form.field('address')}
-                help={setupFieldHelp('address')}
-                autoFocus
+          <div ref={formRef} style={formVars} className={`${styles.setupForm} paper`}>
+            {reached ? (
+              <SignIn
+                url={reached.url}
+                onDone={() => signedIn(reached.health)}
+                foot={
+                  <div className={styles.setupLocal}>
+                    <Button kind="text" small icon="server" onClick={() => setReached(null)}>
+                      {t('Another server')}
+                    </Button>
+                  </div>
+                }
               />
+            ) : (
+              <form className={styles.setupFields} onSubmit={form.onSubmit(next)} noValidate>
+                {addressShown ? (
+                  <div className={styles.setupServed}>
+                    <Icon name="server" size={22} />
+                    <span className={settingsStyles.rowText}>
+                      <span className="t-body-strong">{url.replace(/^https?:\/\//, '')}</span>
+                      <span className="t-meta">{setupFieldHelp('served')}</span>
+                    </span>
+                    <Button kind="text" small onClick={() => setEditAddress(true)}>
+                      {t('Another address')}
+                    </Button>
+                  </div>
+                ) : (
+                  <TextField
+                    label={t('Server address')}
+                    kind="serverAddress"
+                    value={url}
+                    onChange={value => {
+                      setUrl(value);
+                      setLegacy(false);
+                    }}
+                    field={form.field('address')}
+                    help={setupFieldHelp('address')}
+                    autoFocus
+                  />
+                )}
+                {legacy ? (
+                  <TextField
+                    label={t('Token')}
+                    kind="serverToken"
+                    value={token}
+                    onChange={setToken}
+                    field={form.field('token')}
+                    autoFocus
+                    help={setupFieldHelp('token')}
+                    revealLabels={{ show: t('Show the token'), hide: t('Hide the token') }}
+                  />
+                ) : null}
+                <FormMessage form={form} />
+                <Button type="submit" icon="server" busy={form.busy} stretch>
+                  {legacy ? t('Connect') : t('Continue')}
+                </Button>
+                {local}
+              </form>
             )}
-            <TextField
-              label={t('Token')}
-              kind="serverToken"
-              value={token}
-              onChange={setToken}
-              field={form.field('token')}
-              autoFocus={addressShown}
-              help={setupFieldHelp('token')}
-              revealLabels={{ show: t('Show the token'), hide: t('Hide the token') }}
-            />
-            <FormMessage form={form} />
-            <Button type="submit" icon="server" busy={form.busy} stretch>
-              {initial ? t('Continue') : t('Connect')}
-            </Button>
-            <div className={styles.setupLocal}>
-              <Button kind="text" onClick={later} stretch>
-                {t('Keep everything in this browser')}
-              </Button>
-              <p className="t-meta">{t('You can connect a server later, in the Administration.')}</p>
-            </div>
-          </form>
+          </div>
         </OutlineLift>
         <p className={`${styles.setupAfter} t-meta`}>
           {t('No server yet?')}{' '}

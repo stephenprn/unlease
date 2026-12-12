@@ -114,6 +114,25 @@ export function writeRows(db: IDBDatabase, rows: readonly StoredRow[], meta: rea
   return finished(tx);
 }
 
+/** Whose records the database holds (`app/accounts.ts`): the person's id, or null for none named yet. */
+export async function readOwner(db: IDBDatabase): Promise<string | null> {
+  const tx = db.transaction('meta', 'readonly');
+  const row = (await request(tx.objectStore('meta').get('owner'))) as { key: string; value: string } | undefined;
+  return row?.value ?? null;
+}
+
+/**
+ * Empties the database (another person's records, files not yet sent and the sync's cursor with
+ * them) and names its new owner, in one transaction: a crash leaves either the old person's whole or nothing.
+ */
+export async function handOver(db: IDBDatabase, owner: string | null, empty: boolean): Promise<void> {
+  const tx = db.transaction(['records', 'meta', 'files'], 'readwrite');
+  if (empty) for (const name of ['records', 'meta', 'files']) tx.objectStore(name).clear();
+  if (owner === null) tx.objectStore('meta').delete('owner');
+  else tx.objectStore('meta').put({ key: 'owner', value: owner });
+  await finished(tx);
+}
+
 export async function saveFile(db: IDBDatabase, file: StoredFile): Promise<void> {
   const tx = db.transaction('files', 'readwrite');
   tx.objectStore('files').put(file);

@@ -20,6 +20,7 @@ import { create } from 'zustand';
 import { DEFAULT_APPEARANCE, parseAppearance, type Appearance } from '@unlease/design/appearance';
 import { isAppId, SUITE_SLUG, type AppId } from '@unlease/core/apps';
 import { isLocale, setLocale, type Locale } from '@unlease/core/i18n';
+import { parseAccount, type AccountView } from '@unlease/core/sync/accounts';
 import { parseServerFeatures, SERVER_FEATURES, type ServerFeature, type ServerFeatures } from '@unlease/core/sync/settings';
 
 import { getDeviceName, getOwnApp } from '../env';
@@ -38,7 +39,14 @@ export const LANGUAGES: readonly { readonly id: Language; readonly name: string 
 export interface ServerConfig {
   /** Origin of the suite's server, e.g. `https://unlease.example.org`. */
   readonly url: string;
+  /**
+   * The bearer token: a session's, from signing in (every web app of this browser shares it), or the
+   * server key a browser connected before accounts still holds. Empty once signed out: the address is
+   * kept and the sign-in screen shows.
+   */
   readonly token: string;
+  /** Who the token signs in, as the server last said; absent until it has (a browser from before accounts). */
+  readonly account?: AccountView;
 }
 
 export interface SettingsState {
@@ -74,6 +82,16 @@ export const selectGrain = (s: SettingsState): boolean => s.grain;
 export const selectAppearance = (s: SettingsState): Appearance => s.appearance;
 export const selectLocale = (s: SettingsState): Locale => s.locale;
 export const selectServerApps = (s: SettingsState): readonly AppId[] | null => (s.server ? s.serverApps : null);
+/** The person signed in on this browser; null without a server, before the server said, or signed out. */
+export const selectAccount = (s: SettingsState): AccountView | null => (s.server?.token ? (s.server.account ?? null) : null);
+/**
+ * Whether this browser shows the Administration: without a server (it connects one there), with the
+ * server key (the first account, an admin, before it signs in), or for an admin.
+ */
+export const useAdminShown = (): boolean => useSettingsStore(s => !s.server || !s.server.account || s.server.account.serverKey || s.server.account.role === 'admin');
+
+/** A server whose person signed out (or whose session ended): the sign-in screen shows. */
+export const selectSignedOut = (s: SettingsState): boolean => s.server !== null && s.server.token === '';
 
 /** Whether a server is connected and has said it set up this service (`on`), said it has not or none is connected (`off`), or has not said yet (`unknown`). */
 export type FeatureState = 'on' | 'off' | 'unknown';
@@ -142,6 +160,11 @@ function isServer(value: unknown): value is ServerConfig {
   );
 }
 
+function readServer(value: ServerConfig): ServerConfig {
+  const account = parseAccount((value as { account?: unknown }).account);
+  return { url: value.url, token: value.token, ...(account ? { account } : {}) };
+}
+
 /** The stored languages, known ones only, in their list's order; none left reads as all. */
 function readLanguages(value: unknown): readonly Language[] {
   const stored = Array.isArray(value) ? value : [];
@@ -171,7 +194,7 @@ export function loadSettings(): void {
   useSettingsStore.setState(
     {
       theme: look?.theme ?? suiteLook.theme,
-      server: isServer(stored.server) && stored.server.url ? stored.server : null,
+      server: isServer(stored.server) && stored.server.url ? readServer(stored.server) : null,
       serverApps: readApps(stored.serverApps),
       serverFeatures: parseServerFeatures(stored.serverFeatures),
       onboarded: stored.onboarded === true,
@@ -226,6 +249,8 @@ export function applyLookTo(apps: readonly AppId[]): void {
 }
 
 export const setTheme = (theme: ThemePreference): void => save({ theme });
+/** Back to the first run, without a server (signed out, another server wanted): what this browser holds stays until someone else signs in. */
+export const restartSetup = (): void => save({ onboarded: false, server: null, serverApps: null, serverFeatures: {} });
 export const setOnboarded = (): void => save({ onboarded: true });
 
 /** The apps the server says it runs. */
@@ -265,7 +290,25 @@ export function setLanguage(language: Language, on: boolean): void {
 /** Scheme required, no trailing slash, as the phone stores it. */
 export function normalizeServer(config: ServerConfig): ServerConfig {
   const url = config.url.trim().replace(/\/+$/, '');
-  return { url: /^https?:\/\//i.test(url) ? url : `https://${url}`, token: config.token.trim() };
+  return { url: /^https?:\/\//i.test(url) ? url : `https://${url}`, token: config.token.trim(), ...(config.account ? { account: config.account } : {}) };
+}
+
+/** What the server said of the person signed in (their name, colour or role changed): kept for every web app. */
+export function setAccount(account: AccountView): void {
+  const server = useSettingsStore.getState().server;
+  if (!server || !server.token) return;
+  if (JSON.stringify(server.account) === JSON.stringify(account)) return;
+  save({ server: { ...server, account } });
+}
+
+/**
+ * The token goes, the address stays: the sign-in screen shows. Signed out on purpose, the person goes
+ * too (what this browser holds of them is dropped); a session that ended (`keepPerson`: the server
+ * refused the token) keeps who it was, so the same person signing in again finds their unsent edits.
+ */
+export function forgetSession(keepPerson: boolean): void {
+  const server = useSettingsStore.getState().server;
+  if (server) save({ server: { url: server.url, token: '', ...(keepPerson && server.account ? { account: server.account } : {}) } });
 }
 
 export function setServer(config: ServerConfig | null): void {

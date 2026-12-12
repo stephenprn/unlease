@@ -90,7 +90,8 @@ describe('the first run in Pages', () => {
     render(<SetupScreen />);
     expect(screen.getByRole('heading', { level: 1, name: 'Pages' })).toBeInTheDocument();
     await user.type(screen.getByLabelText('Adresse du serveur'), 'https://unlease.test');
-    await user.type(screen.getByLabelText('Jeton'), 'jeton');
+    await user.click(screen.getByRole('button', { name: 'Continuer' }));
+    await user.type(await screen.findByLabelText('Jeton'), 'jeton');
     await user.click(screen.getByRole('button', { name: 'Se connecter' }));
     await screen.findByRole('heading', { name: 'Vos applications' });
     const pages = await screen.findByRole('checkbox', { name: /^Pages/ });

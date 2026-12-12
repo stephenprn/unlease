@@ -136,7 +136,6 @@ export const FR_WEB_PAGES: Dictionary = {
   'Remove link': 'Retirer le lien',
   'Formatting': 'Mise en forme',
   'Link (Ctrl+K)': 'Lien (Ctrl+K)',
-  'Colour': 'Couleur',
   'Colour and highlight': 'Couleur et surlignage',
   'Embed [state]': 'Intégré',
   'Edit': 'Modifier',

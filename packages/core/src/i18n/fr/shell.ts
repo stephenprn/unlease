@@ -651,4 +651,12 @@ export const FR_SHELL: Dictionary = {
   'Remove icon': 'Retirer l’icône',
   'The emoji list couldn’t load. Paste one.': 'La liste des emoji n’a pas pu se charger. Collez-en un.',
   'Icon': 'Icône',
+  'People': 'Personnes',
+  'person': 'personne',
+  'people': 'personnes',
+  'Add': 'Ajouter',
+  'Name': 'Nom',
+  'Done': 'Terminé',
+  'Colour': 'Couleur',
+  'Change': 'Changer',
 };

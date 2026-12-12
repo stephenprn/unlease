@@ -17,7 +17,7 @@ import { formatClock, formatDay, formatRelative, formatUsd, plural, formatBytes,
 /** The Claude page's introduction, both clients' (every other page has its own, from its section). */
 export const CLAUDE_INFO = tx('Claude, Anthropic’s AI, reads and answers in your apps with your own API key. Your server keeps the key, sends Claude only what each question or link needs, and stops it for the month once your budget is spent.');
 
-export const SHARED_ADMIN_SECTIONS = ['apps', 'server', 'reading', 'backup', 'drive', 'immich'] as const;
+export const SHARED_ADMIN_SECTIONS = ['apps', 'people', 'server', 'reading', 'backup', 'drive', 'immich'] as const;
 export type SharedAdminSection = (typeof SHARED_ADMIN_SECTIONS)[number];
 
 export function isSharedAdminSection(value: unknown): value is SharedAdminSection {
@@ -27,6 +27,7 @@ export function isSharedAdminSection(value: unknown): value is SharedAdminSectio
 /** Their titles; Claude's is its name, the same in every language. */
 export const SHARED_ADMIN_TITLES: Record<SharedAdminSection, string> = localized({
   apps: tx('Apps'),
+  people: tx('People'),
   server: tx('Server'),
   reading: 'Claude',
   backup: tx('Backup to S3'),
@@ -35,7 +36,7 @@ export const SHARED_ADMIN_TITLES: Record<SharedAdminSection, string> = localized
 });
 
 /** The sections that need a connected server to mean anything: without one the home lists them greyed. */
-export const SERVER_ONLY_SECTIONS: readonly SharedAdminSection[] = ['backup', 'drive', 'immich'];
+export const SERVER_ONLY_SECTIONS: readonly SharedAdminSection[] = ['people', 'backup', 'drive', 'immich'];
 
 /** The dot beside a status: fine, under way, failed, or nothing set. */
 export type StatusTone = 'ok' | 'waiting' | 'danger' | 'off';
@@ -68,6 +69,13 @@ export function serverLine(url: string | null, status: AdminStatus | null, unrea
   const host = url.replace(/^https?:\/\//, '').replace(/\/+$/, '');
   if (!status) return unreachable ? { tone: 'danger', title: host, meta: t('The server isn’t answering for now.') } : { tone: 'waiting', title: host, meta: t('Reading the server’s state…') };
   return { tone: 'ok', title: host, meta: serverFacts(status.server) };
+}
+
+/** « Personnes » in one line: how many have an account. */
+export function peopleLine(status: AdminStatus | null): StatusLine | null {
+  if (!status) return null;
+  const count = status.server.people ?? 1;
+  return { tone: 'ok', title: plural(count, 'person', 'people'), meta: '' };
 }
 
 /** « Claude » in one line: its key, model and budget, or that nothing is asked of it. */

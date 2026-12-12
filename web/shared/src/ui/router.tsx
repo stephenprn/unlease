@@ -108,6 +108,7 @@ export function parseRoute(path: string): Route {
   if (clean === `${appHome}/settings/appearance`) return { name: 'settings', page: 'appearance' };
   if (clean === `${appHome}/settings/import`) return { name: 'settings', page: 'import' };
   if (clean === `${appHome}/settings/erase`) return { name: 'settings', page: 'erase' };
+  if (clean === `${appHome}/settings/account`) return { name: 'settings', page: 'account' };
   if (clean === `${appHome}/admin`) return { name: 'admin', section: null };
   if (clean.startsWith(`${appHome}/admin/`)) {
     const admin = /^\/([\w-]+)$/.exec(clean.slice(`${appHome}/admin`.length));
@@ -145,6 +146,10 @@ export const paths = {
   },
   get admin(): string {
     return `${appHome}/admin`;
+  },
+  /** « Compte »: the person signed in on this browser, their password and devices. */
+  get account(): string {
+    return `${appHome}/settings/account`;
   },
 };
 

@@ -158,7 +158,8 @@ describe('the first run offers the import', () => {
     fakeServer({ notes: 0 });
     const { unmount } = render(<SetupScreen />);
     await user.type(screen.getByLabelText('Adresse du serveur'), 'https://unlease.test');
-    await user.type(screen.getByLabelText('Jeton'), 'bon-jeton');
+    await user.click(screen.getByRole('button', { name: 'Continuer' }));
+    await user.type(await screen.findByLabelText('Jeton'), 'bon-jeton');
     await user.click(screen.getByRole('button', { name: 'Se connecter' }));
     await screen.findByRole('heading', { name: 'Vos données' });
     unmount();
@@ -168,7 +169,8 @@ describe('the first run offers the import', () => {
     fakeServer({ notes: 5 });
     render(<SetupScreen />);
     await user.type(screen.getByLabelText('Adresse du serveur'), 'https://unlease.test');
-    await user.type(screen.getByLabelText('Jeton'), 'bon-jeton');
+    await user.click(screen.getByRole('button', { name: 'Continuer' }));
+    await user.type(await screen.findByLabelText('Jeton'), 'bon-jeton');
     await user.click(screen.getByRole('button', { name: 'Se connecter' }));
     await screen.findByRole('heading', { name: 'Apparence' });
     expect(screen.queryByRole('heading', { name: 'Vos données' })).not.toBeInTheDocument();

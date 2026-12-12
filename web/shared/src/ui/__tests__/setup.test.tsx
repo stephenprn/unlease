@@ -18,6 +18,9 @@ const SNAPSHOT = 'carnet-2026-10-25T03-00-00Z.tar.gz';
 
 const json = (value: unknown, status = 200): Response => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });
 
+const CAMILLE = { id: '01a00000-0000-7000-8000-000000000001', username: 'camille', name: 'Camille Martin', color: 'green' };
+const LEA = { id: '01a00000-0000-7000-8000-000000000002', username: 'lea', name: 'Léa Martin', color: 'violet' };
+
 const status = (notes: number): AdminStatus => ({
   server: { version: '0.1.0', notes, pages: 0, contacts: 0, events: 0, files: 0, fileBytes: 0 },
   backup: { running: false, last: null, lastSuccessAt: null, nextAt: null },
@@ -30,8 +33,10 @@ const status = (notes: number): AdminStatus => ({
  * that PUT changes (S3 set daily, as the real one; the apps; the setup done), the status, a
  * snapshot, restores.
  */
-function fakeServer(notes = 0, done = notes > 0) {
+function fakeServer(notes = 0, done = notes > 0, accounts: { claim?: boolean; temporary?: boolean } | null = {}) {
   let backup = NO_S3;
+  let claim = accounts?.claim === true;
+  let me: Record<string, unknown> = { ...CAMILLE, role: 'admin', mustChangePassword: false, serverKey: false };
   let apps: AppId[] = ['notes', 'pages'];
   let setupDone = done;
   const sent: { method: string; path: string; body: unknown }[] = [];
@@ -53,7 +58,26 @@ function fakeServer(notes = 0, done = notes > 0) {
       const method = init?.method ?? 'GET';
       const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : init?.body;
       sent.push({ method, path: `${pathname}${search}`, body });
-      if (pathname === '/api/health') return json({ ok: true, version: '0.1.0', apiVersion: 1, apps, setup: setupDone, analysis: false });
+      if (pathname === '/api/health') return json({ ok: true, version: '0.1.0', apiVersion: 1, apps, setup: setupDone, analysis: false, ...(accounts ? { accounts: { claim } } : {}) });
+      if (accounts && pathname === '/api/auth/profiles') return json({ profiles: claim ? null : [CAMILLE, LEA], claim });
+      if (accounts && pathname === '/api/auth/sessions' && method === 'POST') {
+        const sent = body as { user: string; password: string };
+        if (sent.password !== 'correct horse') return json({ error: 'Wrong name or password' }, 401);
+        const who = sent.user === LEA.username ? LEA : CAMILLE;
+        me = { ...who, role: who === CAMILLE ? 'admin' : 'member', mustChangePassword: accounts.temporary === true, serverKey: false };
+        return json({ token: 'uls_session-token-123456', account: me });
+      }
+      if (accounts && pathname === '/api/auth/claim') {
+        claim = false;
+        const sent = body as { name: string; username: string };
+        me = { id: CAMILLE.id, name: sent.name, username: sent.username, color: 'green', role: 'admin', mustChangePassword: false, serverKey: false };
+        return json({ token: 'uls_session-token-123456', account: me });
+      }
+      if (accounts && pathname === '/api/auth/password' && method === 'PUT') {
+        me = { ...me, mustChangePassword: false };
+        return new Response(null, { status: 204 });
+      }
+      if (accounts && pathname === '/api/auth/me') return json(me);
       if (pathname === '/api/settings' && method === 'PUT') {
         const patch = body as { backup?: Partial<BackupSettings>; apps?: AppId[]; setupDone?: true };
         if (patch.backup) backup = { ...backup, ...patch.backup, configured: true, recurrence: 'daily', secretHint: '…1234' };
@@ -84,11 +108,18 @@ async function toAppearance(user: ReturnType<typeof userEvent.setup>): Promise<v
   }
 }
 
+/** The address, then Camille's face and her password. */
+async function signInAt(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  await user.type(screen.getByLabelText('Adresse du serveur'), 'https://unlease.test');
+  await user.click(screen.getByRole('button', { name: 'Continuer' }));
+  await user.click(await screen.findByRole('radio', { name: 'Camille Martin' }));
+  await user.type(screen.getByLabelText('Mot de passe de Camille Martin'), 'correct horse');
+  await user.click(screen.getByRole('button', { name: 'Se connecter' }));
+}
+
 /** Connected to a new server, past its apps as they come, on "Votre serveur". */
 async function connect(user: ReturnType<typeof userEvent.setup>): Promise<void> {
-  await user.type(screen.getByLabelText('Adresse du serveur'), 'https://unlease.test');
-  await user.type(screen.getByLabelText('Jeton'), 'jeton');
-  await user.click(screen.getByRole('button', { name: 'Se connecter' }));
+  await signInAt(user);
   await screen.findByRole('heading', { name: 'Vos applications' });
   await screen.findByRole('checkbox', { name: /^Carnet/ });
   await user.click(screen.getByRole('button', { name: 'Continuer' }));
@@ -172,9 +203,7 @@ describe('the first run', () => {
     const user = userEvent.setup();
     const server = fakeServer();
     render(<SetupScreen />);
-    await user.type(screen.getByLabelText('Adresse du serveur'), 'https://unlease.test');
-    await user.type(screen.getByLabelText('Jeton'), 'jeton');
-    await user.click(screen.getByRole('button', { name: 'Se connecter' }));
+    await signInAt(user);
     await screen.findByRole('heading', { name: 'Vos applications' });
     const carnet = await screen.findByRole('checkbox', { name: /^Carnet/ });
     const pages = screen.getByRole('checkbox', { name: /^Pages/ });
@@ -214,9 +243,7 @@ describe('the first run', () => {
     const user = userEvent.setup();
     fakeServer(12);
     render(<SetupScreen />);
-    await user.type(screen.getByLabelText('Adresse du serveur'), 'https://unlease.test');
-    await user.type(screen.getByLabelText('Jeton'), 'jeton');
-    await user.click(screen.getByRole('button', { name: 'Se connecter' }));
+    await signInAt(user);
     await screen.findByRole('heading', { name: 'Apparence' });
     await waitFor(() => expect(screen.getByText('Étape 2 sur 2', { exact: false })).toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Commencer' }));
@@ -225,7 +252,7 @@ describe('the first run', () => {
     expect(screen.queryByRole('heading', { name: 'Vos applications' })).not.toBeInTheDocument();
   });
 
-  it('says a refused token under the token, and what to check when nothing answers under the address', async () => {
+  it('says a refused token under the token on a server from before accounts, and what to check when nothing answers under the address', async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       'fetch',
@@ -238,7 +265,9 @@ describe('the first run', () => {
     );
     render(<SetupScreen />);
     await user.type(screen.getByLabelText('Adresse du serveur'), 'https://unlease.test');
-    await user.type(screen.getByLabelText('Jeton'), 'mauvais');
+    await user.click(screen.getByRole('button', { name: 'Continuer' }));
+    // No accounts on that server: its token, as before.
+    await user.type(await screen.findByLabelText('Jeton'), 'mauvais');
     await user.click(screen.getByRole('button', { name: 'Se connecter' }));
     expect(await screen.findByText('Jeton refusé par le serveur')).toBeInTheDocument();
     expect(screen.getByLabelText('Jeton')).toHaveAttribute('aria-invalid', 'true');
@@ -246,28 +275,71 @@ describe('the first run', () => {
 
     await user.clear(screen.getByLabelText('Adresse du serveur'));
     await user.type(screen.getByLabelText('Adresse du serveur'), 'https://nulle-part.test');
-    await user.click(screen.getByRole('button', { name: 'Se connecter' }));
+    await user.click(screen.getByRole('button', { name: 'Continuer' }));
     expect(await screen.findByText('Serveur injoignable : vérifiez l’adresse, et que le serveur est en marche.')).toBeInTheDocument();
     expect(screen.getByLabelText('Adresse du serveur')).toHaveAttribute('aria-invalid', 'true');
-    // What was typed stays.
-    expect(screen.getByLabelText('Jeton')).toHaveValue('mauvais');
   });
 
-  it('says what is missing under each field when « Se connecter » is pressed empty, and sends nothing', async () => {
+  it('says a wrong password under the password, the face kept', async () => {
+    const user = userEvent.setup();
+    fakeServer();
+    render(<SetupScreen />);
+    await user.type(screen.getByLabelText('Adresse du serveur'), 'https://unlease.test');
+    await user.click(screen.getByRole('button', { name: 'Continuer' }));
+    expect(await screen.findByRole('heading', { name: 'Qui êtes-vous ?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Léa Martin' }));
+    await user.type(screen.getByLabelText('Mot de passe de Léa Martin'), 'nope');
+    await user.click(screen.getByRole('button', { name: 'Se connecter' }));
+    expect(await screen.findByText('Nom ou mot de passe incorrect')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Léa Martin' })).toHaveAttribute('aria-checked', 'true');
+    expect(useSettingsStore.getState().server).toBeNull();
+    // Another account: the username typed instead of a face.
+    await user.click(screen.getByRole('button', { name: 'Un autre compte' }));
+    expect(screen.getByLabelText('Nom d’utilisateur')).toBeInTheDocument();
+  });
+
+  it('makes a new server’s first account with the server key', async () => {
+    const user = userEvent.setup();
+    const server = fakeServer(0, false, { claim: true });
+    render(<SetupScreen />);
+    await user.type(screen.getByLabelText('Adresse du serveur'), 'https://unlease.test');
+    await user.click(screen.getByRole('button', { name: 'Continuer' }));
+    expect(await screen.findByRole('heading', { name: 'Le premier compte du serveur' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Votre nom'), 'Élise Durand');
+    // The username follows the name until typed.
+    expect(screen.getByLabelText('Nom d’utilisateur')).toHaveValue('elise.durand');
+    await user.type(screen.getByLabelText('Mot de passe'), 'a long password');
+    await user.type(screen.getByLabelText('Clé du serveur'), 'the-server-key');
+    await user.click(screen.getByRole('button', { name: 'Créer le compte' }));
+    await screen.findByRole('heading', { name: 'Vos applications' });
+    expect(server.sent.find(request => request.path === '/api/auth/claim')?.body).toMatchObject({ serverKey: 'the-server-key', name: 'Élise Durand', username: 'elise.durand', password: 'a long password' });
+    expect(useSettingsStore.getState().server).toMatchObject({ url: 'https://unlease.test', token: 'uls_session-token-123456', account: { username: 'elise.durand', role: 'admin' } });
+  });
+
+  it('replaces a temporary password before going on', async () => {
+    const user = userEvent.setup();
+    const server = fakeServer(12, true, { temporary: true });
+    render(<SetupScreen />);
+    await signInAt(user);
+    expect(await screen.findByRole('heading', { name: 'Choisissez votre mot de passe' })).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Nouveau mot de passe'), 'my own password');
+    await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await screen.findByRole('heading', { name: 'Apparence' });
+    expect(server.sent.find(request => request.path === '/api/auth/password')?.body).toEqual({ next: 'my own password' });
+  });
+
+  it('says what is missing when « Continuer » is pressed empty, and sends nothing', async () => {
     const user = userEvent.setup();
     const server = fakeServer();
     render(<SetupScreen />);
-    await user.click(screen.getByRole('button', { name: 'Se connecter' }));
+    await user.click(screen.getByRole('button', { name: 'Continuer' }));
     const address = screen.getByLabelText('Adresse du serveur');
     expect(address).toHaveAccessibleDescription('Saisissez l’adresse de votre serveur.');
     expect(address).toHaveFocus();
-    expect(screen.getByLabelText('Jeton')).toHaveAccessibleDescription('Saisissez le jeton de votre serveur.');
-    expect(screen.getByRole('status')).toHaveTextContent('2 champs sont à corriger.');
+    expect(screen.getByRole('status')).toHaveTextContent('Un champ est à corriger.');
     expect(server.sent).toEqual([]);
-    // Typed, the address is right again at once; the token still says what it needs.
     await user.type(address, 'https://unlease.test');
     expect(address).not.toHaveAttribute('aria-invalid');
-    expect(screen.getByRole('status')).toHaveTextContent('Un champ est à corriger.');
   });
 
   it('keeps everything in this browser: the appearance, then the app', async () => {
@@ -280,16 +352,24 @@ describe('the first run', () => {
     expect(useSettingsStore.getState()).toMatchObject({ onboarded: true, server: null, appearance: DEFAULT_APPEARANCE });
   });
 
-  it('shows the address when the server serves the page, asking only its token', async () => {
+  it('shows the address when the server serves the page, asking only who you are', async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => (new URL(url, location.origin).pathname === '/api/health' ? json({ ok: true, version: '0.1.0', apiVersion: 1, apps: ['notes', 'pages'], setup: true, analysis: false }) : json({ error: 'not found' }, 404))),
+      vi.fn(async (url: string) => {
+        const path = new URL(url, location.origin).pathname;
+        if (path === '/api/health') return json({ ok: true, version: '0.1.0', apiVersion: 1, apps: ['notes', 'pages'], setup: true, analysis: false, accounts: { claim: false } });
+        if (path === '/api/auth/profiles') return json({ profiles: [CAMILLE], claim: false });
+        return json({ error: 'not found' }, 404);
+      }),
     );
     render(<SetupScreen />);
     expect(await screen.findByText('L’adresse de cette page : c’est votre serveur qui la sert.')).toBeInTheDocument();
     expect(screen.queryByLabelText('Adresse du serveur')).not.toBeInTheDocument();
-    expect(screen.getByText(/La valeur de UNLEASE_TOKEN/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continuer' }));
+    // One face: chosen already, its password asked.
+    expect(await screen.findByLabelText('Mot de passe de Camille Martin')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Un autre serveur' }));
     await user.click(screen.getByRole('button', { name: 'Une autre adresse' }));
     expect(screen.getByLabelText('Adresse du serveur')).toHaveValue(location.origin);
   });

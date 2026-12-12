@@ -134,8 +134,6 @@ export const FR_SHARED: Dictionary = {
   'photo to bring over': 'photo à reprendre',
   'photos to bring over': 'photos à reprendre',
   '{photos} from Google are links: without a connected server, they can’t be brought over.': '{photos} de Google sont des liens : sans serveur relié, elles ne peuvent pas être reprises.',
-  'person': 'personne',
-  'people': 'personnes',
   '{people} · Google adds it at each file import': '{people} · Google l’ajoute à chaque import de fichier',
   '{people} · already exists here': '{people} · existe déjà ici',
   '{people} · new label': '{people} · nouveau libellé',

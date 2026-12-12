@@ -65,7 +65,6 @@ export const FR_WEB_FEATURES: Dictionary = {
   'others waiting': 'autres en attente',
   'Close': 'Fermer',
   'Change collection': 'Changer de collection',
-  'Change': 'Changer',
   'View the collection': 'Voir la collection',
   'View': 'Voir',
   'tracker removed': 'traceur retiré',

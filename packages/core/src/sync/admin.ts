@@ -109,6 +109,8 @@ export interface AdminStatus {
     /** Photos and files the server knows, wherever their bytes are. */
     readonly files: number;
     readonly fileBytes: number;
+    /** The people with an account (absent from a server older than accounts). */
+    readonly people?: number;
   };
   readonly backup: BackupStatus;
   readonly drive: DriveStatus;
@@ -165,7 +167,7 @@ export function parseAdminStatus(body: unknown): AdminStatus | null {
   const drive = isObject(body.drive) ? body.drive : {};
   const restore = isObject(body.restore) ? body.restore : {};
   return {
-    server: { version: words(server.version) ?? '', notes: num(server.notes), pages: num(server.pages), contacts: num(server.contacts), events: num(server.events), files: num(server.files), fileBytes: num(server.fileBytes) },
+    server: { version: words(server.version) ?? '', notes: num(server.notes), pages: num(server.pages), contacts: num(server.contacts), events: num(server.events), files: num(server.files), fileBytes: num(server.fileBytes), ...(typeof server.people === 'number' ? { people: num(server.people) } : {}) },
     backup: { running: backup.running === true, last: parseRun(backup.last), lastSuccessAt: time(backup.lastSuccessAt), nextAt: time(backup.nextAt) },
     drive: {
       running: drive.running === true,

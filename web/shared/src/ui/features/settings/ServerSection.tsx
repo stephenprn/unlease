@@ -76,6 +76,9 @@ export function ServerSection({ address, facts }: { address: RefObject<HTMLInput
             ? t('Syncing…')
             : [lastSyncAt ? t('Synced {when}', { when: formatRelative(lastSyncAt, now) }) : t('Connected'), clock ? t(clock) : ''].filter(Boolean).join(' · ');
 
+  // Signed in with an account: the address goes with the session (another server means signing in there).
+  const signedIn = server?.token ? server.account && !server.account.serverKey : false;
+
   return (
     <>
       <div className={`${styles.status} ${facts ? styles.statusTop : ''}`}>
@@ -85,6 +88,30 @@ export function ServerSection({ address, facts }: { address: RefObject<HTMLInput
           {server && facts ? <p className="t-meta">{facts}</p> : null}
         </div>
       </div>
+      {signedIn ? (
+        <>
+          <div className={styles.row}>
+            <Icon name="person" size={24} />
+            <span className={styles.rowText}>
+              <span className="t-body">{t('Signed in as {name}', { name: server!.account!.name })}</span>
+              <span className="t-meta">{server!.url.replace(/^https?:\/\//, '')}</span>
+            </span>
+          </div>
+          <div className={styles.buttons}>
+            <Button
+              kind="tonal"
+              icon="refresh"
+              onClick={() => {
+                startSync();
+                requestSync();
+              }}
+            >
+              {t('Sync')}
+            </Button>
+          </div>
+        </>
+      ) : null}
+      {signedIn ? null : (
       <form className={styles.block} onSubmit={form.onSubmit(connect)} noValidate>
         <div className={styles.fields}>
           <TextField ref={address} label={t('Address')} kind="serverAddress" value={url} onChange={setUrl} field={form.field('address')} help={setupFieldHelp('address')} />
@@ -116,7 +143,8 @@ export function ServerSection({ address, facts }: { address: RefObject<HTMLInput
           ) : null}
         </div>
       </form>
-      {server ? (
+      )}
+      {server && !signedIn ? (
         <button type="button" className={styles.row} onClick={() => setConfirmDisconnect(true)}>
           <Icon name="cloudOff" size={24} />
           <span className={styles.rowText}>

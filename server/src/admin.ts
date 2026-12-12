@@ -53,7 +53,7 @@ export class Administration {
     const counts = this.options.holdings ? countsOfHoldings(this.options.holdings()) : countsOf(this.options.apps);
     const files = this.options.blobs.totals();
     return {
-      server: { version: this.options.version, notes: counts.notes, pages: counts.pages, contacts: counts.contacts, events: counts.events, alarms: counts.alarms, files: files.count, fileBytes: files.bytes },
+      server: { version: this.options.version, notes: counts.notes, pages: counts.pages, contacts: counts.contacts, events: counts.events, alarms: counts.alarms, files: files.count, fileBytes: files.bytes, ...(this.options.holdings ? { people: this.options.holdings().length } : {}) },
       backup: this.backups.status(),
       drive: this.drive.status(),
       restore: this.restore.status(),

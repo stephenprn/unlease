@@ -1,0 +1,35 @@
+/* A person's tile: initials on their wash, a frame's corner capped at 0.3 of the side; chosen, on the primary's pebble. */
+.slot {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+}
+
+.slot[data-chosen] {
+  --pebble-fill: var(--action-container);
+}
+
+@media (hover: hover) {
+  button:hover > .slot:not([data-chosen]) {
+    --pebble-fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+button:active > .slot:not([data-chosen]) {
+  --pebble-fill: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.tile {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  background: var(--tint, var(--paper-high));
+  color: var(--text, var(--ink));
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  user-select: none;
+  border-radius: min(var(--cut-frame), 30%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+}

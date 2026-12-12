@@ -39,7 +39,7 @@ const REQUEST_TIMEOUT_MS = 45_000;
 /** Claude sorting a few hundred links, or searching the web for promo codes; the server gives up sooner, and Cloudflare at 100 s. */
 export const LONG_TIMEOUT_MS = 100_000;
 
-async function request(url: string, init: RequestInit, signal?: AbortSignal, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
+export async function request(url: string, init: RequestInit, signal?: AbortSignal, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const onAbort = (): void => controller.abort();
@@ -62,7 +62,7 @@ function unreachable(url: string): string {
   return location.protocol === 'https:' && url.startsWith('http://') ? t('An https page can’t reach an http:// address') : t('Server unreachable');
 }
 
-function check(response: Response): void {
+export function check(response: Response): void {
   if (response.status === 401) throw new SyncError('unauthorized', t('Token refused by the server'), 401);
   if (response.status === 429) throw new SyncError('http', t('Too many attempts, try again in a minute'), 429, retryAfter(response));
   if (!response.ok) throw new SyncError('http', t('The server answered {status}', { status: response.status }), response.status, retryAfter(response));
@@ -107,10 +107,10 @@ function parseApps(value: unknown): AppId[] {
 
 /** What `/api/health` says, without a token. */
 export function parseHealth(body: unknown): Health | null {
-  const raw = body as { ok?: unknown; analysis?: unknown; version?: unknown; apps?: unknown; setup?: unknown } | null;
+  const raw = body as { ok?: unknown; analysis?: unknown; version?: unknown; apps?: unknown; setup?: unknown; accounts?: unknown } | null;
   if (!raw || typeof raw !== 'object') return null;
   // An older server names neither: it runs Carnet alone, and was set up.
-  return { ok: raw.ok === true, analysis: raw.analysis === true, version: String(raw.version ?? ''), apps: parseApps(raw.apps), setup: raw.setup !== false };
+  return { ok: raw.ok === true, analysis: raw.analysis === true, version: String(raw.version ?? ''), apps: parseApps(raw.apps), setup: raw.setup !== false, accounts: typeof raw.accounts === 'object' && raw.accounts !== null };
 }
 
 /** True when the app was served by a server of its own (the image serving both): its address is this page's. */
@@ -133,6 +133,19 @@ export async function fetchHealth(config: ServerConfig): Promise<Health | null> 
   } catch {
     return null;
   }
+}
+
+/** "Is this the right address?": its health, before anyone signs in. Throws a `SyncError` saying what went wrong. */
+export async function reachServer(url: string): Promise<Health> {
+  const health = await request(`${url}/api/health`, { method: 'GET' }, undefined, 15_000);
+  check(health);
+  const parsed = parseHealth(
+    await health.json().catch(() => {
+      throw new SyncError('protocol', t('This address doesn’t answer like a {app} server', { app: SUITE_NAME }));
+    }),
+  );
+  if (!parsed) throw new SyncError('protocol', t('This address doesn’t answer like a {app} server', { app: SUITE_NAME }));
+  return parsed;
 }
 
 /** "Is this the right address, and does it accept this token?" for setup and settings. */

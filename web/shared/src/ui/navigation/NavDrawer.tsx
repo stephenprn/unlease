@@ -9,6 +9,7 @@
 import { t } from '@unlease/core/i18n';
 
 import { useAppOff } from '../../app/apps';
+import { useAdminShown } from '../../app/store/settings';
 import { selectDrawerOpen, setDrawerOpen, useUiStore } from '../../app/store/ui';
 import { theApp } from '../../modules';
 import { Layer } from '../components/Layer';
@@ -40,6 +41,7 @@ export function NavList({ route, onNavigate }: NavListProps) {
   const edges = useScrollEdges({ top: true });
   // A page of Réglages the app's own row marks (Agenda's import): one row chosen, never two.
   const settings = route.name === 'settings' && !(Foot && route.page !== null && module.navMarks?.includes(route.page));
+  const adminShown = useAdminShown();
   return (
     <nav className={styles.nav} aria-label={t('Navigation')}>
       <div key={admin ? 'admin' : 'app'} ref={edges} className={styles.navMain}>
@@ -48,7 +50,7 @@ export function NavList({ route, onNavigate }: NavListProps) {
       <div className={styles.navFoot}>
         {Foot ? <Foot route={route} onNavigate={go} /> : null}
         <NavRow to={paths.settings} label={t('Settings')} leading={<NavGlyph name="settings" />} current={settings && route.page === null} within={settings && route.page !== null} onNavigate={go} />
-        <NavRow to={paths.admin} label={t('Administration')} leading={<NavGlyph name={ADMIN_GLYPH} />} current={admin && route.section === null} within={admin && route.section !== null} onNavigate={go} />
+        {adminShown ? <NavRow to={paths.admin} label={t('Administration')} leading={<NavGlyph name={ADMIN_GLYPH} />} current={admin && route.section === null} within={admin && route.section !== null} onNavigate={go} /> : null}
       </div>
     </nav>
   );

@@ -7,7 +7,8 @@
  */
 import { APP_IDS, APPS, type AppId } from '@unlease/core/apps';
 import { t } from '@unlease/core/i18n';
-import { appsLine, backupLine, CLAUDE_INFO, claudeLine, driveLine, immichLine, serverLine, SERVER_ONLY_SECTIONS, SHARED_ADMIN_SECTIONS, SHARED_ADMIN_TITLES, type SharedAdminSection, type StatusLine } from '@unlease/core/services/admin';
+import { PEOPLE_INFO } from '@unlease/core/services/accounts';
+import { appsLine, backupLine, CLAUDE_INFO, claudeLine, driveLine, immichLine, peopleLine, serverLine, SERVER_ONLY_SECTIONS, SHARED_ADMIN_SECTIONS, SHARED_ADMIN_TITLES, type SharedAdminSection, type StatusLine } from '@unlease/core/services/admin';
 import type { AdminStatus } from '@unlease/core/sync/admin';
 import type { ServerSettings } from '@unlease/core/sync/settings';
 import type { GlyphName } from '@unlease/design/glyphs';
@@ -54,13 +55,14 @@ export interface AdminGroup {
   readonly places: readonly AdminPlace[];
 }
 
-const SHARED_GLYPHS: Record<SharedAdminSection, GlyphName> = { apps: 'apps', server: 'server', reading: 'sparkle', backup: 'cloud', drive: 'file', immich: 'image' };
+const SHARED_GLYPHS: Record<SharedAdminSection, GlyphName> = { apps: 'apps', people: 'people', server: 'server', reading: 'sparkle', backup: 'cloud', drive: 'file', immich: 'image' };
 
-const SHARED_INFO: Partial<Record<SharedAdminSection, string>> = { apps: APPS_INFO, server: SERVER_INFO, reading: CLAUDE_INFO, backup: BACKUP_INFO, drive: DRIVE_INFO, immich: IMMICH_INFO };
+const SHARED_INFO: Partial<Record<SharedAdminSection, string>> = { apps: APPS_INFO, people: PEOPLE_INFO, server: SERVER_INFO, reading: CLAUDE_INFO, backup: BACKUP_INFO, drive: DRIVE_INFO, immich: IMMICH_INFO };
 
 const SHARED_LINES: Record<SharedAdminSection, (facts: AdminFacts) => StatusLine | null> = {
   // With a server, nothing is said of its apps or of Claude before its settings are read (never « Aucune clé » while they load).
   apps: ({ url, settings }) => (url && !settings ? null : appsLine(settings)),
+  people: ({ status }) => peopleLine(status),
   server: ({ url, status, unavailable }) => serverLine(url, status, unavailable),
   reading: ({ url, settings }) => (url && !settings ? null : claudeLine(settings?.analysis ?? null)),
   backup: ({ settings, status, now }) => (settings ? backupLine(settings.backup, status?.backup ?? null, now) : null),
