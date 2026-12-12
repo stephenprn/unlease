@@ -176,7 +176,8 @@ export function ListScreen({ route, listId }: { route: Route; listId: string | n
           </>
         ) : null}
       </header>
-      {list ? <QuickAdd listId={list.id} today={false} placeholder={t('Add a task')} /> : null}
+      {list && sharing.share?.role !== 'viewer' ? <QuickAdd listId={list.id} today={false} placeholder={t('Add a task')} /> : null}
+      {sharing.share?.role === 'viewer' ? <p className={`${styles.dayMeta} t-meta`}>{t('{owner} shares this list with you: you can view it.', { owner: sharing.share.owner.name })}</p> : null}
       {view.open.length > 0 ? (
         <RowSheet label={title}>{rowsOf(view.open, today, now, starred ? names : null, children)}</RowSheet>
       ) : narrow && starred ? (

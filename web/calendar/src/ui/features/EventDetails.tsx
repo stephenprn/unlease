@@ -48,6 +48,7 @@ import { PersonChip } from './People';
 import { LinkRow, PlaceButton } from './PlaceAndLink';
 import { RichText } from './RichText';
 import { SharedFaces, useShareAction } from '@shared/ui/features/sharing/ShareDialog';
+import { useShareFor } from '@shared/app/store/shares';
 
 /** A detail led by its glyph, centred on its first line: words', or chips' (`chips`: people, files). */
 export function Detail({ icon, children, label, chips = false }: { icon: GlyphName; children: React.ReactNode; label?: string; chips?: boolean }) {
@@ -243,7 +244,9 @@ function useMoreItems(item: Occurrence): MenuItem[] {
  * On a phone-sized window, where they would take four lines, the first alone is written out: the rest are the peek's menu and its bin at the line's end.
  */
 export function EventActions({ item }: { item: Occurrence }) {
-  const own = isOwn(item.event);
+  // A shared event this person only views is not theirs to change.
+  const viewing = useShareFor({ type: 'calendarEvent', id: item.seriesId })?.role === 'viewer';
+  const own = isOwn(item.event) && !viewing;
   const server = useSettingsStore(selectServer);
   const apps = useSettingsStore(selectServerApps);
   const pages = !!server && (!apps || apps.includes('pages'));

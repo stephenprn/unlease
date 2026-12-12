@@ -3446,3 +3446,9 @@ button.immichEmpty:hover {
   color: var(--ink-faint);
   cursor: text;
 }
+
+/* A page shared with this person to view: said once, above its bar. */
+.viewing {
+  margin: 0 0 8px;
+  color: var(--ink-muted);
+}

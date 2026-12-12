@@ -83,4 +83,5 @@ export const FR_SHARED: Dictionary = {
     'La notification du matin saute un jour déjà planifié ; celle du soir, un jour où rien n’était prévu. Les deux sonnent sur vos téléphones Android. Les tâches restées en plan sont proposées en premier quand vous planifiez le lendemain, reportées au lendemain, ou remises dans leur liste. Une journée pleine est un signal, jamais une limite : Ivy Lee en gardait six.',
   'Each person keeps the list where they like among theirs.': 'Chacun range la liste où il veut parmi les siennes.',
   'Leave the list': 'Quitter la liste',
+  '{owner} shares this list with you: you can view it.': '{owner} vous partage cette liste : vous pouvez la voir.',
 };

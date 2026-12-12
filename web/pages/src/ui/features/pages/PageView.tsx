@@ -593,8 +593,11 @@ export function PageView({ id, menu = true }: { id: string; menu?: boolean }) {
   // Behind the shut lock (its own, or a page's above it): its head shows, its blocks wait.
   const locker = useBlocksStore(s => lockingPage(s.blocks, id));
   const lockOpen = useLockOpen();
+  // Shared with this person as a viewer (itself, or a page above it): read, never written.
+  const share = useShareFor({ type: 'block', id });
+  const viewing = share?.role === 'viewer';
   // The same while the page stays: its blocks are not all drawn again when its title changes.
-  const context = useMemo(() => ({ page: id, readOnly: binned }), [id, binned]);
+  const context = useMemo(() => ({ page: id, readOnly: binned || viewing }), [id, binned, viewing]);
 
   useEffect(() => {
     openEditor(id);
@@ -620,7 +623,7 @@ export function PageView({ id, menu = true }: { id: string; menu?: boolean }) {
 
   if (!page || page.deletedAt !== null || page.kind !== 'page') return null;
   if (locker !== null && !lockOpen) return <ShutPage page={page} own={locker === id} menu={menu} binned={binned} />;
-  const readOnly = binned;
+  const readOnly = binned || viewing;
 
   const selectedIds = (): string[] => {
     const { selected } = editorState();
@@ -695,7 +698,8 @@ export function PageView({ id, menu = true }: { id: string; menu?: boolean }) {
     <PageContext.Provider value={context}>
       <article ref={article} className={styles.page} aria-label={page.text.trim() || t(UNTITLED_PAGE)}>
         {binned ? <BinBanner id={id} /> : null}
-        <PageBar id={id} menu={menu && !readOnly} />
+        {viewing && !binned ? <p className={`${styles.viewing} t-meta`}>{t('{owner} shares this page with you: you can view it.', { owner: share.owner.name })}</p> : null}
+        <PageBar id={id} menu={menu && !binned} />
         <div
           className={styles.editor}
           data-page-editor=""
