@@ -1,0 +1,73 @@
+/* « Partager »: the people it is shared with, each with what they can do; the others to add. */
+.frame {
+  --frame-width: 620px;
+}
+
+.lead {
+  padding: 4px 18px 8px;
+  color: var(--ink-muted);
+}
+
+.lead:global(.t-body) {
+  color: var(--ink);
+}
+
+.people {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 4px 12px;
+}
+
+.person > :global(.t-body) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .person {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+}
+
+/* The quiet way out sits at the foot's start, apart from Cancel and the primary. */
+.stop {
+  margin-inline-end: auto;
+}
+
+/* Who else sees it: small tiles overlapping, each ringed in the paper they lie on. */
+.faces {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.face {
+  margin-inline-start: -6px;
+  font-size: 9px;
+  box-shadow:
+    0 0 0 2px var(--paper),
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.face:first-child {
+  margin-inline-start: 0;
+}
+
+.more {
+  margin-inline-start: 4px;
+  color: var(--ink-muted);
+}

@@ -4,6 +4,8 @@
  */
 import { MAX_PUSH, MAX_PUSH_BYTES, type ServerMark, type SyncRequest, type SyncResponse } from './protocol';
 import type { SyncRecord } from './record';
+import type { RecordRef } from './schema';
+import type { ShareInfo } from './sharing';
 
 export interface SyncStore {
   pendingRecords(limit: number): readonly SyncRecord[];
@@ -27,6 +29,14 @@ export interface SyncStore {
   observeServerTime?(serverTime: number, localTime: number): void;
   /** This device's time, corrected when it knows itself behind: sent with every request. */
   deviceTime?(): number;
+  /** Each share of other people's this device holds, and the server's sequence of it seen (`sharing.ts`). */
+  readShared?(): Readonly<Record<string, number>>;
+  writeShared?(cursors: Readonly<Record<string, number>>): void;
+  /** The version of the shares this device knows, and the shares themselves when they change. */
+  readSharesTag?(): string | null;
+  writeShares?(shares: readonly ShareInfo[], tag: string): void;
+  /** Drop these records without a trace (no tombstone, nothing to send): a share left, something moved out of one, an edit refused. */
+  forget?(refs: readonly RecordRef[]): void;
 }
 
 export interface SyncTransport {
@@ -72,6 +82,8 @@ export async function syncOnce(
     const since = store.readCursor();
     const mark = store.readMark?.() ?? null;
     const epoch = store.readEpoch?.() ?? null;
+    const shared = store.readShared?.();
+    const tag = store.readSharesTag?.() ?? null;
     // Only an exchange with nothing to send may wait: a push must be answered at once.
     const wait = outgoing.length === 0 && round === 0 ? options.waitMs ?? 0 : 0;
     const request: SyncRequest = {
@@ -83,6 +95,8 @@ export async function syncOnce(
       ...(epoch ? { epoch } : {}),
       ...(mark ? { head: mark.head, run: mark.run } : {}),
       ...(store.deviceTime ? { time: store.deviceTime() } : {}),
+      ...(shared ? { shared } : {}),
+      ...(tag ? { sharesTag: tag } : {}),
     };
     const response = await transport.sync(request, options.signal);
     serverTime = response.serverTime;
@@ -93,8 +107,12 @@ export async function syncOnce(
       store.acknowledge(outgoing);
       pushed += outgoing.length;
     }
+    // What leaves this device goes first: a record moved back in the same answer comes again after.
+    if (response.forget && response.forget.length > 0) store.forget?.(response.forget);
     store.applyRemote(response.records);
     pulled += response.records.length;
+    if (store.writeShared && (response.sharedCursors || (shared && Object.keys(shared).length > 0))) store.writeShared(response.sharedCursors ?? {});
+    if (response.shares && response.sharesTag) store.writeShares?.(response.shares, response.sharesTag);
     // Follow the cursor even downwards: a server restored from nothing answers from zero.
     if (response.cursor !== since) store.writeCursor(response.cursor);
     if (response.run && response.head !== undefined && (response.head !== mark?.head || response.run !== mark.run)) store.writeMark?.({ head: response.head, run: response.run });

@@ -81,4 +81,6 @@ export const FR_SHARED: Dictionary = {
   'Give a task a rhythm in its form: ticked, it stays.': 'Donnez un rythme à une tâche dans son formulaire : cochée, elle reste.',
   'The morning’s notification skips a day already planned; the evening’s, a day with nothing planned. Both ring on your Android phones. Tasks left over are offered first when you plan the next day, moved to it, or put back in their lists. A full day is a warning, never a limit: Ivy Lee kept six.':
     'La notification du matin saute un jour déjà planifié ; celle du soir, un jour où rien n’était prévu. Les deux sonnent sur vos téléphones Android. Les tâches restées en plan sont proposées en premier quand vous planifiez le lendemain, reportées au lendemain, ou remises dans leur liste. Une journée pleine est un signal, jamais une limite : Ivy Lee en gardait six.',
+  'Each person keeps the list where they like among theirs.': 'Chacun range la liste où il veut parmi les siennes.',
+  'Leave the list': 'Quitter la liste',
 };

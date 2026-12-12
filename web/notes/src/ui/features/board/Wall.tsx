@@ -26,6 +26,7 @@ import styles from './board.module.css';
 import { CAN_ANIMATE, fadeOut, LEAVE, motionTokens, reducedMotion, settleIn, slide } from './motion';
 import { NoteCard } from './NoteCard';
 import { layoutWall, SECTION_HEIGHT, wallGeometry, type WallGeometry, type WallItem, type WallLayout } from './wallLayout';
+import { selectShares, useSharesStore } from '@shared/app/store/shares';
 
 const BUCKET = 400;
 /** Below this many cards, everything renders: windowing would only add work. */
@@ -81,8 +82,10 @@ function WallComponent({ sections, layout, query, selection, onOpen, onSelect }:
   const library = useLibraryStore();
   // The people a note mentions are drawn by their names: a rename measures the cards again.
   const people = useMentionedPeople();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `people` is read through `noteMentions` by the cards' words.
-  const wall = useMemo(() => layoutWall(sections, library, geometry), [sections, library, geometry, people]);
+  // Who a note is shared with is a face at its card's foot: a share made or ended lays the wall out again.
+  const shares = useSharesStore(selectShares);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `people` and `shares` are read through `noteMentions` and the shares' store by the cards.
+  const wall = useMemo(() => layoutWall(sections, library, geometry), [sections, library, geometry, people, shares]);
   const cardCount = useMemo(() => wall.items.filter(item => item.kind === 'card').length, [wall]);
   const order = useMemo(() => sections.flatMap(section => section.ids), [sections]);
   const windowed = cardCount > WINDOW_FROM;

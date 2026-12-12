@@ -105,10 +105,12 @@ export async function readEverything(db: IDBDatabase): Promise<{ rows: StoredRow
   return { rows, meta: new Map(meta.map(entry => [entry.key, entry.value])) };
 }
 
-export function writeRows(db: IDBDatabase, rows: readonly StoredRow[], meta: readonly (readonly [string, string])[]): Promise<void> {
+export function writeRows(db: IDBDatabase, rows: readonly StoredRow[], meta: readonly (readonly [string, string])[], gone: readonly string[] = []): Promise<void> {
   const tx = db.transaction(['records', 'meta'], 'readwrite');
   const store = tx.objectStore('records');
   for (const row of rows) store.put(row);
+  // Records this browser was told to forget (`forget`): gone without a trace.
+  for (const key of gone) store.delete(key);
   const metaStore = tx.objectStore('meta');
   for (const [key, value] of meta) metaStore.put({ key, value });
   return finished(tx);
@@ -199,16 +201,18 @@ export class Persister {
     }
     if (this.dirty.size === 0 && this.meta.size === 0) return this.chain;
     const rows: StoredRow[] = [];
+    const gone: string[] = [];
     for (const key of this.dirty) {
       const row = this.snapshot(key);
       if (row) rows.push(row);
+      else gone.push(key);
     }
     const meta = [...this.meta.entries()];
     const keys = [...this.dirty];
     this.dirty.clear();
     this.meta.clear();
     this.chain = this.chain
-      .then(() => writeRows(this.db, rows, meta))
+      .then(() => writeRows(this.db, rows, meta, gone))
       .catch(error => {
         // Nothing marked is dropped: the next flush writes these again (newest state, unless newer metadata came since).
         for (const key of keys) this.dirty.add(key);

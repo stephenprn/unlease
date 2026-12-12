@@ -34,4 +34,5 @@ export const FR_SHARED: Dictionary = {
   'This note is protected: it opens in {app} with the password.': 'Cette note est protégée : elle s’ouvre dans {app} avec le mot de passe.',
   'This page is protected: it opens with the password.': 'Cette page est protégée : elle s’ouvre avec le mot de passe.',
   'This page no longer asks for the password': 'Cette page ne demande plus le mot de passe',
+  'Each person keeps the page where they like among their own.': 'Chacun range la page où il veut parmi les siennes.',
 };

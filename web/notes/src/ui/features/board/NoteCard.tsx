@@ -44,6 +44,8 @@ import { CardLines } from '../note/NoteLines';
 import styles from './board.module.css';
 import { useCardGestures } from './gestures';
 import { shapeOf } from './wallLayout';
+import { useSharesStore } from '@shared/app/store/shares';
+import { SharedFaces } from '@shared/ui/features/sharing/ShareDialog';
 
 /** The tick's pebble, the phone's. */
 const TICK_TURN = 2;
@@ -159,7 +161,7 @@ function NoteCardComponent({ id, left, top, width, height, metrics, query, selec
           {note.kind === 'checklist' ? <CardChecklist noteId={id} query={query} /> : null}
           {isLine ? <LineSummary noteId={id} metrics={metrics} /> : null}
         </div>
-        {lines.footer ? <CardFooter labelIds={note.labelIds} contactIds={note.contactIds} /> : null}
+        {lines.footer ? <CardFooter noteId={id} labelIds={note.labelIds} contactIds={note.contactIds} /> : null}
         {/* The hairline edge, and the selection ring, drawn above the photo, so a photo card shows them too. */}
         <OutlineEdge d={d} />
       </div>
@@ -309,10 +311,13 @@ const Thumb = memo(function Thumb({ blobId, size, index }: { blobId: string; siz
 });
 
 /** The labels and the people's faces. */
-const CardFooter = memo(function CardFooter({ labelIds, contactIds }: { labelIds: readonly string[]; contactIds: readonly string[] }) {
+const CardFooter = memo(function CardFooter({ noteId, labelIds, contactIds }: { noteId: string; labelIds: readonly string[]; contactIds: readonly string[] }) {
   const labels = useLibraryStore(useShallow(s => labelIds.map(lid => s.labels[lid]).filter(label => !!label && label.deletedAt === null)));
+  const share = useSharesStore(s => s.shares.find(one => one.root.type === 'note' && one.root.id === noteId) ?? null);
   return (
     <div className={styles.footer}>
+      {/* Who else has it, first: shared is what a glance should catch. */}
+      <SharedFaces share={share} size={20} max={3} />
       {labels.slice(0, 3).map(label => (
         <LabelMark key={label!.id} name={label!.name} color={label!.color} className={styles.footerLabel} />
       ))}

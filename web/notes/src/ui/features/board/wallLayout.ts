@@ -17,6 +17,7 @@ import { linesText, noteCardLines, noteCardParagraphs } from '@unlease/notes/ser
 
 import type { BoardSection } from '../../../app/hooks/useBoard';
 import type { LibraryState } from '../../../app/store/library';
+import { useSharesStore } from '@shared/app/store/shares';
 
 /** A section heading's band ("Épinglées"). */
 export const SECTION_HEIGHT = 40;
@@ -65,6 +66,11 @@ export function wallGeometry(available: number, layout: 'wall' | 'list'): WallGe
   };
 }
 
+/** Whether a note is shared (by this person or with them): its card's foot shows the others' faces. */
+function sharedNote(id: string): boolean {
+  return useSharesStore.getState().shares.some(share => share.root.type === 'note' && share.root.id === id);
+}
+
 /** What decides a card's height, read from the library (the phone's `shapeOf`). */
 export function shapeOf(state: LibraryState, id: string): CardShape | null {
   const note = state.notes[id];
@@ -87,8 +93,8 @@ export function shapeOf(state: LibraryState, id: string): CardShape | null {
     hasCheckedSummary: checks.length > open,
     hasPhoto: note.kind !== 'links' && (state.attachmentsByNote[id]?.length ?? 0) > 0,
     hasThumbs: note.kind === 'links' && links.some(lid => (state.links[lid]?.imageIds.length ?? 0) > 0 && !state.links[lid]?.done),
-    // The people it names are faces at its foot, beside its labels: those this device can name.
-    hasFooter: note.labelIds.length > 0 || peopleNames(note.contactIds).length > 0,
+    // The people it names are faces at its foot, beside its labels: those this device can name; and who it is shared with.
+    hasFooter: note.labelIds.length > 0 || peopleNames(note.contactIds).length > 0 || sharedNote(id),
   };
 }
 

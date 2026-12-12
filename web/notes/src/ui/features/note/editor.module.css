@@ -1245,3 +1245,26 @@
 .redo svg {
   transform: scaleX(-1);
 }
+
+/* Who else has the note: their faces, opening « Partager ». */
+.sharedFaces {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--cut-chip);
+  background: transparent;
+  cursor: pointer;
+}
+
+.sharedFaces:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .sharedFaces:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}

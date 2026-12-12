@@ -12,8 +12,16 @@ import { pebbleTurnOf } from '@unlease/design/pebbles';
 
 import styles from './person.module.css';
 
-function PersonTileComponent({ person, size = 40, chosen = false }: { person: Pick<Person, 'id' | 'name' | 'color'>; size?: number; chosen?: boolean }) {
+function PersonTileComponent({ person, size = 40, chosen = false, bare = false, className }: { person: Pick<Person, 'id' | 'name' | 'color'>; size?: number; chosen?: boolean; bare?: boolean; className?: string }) {
   const letters = initialsOf(person.name);
+  // Bare: the tile alone, without its pebble's room (faces side by side).
+  if (bare) {
+    return (
+      <span className={`${styles.tile} ${className ?? ''}`} data-line={isLineColor(person.color) ? person.color : 'grey'} style={{ width: size, height: size, fontSize: Math.round(size * (letters.length > 1 ? 0.38 : 0.44)) }} aria-hidden="true">
+        {letters}
+      </span>
+    );
+  }
   return (
     <span className={styles.slot} data-chosen={chosen || undefined} data-pebble-under={pebbleTurnOf(person.id)} style={{ width: Math.round(size * 1.6), height: Math.round(size * 1.4) }} aria-hidden="true">
       <span className={styles.tile} data-line={isLineColor(person.color) ? person.color : 'grey'} style={{ width: size, height: size, fontSize: Math.round(size * (letters.length > 1 ? 0.38 : 0.44)) }}>

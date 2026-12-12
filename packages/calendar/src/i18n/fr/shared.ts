@@ -278,4 +278,5 @@ export const FR_SHARED: Dictionary = {
   'Done in {app}': 'Faite dans {app}',
   'A task of {app}': 'Une tâche de {app}',
   'Done [task]': 'Fait',
+  'Each person keeps their own reminders, labels and colour.': 'Chacun garde ses rappels, ses libellés et sa couleur.',
 };

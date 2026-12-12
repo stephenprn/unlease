@@ -36,6 +36,7 @@ import { TaskRow } from '../features/TaskRow';
 import { doneOn } from '@unlease/tasks/services/repeat';
 import { HOME } from '../routes';
 import styles from '../tasks.module.css';
+import { SharedFaces, useShareAction } from '@shared/ui/features/sharing/ShareDialog';
 
 const SORT_NAMES: Readonly<Record<TaskSort, string>> = { mine: tx('My order'), date: tx('Date'), starred: tx('Starred recently'), title: tx('Title') };
 
@@ -97,6 +98,8 @@ export function ListScreen({ route, listId }: { route: Route; listId: string | n
   const names = useMemo(() => new Map(ordered.map(list => [list.id, listTitle(list)])), [ordered]);
   const children = useMemo(() => childrenByParent(all), [all]);
   const list = listId ? ordered.find(each => each.id === listId) : undefined;
+  // A list shared (the groceries, the house): « Partager avec… » in its menu, the others' faces by its title. The default list stays one's own.
+  const sharing = useShareAction(list && list.id !== DEFAULT_LIST_ID ? { type: 'taskList', id: list.id } : null, list ? listTitle(list) : '', t('Each person keeps the list where they like among theirs.'));
   const [showDone, setShowDone] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -129,6 +132,7 @@ export function ListScreen({ route, listId }: { route: Route; listId: string | n
   const items: MenuItem[] = list
     ? [
         { label: t('Rename the list'), icon: 'edit', onSelect: () => setRenaming(true) },
+        ...(sharing.item ? [sharing.item] : []),
         ...TASK_SORTS.map((sort, index) => ({
           label: t('Sort by: {sort}', { sort: t(SORT_NAMES[sort]) }),
           icon: 'sort' as const,
@@ -146,7 +150,7 @@ export function ListScreen({ route, listId }: { route: Route; listId: string | n
             showUndo(t('{tasks} moved to the bin', { tasks: plural(count, 'task') }), undo);
           },
         },
-        ...(list.id !== DEFAULT_LIST_ID ? [{ label: t('Delete the list'), icon: 'trash' as const, danger: true, onSelect: () => setDeleting(true) }] : []),
+        ...(list.id !== DEFAULT_LIST_ID ? [{ label: sharing.share && sharing.share.role !== 'owner' ? t('Leave the list') : t('Delete the list'), icon: 'trash' as const, danger: true, onSelect: () => setDeleting(true) }] : []),
       ]
     : [];
 
@@ -165,8 +169,10 @@ export function ListScreen({ route, listId }: { route: Route; listId: string | n
         )}
         {list ? (
           <>
+            <SharedFaces share={sharing.share} />
             <IconButton ref={anchor} icon="more" label={t('List options')} hasPopup="menu" expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)} />
             <Menu open={menuOpen} anchor={anchor} items={items} onDismiss={() => setMenuOpen(false)} label={t('List options')} />
+            {sharing.dialog}
           </>
         ) : null}
       </header>

@@ -26,6 +26,7 @@ import { flushAll } from './editorStore';
 import { MovePageDialog } from './MovePageDialog';
 import { openNewPage, trashWithUndo } from './PageTree';
 import { VersionHistory } from './VersionHistory';
+import { useShareAction } from '@shared/ui/features/sharing/ShareDialog';
 
 /** The page's address, to paste anywhere. */
 function copyLink(id: string): void {
@@ -83,6 +84,10 @@ export function PageMenu({ id, open, anchor, onDismiss }: { id: string; open: bo
   const lockOpen = useLockOpen();
   const shut = locker !== null && !lockOpen;
   const [choosing, setChoosing] = useState(false);
+  // A page shared with everything under it; where it sits in each person's pages is theirs.
+  const title = useBlocksStore(s => s.blocks[id]?.text ?? '');
+  const sharing = useShareAction({ type: 'block', id }, title.trim() || t('Untitled'), t('Each person keeps the page where they like among their own.'));
+  const member = sharing.share !== null && sharing.share.role !== 'owner' && sharing.share.root.id === id;
   const protect = (): void => {
     flushAll();
     setPageLocked(id, true);
@@ -157,8 +162,10 @@ export function PageMenu({ id, open, anchor, onDismiss }: { id: string; open: bo
         ]
       : []),
     ...lockItems,
+    ...(sharing.item ? [sharing.item] : []),
     {
-      label: t('Move to bin'),
+      // A member's « Corbeille » takes a shared page out of their pages: they leave the share.
+      label: member ? t('Leave') : t('Move to bin'),
       icon: 'trash',
       danger: true,
       separatorBefore: true,
@@ -171,6 +178,7 @@ export function PageMenu({ id, open, anchor, onDismiss }: { id: string; open: bo
   return (
     <>
       <Menu open={open} anchor={anchor} onDismiss={onDismiss} items={items} label={t('Page actions')} />
+      {sharing.dialog}
       <VersionHistory key={historyKey} id={id} open={history && !shut} onDismiss={() => setHistory(false)} />
       <LockPasswordDialog open={choosing} reason={t('Choose the password that will protect this page.')} onClose={() => setChoosing(false)} onSaved={() => setPageLocked(id, true)} />
       <MovePageDialog

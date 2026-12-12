@@ -59,6 +59,8 @@ import { pasteFiles } from './pasting';
 import { atomOffset, selectionOffsets } from './richDom';
 import { showBlock } from './showBlock';
 import { openTarget } from './TargetBlock';
+import { useShareFor } from '@shared/app/store/shares';
+import { SharedFaces } from '@shared/ui/features/sharing/ShareDialog';
 
 const SAVE_DELAY_MS = 350;
 
@@ -196,10 +198,13 @@ function PageBar({ id, menu }: { id: string; menu: boolean }) {
   const asking = usePagesAskStore(s => s.open === id);
   const locked = useBlocksStore(s => lockingPage(s.blocks, id) !== null);
   const open = useLockOpen();
+  // Who else has this page (shared itself, or within a shared page): their faces by its date.
+  const share = useShareFor({ type: 'block', id });
   return (
     <div className={styles.pageBar}>
       <Breadcrumb id={id} />
       <Edited id={id} />
+      <SharedFaces share={share} />
       {menu ? (
         <>
           {locked && open ? <IconButton icon="lock" label={t('Lock')} className={styles.pageAsk} onClick={closeLock} /> : null}

@@ -47,6 +47,7 @@ import { paths } from '../routes';
 import { PersonChip } from './People';
 import { LinkRow, PlaceButton } from './PlaceAndLink';
 import { RichText } from './RichText';
+import { SharedFaces, useShareAction } from '@shared/ui/features/sharing/ShareDialog';
 
 /** A detail led by its glyph, centred on its first line: words', or chips' (`chips`: people, files). */
 export function Detail({ icon, children, label, chips = false }: { icon: GlyphName; children: React.ReactNode; label?: string; chips?: boolean }) {
@@ -251,6 +252,8 @@ export function EventActions({ item }: { item: Occurrence }) {
   const more = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false);
   const items = useMoreItems(item);
+  // An event of one's own, shared: the people invited see it in their Agenda, its reminders and colour their own.
+  const sharing = useShareAction(own ? { type: 'calendarEvent', id: item.seriesId } : null, item.event.title.trim() || t('Untitled'), t('Each person keeps their own reminders, labels and colour.'));
   const remove = (): void => void removeOccurrence(item).then(gone => (gone ? navigate(paths.home) : undefined));
   if (narrow) {
     // The phone's top bar: « Modifier » and the menu (« Dupliquer » or « Copier dans mon agenda », « Supprimer »); the rest under the details (`EventExtras`).
@@ -267,8 +270,9 @@ export function EventActions({ item }: { item: Occurrence }) {
           anchor={more}
           onDismiss={() => setMenu(false)}
           label={t('More actions')}
-          items={[items[0]!, ...(own ? [{ label: t('Delete'), icon: 'trash' as const, danger: true, separatorBefore: true, onSelect: remove }] : [])]}
+          items={[items[0]!, ...(sharing.item ? [sharing.item] : []), ...(own ? [{ label: t('Delete'), icon: 'trash' as const, danger: true, separatorBefore: true, onSelect: remove }] : [])]}
         />
+        {sharing.dialog}
       </>
     );
   }
@@ -293,6 +297,13 @@ export function EventActions({ item }: { item: Occurrence }) {
             {t('Wake me up for this')}
           </Button>
         ) : null}
+        {sharing.item ? (
+          <Button kind="text" icon="people" onClick={sharing.item.onSelect}>
+            {sharing.share ? t('Shared with…') : t('Share with people')}
+          </Button>
+        ) : null}
+        <SharedFaces share={sharing.share} />
+        {sharing.dialog}
       </div>
       {own ? (
         <span className={styles.eventActionsEnd}>

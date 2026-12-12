@@ -4,7 +4,8 @@
  * any face; a person added gets a temporary password, as the server makes one.
  */
 import { createId } from '@unlease/core/services/ids';
-import type { AccountView, Profile, SessionView, UserSummary } from '@unlease/core/sync/accounts';
+import type { AccountView, Person, Profile, SessionView, UserSummary } from '@unlease/core/sync/accounts';
+import { isShareRole, sharesTag, type ShareInfo, type ShareRole } from '@unlease/core/sync/sharing';
 
 const DAY = 86_400_000;
 
@@ -121,3 +122,72 @@ export function accountRoute(url: URL, method: string, body: Record<string, unkn
 
 /** How many people the demo server holds, for the Administration's status. */
 export const demoPeopleCount = (): number => people.length;
+
+// ---- sharing: what Camille shares, and what the household shares with her ----
+
+const personOf = (person: DemoPerson): Person => ({ id: person.id, name: person.name, color: person.color });
+
+interface DemoShare {
+  readonly id: string;
+  readonly root: { readonly type: string; readonly id: string };
+  readonly owner: string;
+  members: { userId: string; role: ShareRole }[];
+}
+
+const shares: DemoShare[] = [];
+
+/** A share as the demo seeds it: `owner` shares `root` with `with` (usernames). */
+export function seedShare(root: { type: string; id: string }, owner: string, members: readonly { readonly username: string; readonly role: ShareRole }[]): void {
+  const from = people.find(one => one.username === owner)!;
+  shares.push({ id: createId(), root, owner: from.id, members: members.map(member => ({ userId: people.find(one => one.username === member.username)!.id, role: member.role })) });
+}
+
+function infoOf(share: DemoShare): ShareInfo | null {
+  const owner = people.find(one => one.id === share.owner);
+  if (!owner) return null;
+  const members = share.members.flatMap(member => {
+    const person = people.find(one => one.id === member.userId);
+    return person ? [{ person: personOf(person), role: member.role }] : [];
+  });
+  const mine = share.members.find(member => member.userId === me.id);
+  return { id: share.id, root: share.root, owner: personOf(owner), members, role: share.owner === me.id ? 'owner' : (mine?.role ?? 'viewer') };
+}
+
+/** The shares the demo's person is in, and their tag, for the sync's answer. */
+export function demoShares(): { readonly shares: ShareInfo[]; readonly tag: string } {
+  const list = shares.filter(share => share.owner === me.id || share.members.some(member => member.userId === me.id)).flatMap(share => infoOf(share) ?? []);
+  return { shares: list, tag: sharesTag(list) };
+}
+
+/** `/api/shares…`, or null when the path is not one. */
+export function shareRoute(url: URL, method: string, body: Record<string, unknown> | null): Response | null {
+  if (!url.pathname.startsWith('/api/shares')) return null;
+  const members = Array.isArray(body?.members) ? (body.members as { userId?: unknown; role?: unknown }[]).flatMap(raw => (typeof raw.userId === 'string' && isShareRole(raw.role) ? [{ userId: raw.userId, role: raw.role }] : [])) : null;
+  if (url.pathname === '/api/shares' && method === 'POST') {
+    if (typeof body?.rootType !== 'string' || typeof body.rootId !== 'string' || !members) return json({ error: 'Invalid request' }, 400);
+    const root = { type: body.rootType, id: body.rootId };
+    let share = shares.find(one => one.owner === me.id && one.root.type === root.type && one.root.id === root.id);
+    if (!share) {
+      share = { id: createId(), root, owner: me.id, members: [] };
+      shares.push(share);
+    }
+    share.members = members;
+    return json(infoOf(share));
+  }
+  const one = /^\/api\/shares\/([^/]+)(\/leave)?$/.exec(url.pathname);
+  const share = one ? shares.find(each => each.id === decodeURIComponent(one[1]!)) : undefined;
+  if (!one || !share) return json({ error: 'No such share' }, 404);
+  if (one[2]) {
+    share.members = share.members.filter(member => member.userId !== me.id);
+    return empty();
+  }
+  if (method === 'DELETE') {
+    shares.splice(shares.indexOf(share), 1);
+    return empty();
+  }
+  if (method === 'PUT' && members) {
+    share.members = members;
+    return json(infoOf(share));
+  }
+  return null;
+}

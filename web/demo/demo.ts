@@ -23,7 +23,7 @@ import { setStorageName } from '@shared/app/env';
 import { addCheck, createNote } from '@notes/app/store/actions';
 
 import { DEMO_SERVER, FakeServer } from './fakeServer';
-import { DEMO_TOKEN, demoAccount } from './fakeAccounts';
+import { DEMO_TOKEN, demoAccount, seedShare } from './fakeAccounts';
 import { writeImported } from '@shared/app/store/records';
 import { buildDemoRecords } from './demoData';
 
@@ -86,6 +86,14 @@ export async function startDemo(mode: string): Promise<() => void> {
   server.push(seed);
   // The holidays the real server fetches from Nager.Date (France's, computed here).
   if (seed.length > 0) server.seedHolidays();
+  // The household shares: Léa's shopping list with Camille, Camille's trip with Léa and Hugo.
+  if (seed.length > 0) {
+    seedShare({ type: 'note', id: 'demo-courses' }, 'lea', [{ username: 'camille', role: 'editor' }]);
+    seedShare({ type: 'block', id: 'demo-page-lisbonne' }, 'camille', [
+      { username: 'lea', role: 'editor' },
+      { username: 'hugo', role: 'viewer' },
+    ]);
+  }
   const network = window.fetch.bind(window);
   window.fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, location.href);

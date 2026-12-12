@@ -29,7 +29,6 @@ export const FR_SHARED: Dictionary = {
   'Nobody in your contacts goes by that name.': 'Personne ne s’appelle ainsi dans vos contacts.',
   '{name}, in {app}': '{name}, dans {app}',
   'People: {names}': 'Personnes : {names}',
-  'Add someone': 'Ajouter une personne',
   'Change the people': 'Modifier les personnes',
   // Forms (both clients): what a field says is wrong, and its examples
   'No link here: paste an address, like https://example.org/page.': 'Aucun lien ici : collez une adresse, comme https://example.org/page.',
@@ -66,4 +65,6 @@ export const FR_SHARED: Dictionary = {
   'Turn off the protected section?': 'Désactiver la section protégée ?',
   'Its notes go back among your others, where anyone holding this device sees them.': 'Ses notes reviennent parmi les autres, sous les yeux de qui tient cet appareil.',
   'Protected note': 'Note protégée',
+  '{owner} shares this note with you: you can view it.': '{owner} vous partage cette note : vous pouvez la voir.',
+  'Each person keeps their own pin, labels, colour and archive.': 'Chacun garde son épingle, ses libellés, sa couleur et ses archives.',
 };

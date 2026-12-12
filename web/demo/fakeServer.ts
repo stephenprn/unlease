@@ -54,7 +54,7 @@ import { APPS, isReadyApp, type AppId } from '@unlease/core/apps';
 import { createId } from '@unlease/core/services/ids';
 import { keysBetween } from '@unlease/core/services/fractionalIndex';
 import { parseEnabledApps, PAGES_ASK_DEFAULTS, PAGES_REACH_CHARS, BACKUP_KEEP_MAX, DRIVE_FOLDER_DEFAULT, isBackupRecurrence, isClaudeModel, isColdStorage, isPagesReach, isStorageClass, type BackupSettings, type DriveSettings, type PagesAskSettings, type SeerrSettings, type ImmichSettings, type ServerSettings, type CalendarSettings, parseCalendarPatch } from '@unlease/core/sync/settings';
-import { accountRoute, demoPeopleCount } from './fakeAccounts';
+import { accountRoute, demoPeopleCount, demoShares, shareRoute } from './fakeAccounts';
 import { immichRoute } from './fakeImmich';
 import { refreshAsked } from '@unlease/radar/services/schedule';
 import { briefingFields, subjectFromRecord } from '@unlease/radar/sync/entities';
@@ -471,7 +471,11 @@ export class FakeServer {
     if (!request) throw new Error('bad request');
     await delay(90, signal);
     if (request.records.length > 0) this.push(request.records);
-    let response = this.pull(request.since, request.types);
+    // The shares, when the browser's version is not the demo's: every record is the demo's own, so no share has a feed of its own.
+    const { shares, tag } = demoShares();
+    const said = tag !== request.sharesTag ? { shares, sharesTag: tag } : {};
+    let response: SyncResponse = { ...this.pull(request.since, request.types), ...said };
+    if (said.shares) return response;
     if (response.records.length === 0 && request.wait) {
       await new Promise<void>((resolve, reject) => {
         const done = (): void => {
@@ -487,7 +491,7 @@ export class FakeServer {
           reject(new DOMException('aborted', 'AbortError'));
         });
       });
-      response = this.pull(request.since, request.types);
+      response = { ...this.pull(request.since, request.types), ...said };
     }
     return response;
   }
@@ -1247,6 +1251,12 @@ export class FakeServer {
       await delay(80);
       const body = method === 'GET' || method === 'DELETE' || !init?.body ? null : (JSON.parse(String(init.body)) as Record<string, unknown>);
       const answer = accountRoute(url, method, body);
+      if (answer) return answer;
+    }
+    if (url.pathname.startsWith('/api/shares')) {
+      await delay(120);
+      const body = method === 'GET' || method === 'DELETE' || !init?.body ? null : (JSON.parse(String(init.body)) as Record<string, unknown>);
+      const answer = shareRoute(url, method, body);
       if (answer) return answer;
     }
     if (url.pathname === '/api/settings') {

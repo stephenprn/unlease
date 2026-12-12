@@ -34,9 +34,11 @@ import { sameClocks } from '@unlease/core/sync/engine';
 import { createClock, hlcNode, observe, randomNodeId, tick, type ClockState } from '@unlease/core/sync/hlc';
 import { adoptReplacedClocks, mergeRecord, writeFields, type Fields, type SyncRecord } from '@unlease/core/sync/record';
 import type { ServerMark } from '@unlease/core/sync/protocol';
-import { fitField, isRecordType, schemaFingerprint } from '@unlease/core/sync/schema';
+import { fitField, isRecordType, schemaFingerprint, type RecordRef } from '@unlease/core/sync/schema';
+import { parseSharedCursors, parseShares, type ShareInfo } from '@unlease/core/sync/sharing';
 
 import { baseOf, Persister, readEverything, recordOf, rowFor, type StoredRow } from '../db/database';
+import { setShares } from './shares';
 import { setSyncState, useSyncStore } from './syncStatus';
 
 /**
@@ -174,6 +176,8 @@ interface TabMessage {
   readonly acked: readonly SyncRecord[];
   /** Bases of the sender's typed text for the records it wrote (absent from older tabs). */
   readonly bases?: readonly SyncRecord[];
+  /** Keys the sender was told to forget (`forgetRecords`). */
+  readonly forgotten?: readonly string[];
 }
 
 function broadcast(message: TabMessage): void {
@@ -187,6 +191,15 @@ function broadcast(message: TabMessage): void {
 
 function receive(message: TabMessage, now: number = Date.now()): void {
   if (!clock) return;
+  if (message.forgotten && message.forgotten.length > 0) {
+    forgetRecords(
+      message.forgotten.map(key => {
+        const at = key.indexOf(':');
+        return { type: key.slice(0, at), id: key.slice(at + 1) };
+      }),
+      false,
+    );
+  }
   const changed: SyncRecord[] = [];
   for (const record of message.records) {
     for (const value of Object.values(record.clocks)) observe(clock, value, now + clockOffset);
@@ -266,6 +279,9 @@ export interface LoadOptions {
 }
 
 function clearMemory(): void {
+  shared = {};
+  sharesTag = null;
+  setShares([]);
   records.clear();
   pending.clear();
   bases.clear();
@@ -310,6 +326,9 @@ export async function loadLibrary({ db, name, now = Date.now() }: LoadOptions): 
   clockOffset = Number(stored.meta.get('clockOffset') ?? '0') || 0;
   epoch = stored.meta.get('epoch') ?? null;
   lastSync = Number(stored.meta.get('lastSyncAt') ?? '0') || null;
+  shared = parseShared(stored.meta.get('shared') ?? null);
+  sharesTag = stored.meta.get('sharesTag') ?? null;
+  setShares(parseShares(safeJson(stored.meta.get('shares') ?? null)) ?? []);
 
   const all: SyncRecord[] = [];
   for (const row of stored.rows) {
@@ -548,6 +567,66 @@ export function writeCursor(next: number): void {
   persister?.setMeta('cursor', String(next));
 }
 
+// ── shares (`core/sync/sharing.ts`) ─────────────────────────────────────────
+
+/** Each share of other people's this browser holds: the server's sequence of it seen. */
+let shared: Record<string, number> = {};
+/** The version of the shares this browser knows. */
+let sharesTag: string | null = null;
+
+function safeJson(value: string | null): unknown {
+  try {
+    return value ? JSON.parse(value) : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseShared(value: string | null): Record<string, number> {
+  return parseSharedCursors(safeJson(value)) ?? {};
+}
+
+export function readShared(): Readonly<Record<string, number>> {
+  return shared;
+}
+
+export function writeShared(next: Readonly<Record<string, number>>): void {
+  shared = { ...next };
+  persister?.setMeta('shared', JSON.stringify(shared));
+}
+
+export function readSharesTag(): string | null {
+  return sharesTag;
+}
+
+export function writeShares(next: readonly ShareInfo[], tag: string): void {
+  sharesTag = tag;
+  setShares(next);
+  persister?.setMeta('shares', JSON.stringify(next));
+  persister?.setMeta('sharesTag', tag);
+}
+
+/**
+ * Drops records without a trace (no tombstone, nothing to send): a share this person left or lost,
+ * something moved out of one, an edit the server refused. Every app's view is drawn again.
+ */
+export function forgetRecords(refs: readonly RecordRef[], tell = true): void {
+  const gone: string[] = [];
+  for (const ref of refs) {
+    const key = keyOf(ref.type, ref.id);
+    if (!records.has(key)) continue;
+    records.delete(key);
+    pending.delete(key);
+    bases.delete(key);
+    persist(key);
+    gone.push(key);
+  }
+  if (gone.length === 0) return;
+  project([...records.values()], true);
+  notifyPending();
+  if (tell) broadcast({ records: [], pending: [], acked: [], forgotten: gone });
+}
+
 /** The types the next pull names, sorted. */
 export function readSyncedTypes(): readonly string[] | null {
   return syncedTypes;
@@ -568,8 +647,11 @@ export function pullTypes(types: readonly string[]): boolean {
   syncedSchema = schema;
   persister?.setMeta('types', next.join(','));
   persister?.setMeta('schema', schema);
-  // A browser of an older build kept a cursor for every type: it pulls again too.
-  if (had || cursor > 0) writeCursor(0);
+  // A browser of an older build kept a cursor for every type: it pulls again too, shares included.
+  if (had || cursor > 0) {
+    writeCursor(0);
+    writeShared({});
+  }
   return true;
 }
 

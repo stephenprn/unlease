@@ -32,6 +32,7 @@ import {
   deviceNode,
   deviceTime,
   flushLibrary,
+  forgetRecords,
   markAllPending,
   mergeRemote,
   observeServerTime,
@@ -42,11 +43,15 @@ import {
   readEpoch,
   readLastSync,
   readMark,
+  readShared,
+  readSharesTag,
   readSyncedTypes,
   writeCursor,
   writeEpoch,
   writeLastSync,
   writeMark,
+  writeShared,
+  writeShares,
 } from '../store/records';
 import { setServerHealth, setServerSettings } from '../store/serverSettings';
 import { forgetSession, selectServer, useSettingsStore, type ServerConfig } from '../store/settings';
@@ -78,6 +83,11 @@ const store: SyncStore = {
   markAllPending: () => markAllPending(),
   observeServerTime: (serverTime, localTime) => observeServerTime(serverTime, localTime),
   deviceTime: () => deviceTime(),
+  readShared: () => readShared(),
+  writeShared: cursors => writeShared(cursors),
+  readSharesTag: () => readSharesTag(),
+  writeShares: (shares, tag) => writeShares(shares, tag),
+  forget: refs => forgetRecords(refs),
 };
 
 export type Uploader = (config: ServerConfig, id: string, blob: Blob, mime: string) => Promise<void>;

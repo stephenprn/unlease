@@ -29,7 +29,6 @@ export const FR_PHONE: Dictionary = {
 
   // A contact
   'Copied': 'Copié',
-  'Share': 'Partager',
   'Remove from favourites': 'Retirer des favoris',
   'Add to favourites': 'Ajouter aux favoris',
   'This contact is in the bin.': 'Ce contact est dans la corbeille.',

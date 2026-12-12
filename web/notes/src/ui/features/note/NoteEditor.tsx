@@ -97,6 +97,10 @@ import { PhotoGrid } from './PhotoGrid';
 import { RichBody, type RichBodyHandle } from './RichBody';
 import { useAutoGrow } from './useAutoGrow';
 import { useKeptCaret } from './useKeptCaret';
+import { INBOX_ID } from '@unlease/notes/models/entities';
+import { useShareFor } from '@shared/app/store/shares';
+import { selectAccount, useSettingsStore } from '@shared/app/store/settings';
+import { ShareDialog, SharedFaces } from '@shared/ui/features/sharing/ShareDialog';
 
 const SAVE_DELAY_MS = 350;
 
@@ -176,6 +180,10 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
   const titleId = useId();
   const [focus] = useState(takeEditorFocus);
   const [picker, setPicker] = useState<Picker>(null);
+  const [sharing, setSharing] = useState(false);
+  // Shared with this person as a viewer: its words are read, not changed; where they keep it is still theirs.
+  const share = useShareFor({ type: 'note', id });
+  const account = useSettingsStore(selectAccount);
   const [dropping, setDropping] = useState(false);
   const [confirmForever, setConfirmForever] = useState(false);
   /** « Transformer en collection » refused: the items that are not links. */
@@ -314,7 +322,10 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
     );
   }
 
-  const editable = note.trashedAt === null;
+  const viewing = share?.role === 'viewer' && note.trashedAt === null;
+  const editable = note.trashedAt === null && !viewing;
+  // What a viewer may still do: colour, label, pin and archive it for themselves, share's dialog, leave.
+  const handled = editable || viewing;
   // A drawing has no lines of text to rule: every paper lies still over its sheet.
   const ruled = note.pattern && isRuledPattern(note.pattern) && note.kind !== 'drawing' ? note.pattern : null;
   const noteLabels = note.labelIds.map(lid => labels[lid]).filter(label => !!label && label.deletedAt === null);
@@ -482,7 +493,12 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
       );
     },
   };
-  const remove: MenuItem = { label: t('Delete'), icon: 'trash', danger: true, shortcut: '#', separatorBefore: true, onSelect: trash };
+  // A member's « Supprimer » takes it out of their apps: they leave the share (the owner's note stays).
+  const member = share !== null && share.role !== 'owner';
+  const remove: MenuItem = { label: member ? t('Leave') : t('Delete'), icon: 'trash', danger: true, shortcut: '#', separatorBefore: true, onSelect: trash };
+  const shareWith: MenuItem = { label: share ? t('Shared with…') : t('Share with people'), icon: 'people', onSelect: () => setSharing(true) };
+  // Shared only from an account (the server's other people), never the seeded « Non classé ».
+  const shareable = account !== null && !account.serverKey && id !== INBOX_ID;
   // Into the protected section while it is on, or back among the others from it: the note leaves the place it was opened on.
   const locked = isLockedNote(note);
   const protect: MenuItem = {
@@ -508,7 +524,14 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
   // The phone's order everywhere (its « Partager », « Dupliquer », « Transformer en collection », « Supprimer »); a drawing has no
   // words to copy. On a phone-sized window the checkboxes are added with the rest, under "Ajouter"; wider, where nothing else adds
   // them, they come before « Supprimer ».
-  const menuItems: MenuItem[] = [...(note.kind === 'drawing' ? [duplicate] : narrow ? [canShare ? shareText : copyText, duplicate, toCollection] : [copyText, duplicate, checkboxes, toCollection]), ...(tasksRuns && note.kind !== 'links' ? [toTasks] : []), ...(protects ? [protect] : []), remove];
+  const menuItems: MenuItem[] = viewing
+    ? [...(shareable ? [shareWith] : []), remove]
+    : [...(shareable ? [shareWith] : []), ...(note.kind === 'drawing' ? [duplicate] : narrow ? [canShare ? shareText : copyText, duplicate, toCollection] : [copyText, duplicate, checkboxes, toCollection]), ...(tasksRuns && note.kind !== 'links' ? [toTasks] : []), ...(protects ? [protect] : []), remove];
+  const sharedFaces = share ? (
+    <button type="button" className={styles.sharedFaces} onClick={() => setSharing(true)} aria-label={share.role === 'owner' ? t('Shared with…') : t('Shared by {owner}', { owner: share.owner.name })}>
+      <SharedFaces share={share} />
+    </button>
+  ) : null;
 
   const pin = (
     <IconButton
@@ -586,7 +609,8 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
             <div className={styles.topBar}>
               <IconButton icon="back" label={t('Back')} onClick={close} />
               <span className={styles.barSpace} />
-              {editable ? (
+              {sharedFaces}
+              {handled ? (
                 <>
                   {pin}
                   {archiveButton}
@@ -596,10 +620,12 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
           ) : null}
           {!editable ? (
               <div className={styles.banner}>
-                <p className={`${styles.bannerText} t-meta`}>{t('A note in the bin can’t be edited.')}</p>
-                <Button kind="tonal" small icon="restore" onClick={() => restoreNotes([id])}>
-                  {t('Restore')}
-                </Button>
+                <p className={`${styles.bannerText} t-meta`}>{viewing ? t('{owner} shares this note with you: you can view it.', { owner: share!.owner.name }) : t('A note in the bin can’t be edited.')}</p>
+                {viewing ? null : (
+                  <Button kind="tonal" small icon="restore" onClick={() => restoreNotes([id])}>
+                    {t('Restore')}
+                  </Button>
+                )}
               </div>
             ) : null}
             {/* Covering papers lie still over the whole sheet; ruled ones scroll with the text they rule. */}
@@ -693,19 +719,20 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
                 {/* The date, until something is done to the note: then « Annuler » and « Rétablir » in its place, as on the phone. */}
                 {/* The address the caret stands on takes the middle while it is there: the bar keeps its height and its buttons. */}
                 {caretHref ? <CaretLink href={caretHref} /> : history.started ? <span className={styles.steps}>{steps}</span> : edited}
-                {editable ? moreButton : <span className={styles.barEnd} aria-hidden="true" />}
+                {handled ? moreButton : <span className={styles.barEnd} aria-hidden="true" />}
               </div>
             ) : (
               <div className={styles.toolbar} role="toolbar" aria-label={t('Note actions')}>
-                {editable ? (
+                {handled ? (
                   <>
                     {colorButton}
                     {labelsButton}
-                    {peopleButton}
-                    <IconButton icon="image" label={t('Add an image')} onClick={() => fileInput.current?.click()} />
+                    {editable ? peopleButton : null}
+                    {editable ? <IconButton icon="image" label={t('Add an image')} onClick={() => fileInput.current?.click()} /> : null}
                     {archiveButton}
                     {moreButton}
-                    {history.enabled ? steps : null}
+                    {editable && history.enabled ? steps : null}
+                    {sharedFaces}
                   </>
                 ) : (
                   forever
@@ -760,6 +787,7 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
         {/* On a phone-sized window it is asked for from « Ajouter », whose button anchors it. */}
         <PeoplePicker open={picker === 'people'} anchor={narrow ? addAnchor : peopleAnchor} selected={note.contactIds} onDismiss={() => setPicker(null)} onChange={ids => setPeople('note', id, ids)} />
         <Menu open={picker === 'more'} anchor={moreAnchor} onDismiss={() => setPicker(null)} items={menuItems} label={t('More actions')} />
+        <ShareDialog open={sharing} root={{ type: 'note', id }} title={note.title.trim() || t('Untitled note')} personal={t('Each person keeps their own pin, labels, colour and archive.')} onClose={() => setSharing(false)} />
         <Popover open={narrow && picker === 'add'} anchor={addAnchor} onDismiss={() => setPicker(null)} label={t('Add')} width={320}>
           <div className={styles.addSheet}>
             <AddRow

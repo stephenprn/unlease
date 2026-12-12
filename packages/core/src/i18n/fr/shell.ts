@@ -659,4 +659,6 @@ export const FR_SHELL: Dictionary = {
   'Done': 'Terminé',
   'Colour': 'Couleur',
   'Change': 'Changer',
+  'Share': 'Partager',
+  'Add someone': 'Ajouter une personne',
 };
