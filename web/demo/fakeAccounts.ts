@@ -33,7 +33,7 @@ const people: DemoPerson[] = [
 let showProfiles = true;
 let me = people[0]!;
 
-const accountOf = (person: DemoPerson): AccountView => ({ id: person.id, username: person.username, name: person.name, color: person.color, role: person.role, mustChangePassword: false, serverKey: false });
+const accountOf = (person: DemoPerson): AccountView => ({ id: person.id, username: person.username, name: person.name, color: person.color, role: person.role, mustChangePassword: false, serverKey: false, founding: person.founding });
 const summaryOf = (person: DemoPerson): UserSummary => ({ ...person });
 
 /** What the demo browser holds as its server: Camille signed in. */
