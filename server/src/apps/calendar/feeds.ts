@@ -180,7 +180,8 @@ export class FeedReader {
     for (const record of feeds) {
       if (record.id === HOLIDAYS_FEED_ID) continue;
       const feed = this.options.records.get('calendarFeed', record.id);
-      if (!feed) continue;
+      // A person's calendar is the platform's to keep (`sharing/calendars.ts`): nothing to read at an address.
+      if (!feed || feed.fields.kind === 'person') continue;
       const deleted = typeof feed.fields.deletedAt === 'number';
       const url = typeof feed.fields.url === 'string' ? feed.fields.url : '';
       if (deleted || this.read.get(record.id)?.url !== url) void this.refresh(record.id);

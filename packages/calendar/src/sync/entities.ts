@@ -4,7 +4,7 @@
  */
 import { editedAt, type Fields, type SyncRecord } from '@unlease/core/sync/record';
 import { isLineColor } from '@unlease/design/colors';
-import { DAY_PATTERN, WALL_PATTERN, type CalendarEvent, type CalendarFeed, type CalendarLabel, type EventFile } from '../models/events';
+import { DAY_PATTERN, WALL_PATTERN, type CalendarEvent, type CalendarFeed, type CalendarLabel, type CalendarShare, type EventFile } from '../models/events';
 // Declares Agenda's record types to the sync before any record is read.
 import './types';
 
@@ -127,7 +127,7 @@ export function feedFromRecord(record: SyncRecord): CalendarFeed {
   const f = record.fields;
   return {
     id: record.id,
-    kind: f.kind === 'holidays' || f.kind === 'caldav' ? f.kind : 'ics',
+    kind: f.kind === 'holidays' || f.kind === 'caldav' || f.kind === 'person' ? f.kind : 'ics',
     name: asString(f.name),
     url: asString(f.url),
     account: asString(f.account),
@@ -136,13 +136,35 @@ export function feedFromRecord(record: SyncRecord): CalendarFeed {
     position: typeof f.position === 'string' && f.position ? f.position : 'a0',
     refreshedAt: asNullableTime(f.refreshedAt),
     error: asString(f.error),
+    // Every calendar but a person's invitation waiting is accepted.
+    accepted: f.accepted !== false,
+    detail: f.detail === 'busy' ? 'busy' : 'details',
     createdAt: asTime(f.createdAt),
     deletedAt: asNullableTime(f.deletedAt),
   };
 }
 
+export function shareFromRecord(record: SyncRecord): CalendarShare {
+  const f = record.fields;
+  return {
+    id: record.id,
+    personId: asString(f.personId),
+    personName: asString(f.personName),
+    personColor: asString(f.personColor) || 'grey',
+    detail: f.detail === 'busy' ? 'busy' : 'details',
+    state: f.state === 'accepted' || f.state === 'declined' ? f.state : 'pending',
+    createdAt: asTime(f.createdAt),
+    deletedAt: asNullableTime(f.deletedAt),
+  };
+}
+
+/** An invitation's fields as its owner writes them: never its `state`, the server's. */
+export function shareFields(share: Pick<CalendarShare, 'personId' | 'personName' | 'personColor' | 'detail' | 'createdAt' | 'deletedAt'>): Fields {
+  return { personId: share.personId, personName: share.personName, personColor: share.personColor, detail: share.detail, createdAt: share.createdAt, deletedAt: share.deletedAt };
+}
+
 /** A calendar's fields to write; `account` only for one read with a login. */
-export function feedFields(feed: Omit<CalendarFeed, 'id' | 'account'> & { readonly account?: string }): Fields {
+export function feedFields(feed: Omit<CalendarFeed, 'id' | 'account' | 'accepted' | 'detail'> & { readonly account?: string }): Fields {
   return {
     kind: feed.kind,
     name: feed.name,

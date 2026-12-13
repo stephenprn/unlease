@@ -95,8 +95,48 @@ export function labelNameTaken(labels: Readonly<Record<string, CalendarLabel>>, 
  * An iCalendar address one subscribes to (`ics`), a calendar read over CalDAV with a login
  * (`caldav`: its password kept by the server alone), or the public holidays.
  */
-export const FEED_KINDS = ['ics', 'caldav', 'holidays'] as const;
+export const FEED_KINDS = ['ics', 'caldav', 'holidays', 'person'] as const;
 export type FeedKind = (typeof FEED_KINDS)[number];
+
+/**
+ * How much of a calendar its owner shares with a person of the server (`calendarShare`): every
+ * detail, or only when they are busy (no title, place or words).
+ */
+export const SHARE_DETAILS = ['details', 'busy'] as const;
+export type ShareDetail = (typeof SHARE_DETAILS)[number];
+
+/** Where an invitation stands, as the server writes it on the owner's `calendarShare`. */
+export const SHARE_STATES = ['pending', 'accepted', 'declined'] as const;
+export type ShareState = (typeof SHARE_STATES)[number];
+
+/** A person's calendar's address, as the server writes it on the calendar it makes for who it is shared with: `person:<their id>`. */
+export const PERSON_FEED_PREFIX = 'person:';
+
+/** Whose calendar a `person` calendar is (their account's id); null for any other calendar. */
+export function personOfFeed(feed: Pick<CalendarFeed, 'kind' | 'url'>): string | null {
+  return feed.kind === 'person' && feed.url.startsWith(PERSON_FEED_PREFIX) ? feed.url.slice(PERSON_FEED_PREFIX.length) || null : null;
+}
+
+/** A calendar someone offers that this person has not accepted yet: shown as an invitation, never among the calendars. */
+export const isInvitation = (feed: Pick<CalendarFeed, 'kind' | 'accepted' | 'deletedAt'>): boolean => feed.kind === 'person' && !feed.accepted && feed.deletedAt === null;
+
+/**
+ * One's calendar shared with a person of the server: made by the owner (an invitation), its `state`
+ * written by the server as the other person accepts or declines; deleted, the other person's copy goes.
+ * Once accepted, the server keeps a calendar of kind `person` in the other person's Agenda, with the
+ * owner's own events (never their subscriptions), read-only there.
+ */
+export interface CalendarShare {
+  readonly id: string;
+  /** Who it is shared with (their account's id), and how they were named when invited. */
+  readonly personId: string;
+  readonly personName: string;
+  readonly personColor: string;
+  readonly detail: ShareDetail;
+  readonly state: ShareState;
+  readonly createdAt: number;
+  readonly deletedAt: number | null;
+}
 
 /** The holidays' calendar: the server makes it (and only it), with this id. */
 export const HOLIDAYS_FEED_ID = 'holidays';
@@ -117,6 +157,10 @@ export interface CalendarFeed {
   readonly refreshedAt: number | null;
   /** Why the last reading failed (French, the server's words); '' when it went well. */
   readonly error: string;
+  /** A `person` calendar: accepted by this person (false: an invitation waiting). True for every other kind. */
+  readonly accepted: boolean;
+  /** A `person` calendar: what its owner shares of it. */
+  readonly detail: ShareDetail;
   readonly createdAt: number;
   readonly deletedAt: number | null;
 }

@@ -70,6 +70,8 @@ export interface AppOptions {
   readonly settings: SettingsStore;
   /** Sharing between people (`sharing/`): every sync goes through it; without it, each person's world alone. */
   readonly sharing?: Sharing;
+  /** Told when a person's account is deleted (calendars shared with them end). */
+  readonly onPersonRemoved?: (userId: string) => void;
   /** How a new Claude key is checked before it is stored. */
   readonly listModels?: ListModels;
   /** How new keys, buckets and drives are tried before they are stored. */
@@ -225,7 +227,7 @@ export function createApp(options: AppOptions): Hono<Env> {
   const web = webApp(config.webDir ?? null, () => settings.enabledApps());
   if (web) app.use('*', web);
 
-  const accountOptions = { accounts, worlds, serverKey: config.token, guard, brake: new LoginBrake(now), clientIp, now, ...(options.sharing ? { sharing: { removePerson: (id: string) => options.sharing!.removePerson(id) } } : {}) };
+  const accountOptions = { accounts, worlds, serverKey: config.token, guard, brake: new LoginBrake(now), clientIp, now, sharing: { removePerson: (id: string) => (options.sharing?.removePerson(id), options.onPersonRemoved?.(id)) } };
   publicAccountRoutes(app, accountOptions);
 
   // A session's token names its person; the server key, the founding account (a device from before

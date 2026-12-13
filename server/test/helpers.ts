@@ -45,6 +45,7 @@ import { AccountStore } from '../src/accounts/store';
 import { READ_TASK } from '../src/apps/notes/analysis/usage';
 import { UsageStore } from '../src/claude/usage';
 import { Worlds } from '../src/worlds/worlds';
+import { CalendarSharing } from '../src/sharing/calendars';
 import { Sharing } from '../src/sharing/service';
 import { ShareStore } from '../src/sharing/store';
 import { FakeS3, FakeSeafile } from './fakes';
@@ -96,6 +97,7 @@ export interface TestServer {
   readonly accounts: AccountStore;
   readonly worlds: Worlds;
   readonly sharing: Sharing;
+  readonly calendars: CalendarSharing;
   readonly time: { value: number };
   readonly now: () => number;
   close(): void;
@@ -167,7 +169,10 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
   const backups = new BackupService({ db, records, blobs, settings, sync, tmpDir, version: 'test', fetcher: s3.fetch, s3RetryDelaysMs: [], drive, apps, holdings: () => worlds.holdings(), now });
   const restore = new RestoreService({ sync, records, blobs, settings, tmpDir, fetcher: s3.fetch, s3RetryDelaysMs: [], drive, now, onFiles: () => drive.kick(), exclusive: work => backups.exclusive(work), accounts, worlds });
   const admin = new Administration({ db, apps, blobs, backups, drive, restore, tmpDir, version: 'test', holdings: () => worlds.holdings(), now });
-  const sharing = new Sharing({ accounts, worlds, store: new ShareStore(db, now), now });
+  const shareStore = new ShareStore(db, now);
+  const sharing = new Sharing({ accounts, worlds, store: shareStore, now });
+  const calendars = new CalendarSharing({ accounts, worlds, shares: shareStore, now, copyDelayMs: 0 });
+  calendars.start();
   const app = createApp({
     config: { token: TOKEN, corsOrigins: options.corsOrigins ?? ['https://carnet.example.fr'], webDir: options.webDir ?? null, trustedProxyHeader: options.trustedProxyHeader ?? null },
     accounts,
@@ -210,6 +215,7 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
     accounts,
     worlds,
     sharing,
+    calendars,
     time,
     now,
     close() {

@@ -42,7 +42,7 @@ const feed = (id: string, extra: Partial<CalendarFeed> = {}): CalendarFeed => ({
   color: 'blue',
   hidden: false,
   position: 'a',
-  refreshedAt: null,
+  refreshedAt: null, accepted: true, detail: 'details',
   error: '',
   createdAt: 0,
   deletedAt: null,

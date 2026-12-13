@@ -21,7 +21,7 @@ import {
   type Check,
 } from '@unlease/core/sync/schema';
 import { isLineColor } from '@unlease/design/colors';
-import { CALENDAR_TEXT_LIMITS, DAY_PATTERN, EVENT_FIELD_DEFAULTS, EVENT_LIMITS, FEED_KINDS, REMINDER_RANGE, WALL_PATTERN } from '../models/events';
+import { CALENDAR_TEXT_LIMITS, DAY_PATTERN, EVENT_FIELD_DEFAULTS, EVENT_LIMITS, FEED_KINDS, REMINDER_RANGE, SHARE_DETAILS, SHARE_STATES, WALL_PATTERN } from '../models/events';
 
 /** A day or a time of day as stored (`2026-11-02`, `2026-11-02T14:30`); '' where none is (an exception's `originalStart` on a series). */
 const when: Check = value => typeof value === 'string' && (DAY_PATTERN.test(value) || WALL_PATTERN.test(value));
@@ -109,10 +109,27 @@ export const CALENDAR_RECORD_TYPES = defineRecordTypes({
       position,
       refreshedAt: nullableTime,
       error: str(EVENT_LIMITS.feedError),
+      /** A person's calendar (`kind: 'person'`): accepted by who it is shared with, and how much of it is shared. */
+      accepted: bool,
+      detail: oneOf(SHARE_DETAILS),
       createdAt: time,
       deletedAt: nullableTime,
     },
-    defaults: { hidden: false, refreshedAt: null, error: '', account: '' },
+    defaults: { hidden: false, refreshedAt: null, error: '', account: '', accepted: true, detail: 'details' },
+  },
+  // One's calendar shared with a person of the server: the owner's invitation, its state the server's.
+  calendarShare: {
+    app: 'calendar',
+    fields: {
+      personId: id,
+      personName: str(200),
+      personColor: str(20),
+      detail: oneOf(SHARE_DETAILS),
+      state: oneOf(SHARE_STATES),
+      createdAt: time,
+      deletedAt: nullableTime,
+    },
+    defaults: { state: 'pending' },
   },
 });
 
