@@ -219,6 +219,27 @@ describe('sharing a note', () => {
   });
 });
 
+describe('the files of what is shared', () => {
+  it('are read by their owner and by who a share puts them in front of, no one else', async () => {
+    const { camille, lea, hugo } = await household();
+    const FILE = '01a00000-0000-7000-8000-0000000000f1';
+    const put = (person: Person) => server.app.request(`/api/files/${FILE}`, { method: 'PUT', headers: { Authorization: `Bearer ${person.token}`, 'Content-Type': 'application/pdf' }, body: Buffer.from('%PDF-1.4 plan') });
+    const get = (person: Person) => server.app.request(`/api/blobs/${FILE}?variant=original`, { headers: { Authorization: `Bearer ${person.token}` } });
+    expect((await put(camille)).status).toBe(200);
+    expect((await get(camille)).status).toBe(200);
+    expect((await get(lea)).status).toBe(404);
+    // Never replaced by someone else sending the same id.
+    expect((await put(lea)).status).toBe(404);
+    await sync(camille, [
+      rec('block', TRIP, { parentId: null, position: 'a0', kind: 'page', text: 'Voyage', trashedAt: null, deletedAt: null, createdAt: T0 }, T0 - 6000, camille.node),
+      rec('block', 'plan', { parentId: TRIP, position: 'a0', kind: 'file', text: '', fileId: FILE, fileName: 'plan.pdf', mime: 'application/pdf', bytes: 13, uploaded: true, trashedAt: null, deletedAt: null, createdAt: T0 }, T0 - 6000, camille.node),
+    ]);
+    await call('POST', '/api/shares', { rootType: 'block', rootId: TRIP, members: [{ userId: lea.id, role: 'viewer' }] }, camille.token);
+    expect((await get(lea)).status).toBe(200);
+    expect((await get(hugo)).status).toBe(404);
+  });
+});
+
 describe('what a share never touches', () => {
   it('leaves each person’s fixed records their own, and refuses to share one', async () => {
     const { camille, lea } = await household();

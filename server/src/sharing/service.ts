@@ -21,6 +21,7 @@ import { parentField, parentOf, shareSpec, type RecordRef } from '@unlease/core/
 import { sharesTag, type ShareInfo, type ShareRole } from '@unlease/core/sync/sharing';
 import type { Hlc } from '@unlease/core/sync/hlc';
 import { personOf, type AccountStore, type UserRow } from '../accounts/store';
+import { filesInUse } from '../apps/hooks';
 import { transaction } from '../db/database';
 import { log } from '../log';
 import { ChangeNotifier } from '../sync/notifier';
@@ -427,6 +428,36 @@ export class Sharing {
     store.putView(one.share.id, user.id, { ...next, seq: one.world.records.nextSeq() });
     // The member's other devices hear of it: they wait on the owner's world.
     one.world.notifier.notify();
+  }
+
+  // ---- the files of what is shared ----
+
+  private readonly files = new Map<string, { readonly seq: number; readonly ids: ReadonlySet<string> }>();
+
+  /**
+   * Whether `user` may read a file of `ownerId`'s: when a share they are both in (as its owner or a
+   * member) holds a record that names it. Each share's files are read once per change of its
+   * owner's world.
+   */
+  canRead(user: UserRow, blobId: string, ownerId: string): boolean {
+    const { store, accounts, worlds } = this.options;
+    for (const share of [...store.owned(user.id), ...store.joined(user.id)]) {
+      const people = [share.owner, ...store.members(share.id).map(member => member.userId)];
+      if (!people.includes(ownerId) || !people.includes(user.id)) continue;
+      const owner = accounts.get(share.owner);
+      if (!owner) continue;
+      const world = worlds.of(owner);
+      const seq = world.records.maxSeq();
+      let known = this.files.get(share.id);
+      if (!known || known.seq !== seq) {
+        const keys = world.records.subtree(share.root.type, share.root.id);
+        known = { seq, ids: filesInUse(world.suite.apps, world.records.sinceAmong(0, keys, Number.MAX_SAFE_INTEGER)) };
+        this.files.set(share.id, known);
+        if (this.files.size > 500) this.files.delete(this.files.keys().next().value!);
+      }
+      if (known.ids.has(blobId)) return true;
+    }
+    return false;
   }
 
   // ---- sharing and unsharing ----

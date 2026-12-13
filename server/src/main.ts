@@ -78,6 +78,8 @@ const worlds = new Worlds(accounts, {
   apps: { claudeEffort: config.claudeEffort, analysisConcurrency: config.analysisConcurrency, placesUrl: config.placesUrl, claude, fetcher },
 });
 const founding = worlds.founding();
+// The files from before accounts are the first account's.
+blobs.reassign(null, founding.userId);
 const { clock } = founding;
 
 // A server from before the first run existed, holding data, was set up; a new one waits for its first run.

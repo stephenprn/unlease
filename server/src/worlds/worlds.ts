@@ -51,6 +51,7 @@ export class Worlds {
     this.opened.delete(from);
     world.userId = to;
     this.opened.set(to, world);
+    this.parts.blobs.reassign(from, to);
   }
 
   /** An opened world, if it is. */

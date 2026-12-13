@@ -56,6 +56,8 @@ interface FileEntry {
   readonly stored: string;
   /** Where the drive held it when the backup was made ('' when it did not). */
   readonly drive: string;
+  /** Whose it was ('' when the backup did not say: the first account's). */
+  readonly owner: string;
 }
 
 function fileEntries(value: unknown): FileEntry[] {
@@ -76,6 +78,7 @@ function fileEntries(value: unknown): FileEntry[] {
         path: typeof entry.path === 'string' ? entry.path : '',
         stored: typeof entry.stored === 'string' && /^fichiers\/[A-Za-z0-9_-]+\.[a-z0-9]+$/.test(entry.stored) ? entry.stored : '',
         drive: typeof entry.drive === 'string' && entry.drive.startsWith('/') && !entry.drive.split('/').includes('..') ? entry.drive : '',
+        owner: isValidId(entry.owner) ? entry.owner : '',
       },
     ];
   });
@@ -282,6 +285,12 @@ export class RestoreService {
           missing += 1;
           log.warn('restore: a file could not be put back', { id: entry.id, error: error instanceof Error ? error.message : String(error) });
         }
+      }
+      // Each file back to its person (those the backup names and this server has); the rest are the first account's.
+      const founding = this.options.accounts?.founding();
+      for (const entry of fileEntries(document.files)) {
+        const owner = entry.owner && this.options.accounts?.get(entry.owner) ? entry.owner : founding?.id;
+        if (owner && this.options.blobs.get(entry.id)) this.options.blobs.assign(entry.id, owner);
       }
       if (files > 0) this.options.onFiles?.();
       return { mode, source: source.name, records: written, files, missingFiles: missing, needDrive, coldFiles };

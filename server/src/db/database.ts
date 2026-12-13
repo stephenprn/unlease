@@ -269,6 +269,11 @@ const MIGRATIONS: readonly string[] = [
   `
   CREATE INDEX share_sent_by_key ON share_sent (user_id, key);
   `,
+  // Whose each photo and file is (who sent it, or whose link it was kept for): read by them, and by
+  // the people a share puts it in front of. Null: from before accounts, the first account's.
+  `
+  ALTER TABLE blobs ADD COLUMN owner TEXT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -110,7 +110,7 @@ const blobJson = (info: BlobInfo) => ({ id: info.id, mime: info.mime, width: inf
 const tooLarge = (c: Context) => c.json({ error: 'body too large' }, 413);
 
 export function createApp(options: AppOptions): Hono<Env> {
-  const { config, accounts, worlds, blobs, settings } = options;
+  const { config, accounts, worlds, settings } = options;
   const checks: SettingsChecks = { ...defaultChecks, ...(options.listModels ? { listModels: options.listModels } : {}), ...options.checks };
   const admin = options.admin;
   const now = options.now ?? Date.now;
@@ -407,7 +407,7 @@ export function createApp(options: AppOptions): Hono<Env> {
     const world = worlds.of(who.user);
     let own = worldApps.get(world);
     if (!own) {
-      own = worldRoutes(world, { blobs, settings: world.settings, admin, ...(options.sharing ? { sharing: options.sharing } : {}) });
+      own = worldRoutes(world, { blobs: world.blobs, settings: world.settings, admin, ...(options.sharing ? { sharing: options.sharing } : {}) });
       worldApps.set(world, own);
     }
     return own.fetch(c.req.raw, { ...c.env, who });
@@ -430,6 +430,14 @@ export function worldRoutes(world: World, platform: { readonly blobs: BlobStore;
     await next();
     c.header('X-Content-Type-Options', 'nosniff');
   });
+
+  /** Whether a file the store holds is another person's (one from before accounts is the first account's). */
+  const foreign = (c: Context<Env>, id: string): boolean => {
+    const who = c.env?.who;
+    if (!who) return false;
+    const owner = blobs.ownerOf(id);
+    return owner === null ? who.user.world !== '' : owner !== who.user.id;
+  };
 
   app.post('/api/sync', bodyLimit({ maxSize: SYNC_LIMIT, onError: tooLarge }), async c => {
     let body: unknown;
@@ -456,6 +464,8 @@ export function worldRoutes(world: World, platform: { readonly blobs: BlobStore;
     const id = c.req.param('id');
     if (!isValidId(id)) return c.json({ error: 'invalid blob id' }, 400);
     const existing = blobs.get(id);
+    // Someone else's file is never replaced, whatever its id.
+    if (existing && foreign(c, id)) return c.json({ error: 'not found' }, 404);
     // Already here; one whose original was lost (a power cut, the drive) is taken again.
     if (existing && (await blobs.holdsKept(id))) return c.json(blobJson(existing));
 
@@ -508,6 +518,7 @@ export function worldRoutes(world: World, platform: { readonly blobs: BlobStore;
     const id = c.req.param('id');
     if (!isValidId(id)) return c.json({ error: 'invalid blob id' }, 400);
     const existing = blobs.get(id);
+    if (existing && foreign(c, id)) return c.json({ error: 'not found' }, 404);
     if (existing && (await blobs.holdsKept(id))) return c.json(blobJson(existing));
     const type = (c.req.header('content-type') ?? '').toLowerCase();
     let data: Buffer;
@@ -542,7 +553,11 @@ export function worldRoutes(world: World, platform: { readonly blobs: BlobStore;
     const id = c.req.param('id');
     const variant = c.req.query('variant') ?? 'display';
     if (variant !== 'display' && variant !== 'original') return c.json({ error: 'variant must be display or original' }, 400);
-    const file = isValidId(id) ? await blobs.open(id, variant) : null;
+    // A person's files are theirs: read by them, and by the people a share puts them in front of.
+    const who = c.env?.who;
+    const owner = isValidId(id) ? blobs.ownerOf(id) : null;
+    const allowed = !who || (owner === null ? who.user.world === '' : owner === who.user.id || (sharing?.canRead(who.user, id, owner) ?? false));
+    const file = isValidId(id) && allowed ? await blobs.open(id, variant) : null;
     if (!file) return c.json({ error: 'not found' }, 404);
     const etag = `"${id}.${file.variant === 'display' ? 'd' : 'o'}.${file.size}"`;
     const headers = {

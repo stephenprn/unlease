@@ -40,6 +40,8 @@ export interface ArchivedFile {
   readonly stored: string;
   /** Where the drive (Seafile) holds its original, in the library; null when it does not. */
   readonly drive: string | null;
+  /** Whose it is (an account's id); absent from archives made before accounts. */
+  readonly owner?: string | null;
 }
 
 /** A person other than the founding account, with their records (the founding account's are the document's own). */
@@ -155,6 +157,7 @@ export async function writeArchive(out: Writable, input: ArchiveInput, open: ((i
     path: `${FILES_DIR}/${paths.get(blob.id) ?? `Autres/${blob.id}.${extensionFor(mimeOf.get(blob.id) ?? blob.mime)}`}`,
     stored: storedKey(blob),
     drive: input.driveOf?.(blob.id) ?? null,
+    ...(blob.owner ? { owner: blob.owner } : {}),
   }));
   const document: BackupDocument = {
     format: BACKUP_FORMAT,

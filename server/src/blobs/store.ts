@@ -28,6 +28,8 @@ export interface BlobInfo {
   readonly displayBytes: number;
   readonly source: BlobSource;
   readonly createdAt: number;
+  /** Whose it is (an account's id); null for one from before accounts. */
+  readonly owner?: string | null;
 }
 
 interface Row {
@@ -40,6 +42,7 @@ interface Row {
   display_bytes: number;
   source: BlobSource;
   created_at: number;
+  owner?: string | null;
 }
 
 const fromRow = (row: Row): BlobInfo => ({
@@ -52,6 +55,7 @@ const fromRow = (row: Row): BlobInfo => ({
   displayBytes: row.display_bytes,
   source: row.source,
   createdAt: row.created_at,
+  owner: row.owner ?? null,
 });
 
 export interface BlobFile {
@@ -101,24 +105,58 @@ export class BlobStore {
   private readonly sums: StatementSync;
   private readonly unusedOf: StatementSync;
   private readonly setUnused: StatementSync;
+  private readonly ownerOfOne: StatementSync;
+  private readonly claimOne: StatementSync;
+  private readonly db: Database;
   private remote: RemoteFiles | null = null;
+  /** Whose the files saved through this store are (`forOwner`): a person's world's own view of it. */
+  private owner: (() => string) | null = null;
 
   constructor(
     db: Database,
     readonly root: string,
     private readonly now: () => number = Date.now,
   ) {
+    this.db = db;
     this.getOne = db.prepare('SELECT * FROM blobs WHERE id = ?');
     this.insert = db.prepare(
-      `INSERT OR IGNORE INTO blobs (id, mime, width, height, bytes, display_mime, display_bytes, source, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO blobs (id, mime, width, height, bytes, display_mime, display_bytes, source, created_at, owner)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
+    this.ownerOfOne = db.prepare('SELECT owner FROM blobs WHERE id = ?');
+    this.claimOne = db.prepare('UPDATE blobs SET owner = ? WHERE id = ? AND owner IS NULL');
     this.deleteOne = db.prepare('DELETE FROM blobs WHERE id = ?');
     this.olderThan = db.prepare('SELECT id FROM blobs WHERE created_at < ?');
     this.every = db.prepare('SELECT * FROM blobs ORDER BY created_at, id');
     this.sums = db.prepare('SELECT COUNT(*) AS count, COALESCE(SUM(bytes), 0) AS bytes FROM blobs');
     this.unusedOf = db.prepare('SELECT unused_since FROM blobs WHERE id = ?');
     this.setUnused = db.prepare('UPDATE blobs SET unused_since = ? WHERE id = ?');
+  }
+
+  /**
+   * The same store as one person's world sees it: what it saves is theirs. Everything else (the
+   * files, the drive, the collector) is shared, so it is this store with an owner.
+   */
+  forOwner(owner: () => string): BlobStore {
+    const view = Object.create(this) as BlobStore;
+    view.owner = owner;
+    return view;
+  }
+
+  /** Whose a file is; null for one from before accounts, or one the store does not hold. */
+  ownerOf(id: string): string | null {
+    return (this.ownerOfOne.get(id) as { owner: string | null } | undefined)?.owner ?? null;
+  }
+
+  /** A file given back to its owner (a restore names them). */
+  assign(id: string, owner: string): void {
+    this.db.prepare('UPDATE blobs SET owner = ? WHERE id = ?').run(owner, id);
+  }
+
+  /** Files from before accounts are the first account's (`from` null), or follow an account that took another id. */
+  reassign(from: string | null, to: string): void {
+    if (from === null) this.db.prepare('UPDATE blobs SET owner = ? WHERE owner IS NULL').run(to);
+    else this.db.prepare('UPDATE blobs SET owner = ? WHERE owner = ?').run(to, from);
   }
 
   /** The drive that holds originals, once one is set. */
@@ -162,7 +200,10 @@ export class BlobStore {
       info.displayBytes,
       info.source,
       this.now(),
+      this.owner?.() ?? null,
     );
+    // Saved again by its owner after a restore that did not know whose it was.
+    if (this.owner) this.claimOne.run(this.owner(), info.id);
     // Two uploads of one id can race; the first row wins and both wrote the same bytes.
     return this.get(info.id)!;
   }

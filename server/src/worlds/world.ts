@@ -61,6 +61,8 @@ export class World {
   readonly housekeeping: Housekeeping;
   /** The settings as this person has them: the server's, and their own (their holidays, days worked, published calendar, Immich). */
   readonly settings: SettingsStore;
+  /** The files, as this person's: what their uploads and their apps save is theirs. */
+  readonly blobs: BlobStore;
   /** The folder its database and daily copies are in. */
   readonly dir: string;
   /** Whether this is the platform's file (the founding account's world). */
@@ -81,7 +83,8 @@ export class World {
     this.notifier = new ChangeNotifier();
     this.sync = new SyncService({ db: this.db, records: this.records, clock: this.clock, notifier: this.notifier, rules: PUSH_RULES, repairs: PUSH_REPAIRS, ...(now ? { now } : {}) });
     this.settings = parts.settings.forPerson(this.db);
-    this.suite = createApps({ ...parts.apps, db: this.db, sync: this.sync, records: this.records, blobs: parts.blobs, settings: this.settings, usage: parts.usage });
+    this.blobs = parts.blobs.forOwner(() => this.userId);
+    this.suite = createApps({ ...parts.apps, db: this.db, sync: this.sync, records: this.records, blobs: this.blobs, settings: this.settings, usage: parts.usage });
     this.runner = new AppRunner(this.suite.apps, this.settings, this.sync);
     this.housekeeping = new Housekeeping({
       db: this.db,
