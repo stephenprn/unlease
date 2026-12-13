@@ -31,7 +31,8 @@ describe('a page’s version history', () => {
     const page = createPage({ title: 'Voyage' });
     const task = insertBlock(page, page, 0, { kind: 'todo', text: 'Passeport' });
     const blocks = snapshotBlocks(page, { fieldsOf: id => getRecord('block', id)?.fields, childrenOf: id => state().blocksByParent[id] ?? [] })!;
-    const at = Date.now() - 60 * 60_000;
+    // An hour ago, but never yesterday: in the day's first hour, the day's first instant.
+    const at = Math.max(Date.now() - 60 * 60_000, new Date().setHours(0, 0, 0, 0));
     const kept: PageVersion = { id: 7, at, pageId: page, blocks };
     updateBlock(page, task, { checked: true });
     vi.mocked(fetchPageVersions).mockResolvedValue({ versions: [{ id: 7, at, blocks: 1, change: { added: 1, removed: 0, changed: 0 } }] });
