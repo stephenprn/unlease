@@ -133,3 +133,50 @@ export function sharesTag(shares: readonly ShareInfo[]): string {
   for (let i = 0; i < text.length; i += 1) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0;
   return hash.toString(36);
 }
+
+/** A local write as an app makes it: a record's fields to set. */
+export interface GuardedChange {
+  readonly type: string;
+  readonly id: string;
+  readonly patch: Readonly<Record<string, unknown>>;
+}
+
+/**
+ * What of a local write this device's person may make, before it is written (both clients' one
+ * door, `writeLocal`): everything on their own records and on what they may edit; on what is shared
+ * with them to view, only what each person keeps their own on the shared record (their pin, labels,
+ * colour) and putting it away (which leaves it), nothing else and nothing under it. `purging` (a bin
+ * emptied, data erased, something deleted for good) never reaches what someone else shared.
+ *
+ * Returns the patch to write (null: none of it), and the share that refused something.
+ */
+export function guardChange(
+  change: GuardedChange,
+  read: (type: string, id: string) => Pick<SyncRecord, 'fields'> | undefined,
+  shares: readonly ShareInfo[],
+  purging = false,
+): { readonly patch: Readonly<Record<string, unknown>> | null; readonly refused: ShareInfo | null } {
+  if (shares.length === 0) return { patch: change.patch, refused: null };
+  // A record being made lies where its patch says; a kept one where it is, or where the patch moves it.
+  const fields = { ...read(change.type, change.id)?.fields, ...change.patch };
+  const share = shareOf(change, (type, id) => (type === change.type && id === change.id ? { fields } : read(type, id)), shares);
+  if (!share || share.role === 'owner') return { patch: change.patch, refused: null };
+  if (purging) return { patch: null, refused: share };
+  if (share.role === 'editor') return { patch: change.patch, refused: null };
+  const isRoot = share.root.type === change.type && share.root.id === change.id;
+  if (!isRoot) return { patch: null, refused: share };
+  const spec = shareSpec(change.type);
+  const mine = new Set([...(spec?.personal ?? []), ...(spec?.leaveOn ?? [])]);
+  const kept = Object.fromEntries(Object.entries(change.patch).filter(([field]) => mine.has(field)));
+  const all = Object.keys(kept).length === Object.keys(change.patch).length;
+  return { patch: Object.keys(kept).length > 0 ? kept : null, refused: all ? null : share };
+}
+
+/** The keys (`type:id`) of the records this device holds through shares it does not own: other people's, never re-sent wholesale nor erased from here. */
+export function foreignKeys(records: Iterable<SyncRecord>, read: (type: string, id: string) => Pick<SyncRecord, 'fields'> | undefined, shares: readonly ShareInfo[]): Set<string> {
+  const out = new Set<string>();
+  const foreign = shares.filter(share => share.role !== 'owner');
+  if (foreign.length === 0) return out;
+  for (const record of records) if (shareOf(record, read, foreign)) out.add(`${record.type}:${record.id}`);
+  return out;
+}

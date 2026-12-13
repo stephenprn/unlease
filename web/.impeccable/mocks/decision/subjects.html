@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<link href="https://fonts.googleapis.com/css2?family=Signika:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#201E1D;--muted:#5A574E;--paper:#F8F5E6;--hair:rgba(32,30,29,.14);--outline:rgba(32,30,29,.22);--wash:#BED999;--onwash:#223409;--leaf:#9CC15F;--link:#8C491A;--focus:#47681F;--well:#DFD7C1}
+*{box-sizing:border-box;margin:0}
+body{width:390px;height:844px;overflow:hidden;font-family:Signika,sans-serif;color:var(--ink);background:linear-gradient(#F4F0E2,#E8D9B5)}
+.strip{margin:8px 12px 0;height:54px;border-radius:15px;background:rgba(251,249,238,.75);border:1px solid var(--outline);display:flex;align-items:center;gap:12px;padding:0 14px;font-size:16px;color:var(--muted)}
+.chips{display:flex;gap:8px;margin:12px 0 0 12px;overflow:hidden}
+.chip{flex:none;height:44px;border-radius:12px;background:rgba(248,245,230,.84);border:1px solid var(--hair);display:flex;align-items:center;gap:8px;padding:0 14px 0 5px;font-size:14px;font-weight:500}
+.chip.on{background:var(--wash);color:var(--onwash);font-weight:600}
+.chip i{width:34px;height:30px;border-radius:46% 54% 50% 50%/55% 48% 52% 45%;display:grid;place-items:center;font-style:normal}
+.chip b{width:7px;height:7px;border-radius:50%;background:var(--link)}
+.sheet{margin:12px 12px 0;background:var(--paper);border:1px solid var(--hair);border-radius:22px;padding:18px 18px 14px;box-shadow:0 1px 1px rgba(46,43,37,.05),0 2px 6px rgba(46,43,37,.05)}
+.top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.top a{color:var(--link);font-weight:500}
+h1{font-size:20px;line-height:26px;font-weight:600;margin:8px 0 10px}
+ul{padding-left:16px;font-size:15px;line-height:21px}
+li{margin-bottom:4px}
+.sec{font-size:14px;font-weight:600;color:var(--muted);margin:14px 0 6px}
+.src{display:flex;flex-direction:column;gap:2px}
+.s{display:flex;gap:10px;align-items:baseline;font-size:14px;line-height:20px}
+.s span:first-child{font-weight:600;min-width:84px}
+.s span:last-child{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.date{display:flex;align-items:center;gap:10px;height:44px;border-radius:12px;background:var(--well);padding:0 12px;font-size:14px}
+.date b{font-weight:600}
+.date a{margin-left:auto;color:var(--link);font-weight:500}
+.fab{position:absolute;right:16px;bottom:24px;width:66px;height:60px;border-radius:48% 52% 46% 54%/56% 50% 50% 44%;background:var(--leaf);display:grid;place-items:center;font-size:30px}
+</style></head><body>
+<div class="strip">☰ <span>Rechercher dans vos sujets</span></div>
+<div class="chips">
+  <div class="chip on"><i style="background:#DAECFE">⚽</i>Euro 2026<b></b></div>
+  <div class="chip"><i style="background:#D4F3E1">📱</i>Pixel 11 GrapheneOS<b></b></div>
+  <div class="chip"><i style="background:#F0E4FE">✦</i>Mistral AI</div>
+</div>
+<div class="sheet">
+  <div class="top"><span>Aujourd'hui 07:40 · chaque jour</span><a>Actualiser</a></div>
+  <h1>Le tirage des barrages est fait : l'Italie jouera le Pays de Galles le 26 mars.</h1>
+  <ul><li>Mbappé incertain pour la fenêtre de mars (ischio, 4 à 6 semaines).</li><li>L'UEFA confirme 10 stades ; Wembley accueillera la finale.</li><li>Billetterie, 2ᵉ phase : ouverture le 8 décembre.</li></ul>
+  <p class="sec">Dates à venir</p>
+  <div class="date"><b>8 déc.</b> Billetterie, 2ᵉ phase <a>Ajouter</a></div>
+  <p class="sec">Sources</p>
+  <div class="src">
+    <div class="s"><span>L'Équipe</span><span>Barrages : l'Italie face au pays de Galles</span></div>
+    <div class="s"><span>r/soccer</span><span>Euro 2026 play-off draw thread</span></div>
+    <div class="s"><span>Gazzetta</span><span>Spareggi, l'Italia pesca il Galles</span></div>
+  </div>
+  <p class="sec">Plus tôt</p>
+</div>
+<div class="fab">+</div>
+</body></html>

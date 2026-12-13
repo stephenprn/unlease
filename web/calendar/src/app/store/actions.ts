@@ -20,6 +20,7 @@ import { feedFields, labelFields } from '@unlease/calendar/sync/entities';
 
 import { getRecord, writeLocal, type LocalChange } from '@shared/app/store/records';
 import { useCalendarStore } from './library';
+import { purging } from '@shared/app/store/records';
 
 export type Undo = () => void;
 
@@ -130,7 +131,8 @@ export function binnedEvents(): CalendarEvent[] {
 export function emptyBin(now: number = Date.now()): number {
   const binned = binnedEvents();
   const changes = binned.flatMap(event => deleteForGood(event, state().events, now));
-  writeLocal(changes, now);
+  // Never what someone else shared and binned (`purging`).
+  purging(() => writeLocal(changes, now));
   return binned.length;
 }
 

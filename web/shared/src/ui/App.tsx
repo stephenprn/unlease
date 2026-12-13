@@ -40,6 +40,7 @@ import { NotFound } from './screens/NotFound';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { SetupScreen } from './screens/SetupScreen';
 import { SignInScreen } from './screens/SignInScreen';
+import { useOwnerGate } from '../app/ownerGate';
 import { AccountScreen } from './screens/AccountScreen';
 import { useGlobalKeys } from './shortcuts';
 import { NARROW, useMedia } from './useMedia';
@@ -158,8 +159,10 @@ export function App() {
   const onboarded = useSettingsStore(selectOnboarded);
   const signedOut = useSettingsStore(selectSignedOut);
   const mustChoose = useSettingsStore(s => s.server?.token !== '' && s.server?.account?.mustChangePassword === true);
-  // Not during the first-run setup: a letter typed there must not make a note or a page.
-  useGlobalKeys(onboarded);
+  // Between two people, the library is not the new person's yet: nothing of it shows.
+  const settled = useOwnerGate(s => s.settled);
+  // Not during the first-run setup nor on the sign-in screen: a letter typed there must not make a note or a page.
+  useGlobalKeys(onboarded && !signedOut && !mustChoose && settled);
   useHeaderHeight();
   // How far the page runs on above and below the window: the header's fade and a form's pinned foot follow it.
   usePageEdges();
@@ -201,6 +204,8 @@ export function App() {
   useEffect(() => {
     if (opened) recordVisit(opened);
   }, [opened]);
+
+  if (!settled) return <main className={shell.main} aria-busy="true" />;
 
   // Signed out, a session that ended, or a temporary password to replace: who you are, before anything else.
   if (onboarded && (signedOut || mustChoose)) {

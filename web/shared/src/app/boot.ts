@@ -10,17 +10,18 @@
 import { t } from '@unlease/core/i18n';
 
 import { ownerDecision } from './accounts';
-import { handOver, openDatabase, readOwner } from './db/database';
+import { handOver, openDatabase, readOwner, readSynced } from './db/database';
+import { setOwnerSettled } from './ownerGate';
 import { getStorageName } from './env';
 import { appData } from '../modules';
 import { setFilesDatabase } from './media/files';
-import { flushLibrary, loadLibrary, onPendingChange, onStorageError } from './store/records';
+import { flushLibrary, loadLibrary, onPendingChange, onRefusedWrite, onStorageError } from './store/records';
 import { loadNavUi } from './store/navUi';
 import { loadSpotlightMemory } from './store/spotlight';
-import { followSettingsElsewhere, loadSettings, useSettingsStore } from './store/settings';
+import { followSettingsElsewhere, loadSettings, restartSetup, useSettingsStore } from './store/settings';
 import { setSyncState } from './store/syncStatus';
 import { startSync, stopSync } from './sync/loop';
-import { showError } from './store/ui';
+import { showError, showWarning } from './store/ui';
 
 export interface BootResult {
   /** False when nothing will survive a reload. */
@@ -29,11 +30,11 @@ export interface BootResult {
 
 let lastStorageWarning = 0;
 
-/** The database's records are the signed-in person's (`ownerDecision`): another person's are emptied, an unnamed one adopted. Whether it was emptied. */
+/** The database's records are the signed-in person's (`ownerDecision`): another person's are emptied, an unnamed one adopted or emptied. Whether it was emptied. */
 async function takeOwnership(db: IDBDatabase): Promise<boolean> {
   try {
     const stored = await readOwner(db);
-    const { empty, owner } = ownerDecision(stored, useSettingsStore.getState().server);
+    const { empty, owner } = ownerDecision(stored, useSettingsStore.getState().server, stored === null ? await readSynced(db) : false);
     if (empty || owner !== stored) await handOver(db, owner, empty);
     return empty;
   } catch {
@@ -49,25 +50,61 @@ const personKey = (): string => {
 };
 
 let handing: Promise<void> = Promise.resolve();
+let opened: IDBDatabase | null = null;
 
-/** Another person signed in, or this one out: their records leave this browser, and the app starts again from the new person's. */
+/**
+ * Back to the first run from the sign-in screen (« Un autre serveur »): what this browser holds of
+ * the person who was signed in goes first, whoever they were, so the app never opens on the records
+ * of someone whose session was ended.
+ */
+export function leaveServer(): Promise<void> {
+  setOwnerSettled(false);
+  stopSync();
+  handing = handing.then(async () => {
+    try {
+      if (opened) {
+        await flushLibrary();
+        await handOver(opened, null, true);
+        await loadLibrary({ db: opened, name: getStorageName() });
+        for (const data of appData()) data.boot?.();
+      }
+    } finally {
+      restartSetup();
+    }
+  });
+  return handing;
+}
+
+/**
+ * Another person signed in, or this one out: from that very moment nothing syncs and nothing shows
+ * (`ownerGate`), until their records have left this browser's database and the library has been read
+ * again from it, whichever tab did the emptying. Then the app starts again, from the new person's.
+ */
 function followPerson(db: IDBDatabase | null): void {
   let last = personKey();
   useSettingsStore.subscribe(() => {
     const now = personKey();
     if (now === last) return;
     last = now;
+    // At once, before anything else runs: a sync started by whoever just signed in waits for the hand-over.
+    setOwnerSettled(false);
+    stopSync();
     handing = handing.then(async () => {
-      if (!db) return;
-      stopSync();
-      await flushLibrary();
-      if (!(await takeOwnership(db))) {
-        startSync();
-        return;
+      try {
+        if (db) {
+          await flushLibrary();
+          await takeOwnership(db);
+          // Read again whoever emptied it: another tab may have, and this one still held the last person's records.
+          await loadLibrary({ db, name: getStorageName() });
+          for (const data of appData()) data.boot?.();
+        }
+      } finally {
+        // Still the person this hand-over was for: the app is theirs.
+        if (personKey() === now) {
+          setOwnerSettled(true);
+          startSync();
+        }
       }
-      await loadLibrary({ db, name: getStorageName() });
-      for (const data of appData()) data.boot?.();
-      startSync();
     });
   });
 }
@@ -86,9 +123,15 @@ export async function boot(): Promise<BootResult> {
   setFilesDatabase(db);
   await loadLibrary({ db, name: getStorageName() });
   for (const data of appData()) data.boot?.();
+  opened = db;
   followPerson(db);
 
   onPendingChange(pending => setSyncState({ pending }));
+  // A write kept off what someone shares (to view only, or by a purge): said once, never silently dropped.
+  onRefusedWrite((share, purged) => {
+    if (purged) showWarning(t('What {owner} shares with you was left as it is.', { owner: share.owner.name }));
+    else showWarning(t('{owner} shares this with you to view: it was not changed.', { owner: share.owner.name }));
+  });
   onStorageError(() => {
     // Once a minute at most: a full disk fails every write.
     if (Date.now() - lastStorageWarning < 60_000) return;

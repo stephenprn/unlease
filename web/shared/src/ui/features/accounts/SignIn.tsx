@@ -13,7 +13,7 @@ import { t } from '@unlease/core/i18n';
 import { ACCOUNT_WORDS, accountFieldHelp, accountProblem } from '@unlease/core/services/accounts';
 import { usernameFrom, type AccountView, type Profile } from '@unlease/core/sync/accounts';
 
-import { changePassword, claimServer, fetchProfiles, signIn } from '../../../app/accounts';
+import { changePassword, claimServer, fetchProfiles, heldServerKey, signIn } from '../../../app/accounts';
 import { useSettingsStore } from '../../../app/store/settings';
 import { SyncError } from '../../../app/sync/transport';
 import { Button } from '../../components/Button';
@@ -219,7 +219,7 @@ function Claim({ url, onDone, foot }: { url: string; onDone: (account: AccountVi
   const [username, setUsername] = useState('');
   const [ownUsername, setOwnUsername] = useState(false);
   const [password, setPassword] = useState('');
-  const [key, setKey] = useState(() => useSettingsStore.getState().server?.token ?? '');
+  const [key, setKey] = useState(() => heldServerKey());
   const shownUsername = ownUsername ? username : usernameFrom(name);
   const titleId = useId();
   const form = useForm({

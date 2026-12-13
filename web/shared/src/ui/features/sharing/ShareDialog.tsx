@@ -17,6 +17,7 @@ import { leaveShare, saveShare, stopSharing } from '../../../app/sharing';
 import { selectAccount, selectServer, useSettingsStore } from '../../../app/store/settings';
 import { useShareFor } from '../../../app/store/shares';
 import { showError, showSnack } from '../../../app/store/ui';
+import { flushNow } from '../../../app/sync/loop';
 import { Button } from '../../components/Button';
 import { CheckMark } from '../../components/Checkbox';
 import { Confirm, DialogFrame } from '../../components/Dialog';
@@ -98,7 +99,11 @@ function OwnerView({ root, share, title, personal, onClose }: { root: RecordRef;
   const save = async (): Promise<void> => {
     setBusy(true);
     try {
-      await saveShare(root, [...chosen].map(([userId, role]) => ({ userId, role })), share);
+      // What was just made here reaches the server first: it shares what it holds.
+      await flushNow().catch(() => undefined);
+      // Someone no longer on the server (disabled, deleted) is left out, never sent again.
+      const known = new Set(others.map(person => person.id));
+      await saveShare(root, [...chosen].filter(([userId]) => known.has(userId)).map(([userId, role]) => ({ userId, role })), share);
       showSnack(chosen.size === 0 ? t('No longer shared') : t('Shared with {people}', { people: members.map(person => person.name).join(', ') }), undefined, { tone: 'success' });
       onClose();
     } catch (failure) {

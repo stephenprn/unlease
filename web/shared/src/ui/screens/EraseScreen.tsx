@@ -32,7 +32,7 @@ import type { AdminStatus } from '@unlease/core/sync/admin';
 import type { GlyphName } from '@unlease/design/glyphs';
 
 import { useMinute } from '../../app/hooks/useMinute';
-import { useRecordsRevision } from '../../app/store/records';
+import { purging, useRecordsRevision } from '../../app/store/records';
 import { selectServerSettings, useServerSettingsStore } from '../../app/store/serverSettings';
 import { selectServer, useAdminShown, useSettingsStore, type ServerConfig } from '../../app/store/settings';
 import { showSnack } from '../../app/store/ui';
@@ -160,7 +160,8 @@ export function EraseScreen() {
         }
       }
       setStage('erasing');
-      const count = erase.run(chosen);
+      // What other people shared with this one is never erased from here (`purging`).
+      const count = purging(() => erase.run(chosen));
       requestSync();
       showSnack(erasedMessage(count), undefined, { tone: 'success' });
       navigate(paths.home);

@@ -21,7 +21,7 @@ import { lookWords } from '@unlease/design/appearance';
 import { ROLE_NAMES } from '@unlease/core/services/accounts';
 
 import { LANGUAGES, selectAccount, selectAppearance, selectLanguages, selectLocale, selectServer, selectThemePreference, setInterfaceLocale, setLanguage, useAdminShown, useSettingsStore } from '../../app/store/settings';
-import { useRecordsRevision } from '../../app/store/records';
+import { purging, useRecordsRevision } from '../../app/store/records';
 import { useServerFeature } from '../../app/store/serverSettings';
 import { setShortcutsOpen, showSnack } from '../../app/store/ui';
 import { theApp } from '../../modules';
@@ -233,7 +233,8 @@ export function SettingsScreen() {
         onCancel={() => setConfirmTrash(false)}
         onConfirm={() => {
           setConfirmTrash(false);
-          showSnack(emptiedMessage(app.emptyBin?.() ?? 0), undefined, { tone: 'success' });
+          // What other people shared and binned stays theirs (`purging`).
+          showSnack(emptiedMessage(purging(() => app.emptyBin?.() ?? 0)), undefined, { tone: 'success' });
         }}
       />
     </div>

@@ -166,4 +166,11 @@ export const FR_ACCOUNTS: Dictionary = {
   'No such person': 'Personne introuvable',
   'No such share': 'Partage introuvable',
   'Only its owner can change with whom it is shared': 'Seul son propriétaire peut changer avec qui il est partagé',
+  // A share's limits said on a slip, and leaving a server from the sign-in screen.
+  'What {owner} shares with you was left as it is.': 'Ce que {owner} vous partage est resté tel quel.',
+  '{owner} shares this with you to view: it was not changed.': '{owner} vous le partage en lecture seule : rien n’a été modifié.',
+  'Leave this server?': 'Quitter ce serveur ?',
+  'What this browser holds of this server goes, unsent changes included. Nothing changes on the server.': 'Ce que ce navigateur garde de ce serveur disparaît, modifications non envoyées comprises. Rien ne change sur le serveur.',
+  'What this phone holds of this server goes, unsent changes included. Nothing changes on the server.': 'Ce que ce téléphone garde de ce serveur disparaît, modifications non envoyées comprises. Rien ne change sur le serveur.',
+  'Something inside it is already shared: stop sharing that first': 'Quelque chose à l’intérieur est déjà partagé : arrêtez d’abord ce partage',
 };

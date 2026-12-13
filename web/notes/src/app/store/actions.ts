@@ -42,6 +42,7 @@ import { write } from './writes';
 import { useLibraryStore, type LibraryState } from './library';
 import { canRead } from './prefs';
 import { nextEmblem } from '@unlease/notes/models/collections';
+import { purging } from '@shared/app/store/records';
 
 export type Undo = () => void;
 
@@ -292,7 +293,8 @@ export function deleteForever(ids: readonly string[], now: number = Date.now()):
     for (const child of attachmentsByNote[id] ?? [])
       changes.push({ type: 'attachment', id: child, patch: { deletedAt: now } });
   }
-  write(changes, now);
+  // Never what someone else shared (`purging`): theirs stays, deleted for good only by them.
+  purging(() => write(changes, now));
 }
 
 /** The notes in the bin, as it shows them: the protected ones only while the lock is open. */

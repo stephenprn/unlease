@@ -25,6 +25,7 @@ import { TASK_LIST_TYPE, TASK_TYPE, TASKS_SETTINGS_ID } from '@unlease/tasks/syn
 
 import { getRecord, mergeRemote, writeLocal, type LocalChange } from '@shared/app/store/records';
 import { dayList, listList, taskList, useTasksStore } from './library';
+import { purging } from '@shared/app/store/records';
 
 export type Undo = () => void;
 
@@ -177,7 +178,8 @@ export function deleteTaskForGood(id: string, now: number = Date.now()): void {
 /** « Vider la corbeille »: how many tasks went. */
 export function emptyBin(now: number = Date.now()): number {
   const binned = tasks().filter(task => task.deletedAt === null && task.trashedAt !== null);
-  if (binned.length > 0) writeLocal(binned.map(task => ({ type: TASK_TYPE, id: task.id, patch: { deletedAt: now } })), now);
+  // Never a task of a list someone else shares (`purging`): its owner empties it.
+  if (binned.length > 0) purging(() => writeLocal(binned.map(task => ({ type: TASK_TYPE, id: task.id, patch: { deletedAt: now } })), now));
   return binned.filter(task => task.parentId === null).length;
 }
 

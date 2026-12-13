@@ -14,7 +14,7 @@ import { ACCOUNT_WORDS, accountFieldHelp, accountProblem, deviceWords, ROLE_NAME
 import { plural } from '@unlease/core/services/format';
 import type { SessionView } from '@unlease/core/sync/accounts';
 
-import { changePassword, endSession, fetchMe, fetchSessions, refreshAccount, signOut, updateMe } from '../../app/accounts';
+import { changePassword, endSession, fetchMe, fetchSessions, refreshAccount, rememberServerKey, signOut, updateMe } from '../../app/accounts';
 import { useMinute } from '../../app/hooks/useMinute';
 import { countPending } from '../../app/store/records';
 import { forgetSession, selectAccount, selectServer, useSettingsStore } from '../../app/store/settings';
@@ -285,6 +285,7 @@ function ServerKeyPage() {
     try {
       // Whose records this browser holds (the first account's), so signing in as that person keeps them.
       await fetchMe(server).catch(() => null);
+      rememberServerKey(server.token);
       forgetSession(true);
     } finally {
       setBusy(false);

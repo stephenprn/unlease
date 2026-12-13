@@ -81,6 +81,11 @@ async function json<T>(response: Response, parse: (value: unknown) => T | null):
   return parsed;
 }
 
+/** The server key this browser held before signing in (a browser from before accounts): offered to make the first account, never stored. */
+let heldKey = '';
+export const rememberServerKey = (key: string): void => void (heldKey = key);
+export const heldServerKey = (): string => heldKey;
+
 // ---- before signing in ----
 
 /** The faces of the sign-in screen, and whether the server's first account is still to be made. */
@@ -111,7 +116,9 @@ function keepSession(url: string, signed: SignedIn): void {
 /** Who this browser's token signs in (a browser holding the server key learns it is the first account). */
 export async function fetchMe(config: ServerConfig): Promise<AccountView> {
   const account = await json(await send(config, 'GET', '/api/auth/me'), parseAccount);
-  setAccount(account);
+  // Someone else signed in while it was asked: their account is not this answer's.
+  const now = useSettingsStore.getState().server;
+  if (now?.url === config.url && now.token === config.token) setAccount(account);
   return account;
 }
 
@@ -214,17 +221,20 @@ export async function saveUsersSettings(config: ServerConfig, showProfiles: bool
 // ---- whose records this browser holds ----
 
 /**
- * Whom an app's database belongs to, as `boot` decides: the person signed in. A database without an
- * owner (a browser from before accounts, or one that kept everything to itself) is theirs; one of
- * another person's is emptied first. Without a server, nothing changes hands.
+ * Whom an app's database belongs to, as `boot` decides: the person signed in. A database of another
+ * person's is emptied first. One without an owner is theirs when it never synced (a browser that
+ * kept everything to itself); one that synced before accounts (`synced`) holds the first account's
+ * data, and goes to no one else: anyone else signing in finds it emptied. Without a server, nothing
+ * changes hands.
  */
-export function ownerDecision(stored: string | null, server: ServerConfig | null): { readonly empty: boolean; readonly owner: string | null } {
+export function ownerDecision(stored: string | null, server: ServerConfig | null, synced = false): { readonly empty: boolean; readonly owner: string | null } {
   if (!server) return { empty: false, owner: stored };
   const person = server.account?.id ?? null;
   // Signed out on purpose: what is here was theirs, and goes.
   if (!server.token && person === null) return { empty: stored !== null, owner: null };
   // A browser holding the server key, before the server said whose it is: left as it is.
   if (person === null) return { empty: false, owner: stored };
+  if (stored === null) return { empty: synced && server.account?.founding !== true, owner: person };
   // Signed in, or a session that ended (a password changed elsewhere): theirs, kept for when they sign in again.
-  return { empty: stored !== null && stored !== person, owner: person };
+  return { empty: stored !== person, owner: person };
 }

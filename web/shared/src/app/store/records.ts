@@ -35,10 +35,10 @@ import { createClock, hlcNode, observe, randomNodeId, tick, type ClockState } fr
 import { adoptReplacedClocks, mergeRecord, writeFields, type Fields, type SyncRecord } from '@unlease/core/sync/record';
 import type { ServerMark } from '@unlease/core/sync/protocol';
 import { fitField, isRecordType, schemaFingerprint, type RecordRef } from '@unlease/core/sync/schema';
-import { parseSharedCursors, parseShares, type ShareInfo } from '@unlease/core/sync/sharing';
+import { foreignKeys, guardChange, parseSharedCursors, parseShares, type ShareInfo } from '@unlease/core/sync/sharing';
 
 import { baseOf, Persister, readEverything, recordOf, rowFor, type StoredRow } from '../db/database';
-import { setShares } from './shares';
+import { setShares, useSharesStore } from './shares';
 import { setSyncState, useSyncStore } from './syncStatus';
 
 /**
@@ -355,9 +355,51 @@ export interface LocalChange {
 }
 
 /** A change the person made. All fields of the batch share one fresh clock. */
-export function writeLocal(changes: readonly LocalChange[], now: number = Date.now()): void {
-  if (changes.length === 0) return;
+/** Told of a write refused on what is shared with this person to view, or kept off someone else's by a purge (the shell says so on a slip). */
+export function onRefusedWrite(listener: (share: ShareInfo, purging: boolean) => void): () => void {
+  refusedListeners.add(listener);
+  return () => refusedListeners.delete(listener);
+}
+
+const refusedListeners = new Set<(share: ShareInfo, purging: boolean) => void>();
+let purgeDepth = 0;
+
+/**
+ * Runs what deletes in bulk or for good (« Effacer des données », a bin emptied, « Supprimer
+ * définitivement »): inside, nothing is written on what other people shared with this one, whatever
+ * the app's own code picks. Their records stay theirs; this person leaves a share from its own entry.
+ */
+export function purging<T>(work: () => T): T {
+  purgeDepth += 1;
+  try {
+    return work();
+  } finally {
+    purgeDepth -= 1;
+  }
+}
+
+export function writeLocal(incoming: readonly LocalChange[], now: number = Date.now()): void {
+  if (incoming.length === 0) return;
   if (!clock) throw new Error('library not loaded');
+  // What is shared with this person to view is never written here, nor someone else's by a purge (`guardChange`).
+  const shares = sharesNow();
+  let refused: ShareInfo | null = null;
+  const changes: LocalChange[] = [];
+  if (shares.length === 0) changes.push(...incoming);
+  else {
+    const made = new Map<string, Fields>();
+    const read = (type: string, id: string): { fields: Fields } | undefined => records.get(keyOf(type, id)) ?? (made.has(keyOf(type, id)) ? { fields: made.get(keyOf(type, id))! } : undefined);
+    for (const change of incoming) {
+      const guarded = guardChange(change, read, shares, purgeDepth > 0);
+      refused ??= guarded.refused;
+      if (!guarded.patch) continue;
+      // A record made in this batch says where the next ones of it lie (a line under a note made with it).
+      if (!records.has(keyOf(change.type, change.id))) made.set(keyOf(change.type, change.id), { ...made.get(keyOf(change.type, change.id)), ...guarded.patch });
+      changes.push(guarded.patch === change.patch ? change : { ...change, patch: guarded.patch as Fields });
+    }
+    if (refused) for (const listener of refusedListeners) listener(refused, purgeDepth > 0);
+    if (changes.length === 0) return;
+  }
   const stamp = tick(clock, now + clockOffset);
   const written: SyncRecord[] = [];
   const writtenBases: SyncRecord[] = [];
@@ -516,6 +558,12 @@ export function basesFor(sent: readonly SyncRecord[]): SyncRecord[] {
 
 /** The server lost or replaced its data: every record goes to it again. */
 export function markAllPending(): void {
+  // What other people shared is theirs to send again: here it is dropped and pulled anew, never pushed back whole.
+  const foreign = foreignKeys(records.values(), (type, id) => records.get(keyOf(type, id)), sharesNow());
+  if (foreign.size > 0) {
+    forgetRecords([...foreign].map(refOfKey));
+    writeShared({});
+  }
   const keys = [...records.keys()].filter(key => !pending.has(key));
   for (const key of keys) {
     pending.add(key);
@@ -568,6 +616,13 @@ export function writeCursor(next: number): void {
 }
 
 // ── shares (`core/sync/sharing.ts`) ─────────────────────────────────────────
+
+const sharesNow = (): readonly ShareInfo[] => useSharesStore.getState().shares;
+
+const refOfKey = (key: string): RecordRef => {
+  const at = key.indexOf(':');
+  return { type: key.slice(0, at), id: key.slice(at + 1) };
+};
 
 /** Each share of other people's this browser holds: the server's sequence of it seen. */
 let shared: Record<string, number> = {};

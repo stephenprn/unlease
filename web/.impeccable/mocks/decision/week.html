@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=390">
+<link href="https://fonts.googleapis.com/css2?family=Signika:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#201E1D;--muted:#5A574E;--paper:#F8F5E6;--hair:rgba(32,30,29,.14);--outline:rgba(32,30,29,.22);--wash:#BED999;--onwash:#223409;--leaf:#9CC15F;--link:#8C491A;--focus:#47681F;--waiting:#A86A12}
+*{box-sizing:border-box;margin:0}
+body{width:390px;height:844px;overflow:hidden;font-family:Signika,sans-serif;color:var(--ink);background:linear-gradient(#F4F0E2,#E8D9B5)}
+.strip{margin:8px 12px 0;height:54px;border-radius:15px;background:rgba(251,249,238,.75);border:1px solid var(--outline);display:flex;align-items:center;gap:12px;padding:0 14px;font-size:16px;color:var(--muted)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 12px 0}
+.day{height:88px;border-radius:12px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.day .wd{font-size:12px;font-weight:600;color:var(--muted)}
+.day .n{font-size:20px;font-weight:600}
+.day .c{font-size:13px;color:var(--muted)}
+.day.on{background:var(--wash);color:var(--onwash)}
+.day.on .wd,.day.on .c{color:var(--onwash)}
+.day .d{width:5px;height:5px;border-radius:50%;background:var(--link);margin-top:2px}
+.sum{margin:12px 24px 8px;font-size:14px;font-weight:600;color:var(--muted)}
+.panel{margin:0 12px 8px;background:var(--paper);border:1px solid var(--hair);border-radius:22px;padding:14px 16px;box-shadow:0 1px 1px rgba(46,43,37,.05),0 2px 6px rgba(46,43,37,.05)}
+.subj{display:flex;align-items:center;gap:10px}
+.stone{width:30px;height:27px;border-radius:46% 54% 50% 50%/55% 48% 52% 45%;display:grid;place-items:center;font-size:13px}
+.name{font-size:16px;font-weight:600}
+.when{font-size:13px;color:var(--muted);margin-left:auto}
+.gist{font-size:15px;line-height:21px;font-weight:600;margin:10px 0 4px}
+ul{padding-left:16px;font-size:15px;line-height:21px}
+.next{margin:0 12px;background:var(--paper);border:1px solid var(--hair);border-radius:22px;padding:6px}
+.row{height:48px;display:flex;align-items:center;gap:12px;padding:0 10px;font-size:15px}
+.row span:last-child{margin-left:auto;font-size:13px;color:var(--muted)}
+.fab{position:absolute;right:16px;bottom:24px;width:66px;height:60px;border-radius:48% 52% 46% 54%/56% 50% 50% 44%;background:var(--leaf);display:grid;place-items:center;font-size:30px}
+</style></head><body>
+<div class="strip">☰ <span>Rechercher dans vos sujets</span></div>
+<div class="week">
+  <div class="day on"><span class="wd">lun.</span><span class="n">30</span><span class="c">2 · 08:00</span><span class="d"></span></div>
+  <div class="day"><span class="wd">mar.</span><span class="n">1</span><span class="c">08:00</span></div>
+  <div class="day"><span class="wd">mer.</span><span class="n">2</span><span class="c">08:00</span></div>
+  <div class="day"><span class="wd">jeu.</span><span class="n">3</span><span class="c">08:00</span></div>
+  <div class="day"><span class="wd">ven.</span><span class="n">4</span><span class="c">08:00</span></div>
+  <div class="day"><span class="wd">sam.</span><span class="n">5</span><span class="c">—</span></div>
+  <div class="day"><span class="wd">dim.</span><span class="n">6</span><span class="c">09:30</span></div>
+</div>
+<p class="sum">Aujourd'hui · 2 nouveautés, notifiées à 08:00</p>
+<div class="panel">
+  <div class="subj"><div class="stone" style="background:#DAECFE">⚽</div><span class="name">Euro 2026</span><span class="when">07:40</span></div>
+  <p class="gist">Le tirage des barrages est fait : l'Italie jouera le Pays de Galles le 26 mars.</p>
+  <ul><li>Mbappé incertain pour la fenêtre de mars.</li><li>Billetterie, 2ᵉ phase : 8 décembre.</li></ul>
+</div>
+<div class="panel">
+  <div class="subj"><div class="stone" style="background:#D4F3E1">📱</div><span class="name">Pixel 11 GrapheneOS</span><span class="when">07:20</span></div>
+  <p class="gist">Première version expérimentale de GrapheneOS pour le Pixel 11.</p>
+</div>
+<p class="sum">Prochaines recherches</p>
+<div class="next">
+  <div class="row"><span>✦</span><span>Mistral AI</span><span>demain 07:45</span></div>
+  <div class="row"><span>⚡</span><span>Prix de l'électricité</span><span>jeu. 07:45</span></div>
+</div>
+<div class="fab">+</div>
+</body></html>

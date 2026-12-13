@@ -123,6 +123,14 @@ export async function readOwner(db: IDBDatabase): Promise<string | null> {
   return row?.value ?? null;
 }
 
+/** Whether the database ever synced with a server (it holds a cursor or a dataset's name): from before accounts, the first account's. */
+export async function readSynced(db: IDBDatabase): Promise<boolean> {
+  const tx = db.transaction('meta', 'readonly');
+  const store = tx.objectStore('meta');
+  const [cursor, epoch] = await Promise.all([request(store.get('cursor')), request(store.get('epoch'))]);
+  return Number((cursor as { value?: string } | undefined)?.value ?? '0') > 0 || typeof (epoch as { value?: string } | undefined)?.value === 'string';
+}
+
 /**
  * Empties the database (another person's records, files not yet sent and the sync's cursor with
  * them) and names its new owner, in one transaction: a crash leaves either the old person's whole or nothing.

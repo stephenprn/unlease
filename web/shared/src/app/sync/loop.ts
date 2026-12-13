@@ -23,6 +23,7 @@ import { syncOnce, type SyncStore, type SyncTransport } from '@unlease/core/sync
 
 import { removeStoredFile, readStoredFile, storedFileIds } from '../media/files';
 import { refreshAccount } from '../accounts';
+import { ownerSettled } from '../ownerGate';
 import { syncedTypes } from '../apps';
 import { appData, type FileOwner } from '../../modules';
 import {
@@ -234,6 +235,11 @@ async function loop(myGeneration: number): Promise<void> {
       setSyncState({ phase: 'local', message: null });
       return;
     }
+    // Never an exchange between two people, nor one without a session.
+    if (!ownerSettled() || !config.token) {
+      running = false;
+      return;
+    }
     const pending = countPending();
     waitingOnServer = pending === 0;
     const controller = new AbortController();
@@ -258,7 +264,8 @@ async function loop(myGeneration: number): Promise<void> {
         running = false;
         // The session ended (signed out from another device, a password changed, an account disabled):
         // the sign-in screen shows, and the same person signing in again finds their unsent edits here.
-        forgetSession(true);
+        // A server from before accounts (it never said whose the token is) keeps its token to retype.
+        if (config.account) forgetSession(true);
         return;
       }
       // A server that says when to come back (stopping to restart) is believed; the doubling starts again after.
@@ -282,6 +289,8 @@ async function loop(myGeneration: number): Promise<void> {
 export function startSync(): void {
   stopSync();
   if (useSyncStore.getState().lastSyncAt === null) setSyncState({ lastSyncAt: readLastSync() });
+  // Between two people (`ownerGate`): the hand-over starts the sync again once the records are the new person's.
+  if (!ownerSettled()) return;
   const server = useSettingsStore.getState().server;
   if (!server) {
     setSyncState({ phase: 'local', pending: countPending(), message: null });

@@ -1,0 +1,49 @@
+{
+  "title": "Radar's home: choose the structure",
+  "question": "Radar lives in the suite's established look (paper sheets on the grainy ground, Signika, matcha and terracotta). What should its home be organised around?",
+  "options": [
+    {
+      "id": "timeline",
+      "kind": "assigned",
+      "kicker": "THE ROLL",
+      "label": "The wire: every briefing in time order",
+      "lineage": "Agenda's Planning, turned toward the past",
+      "thesis": "One feed, newest first: each refresh is a paper panel under its day's sticky head, its subject's stone, the gist, three points and its sources.",
+      "palette": ["#F4F0E2", "#F8F5E6", "#BED999", "#A75C2A", "#201E1D"],
+      "materials": ["paper panels under day heads", "source chips"],
+      "viewport": "Search strip; « Aujourd'hui » head; two fresh briefings (Euro 2026, Pixel 11 GrapheneOS) as panels, unread ones edged in the primary until opened; « Hier » below; a quiet line folds the subjects with nothing new.",
+      "risk": "A subject you follow weekly sinks out of sight between its refreshes; the subjects themselves live in the drawer.",
+      "raised": [{ "from": "Boarding pass and gate board", "raise": "A briefing with news stays lit (a primary edge and a dot) until it has been read, never flashing, never reordering under the finger." }],
+      "html": ".impeccable/mocks/decision/timeline.html",
+      "htmlFrame": "390x844"
+    },
+    {
+      "id": "week",
+      "kind": "dealt",
+      "label": "The week of briefings",
+      "lineage": "Clock's week of mornings",
+      "thesis": "A strip of seven days on top, each with its count of news and the hour it rings; the chosen day's briefings below it, the next refreshes at the foot.",
+      "palette": ["#F4F0E2", "#F8F5E6", "#BED999", "#A86A12", "#201E1D"],
+      "materials": ["day strip on the primary's wash", "paper panels"],
+      "viewport": "Seven day columns (today chosen: « 3 nouveautés · 08:00 »), then today's briefings as panels, then « Prochaines recherches » with each subject's next time.",
+      "risk": "Puts the schedule first when the person opens the app for the news; days with nothing are dead columns.",
+      "html": ".impeccable/mocks/decision/week.html",
+      "htmlFrame": "390x844"
+    },
+    {
+      "id": "subjects",
+      "kind": "dealt",
+      "label": "Subjects first, one at a time",
+      "lineage": "Carnet's collection chips over a board",
+      "thesis": "Subjects as a row of chips (news dot on those with something unread); below, the chosen subject's latest briefing whole, its dates and its earlier briefings under it.",
+      "palette": ["#F4F0E2", "#F8F5E6", "#BED999", "#A75C2A", "#201E1D"],
+      "materials": ["chips with stones", "one full briefing sheet"],
+      "viewport": "Chips: « Euro 2026 • », « Pixel 11 GrapheneOS • », « Mistral AI »; then Euro 2026's briefing: gist, points, sources, « Dates à venir » with « Ajouter à l'agenda », then « Plus tôt ».",
+      "risk": "One subject per screen: with ten subjects, scanning what changed takes ten taps.",
+      "html": ".impeccable/mocks/decision/subjects.html",
+      "htmlFrame": "390x844"
+    }
+  ],
+  "reroll": true,
+  "steer": true
+}

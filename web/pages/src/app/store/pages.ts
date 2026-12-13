@@ -26,6 +26,7 @@ import { saveTypedText, writeWithUndo, type Undo } from '@notes/app/store/action
 import { getRecord, writeLocal, type LocalChange } from '@shared/app/store/records';
 import { useBlocksStore } from './blocks';
 import { commit, recordTyping, type Caret } from './pageHistory';
+import { purging } from '@shared/app/store/records';
 
 const state = () => useBlocksStore.getState();
 
@@ -236,7 +237,8 @@ export function restorePage(id: string, now: number = Date.now()): Undo {
 export function deletePageForever(ids: readonly string[], now: number = Date.now()): void {
   const batch = new Batch(now);
   for (const id of ids) batch.remove(id, true);
-  writeLocal(batch.changes(), now);
+  // Never what someone else shared (`purging`): theirs stays, deleted for good only by them.
+  purging(() => writeLocal(batch.changes(), now));
 }
 
 /** The pages in the bin: those put there themselves (what they hold went with them). */
