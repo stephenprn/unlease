@@ -20,6 +20,8 @@ const scrypt = promisify(crypto.scrypt) as (password: crypto.BinaryLike, salt: c
 
 /** Whether this Node derives Argon2id (else scrypt). */
 export const HAS_ARGON2 = typeof argon2 === 'function';
+/** Whether Argon2id really works here: the function may be there on an OpenSSL without it. Null until tried. */
+let argon2Works: boolean | null = HAS_ARGON2 ? null : false;
 
 const b64 = (bytes: Buffer): string => bytes.toString('base64').replace(/=+$/, '');
 const unb64 = (text: string): Buffer => Buffer.from(text, 'base64');
@@ -36,9 +38,11 @@ export async function hashPassword(password: string): Promise<string> {
   if (HAS_ARGON2) {
     try {
       const key = await deriveArgon2(password, salt, ARGON2.memory, ARGON2.passes, ARGON2.parallelism, ARGON2.tagLength);
+      argon2Works = true;
       return `$argon2id$v=19$m=${ARGON2.memory},t=${ARGON2.passes},p=${ARGON2.parallelism}$${b64(salt)}$${b64(key)}`;
     } catch {
-      // An OpenSSL without Argon2 behind a Node that has the function: scrypt instead.
+      // An OpenSSL without Argon2 behind a Node that has the function: scrypt instead, from now on.
+      argon2Works = false;
     }
   }
   const key = await scrypt(password.normalize('NFC'), salt, SCRYPT.keylen, { N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p, maxmem: SCRYPT_MAXMEM });
@@ -82,7 +86,8 @@ export async function verifyPassword(password: string, stored: string): Promise<
 
 /** A hash made with other costs than today's, or with scrypt where Argon2id is at hand. */
 export function needsRehash(stored: string): boolean {
-  if (HAS_ARGON2) return !stored.startsWith(`$argon2id$v=19$m=${ARGON2.memory},t=${ARGON2.passes},p=${ARGON2.parallelism}$`);
+  // Where Argon2id turned out not to work, a scrypt hash is as good as it gets: never made again at every sign-in.
+  if (argon2Works !== false) return !stored.startsWith(`$argon2id$v=19$m=${ARGON2.memory},t=${ARGON2.passes},p=${ARGON2.parallelism}$`);
   return !stored.startsWith(`$scrypt$ln=17,r=${SCRYPT.r},p=${SCRYPT.p}$`);
 }
 

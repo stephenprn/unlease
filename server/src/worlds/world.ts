@@ -49,7 +49,8 @@ export interface WorldOwner {
 }
 
 export class World {
-  readonly userId: string;
+  /** Whose it is (`Worlds.rename` alone changes it: the first account's id, at a restore onto a new server). */
+  userId: string;
   readonly db: Database;
   readonly records: RecordStore;
   readonly clock: ServerClock;

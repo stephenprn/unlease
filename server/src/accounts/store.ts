@@ -164,6 +164,20 @@ export class AccountStore {
     return this.get(id)!;
   }
 
+  /**
+   * The founding account takes the id it had on the server an archive was made on (a restore onto a
+   * new server, before anyone claimed it): its devices know it by that id, and keep what they hold.
+   */
+  adoptFoundingId(id: string): UserRow | undefined {
+    const founding = this.founding();
+    if (!founding || founding.id === id || founding.password !== null || this.get(id)) return founding;
+    transaction(this.db, () => {
+      this.db.prepare('DELETE FROM sessions WHERE user_id = ?').run(founding.id);
+      this.db.prepare('UPDATE users SET id = ? WHERE id = ?').run(id, founding.id);
+    });
+    return this.get(id);
+  }
+
   /** The account the platform file's records belong to. */
   founding(): UserRow | undefined {
     return this.all().find(user => user.world === '');
@@ -205,8 +219,10 @@ export class AccountStore {
 
   /** An account an archive names, made again as it was (same id and password) when this server lacks it; a username taken meanwhile gets a suffix. */
   adopt(input: { readonly id: string; readonly username: string; readonly name: string; readonly color: string; readonly role: Role; readonly password: string | null; readonly disabled: boolean; readonly createdAt: number }): UserRow {
-    let username = input.username.trim().toLowerCase();
-    for (let n = 2; this.byUsername(username); n += 1) username = `${input.username}-${n}`.slice(0, 32);
+    const base = input.username.trim().toLowerCase();
+    let username = base;
+    // The suffix always fits: the base is cut to leave it room.
+    for (let n = 2; this.byUsername(username); n += 1) username = `${base.slice(0, 32 - String(n).length - 1)}-${n}`;
     this.statements.insert!.run(input.id, username, input.name, input.color, input.role, input.password, input.password === null ? 1 : 0, `users/${input.id}`, input.createdAt);
     if (input.disabled) this.db.prepare('UPDATE users SET disabled = 1 WHERE id = ?').run(input.id);
     return this.get(input.id)!;
@@ -335,7 +351,7 @@ export const personOf = (user: UserRow): Person => ({ id: user.id, name: user.na
 export const profileOf = (user: UserRow): Profile => ({ ...personOf(user), username: user.username });
 
 export function accountOf(user: UserRow, serverKey = false): AccountView {
-  return { ...profileOf(user), role: user.role, mustChangePassword: user.mustChange, serverKey };
+  return { ...profileOf(user), role: user.role, mustChangePassword: user.mustChange, serverKey, founding: user.world === '' };
 }
 
 function summaryOf(user: UserRow, activity: { readonly at: number; readonly count: number } | undefined): UserSummary {

@@ -583,7 +583,11 @@ export class SyncService {
       for (const field of fields) if (Object.hasOwn(current.fields, field)) changes[field] = current.fields[field];
       if (Object.keys(changes).length === 0) return null;
       clock.observeRecord(current);
-      const next = writeFields(current, changes, clock.stampOver([...Object.keys(changes).map(field => current.clocks[field]), ...over]));
+      // A clock far ahead of this server's time (a device's wrong date, or a made-up one) is never
+      // stamped over: the record's own later writes would lose to it for as long.
+      const limit = (this.options.now ?? Date.now)() + MAX_DRIFT_MS;
+      const sane = over.filter(one => one !== undefined && (hlcWall(one) ?? Infinity) <= limit);
+      const next = writeFields(current, changes, clock.stampOver([...Object.keys(changes).map(field => current.clocks[field]), ...sane]));
       return { ...next, seq: records.put(next) };
     });
     if (written) this.options.notifier.notify();

@@ -30,6 +30,15 @@ export interface MemberRow {
   readonly addedAt: number;
 }
 
+/** A share as an archive keeps it. */
+export interface ArchivedShare {
+  readonly id: string;
+  readonly owner: string;
+  readonly root: RecordRef;
+  readonly createdAt: number;
+  readonly members: readonly { readonly userId: string; readonly role: ShareRole; readonly addedAt: number; readonly view?: { readonly fields: Fields; readonly clocks: Clocks } }[];
+}
+
 export interface ViewRow {
   readonly fields: Fields;
   readonly clocks: Clocks;
@@ -78,6 +87,7 @@ export class ShareStore {
       tidySent: db.prepare('DELETE FROM share_sent WHERE gone_at IS NOT NULL AND gone_at < ?'),
       tidyLeft: db.prepare('DELETE FROM share_left WHERE left_at < ?'),
       tidyLeftSent: db.prepare('DELETE FROM share_sent WHERE NOT EXISTS (SELECT 1 FROM share_members WHERE share_members.share_id = share_sent.share_id AND share_members.user_id = share_sent.user_id) AND NOT EXISTS (SELECT 1 FROM share_left WHERE share_left.share_id = share_sent.share_id AND share_left.user_id = share_sent.user_id)'),
+      wasSent: db.prepare('SELECT 1 AS yes FROM share_sent WHERE user_id = ? AND key = ? LIMIT 1'),
       ofUser: db.prepare('SELECT * FROM shares WHERE owner = ?'),
       dropUserMemberships: db.prepare('DELETE FROM share_members WHERE user_id = ?'),
     };
@@ -156,6 +166,11 @@ export class ShareStore {
     return new Map(rows.map(row => [row.key, row.gone_seq]));
   }
 
+  /** Whether this person's devices were ever sent this record through a share (still in it or not). */
+  wasSent(userId: string, key: string): boolean {
+    return this.q.wasSent!.get(userId, key) !== undefined;
+  }
+
   markSent(shareId: string, userId: string, keys: Iterable<string>): void {
     for (const key of keys) this.q.putSent!.run(shareId, userId, key);
   }
@@ -171,6 +186,39 @@ export class ShareStore {
     this.q.tidySent!.run(cutoff);
     this.q.tidyLeft!.run(cutoff);
     this.q.tidyLeftSent!.run();
+  }
+
+  /** Every share with its members and what each keeps to themselves, for an archive. */
+  exportAll(): ArchivedShare[] {
+    return (this.db.prepare('SELECT * FROM shares ORDER BY created_at').all() as unknown as RawShare[]).map(toShare).map(share => ({
+      id: share.id,
+      owner: share.owner,
+      root: share.root,
+      createdAt: share.createdAt,
+      members: this.members(share.id).map(member => {
+        const view = this.view(share.id, member.userId);
+        return { userId: member.userId, role: member.role, addedAt: member.addedAt, ...(view ? { view: { fields: view.fields, clocks: view.clocks } } : {}) };
+      }),
+    }));
+  }
+
+  /**
+   * The shares an archive holds, made again where this server lacks them (never changing one it has):
+   * `known` says whether an account still exists, `seqOf` gives a member's values a sequence in the owner's world.
+   */
+  importAll(shares: readonly ArchivedShare[], known: (userId: string) => boolean, seqOf: (ownerId: string) => number): number {
+    let made = 0;
+    for (const share of shares) {
+      if (!known(share.owner) || this.get(share.id) || this.byRoot(share.owner, share.root)) continue;
+      this.q.insert!.run(share.id, share.owner, share.root.type, share.root.id, share.createdAt);
+      for (const member of share.members) {
+        if (!known(member.userId)) continue;
+        this.q.putMember!.run(share.id, member.userId, member.role, member.addedAt);
+        if (member.view) this.putView(share.id, member.userId, { fields: member.view.fields, clocks: member.view.clocks, seq: seqOf(share.owner) });
+      }
+      made += 1;
+    }
+    return made;
   }
 
   /** A person's account deleted: what they shared ends for its members, and they leave what others shared. */

@@ -86,7 +86,21 @@ describe('signing in', () => {
     expect(sessions.body.filter((one: { current: boolean }) => one.current)).toHaveLength(1);
   });
 
-  it('brakes an account’s wrong passwords, the right one included, whatever the address', async () => {
+  it('never lets guesses from elsewhere shut a person out of their own account', async () => {
+    const proxied = createTestServer({ trustedProxyHeader: 'x-real-ip' });
+    try {
+      const from = (ip: string, password: string) =>
+        proxied.app.request('/api/auth/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Real-IP': ip }, body: JSON.stringify({ user: 'camille', password, device }) });
+      await proxied.app.request('/api/auth/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ serverKey: TOKEN, name: 'Camille', username: 'camille', password: 'correct horse', device }) });
+      for (let i = 0; i < 6; i += 1) await from('203.0.113.9', `guess ${i}`);
+      expect((await from('203.0.113.9', 'correct horse')).status).toBe(429);
+      expect((await from('192.168.1.20', 'correct horse')).status).toBe(200);
+    } finally {
+      proxied.close();
+    }
+  });
+
+  it('brakes wrong passwords on an account from one address, the right one included', async () => {
     await claim();
     for (let i = 0; i < 5; i += 1) expect((await signIn('camille', `guess ${i}`)).status).toBe(401);
     const braked = await signIn('camille', 'correct horse');
@@ -94,6 +108,14 @@ describe('signing in', () => {
     expect(Number(braked.headers.get('retry-after'))).toBeGreaterThan(0);
     server.time.value += 16 * 60_000;
     expect((await signIn('camille', 'correct horse')).status).toBe(200);
+  });
+
+  it('never parses a body past its limit, nor hashes a password past its own', async () => {
+    await claim();
+    const huge = await signIn('camille', 'x'.repeat(200_000));
+    expect(huge.status).toBe(400);
+    const long = await signIn('camille', 'y'.repeat(2000));
+    expect(long.status).toBe(401);
   });
 
   it('signs a device out, and ends every other device when the password changes', async () => {
@@ -254,6 +276,13 @@ describe('backups', () => {
     expect(tar).toContain('"people"');
     expect(tar).toContain('Personnes/lea/');
 
+    // What they share comes back too, and the first account keeps the id its devices know it by.
+    const shared = await call('POST', '/api/shares', { rootType: 'note', rootId: '01a00000-0000-7000-8000-0000000000c1', members: [{ userId: lea.id, role: 'viewer' }] }, admin.token);
+    expect(shared.status).toBe(404);
+    await postSync(server, { node: 'cam001', since: 0, records: [rec('note', '01a00000-0000-7000-8000-0000000000c1', { kind: 'text', title: 'Partagée', position: 'a1', trashedAt: null, deletedAt: null, createdAt: T0 }, T0 - 4000)] }, { Authorization: `Bearer ${admin.token}` });
+    expect((await call('POST', '/api/shares', { rootType: 'note', rootId: '01a00000-0000-7000-8000-0000000000c1', members: [{ userId: lea.id, role: 'viewer' }] }, admin.token)).status).toBe(200);
+    chunks.length = 0;
+    await server.backups.full(new Writable({ write: (chunk, _encoding, done) => (chunks.push(chunk as Buffer), done()) }));
     const fresh = createTestServer();
     try {
       const { writeFileSync } = await import('node:fs');
@@ -265,7 +294,12 @@ describe('backups', () => {
       const token = ((await answer.json()) as SignedIn).token;
       const pulled = await postSync(fresh, { node: 'lea009', since: 0 }, { Authorization: `Bearer ${token}` });
       expect(pulled.body.records.map((one: { id: string }) => one.id)).toEqual(['n-lea']);
-      expect((await fresh.app.request('/api/auth/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: 'camille', password: 'correct horse', device }) })).status).toBe(200);
+      const camilleAgain = await fresh.app.request('/api/auth/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: 'camille', password: 'correct horse', device }) });
+      expect(camilleAgain.status).toBe(200);
+      expect(((await camilleAgain.json()) as SignedIn).account.id).toBe(admin.account.id);
+      const hers = await postSync(fresh, { node: 'lea010', since: 0, shared: {} }, { Authorization: `Bearer ${token}` });
+      expect(hers.body.shares).toEqual([expect.objectContaining({ role: 'viewer', root: { type: 'note', id: '01a00000-0000-7000-8000-0000000000c1' } })]);
+      expect(hers.body.records.map((one: { id: string }) => one.id)).toContain('01a00000-0000-7000-8000-0000000000c1');
     } finally {
       fresh.close();
     }

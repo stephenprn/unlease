@@ -265,6 +265,10 @@ const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (share_id, user_id)
   ) STRICT;
   `,
+  // What a person was sent through any share, by record: an edit of it arriving after it left is dropped.
+  `
+  CREATE INDEX share_sent_by_key ON share_sent (user_id, key);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

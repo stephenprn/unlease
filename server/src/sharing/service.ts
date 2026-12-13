@@ -16,7 +16,7 @@
  * share once left or lost, is forgotten on them (`forget`).
  */
 import { MAX_PULL, type SyncRequest, type SyncResponse } from '@unlease/core/sync/protocol';
-import type { Fields, SyncRecord } from '@unlease/core/sync/record';
+import { mergeRecord, type Fields, type SyncRecord } from '@unlease/core/sync/record';
 import { parentField, parentOf, shareSpec, type RecordRef } from '@unlease/core/sync/schema';
 import { sharesTag, type ShareInfo, type ShareRole } from '@unlease/core/sync/sharing';
 import type { Hlc } from '@unlease/core/sync/hlc';
@@ -30,6 +30,8 @@ import type { Worlds } from '../worlds/worlds';
 import type { ShareRow, ShareStore } from './store';
 
 const keyOf = (ref: RecordRef): string => `${ref.type}:${ref.id}`;
+/** An id a device minted (`createId`, a UUID): never one of the fixed ids every person's data holds. */
+const MINTED_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const refOf = (key: string): RecordRef => {
   const at = key.indexOf(':');
   return { type: key.slice(0, at), id: key.slice(at + 1) };
@@ -49,8 +51,16 @@ interface Joined {
 interface Routed {
   readonly own: SyncRecord[];
   readonly owners: Map<string, { readonly joined: Joined; readonly records: SyncRecord[] }>;
+  /** Dropped: the device forgets them (a viewer's new record, an edit of what left a share). */
   readonly forget: RecordRef[];
+  /** Refused on a record of a share: the device forgets its copy and is sent the record again. */
+  readonly resend: { readonly one: Joined; readonly ref: RecordRef }[];
 }
+
+const EMPTY_ROUTE: Routed = { own: [], owners: new Map(), forget: [], resend: [] };
+
+/** Nothing worth answering a waiting device for: no record, nothing to forget, no change of its shares. */
+const isQuiet = (answer: SyncResponse): boolean => answer.records.length === 0 && !answer.forget?.length && answer.shares === undefined;
 
 export interface SharingOptions {
   readonly accounts: AccountStore;
@@ -104,13 +114,14 @@ export class Sharing {
 
   /** `POST /api/sync` for a person: their world's exchange, with what they share in and out. */
   async exchange(user: UserRow, request: SyncRequest, signal?: AbortSignal): Promise<SyncResponse> {
+    const { store } = this.options;
     const world = this.options.worlds.of(user);
-    const joined = this.joinedOf(user);
-    const owned = this.options.store.owned(user.id);
-    // No share at all, and none held by the device: the world's own exchange, as before sharing.
-    if (joined.length === 0 && owned.length === 0 && !request.shared && !request.sharesTag) return world.sync.exchange(request, signal);
+    let joined = this.joinedOf(user);
+    const speaks = request.shared !== undefined || request.sharesTag !== undefined;
+    // Nothing shared, nothing pushed and a device that knows no share: the world's own exchange, as before sharing.
+    if (request.records.length === 0 && joined.length === 0 && !speaks && store.owned(user.id).length === 0) return world.sync.exchange(request, signal);
 
-    const routed: Routed = request.records.length > 0 && joined.length > 0 ? this.route(user, world, joined, request) : { own: [...request.records], owners: new Map(), forget: [] };
+    const routed = request.records.length > 0 ? this.route(user, world, joined, request) : EMPTY_ROUTE;
     const baseOf = new Map((request.bases ?? []).map(base => [keyOf(base), base]));
     for (const { joined: into, records } of routed.owners.values()) {
       const bases = records.flatMap(record => baseOf.get(keyOf(record)) ?? []);
@@ -118,33 +129,39 @@ export class Sharing {
     }
     const ownBases = routed.own.flatMap(record => baseOf.get(keyOf(record)) ?? []);
     const own = await world.sync.exchange({ ...request, records: routed.own, wait: 0, ...(ownBases.length > 0 ? { bases: ownBases } : {}) }, signal);
+    // What the push changed (a record made under a share, a member gone) is read again once.
+    if (request.records.length > 0) joined = this.joinedOf(user);
 
-    let answer = this.withShares(user, own, this.joinedOf(user), request, routed.forget);
+    let answer = this.withShares(user, own, joined, request, routed);
     const wait = request.wait ?? 0;
-    if (request.records.length === 0 && wait > 0 && this.isEmpty(answer, request)) {
+    if (request.records.length === 0 && wait > 0 && isQuiet(answer)) {
       const until = performance.now() + wait;
       for (;;) {
-        const watched = [world.notifier, this.changes, ...new Set(this.joinedOf(user).map(one => one.world.notifier))];
+        // Woken by a change in the person's world, in a world they share in, or in their shares; the
+        // waiters the others registered are released as soon as one answers.
+        const release = new AbortController();
+        const onAbort = (): void => release.abort();
+        signal?.addEventListener('abort', onAbort, { once: true });
+        const watched = [world.notifier, this.changes, ...new Set(joined.map(one => one.world.notifier))];
         const left = Math.max(0, until - performance.now());
-        // Woken by a change in the person's world, in a world they share in, or in their shares.
-        await Promise.race(watched.map(notifier => notifier.wait(left, signal)));
+        await Promise.race(watched.map(notifier => notifier.wait(left, release.signal)));
+        release.abort();
+        signal?.removeEventListener('abort', onAbort);
+        joined = this.joinedOf(user);
         const pulled = world.sync.pull(own.cursor, request.types);
-        answer = this.withShares(user, { ...own, ...pulled }, this.joinedOf(user), request, []);
-        if (!this.isEmpty(answer, request) || signal?.aborted || world.notifier.isClosed || performance.now() >= until) break;
+        answer = this.withShares(user, { ...own, ...pulled }, joined, request, EMPTY_ROUTE);
+        if (!isQuiet(answer) || signal?.aborted || world.notifier.isClosed || performance.now() >= until) break;
       }
     }
     return answer;
   }
 
-  private isEmpty(answer: SyncResponse, request: SyncRequest): boolean {
-    return answer.records.length === 0 && !answer.forget?.length && answer.shares === undefined && sameCursors(answer.sharedCursors, request.shared);
-  }
-
   /** The world's answer with each share's news, the shares when they changed, and what to forget. */
-  private withShares(user: UserRow, own: SyncResponse, joined: readonly Joined[], request: SyncRequest, refused: readonly RecordRef[]): SyncResponse {
+  private withShares(user: UserRow, own: SyncResponse, joined: readonly Joined[], request: SyncRequest, routed: Pick<Routed, 'forget' | 'resend'>): SyncResponse {
     const { store } = this.options;
     const records: SyncRecord[] = [...own.records];
-    const forget: RecordRef[] = [...refused];
+    // What leaves this device because it left a share, or a share was left: never what another share still holds.
+    const left: RecordRef[] = [];
     const cursors: Record<string, number> = {};
     let more = own.more;
     const types = request.types ? new Set(request.types) : null;
@@ -153,14 +170,23 @@ export class Sharing {
     for (const one of feeds) {
       const pulled = this.pullShare(user, one, request.shared?.[one.share.id] ?? 0);
       for (const record of pulled.records) if (!types || types.has(record.type)) records.push(record);
-      forget.push(...pulled.forget);
+      left.push(...pulled.forget);
       cursors[one.share.id] = pulled.cursor;
       more ||= pulled.more;
     }
     // A share the device holds that this person is no longer in (left, removed, unshared): forgotten whole.
     for (const id of Object.keys(request.shared ?? {})) {
       if (cursors[id] !== undefined) continue;
-      for (const key of store.sent(id, user.id).keys()) forget.push(refOf(key));
+      for (const key of store.sent(id, user.id).keys()) left.push(refOf(key));
+    }
+    const reachable = (ref: RecordRef): boolean => joined.some(one => one.keys.has(keyOf(ref)));
+    const forget: RecordRef[] = [...routed.forget, ...left.filter(ref => !reachable(ref))];
+    // A refused edit: the device drops its copy, and takes the record again as it stands.
+    for (const { one, ref } of routed.resend) {
+      const still = joined.find(each => each.share.id === one.share.id);
+      const record = still?.keys.has(keyOf(ref)) ? still.world.records.get(ref.type, ref.id) : undefined;
+      forget.push(ref);
+      if (record && still && (!types || types.has(record.type))) records.push(keyOf(ref) === still.rootKey ? this.asMember(record, still.share, store.view(still.share.id, user.id)) : bare(record));
     }
     const infos = this.infosFor(user);
     const tag = sharesTag(infos);
@@ -174,7 +200,11 @@ export class Sharing {
     };
   }
 
-  /** What changed in one share after `since` (its owner's sequence), the member's own values on its shared record. */
+  /**
+   * What changed in one share after `since`, the member's own values on its shared record. The
+   * cursor is the sequence of the last thing sent, never the owner's head: what the owner writes
+   * elsewhere neither wakes the member's devices nor shows in their cursor.
+   */
   private pullShare(user: UserRow, one: Joined, since: number): { readonly records: SyncRecord[]; readonly cursor: number; readonly more: boolean; readonly forget: RecordRef[] } {
     const { store } = this.options;
     const { world, share } = one;
@@ -186,19 +216,28 @@ export class Sharing {
     const page = rows.slice(0, MAX_PULL);
     const view = store.view(share.id, user.id);
     const records: SyncRecord[] = page.map(row => (keyOf(row) === one.rootKey ? this.asMember(row, share, view) : bare(row)));
-    // The member's own values changed with nothing else: the shared record again, with them.
-    if (!more && view && view.seq > from && !page.some(row => keyOf(row) === one.rootKey)) {
-      const root = world.records.get(share.root.type, share.root.id);
-      if (root) records.push(this.asMember(root, share, view));
+    let cursor = page.length > 0 ? Math.max(from, page[page.length - 1]!.seq) : from;
+    // The member's own values changed: the shared record again, with them, whatever else this page holds.
+    if (view && view.seq > from) {
+      if (!page.some(row => keyOf(row) === one.rootKey)) {
+        const root = world.records.get(share.root.type, share.root.id);
+        if (root) records.push(this.asMember(root, share, view));
+      }
+      // Past the view once everything before it went too (a page cut short comes back for the rest).
+      if (!more) cursor = Math.max(cursor, view.seq);
     }
-    const cursor = more ? page[page.length - 1]!.seq : Math.max(from, head);
     transaction(store.db, () => {
       store.markSent(share.id, user.id, records.map(keyOf));
       const sent = store.sent(share.id, user.id);
       const gone = [...sent].filter(([key, goneSeq]) => goneSeq === null && !one.keys.has(key)).map(([key]) => key);
       if (gone.length > 0) store.markGone(share.id, user.id, gone, Math.max(head, 1));
     });
-    const forget = [...store.sent(share.id, user.id)].filter(([, goneSeq]) => goneSeq !== null && goneSeq > from).map(([key]) => refOf(key));
+    const forget: RecordRef[] = [];
+    for (const [key, goneSeq] of store.sent(share.id, user.id)) {
+      if (goneSeq === null || goneSeq <= from) continue;
+      forget.push(refOf(key));
+      if (!more) cursor = Math.max(cursor, goneSeq);
+    }
     return { records, cursor, more, forget };
   }
 
@@ -223,62 +262,75 @@ export class Sharing {
   // ---- routing a push ----
 
   private route(user: UserRow, world: World, joined: readonly Joined[], request: SyncRequest): Routed {
-    const routed: Routed = { own: [], owners: new Map(), forget: [] };
+    const { store } = this.options;
+    const routed: Routed = { own: [], owners: new Map(), forget: [], resend: [] };
     const send = (one: Joined, record: SyncRecord): void => {
       const entry = routed.owners.get(one.share.id) ?? { joined: one, records: [] };
       entry.records.push(record);
       routed.owners.set(one.share.id, entry);
     };
+    // One record per key: two copies of one record in a push are one write (a second copy could
+    // otherwise say another container than the one the first was placed by).
+    const incoming = new Map<string, SyncRecord>();
+    for (const record of request.records) {
+      const key = keyOf(record);
+      const before = incoming.get(key);
+      incoming.set(key, before ? mergeRecord(before, record).record : record);
+    }
     // A member putting the shared record in their bin leaves it, whatever else the push carries: what
     // came with it (its tasks binned with a list, its blocks with a page) never reaches the owner's.
     const leaving = new Set(
       joined
         .filter(one => {
           const spec = shareSpec(one.share.root.type);
-          const root = request.records.find(record => keyOf(record) === one.rootKey);
+          const root = incoming.get(one.rootKey);
           return spec && root && spec.leaveOn.some(field => root.fields[field] !== null && root.fields[field] !== undefined && typeof root.clocks[field] === 'string');
         })
         .map(one => one.share.id),
     );
     const inShare = (key: string): Joined | undefined => joined.find(one => one.keys.has(key));
-    const pushedKeys = new Set(request.records.map(keyOf));
-    let waiting = [...request.records];
+    let waiting = [...incoming.values()];
     // New records under new records of the same push wait for their container to be placed.
     for (let pass = 0; pass < 8 && waiting.length > 0; pass += 1) {
       const next: SyncRecord[] = [];
       for (const record of waiting) {
         const key = keyOf(record);
+        const ref = { type: record.type, id: record.id };
         const mine = world.records.get(record.type, record.id);
         if (mine) {
-          routed.own.push(this.keepContainer(world, record, mine, parent => parent === null || !inShare(parent)));
+          // One's own record: never moved under what someone else shares (the container is undone).
+          routed.own.push(this.keepContainer(record, mine, parent => parent === null || !inShare(parent), field => world.sync.reassert(record.type, record.id, [field], [record.clocks[field]])));
           continue;
         }
         const one = inShare(key);
         if (one && leaving.has(one.share.id) && key !== one.rootKey) {
-          routed.forget.push({ type: record.type, id: record.id });
+          routed.forget.push(ref);
           continue;
         }
         if (one) {
           this.intoShare(user, one, record, send, routed);
           continue;
         }
-        // Someone else's record outside what this person may reach (moved out of a share meanwhile): dropped here.
-        if (joined.some(each => each.world.records.get(record.type, record.id))) {
-          routed.forget.push({ type: record.type, id: record.id });
+        // Something this person was once sent of a share and no longer reaches (moved out of it, the
+        // share left or ended): an edit of it arriving late is dropped, never kept as a stray of their own.
+        if (store.wasSent(user.id, key)) {
+          routed.forget.push(ref);
           continue;
         }
         const parent = parentOf(record.type, record.fields);
         const parentKey = parent ? keyOf(parent) : null;
         const under = parentKey ? inShare(parentKey) : undefined;
         if (under) {
-          if (under.role === 'viewer' || leaving.has(under.share.id)) routed.forget.push({ type: record.type, id: record.id });
+          // A new record under what is shared goes to its owner's world, an editor's; never onto a
+          // record the owner already holds outside the share.
+          if (under.role === 'viewer' || leaving.has(under.share.id) || under.world.records.get(record.type, record.id)) routed.forget.push(ref);
           else {
             under.keys.add(key);
             send(under, record);
           }
           continue;
         }
-        if (parentKey && pushedKeys.has(parentKey) && pass < 7) {
+        if (parentKey && incoming.has(parentKey) && pass < 7) {
           next.push(record);
           continue;
         }
@@ -291,10 +343,12 @@ export class Sharing {
 
   /**
    * A push to a record of a share: the member's own values to their view, the rest to its owner's
-   * world for an editor; a viewer's undone; the shared record put in the member's bin means leaving.
+   * world for an editor; a viewer's refused (their device drops its copy and takes the record
+   * again); the shared record put in the member's bin means leaving.
    */
   private intoShare(user: UserRow, one: Joined, record: SyncRecord, send: (one: Joined, record: SyncRecord) => void, routed: Routed): void {
     const { store } = this.options;
+    const ref = { type: record.type, id: record.id };
     const isRoot = keyOf(record) === one.rootKey;
     const spec = shareSpec(one.share.root.type);
     const personal = isRoot ? (spec?.personal ?? []) : [];
@@ -324,25 +378,30 @@ export class Sharing {
     if (Object.keys(mine).length > 0) this.mergeView(user, one, mine, mineClocks);
     if (Object.keys(theirs).length === 0) return;
     if (one.role === 'viewer') {
-      one.world.sync.reassert(record.type, record.id, Object.keys(theirs), Object.values(theirsClocks));
+      // A record goes whole when one field of it changed (their pin): only a field they really
+      // changed, of those that are not theirs, is a refusal.
+      const stored = one.world.records.get(record.type, record.id);
+      const changed = Object.keys(theirs).some(field => JSON.stringify(stored?.fields[field] ?? null) !== JSON.stringify(theirs[field] ?? null) && (stored?.clocks[field] ?? '') < theirsClocks[field]!);
+      if (changed) routed.resend.push({ one, ref });
       return;
     }
-    const kept = this.keepContainer(one.world, { type: record.type, id: record.id, fields: theirs, clocks: theirsClocks }, one.world.records.get(record.type, record.id), parent => parent !== null && (one.keys.has(parent) || parent === one.rootKey));
+    // Never moved out of the share (into the owner's other records, or another share's): the container stays.
+    const kept = this.keepContainer({ type: record.type, id: record.id, fields: theirs, clocks: theirsClocks }, one.world.records.get(record.type, record.id), parent => parent !== null && one.keys.has(parent), () => routed.resend.push({ one, ref }));
     if (Object.keys(kept.clocks).length > 0) send(one, kept);
   }
 
   /**
-   * A pushed record's container changed to one `allowed` refuses (across worlds): that field is
-   * dropped from the push and undone on the devices, the rest goes through.
+   * A pushed record's container changed to one `allowed` refuses (across people's data): that field
+   * is dropped from the push and `refused` told (to undo it on the device), the rest goes through.
    */
-  private keepContainer(world: World, record: SyncRecord, current: SyncRecord | undefined, allowed: (parentKey: string | null) => boolean): SyncRecord {
+  private keepContainer(record: SyncRecord, current: SyncRecord | undefined, allowed: (parentKey: string | null) => boolean, refused: (field: string) => void): SyncRecord {
     const field = parentField(record.type);
-    if (!field || !current || !Object.hasOwn(record.fields, field)) return record;
-    const parent = parentOf(record.type, { ...current.fields, ...record.fields });
-    const before = parentOf(record.type, current.fields);
+    if (!field || !Object.hasOwn(record.fields, field)) return record;
+    const parent = parentOf(record.type, { ...current?.fields, ...record.fields });
+    const before = current ? parentOf(record.type, current.fields) : null;
     const parentKey = parent ? keyOf(parent) : null;
-    if (parentKey === (before ? keyOf(before) : null) || allowed(parentKey)) return record;
-    world.sync.reassert(record.type, record.id, [field], [record.clocks[field]]);
+    if ((current && parentKey === (before ? keyOf(before) : null)) || allowed(parentKey)) return record;
+    refused(field);
     const fields = { ...record.fields };
     const clocks = { ...record.clocks };
     delete fields[field];
@@ -385,9 +444,16 @@ export class Sharing {
     if (!record || !spec) throw new SharingError('Nothing to share here', 404);
     if (spec.eligible && !spec.eligible(record.fields)) throw new SharingError('This cannot be shared', 400);
     if (typeof record.fields.deletedAt === 'number') throw new SharingError('Nothing to share here', 404);
-    // Something already inside another share of the owner's is shared with it.
-    const containing = store.owned(owner.id).find(other => keyOf(other.root) !== keyOf(root) && world.records.subtree(other.root.type, other.root.id).has(keyOf(root)));
-    if (containing) throw new SharingError('It is shared already, with what holds it', 409);
+    // Only what a device minted (a UUID): an id every person's data holds (« Non classé », the default
+    // list, a starter collection) would name the member's own record as well as the owner's.
+    if (!MINTED_ID.test(root.id)) throw new SharingError('This cannot be shared', 400);
+    // Shares never nest: what lies inside a share is shared with it, and nothing shared sits inside another.
+    const under = world.records.subtree(root.type, root.id);
+    for (const other of store.owned(owner.id)) {
+      if (keyOf(other.root) === keyOf(root)) continue;
+      if (world.records.subtree(other.root.type, other.root.id).has(keyOf(root))) throw new SharingError('It is shared already, with what holds it', 409);
+      if (under.has(keyOf(other.root))) throw new SharingError('Something inside it is already shared: stop sharing that first', 409);
+    }
     for (const member of members) {
       const person = accounts.get(member.userId);
       if (!person || person.disabled || person.id === owner.id) throw new SharingError('No such person', 400);
@@ -497,10 +563,3 @@ function dedupe(refs: readonly RecordRef[]): RecordRef[] {
   });
 }
 
-function sameCursors(next: Readonly<Record<string, number>> | undefined, before: Readonly<Record<string, number>> | undefined): boolean {
-  const a = next ?? {};
-  const b = before ?? {};
-  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-  for (const key of keys) if (a[key] !== b[key]) return false;
-  return true;
-}

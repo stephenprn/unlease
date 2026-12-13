@@ -15,6 +15,7 @@ import type { ServerApp } from '../apps/types';
 import { extensionFor } from '../blobs/names';
 import type { BlobFile, BlobInfo } from '../blobs/store';
 import type { UserRow } from '../accounts/store';
+import type { ArchivedShare } from '../sharing/store';
 import type { StoredRecord } from '../sync/records';
 import { FILES_DIR, readme } from './markdown';
 import { TarWriter } from './tar';
@@ -78,6 +79,8 @@ export interface BackupDocument {
   readonly founder?: ArchivedFounder;
   /** Every other person, with their records (absent from archives made before accounts). */
   readonly people?: readonly ArchivedPerson[];
+  /** What people share with each other, with what each keeps to themselves on it (absent from archives made before sharing). */
+  readonly shares?: readonly ArchivedShare[];
 }
 
 export const SNAPSHOT_NAME = new RegExp(`^${SUITE_SLUG}-\\d{4}-\\d{2}-\\d{2}T\\d{2}-\\d{2}-\\d{2}Z(?:-complet)?\\.tar\\.gz$`);
@@ -108,6 +111,8 @@ export interface ArchiveInput {
   readonly founder?: UserRow;
   /** Every other person, each read in one go. */
   readonly people?: readonly PersonInput[];
+  /** The shares between people. */
+  readonly shares?: readonly ArchivedShare[];
   /** The apps whose files and Markdown it lays out. */
   readonly apps: readonly ServerApp[];
   readonly blobs: readonly BlobInfo[];
@@ -176,6 +181,7 @@ export async function writeArchive(out: Writable, input: ArchiveInput, open: ((i
           })),
         }
       : {}),
+    ...(input.shares && input.shares.length > 0 ? { shares: input.shares } : {}),
   };
   const tar = new TarWriter(out);
   const at = input.createdAt;

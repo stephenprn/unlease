@@ -9,6 +9,7 @@ import {
   isRole,
   nameProblem,
   passwordProblem,
+  PASSWORD_MAX,
   PERSON_COLOR_PATTERN,
   usernameProblem,
   type DeviceInfo,
@@ -91,9 +92,16 @@ export interface AccountRoutesOptions {
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
+/** The most a request about accounts may weigh: names and passwords, never more. */
+const BODY_LIMIT = 16 * 1024;
+
 async function bodyOf(c: Context<Env>): Promise<Record<string, unknown> | null> {
   try {
-    const body: unknown = await c.req.json();
+    // Read as text first: a body past the limit is never parsed, a password never hashed.
+    if (Number(c.req.header('content-length') ?? 0) > BODY_LIMIT) return null;
+    const text = await c.req.text();
+    if (text.length > BODY_LIMIT) return null;
+    const body: unknown = JSON.parse(text);
     return isObject(body) ? body : null;
   } catch {
     return null;
@@ -141,10 +149,14 @@ export function publicAccountRoutes(app: Hono<Env>, options: AccountRoutesOption
     const password = typeof body?.password === 'string' ? body.password : '';
     if (!login || !password) return c.json({ error: 'Your name and your password, please' }, 400);
     const user = accounts.find(login);
-    const key = user?.id ?? `?${login}`;
+    // Braked per account and per address: someone guessing from elsewhere never shuts the person out of their own account.
+    const key = `${user?.id ?? `?${login}`} ${ip}`;
     const wait = brake.wait(key);
-    if (wait > 0) return c.json({ error: 'Too many attempts: try again in a moment' }, 429, { 'Retry-After': String(wait) });
-    const ok = user && user.password !== null && !user.disabled ? await verifyPassword(password, user.password) : (await burnCheck(password), false);
+    if (wait > 0) {
+      guard.recordLimited();
+      return c.json({ error: 'Too many attempts: try again in a moment' }, 429, { 'Retry-After': String(wait) });
+    }
+    const ok = password.length <= PASSWORD_MAX * 4 && user && user.password !== null && !user.disabled ? await verifyPassword(password, user.password) : (await burnCheck(password.slice(0, PASSWORD_MAX)), false);
     if (!ok || !user) {
       brake.fail(key);
       guard.recordFailure({ ip, path: c.req.path });
@@ -240,10 +252,11 @@ export function accountRoutes(app: Hono<Env>, options: AccountRoutesOptions): vo
     const asked = !(temporary || sessionId === null || user.password === null);
     if (asked) {
       const current = typeof body?.current === 'string' ? body.current : '';
-      const wait = options.brake.wait(user.id);
+      const key = `${user.id} ${options.clientIp(c)}`;
+      const wait = options.brake.wait(key);
       if (wait > 0) return c.json({ error: 'Too many attempts: try again in a moment' }, 429, { 'Retry-After': String(wait) });
       if (!(await verifyPassword(current, user.password!))) {
-        options.brake.fail(user.id);
+        options.brake.fail(key);
         return c.json({ error: 'This is not your current password' }, 401);
       }
     }
@@ -259,10 +272,11 @@ export function accountRoutes(app: Hono<Env>, options: AccountRoutesOptions): vo
     const { user } = who(c);
     const body = await bodyOf(c);
     const password = typeof body?.password === 'string' ? body.password : '';
-    const wait = options.brake.wait(user.id);
+    const key = `${user.id} ${options.clientIp(c)}`;
+    const wait = options.brake.wait(key);
     if (wait > 0) return c.json({ error: 'Too many attempts: try again in a moment' }, 429, { 'Retry-After': String(wait) });
     if (user.password === null || !(await verifyPassword(password, user.password))) {
-      options.brake.fail(user.id);
+      options.brake.fail(key);
       return c.json({ error: 'This is not your password' }, 401);
     }
     return c.body(null, 204);

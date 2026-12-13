@@ -14,6 +14,7 @@ const noStore = { 'Cache-Control': 'no-store' };
 
 async function bodyOf(c: Context<Env>): Promise<Record<string, unknown> | null> {
   try {
+    if (Number(c.req.header('content-length') ?? 0) > 64 * 1024) return null;
     const body: unknown = await c.req.json();
     return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : null;
   } catch {

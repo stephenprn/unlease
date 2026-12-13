@@ -30,6 +30,7 @@ import { transaction, type Database } from '../db/database';
 import { SeafileError, seafileProblem } from '../drive/seafile';
 import { log } from '../log';
 import type { BackupConfig, SettingsStore } from '../settings/store';
+import type { ArchivedShare } from '../sharing/store';
 import type { RecordStore, StoredRecord } from '../sync/records';
 import type { SyncService } from '../sync/service';
 import { archiveName, SNAPSHOT_NAME, storedKey, writeArchive, type ArchiveInput } from './archive';
@@ -95,6 +96,8 @@ export interface BackupServiceOptions {
   readonly drive?: { pathOf(id: string): string | null };
   /** Every person's part; without it, `records` alone (the founding account's, a server without accounts). */
   readonly holdings?: () => readonly Holding[];
+  /** What people share with each other, kept in every archive. */
+  readonly shares?: () => readonly ArchivedShare[];
   readonly now?: () => number;
 }
 
@@ -262,6 +265,10 @@ export class BackupService {
     return (await client.thaw(key)) === 'ready';
   }
 
+  private sharesPart(): { readonly shares?: readonly ArchivedShare[] } {
+    return this.options.shares ? { shares: this.options.shares() } : {};
+  }
+
   /** A full archive, files included, written as it is read: for a download. */
   async full(out: Writable): Promise<void> {
     const { records, apps, blobs, sync, version } = this.options;
@@ -270,7 +277,7 @@ export class BackupService {
     try {
       const driveOf = (id: string): string | null => this.options.drive?.pathOf(id) ?? null;
       const parts = this.options.holdings ? partsOf(this.options.holdings()) : { records: records.all() };
-      const report = await writeArchive(gzip, { ...parts, apps, blobs: blobs.all(), createdAt: this.now(), version, epoch: sync.epoch, driveOf }, id => blobs.openKept(id));
+      const report = await writeArchive(gzip, { ...parts, ...this.sharesPart(), apps, blobs: blobs.all(), createdAt: this.now(), version, epoch: sync.epoch, driveOf }, id => blobs.openKept(id));
       if (report.missing > 0) log.warn('full archive: files could not be read and are listed in FICHIERS-MANQUANTS.md', { missing: report.missing });
       gzip.end();
     } catch (error) {
@@ -305,7 +312,7 @@ export class BackupService {
       const gzip = createGzip({ level: 6 });
       const written = pipeline(gzip, createWriteStream(archive));
       try {
-        await writeArchive(gzip, { ...parts, records: stored, apps, blobs: all, createdAt: startedAt, version, epoch: sync.epoch, driveOf }, null);
+        await writeArchive(gzip, { ...parts, ...this.sharesPart(), records: stored, apps, blobs: all, createdAt: startedAt, version, epoch: sync.epoch, driveOf }, null);
         gzip.end();
       } catch (error) {
         gzip.destroy(error instanceof Error ? error : new Error(String(error)));

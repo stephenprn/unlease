@@ -71,6 +71,8 @@ export interface AccountView extends Profile {
   readonly mustChangePassword: boolean;
   /** This device holds the server key rather than a session (a device from before accounts): it should sign in. */
   readonly serverKey: boolean;
+  /** The server's first account: what a device synced before accounts is theirs, and no one else's. */
+  readonly founding: boolean;
 }
 
 export interface SignedIn {
@@ -241,7 +243,7 @@ export function parseProfiles(value: unknown): ProfilesAnswer | null {
 export function parseAccount(value: unknown): AccountView | null {
   const profile = parseProfile(value);
   if (!profile || !isObject(value) || !isRole(value.role)) return null;
-  return { ...profile, role: value.role, mustChangePassword: value.mustChangePassword === true, serverKey: value.serverKey === true };
+  return { ...profile, role: value.role, mustChangePassword: value.mustChangePassword === true, serverKey: value.serverKey === true, founding: value.founding === true };
 }
 
 export function parseSignedIn(value: unknown): SignedIn | null {

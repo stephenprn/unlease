@@ -113,9 +113,9 @@ sessions.unref();
 const drive = new DriveSync({ db, records: founding.records, blobs, settings, apps, holdings: () => worlds.holdings() });
 blobs.useRemote(drive);
 drive.start();
-const backups = new BackupService({ db, records: founding.records, blobs, settings, sync: founding.sync, tmpDir, version: VERSION, drive, apps, holdings: () => worlds.holdings() });
+const backups = new BackupService({ db, records: founding.records, blobs, settings, sync: founding.sync, tmpDir, version: VERSION, drive, apps, holdings: () => worlds.holdings(), shares: () => shareStore.exportAll() });
 backups.start();
-const restore = new RestoreService({ sync: founding.sync, records: founding.records, blobs, settings, tmpDir, drive, onFiles: () => drive.kick(), exclusive: work => backups.exclusive(work), accounts, worlds });
+const restore = new RestoreService({ sync: founding.sync, records: founding.records, blobs, settings, tmpDir, drive, onFiles: () => drive.kick(), exclusive: work => backups.exclusive(work), accounts, worlds, shares: shareStore });
 const admin = new Administration({ db, apps, blobs, backups, drive, restore, tmpDir, version: VERSION, holdings: () => worlds.holdings() });
 
 let stopping = false;

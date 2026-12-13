@@ -29,6 +29,7 @@ import type { SettingsStore } from '../settings/store';
 import type { RecordStore } from '../sync/records';
 import type { SyncService } from '../sync/service';
 import type { AccountStore } from '../accounts/store';
+import type { ArchivedShare, ShareStore } from '../sharing/store';
 import type { Worlds } from '../worlds/worlds';
 import { ARCHIVE_DOCUMENT, type ArchivedFounder, type ArchivedPerson } from './archive';
 import { isColdStorage } from '@unlease/core/sync/settings';
@@ -106,6 +107,8 @@ export interface RestoreServiceOptions {
   /** The people an archive names come back into their own worlds (made when missing); without them, the founding account's records alone. */
   readonly accounts?: AccountStore;
   readonly worlds?: Worlds;
+  /** What people shared comes back with them. */
+  readonly shares?: ShareStore;
   readonly now?: () => number;
 }
 
@@ -168,10 +171,16 @@ export class RestoreService {
    * claimed it (a server restored from nothing signs everyone in as before); each other person's
    * account is made again when missing (same id, same password), and their records go into their world.
    */
-  private restorePeople(document: { readonly founder?: unknown; readonly people?: unknown }, requested: RestoreMode): number {
+  private restorePeople(document: { readonly founder?: unknown; readonly people?: unknown; readonly shares?: unknown }, requested: RestoreMode): number {
     const { accounts, worlds } = this.options;
     if (!accounts || !worlds) return 0;
     const founder = document.founder as Partial<ArchivedFounder> | undefined;
+    // Its devices know the first account by the id it had: an unclaimed one takes it, so they keep what they hold.
+    const unclaimed = accounts.founding();
+    if (unclaimed && unclaimed.password === null && typeof founder?.id === 'string' && isValidId(founder.id) && founder.id !== unclaimed.id) {
+      const renamed = accounts.adoptFoundingId(founder.id);
+      if (renamed && renamed.id !== unclaimed.id) worlds.rename(unclaimed.id, renamed.id);
+    }
     const founding = accounts.founding();
     if (founding && founding.password === null && founder && typeof founder.password === 'string' && typeof founder.username === 'string' && typeof founder.name === 'string') {
       try {
@@ -192,6 +201,16 @@ export class RestoreService {
         if (record) records.push(record);
       }
       written += world.sync.restore(records, world.records.holdsNothing() ? 'merge' : requested);
+    }
+    // What they shared with each other, once everyone is back.
+    if (this.options.shares && Array.isArray((document as { shares?: unknown }).shares)) {
+      const shares = (document as { shares: ArchivedShare[] }).shares.filter(share => typeof share?.id === 'string' && typeof share.owner === 'string' && typeof share.root?.type === 'string' && typeof share.root.id === 'string' && Array.isArray(share.members));
+      const made = this.options.shares.importAll(
+        shares,
+        id => accounts.get(id) !== undefined,
+        ownerId => worlds.of(accounts.get(ownerId)!).records.nextSeq(),
+      );
+      if (made > 0) log.info('shares restored', { shares: made });
     }
     return written;
   }

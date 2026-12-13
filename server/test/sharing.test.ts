@@ -11,6 +11,11 @@ beforeEach(() => {
 afterEach(() => server.close());
 
 const device = { name: 'Pixel', app: 'notes' };
+// What is shared bears an id a device minted (a UUID), never one of the fixed ids every person's data holds.
+const LIST = '01a00000-0000-7000-8000-0000000000a1';
+const TRIP = '01a00000-0000-7000-8000-0000000000a2';
+const HOUSE = '01a00000-0000-7000-8000-0000000000a3';
+const DAYS = '01a00000-0000-7000-8000-0000000000a4';
 
 async function call(method: string, path: string, body: unknown, token: string) {
   const response = await server.app.request(path, { method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
@@ -57,9 +62,9 @@ const ids = (response: SyncResponse): string[] => response.records.map(record =>
 /** Camille's shopping list, pinned, with two lines. */
 async function groceries(camille: Person): Promise<void> {
   await sync(camille, [
-    rec('note', 'list', { kind: 'checklist', title: 'Courses', pinned: true, archived: false, labelIds: ['label-maison'], position: 'a0', trashedAt: null, deletedAt: null, createdAt: T0 }, T0 - 9000, camille.node),
-    rec('check', 'bread', { noteId: 'list', text: 'Pain', checked: false, position: 'a0', createdAt: T0 }, T0 - 9000, camille.node),
-    rec('check', 'milk', { noteId: 'list', text: 'Lait', checked: false, position: 'a1', createdAt: T0 }, T0 - 9000, camille.node),
+    rec('note', LIST, { kind: 'checklist', title: 'Courses', pinned: true, archived: false, labelIds: ['label-maison'], position: 'a0', trashedAt: null, deletedAt: null, createdAt: T0 }, T0 - 9000, camille.node),
+    rec('check', 'bread', { noteId: LIST, text: 'Pain', checked: false, position: 'a0', createdAt: T0 }, T0 - 9000, camille.node),
+    rec('check', 'milk', { noteId: LIST, text: 'Lait', checked: false, position: 'a1', createdAt: T0 }, T0 - 9000, camille.node),
   ]);
 }
 
@@ -67,14 +72,14 @@ describe('sharing a note', () => {
   it('sends it and its lines to the member, with their own pin, labels and place', async () => {
     const { camille, lea } = await household();
     await groceries(camille);
-    const shared = await call('POST', '/api/shares', { rootType: 'note', rootId: 'list', members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    const shared = await call('POST', '/api/shares', { rootType: 'note', rootId: LIST, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
     expect(shared.status).toBe(200);
-    expect(shared.body).toMatchObject({ root: { type: 'note', id: 'list' }, role: 'owner', members: [{ person: { name: 'Léa' }, role: 'editor' }] });
+    expect(shared.body).toMatchObject({ root: { type: 'note', id: LIST }, role: 'owner', members: [{ person: { name: 'Léa' }, role: 'editor' }] });
 
     const first = await sync(lea);
-    expect(ids(first)).toEqual(['bread', 'list', 'milk']);
+    expect(ids(first)).toEqual([LIST, 'bread', 'milk'].sort());
     expect(first.shares).toEqual([expect.objectContaining({ id: shared.body.id, role: 'editor', owner: expect.objectContaining({ name: 'Camille' }) })]);
-    const note = first.records.find(record => record.id === 'list')!;
+    const note = first.records.find(record => record.id === LIST)!;
     // Camille's pin and label stay hers.
     expect(note.fields).toMatchObject({ title: 'Courses', pinned: false, labelIds: [] });
     // Nothing new: the cursors hold, the shares are not said again.
@@ -88,40 +93,43 @@ describe('sharing a note', () => {
   it('lets an editor write into the owner’s note, and keeps their pin to themselves', async () => {
     const { camille, lea } = await household();
     await groceries(camille);
-    await call('POST', '/api/shares', { rootType: 'note', rootId: 'list', members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    await call('POST', '/api/shares', { rootType: 'note', rootId: LIST, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
     await sync(lea);
     await sync(camille);
-    await sync(lea, [rec('check', 'eggs', { noteId: 'list', text: 'Œufs', checked: false, position: 'a2', createdAt: T0 }, T0 - 1000, lea.node), rec('note', 'list', { pinned: true }, T0 + 1000, lea.node)]);
+    await sync(lea, [rec('check', 'eggs', { noteId: LIST, text: 'Œufs', checked: false, position: 'a2', createdAt: T0 }, T0 - 1000, lea.node), rec('note', LIST, { pinned: true }, T0 + 1000, lea.node)]);
     // In Camille's world, not Léa's.
     expect(server.records.get('check', 'eggs')?.fields.text).toBe('Œufs');
     expect(server.worlds.of(server.accounts.get(lea.id)!).records.get('check', 'eggs')).toBeUndefined();
     const camilleSees = await sync(camille);
     expect(ids(camilleSees)).toEqual(['eggs']);
     // Léa's pin is hers: Camille's note keeps her own.
-    expect(server.records.get('note', 'list')?.fields.pinned).toBe(true);
+    expect(server.records.get('note', LIST)?.fields.pinned).toBe(true);
     const leaSees = await sync({ ...lea, since: 0, shared: {} });
-    expect(leaSees.records.find(record => record.id === 'list')?.fields.pinned).toBe(true);
+    expect(leaSees.records.find(record => record.id === LIST)?.fields.pinned).toBe(true);
   });
 
-  it('undoes a viewer’s edit on their device, and forgets what they add', async () => {
+  it('refuses a viewer’s edit: their device drops its copy and takes the record again, and forgets what they add', async () => {
     const { camille, hugo } = await household();
     await groceries(camille);
-    await call('POST', '/api/shares', { rootType: 'note', rootId: 'list', members: [{ userId: hugo.id, role: 'viewer' }] }, camille.token);
+    await call('POST', '/api/shares', { rootType: 'note', rootId: LIST, members: [{ userId: hugo.id, role: 'viewer' }] }, camille.token);
     await sync(hugo);
-    const answer = await sync(hugo, [rec('check', 'bread', { text: 'Brioche' }, T0 - 500, hugo.node), rec('check', 'beer', { noteId: 'list', text: 'Bière', checked: false, position: 'a3', createdAt: T0 }, T0 - 500, hugo.node)]);
-    expect(answer.forget).toEqual([{ type: 'check', id: 'beer' }]);
+    const before = server.records.maxSeq();
+    // Even under a clock years ahead, nothing of the owner's is written.
+    const answer = await sync(hugo, [rec('check', 'bread', { text: 'Brioche' }, T0 + 20 * 365 * 86_400_000, hugo.node), rec('check', 'beer', { noteId: LIST, text: 'Bière', checked: false, position: 'a3', createdAt: T0 }, T0 - 500, hugo.node)]);
+    expect(answer.forget?.map(ref => ref.id).sort()).toEqual(['beer', 'bread']);
+    expect(answer.records.find(record => record.id === 'bread')?.fields.text).toBe('Pain');
     expect(server.records.get('check', 'bread')?.fields.text).toBe('Pain');
-    // Pain again, under a clock after Hugo's: his device takes it back.
-    const back = answer.records.find(record => record.id === 'bread') ?? (await sync(hugo)).records.find(record => record.id === 'bread');
-    expect(back?.fields.text).toBe('Pain');
-    expect(back!.clocks.text! > rec('check', 'bread', { text: 'Brioche' }, T0 - 500, hugo.node).clocks.text!).toBe(true);
+    expect(server.records.maxSeq()).toBe(before);
+    // The owner's later edit still wins.
+    await sync(camille, [rec('check', 'bread', { text: 'Pain complet' }, T0 + 1000, camille.node)]);
+    expect(server.records.get('check', 'bread')?.fields.text).toBe('Pain complet');
   });
 
   it('takes what leaves the note off the member’s devices', async () => {
     const { camille, lea } = await household();
     await groceries(camille);
     await sync(camille, [rec('note', 'other', { kind: 'checklist', title: 'Autre', pinned: false, archived: false, labelIds: [], position: 'a1', trashedAt: null, deletedAt: null, createdAt: T0 }, T0 - 8000, camille.node)]);
-    await call('POST', '/api/shares', { rootType: 'note', rootId: 'list', members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    await call('POST', '/api/shares', { rootType: 'note', rootId: LIST, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
     await sync(lea);
     // Camille moves the milk to her own note.
     await sync(camille, [rec('check', 'milk', { noteId: 'other' }, T0 - 100, camille.node)]);
@@ -134,57 +142,57 @@ describe('sharing a note', () => {
   it('refuses a move across people’s data, undoing the container', async () => {
     const { camille, lea } = await household();
     await groceries(camille);
-    await call('POST', '/api/shares', { rootType: 'note', rootId: 'list', members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    await call('POST', '/api/shares', { rootType: 'note', rootId: LIST, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
     await sync(lea, [rec('note', 'lea-note', { kind: 'checklist', title: 'Mine', pinned: false, archived: false, labelIds: [], position: 'a0', trashedAt: null, deletedAt: null, createdAt: T0 }, T0 - 7000, lea.node)]);
     await sync(lea);
     await sync(lea, [rec('check', 'bread', { noteId: 'lea-note' }, T0 - 50, lea.node)]);
-    expect(server.records.get('check', 'bread')?.fields.noteId).toBe('list');
+    expect(server.records.get('check', 'bread')?.fields.noteId).toBe(LIST);
     const back = (await sync({ ...lea, since: 0, shared: {} })).records.find(record => record.id === 'bread');
-    expect(back?.fields.noteId).toBe('list');
+    expect(back?.fields.noteId).toBe(LIST);
   });
 
   it('lets a member leave by putting it in their bin, the owner’s note untouched', async () => {
     const { camille, lea } = await household();
     await groceries(camille);
-    await call('POST', '/api/shares', { rootType: 'note', rootId: 'list', members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    await call('POST', '/api/shares', { rootType: 'note', rootId: LIST, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
     await sync(lea);
-    const left = await sync(lea, [rec('note', 'list', { trashedAt: T0 }, T0 - 10, lea.node)]);
-    expect(left.forget?.map(ref => ref.id).sort()).toEqual(['bread', 'list', 'milk']);
+    const left = await sync(lea, [rec('note', LIST, { trashedAt: T0 }, T0 - 10, lea.node)]);
+    expect(left.forget?.map(ref => ref.id).sort()).toEqual([LIST, 'bread', 'milk'].sort());
     expect(left.shares).toEqual([]);
-    expect(server.records.get('note', 'list')?.fields.trashedAt).toBeNull();
+    expect(server.records.get('note', LIST)?.fields.trashedAt).toBeNull();
     expect((await call('GET', '/api/auth/me', undefined, camille.token)).status).toBe(200);
   });
 
   it('lets a member leave a list by deleting it, without binning the owner’s tasks with it', async () => {
     const { camille, lea } = await household();
     await sync(camille, [
-      rec('taskList', 'house', { title: 'Maison', position: 'a1', sort: 'mine', createdAt: T0, deletedAt: null }, T0 - 9000, camille.node),
-      rec('task', 't1', { listId: 'house', parentId: null, title: 'Aspirateur', position: 'a0', createdAt: T0, trashedAt: null, deletedAt: null }, T0 - 9000, camille.node),
+      rec('taskList', HOUSE, { title: 'Maison', position: 'a1', sort: 'mine', createdAt: T0, deletedAt: null }, T0 - 9000, camille.node),
+      rec('task', 't1', { listId: HOUSE, parentId: null, title: 'Aspirateur', position: 'a0', createdAt: T0, trashedAt: null, deletedAt: null }, T0 - 9000, camille.node),
     ]);
-    await call('POST', '/api/shares', { rootType: 'taskList', rootId: 'house', members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    await call('POST', '/api/shares', { rootType: 'taskList', rootId: HOUSE, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
     await sync(lea);
     // Léa's app deletes the list and bins its tasks in one push, the tasks first.
-    const left = await sync(lea, [rec('task', 't1', { trashedAt: T0 + 100 }, T0 + 100, lea.node), rec('taskList', 'house', { deletedAt: T0 + 100 }, T0 + 100, lea.node)]);
-    expect(left.forget?.map(ref => ref.id).sort()).toEqual(['house', 't1']);
+    const left = await sync(lea, [rec('task', 't1', { trashedAt: T0 + 100 }, T0 + 100, lea.node), rec('taskList', HOUSE, { deletedAt: T0 + 100 }, T0 + 100, lea.node)]);
+    expect(left.forget?.map(ref => ref.id).sort()).toEqual([HOUSE, 't1'].sort());
     expect(server.records.get('task', 't1')?.fields.trashedAt).toBeNull();
-    expect(server.records.get('taskList', 'house')?.fields.deletedAt).toBeNull();
+    expect(server.records.get('taskList', HOUSE)?.fields.deletedAt).toBeNull();
   });
 
   it('forgets it on the members’ devices once unshared', async () => {
     const { camille, lea } = await household();
     await groceries(camille);
-    const shared = await call('POST', '/api/shares', { rootType: 'note', rootId: 'list', members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    const shared = await call('POST', '/api/shares', { rootType: 'note', rootId: LIST, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
     await sync(lea);
     expect((await call('DELETE', `/api/shares/${shared.body.id}`, undefined, camille.token)).status).toBe(204);
     const answer = await sync(lea);
-    expect(answer.forget?.map(ref => ref.id).sort()).toEqual(['bread', 'list', 'milk']);
+    expect(answer.forget?.map(ref => ref.id).sort()).toEqual([LIST, 'bread', 'milk'].sort());
     expect(answer.shares).toEqual([]);
   });
 
   it('wakes a member’s waiting device when the owner writes', async () => {
     const { camille, lea } = await household();
     await groceries(camille);
-    await call('POST', '/api/shares', { rootType: 'note', rootId: 'list', members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    await call('POST', '/api/shares', { rootType: 'note', rootId: LIST, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
     await sync(lea);
     const waiting = sync(lea, [], 5_000);
     await new Promise(resolve => setTimeout(resolve, 30));
@@ -196,7 +204,7 @@ describe('sharing a note', () => {
   it('sends a device that keeps no share cursors (an older app) nothing of the shares', async () => {
     const { camille, lea } = await household();
     await groceries(camille);
-    await call('POST', '/api/shares', { rootType: 'note', rootId: 'list', members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    await call('POST', '/api/shares', { rootType: 'note', rootId: LIST, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
     const older = await postSync(server, { node: 'old001', since: 0 }, { Authorization: `Bearer ${lea.token}` });
     expect(older.body.records).toEqual([]);
     expect(older.body.sharedCursors).toBeUndefined();
@@ -205,29 +213,87 @@ describe('sharing a note', () => {
   it('refuses to share what is not one’s own, or not shareable', async () => {
     const { camille, lea } = await household();
     await groceries(camille);
-    expect((await call('POST', '/api/shares', { rootType: 'note', rootId: 'list', members: [{ userId: camille.id, role: 'editor' }] }, lea.token)).status).toBe(404);
+    expect((await call('POST', '/api/shares', { rootType: 'note', rootId: LIST, members: [{ userId: camille.id, role: 'editor' }] }, lea.token)).status).toBe(404);
     expect((await call('POST', '/api/shares', { rootType: 'check', rootId: 'bread', members: [{ userId: lea.id, role: 'editor' }] }, camille.token)).status).toBe(404);
-    expect((await call('POST', '/api/shares', { rootType: 'note', rootId: 'list', members: [{ userId: camille.id, role: 'editor' }] }, camille.token)).status).toBe(400);
+    expect((await call('POST', '/api/shares', { rootType: 'note', rootId: LIST, members: [{ userId: camille.id, role: 'editor' }] }, camille.token)).status).toBe(400);
+  });
+});
+
+describe('what a share never touches', () => {
+  it('leaves each person’s fixed records their own, and refuses to share one', async () => {
+    const { camille, lea } = await household();
+    await groceries(camille);
+    await sync(camille, [rec('note', 'inbox', { kind: 'links', title: 'Non classé', position: 'a0', trashedAt: null, deletedAt: null, createdAt: T0 }, T0 - 9000, camille.node)]);
+    await call('POST', '/api/shares', { rootType: 'note', rootId: LIST, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    await sync(lea);
+    // Léa's own « Non classé » bears the same id as Camille's: it is hers, in her world.
+    const answer = await sync(lea, [rec('note', 'inbox', { kind: 'links', title: 'Non classé', position: 'a0', trashedAt: null, deletedAt: null, createdAt: T0 }, T0 - 100, lea.node)]);
+    expect(answer.forget).toBeUndefined();
+    expect(server.worlds.of(server.accounts.get(lea.id)!).records.get('note', 'inbox')).toBeDefined();
+    expect((await call('POST', '/api/shares', { rootType: 'note', rootId: 'inbox', members: [{ userId: lea.id, role: 'editor' }] }, camille.token)).status).toBe(400);
+  });
+
+  it('keeps an editor inside the share, even with two copies of one record in a push', async () => {
+    const { camille, lea } = await household();
+    await groceries(camille);
+    await sync(camille, [rec('note', 'private', { kind: 'checklist', title: 'Privé', position: 'a1', trashedAt: null, deletedAt: null, createdAt: T0 }, T0 - 9000, camille.node), rec('check', 'secret', { noteId: 'private', text: 'Cadeau de Léa', checked: false, position: 'a0', createdAt: T0 }, T0 - 9000, camille.node)]);
+    await call('POST', '/api/shares', { rootType: 'note', rootId: LIST, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    await sync(lea);
+    // The same new record twice: under the shared note, then under Camille's private one.
+    await sync(lea, [rec('check', 'sneak', { noteId: LIST, text: 'x', checked: false, position: 'a9', createdAt: T0 }, T0 + 10, lea.node), rec('check', 'sneak', { noteId: 'private' }, T0 + 20, lea.node)]);
+    expect(server.records.get('check', 'sneak')?.fields.noteId ?? LIST).not.toBe('private');
+    // A new record under the share never lands on one Camille already holds outside it.
+    const answer = await sync(lea, [rec('check', 'secret', { noteId: LIST, text: 'écrasé', checked: true, position: 'a9', createdAt: T0 }, T0 + 30, lea.node)]);
+    expect(answer.forget).toEqual([{ type: 'check', id: 'secret' }]);
+    expect(server.records.get('check', 'secret')?.fields).toMatchObject({ noteId: 'private', text: 'Cadeau de Léa' });
+  });
+
+  it('drops an edit of what was shared arriving after the share ended, instead of keeping a stray', async () => {
+    const { camille, lea } = await household();
+    await groceries(camille);
+    const shared = await call('POST', '/api/shares', { rootType: 'note', rootId: LIST, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    await sync(lea);
+    await call('DELETE', `/api/shares/${shared.body.id}`, undefined, camille.token);
+    const answer = await sync(lea, [rec('check', 'bread', { text: 'Brioche' }, T0 + 50, lea.node)]);
+    expect(answer.forget?.map(ref => ref.id)).toContain('bread');
+    expect(server.worlds.of(server.accounts.get(lea.id)!).records.get('check', 'bread')).toBeUndefined();
+    expect(server.records.get('check', 'bread')?.fields.text).toBe('Pain');
   });
 });
 
 describe('sharing a page', () => {
+  it('sends a member what a page moved into the shared one brings along, and never nests two shares', async () => {
+    const { camille, lea } = await household();
+    const block = (id: string, parentId: string | null, kind: string, text: string, wall = T0 - 6000) => rec('block', id, { parentId, position: 'a0', kind, text, trashedAt: null, deletedAt: null, createdAt: T0 }, wall, camille.node);
+    await sync(camille, [block(TRIP, null, 'page', 'Voyage'), block(DAYS, null, 'page', 'Jours'), block('day-1', DAYS, 'text', 'Jeudi')]);
+    await call('POST', '/api/shares', { rootType: 'block', rootId: TRIP, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    expect(ids(await sync(lea))).toEqual([TRIP]);
+    // Camille moves « Jours » into the shared page: its blocks, unchanged, come along.
+    await sync(camille, [rec('block', DAYS, { parentId: TRIP }, T0 - 50, camille.node)]);
+    expect(ids(await sync(lea))).toEqual([DAYS, 'day-1'].sort());
+    // What lies inside a share cannot be shared again, nor what holds one.
+    expect((await call('POST', '/api/shares', { rootType: 'block', rootId: DAYS, members: [{ userId: lea.id, role: 'editor' }] }, camille.token)).status).toBe(409);
+    await sync(camille, [block('01a00000-0000-7000-8000-0000000000b1', null, 'page', 'Tout')]);
+    await sync(camille, [rec('block', TRIP, { parentId: '01a00000-0000-7000-8000-0000000000b1' }, T0 - 40, camille.node)]);
+    expect((await call('POST', '/api/shares', { rootType: 'block', rootId: '01a00000-0000-7000-8000-0000000000b1', members: [{ userId: lea.id, role: 'editor' }] }, camille.token)).status).toBe(409);
+  });
+
   it('places a member’s new subpage in the owner’s page, and keeps their own pages out of it', async () => {
     const { camille, lea } = await household();
     const block = (id: string, parentId: string | null, text: string, node: string) => rec('block', id, { parentId, position: 'a0', kind: 'page', text, trashedAt: null, deletedAt: null, createdAt: T0 }, T0 - 6000, node);
-    await sync(camille, [block('trip', null, 'Voyage', camille.node), block('days', 'trip', 'Jours', camille.node)]);
-    await call('POST', '/api/shares', { rootType: 'block', rootId: 'trip', members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    await sync(camille, [block(TRIP, null, 'Voyage', camille.node), block(DAYS, TRIP, 'Jours', camille.node)]);
+    await call('POST', '/api/shares', { rootType: 'block', rootId: TRIP, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
     const first = await sync(lea);
-    expect(ids(first)).toEqual(['days', 'trip']);
+    expect(ids(first)).toEqual([TRIP, DAYS].sort());
     // Where it sits in Léa's pages is hers: at her top level.
-    expect(first.records.find(record => record.id === 'trip')?.fields.parentId).toBeNull();
-    await sync(lea, [block('lea-sub', 'days', 'Idées de Léa', lea.node), block('lea-own', null, 'Mes pages', lea.node)]);
-    expect(server.records.get('block', 'lea-sub')?.fields.parentId).toBe('days');
+    expect(first.records.find(record => record.id === TRIP)?.fields.parentId).toBeNull();
+    await sync(lea, [block('lea-sub', DAYS, 'Idées de Léa', lea.node), block('lea-own', null, 'Mes pages', lea.node)]);
+    expect(server.records.get('block', 'lea-sub')?.fields.parentId).toBe(DAYS);
     expect(server.records.get('block', 'lea-own')).toBeUndefined();
     // Her own page moved into the shared one: refused.
-    await sync(lea, [rec('block', 'lea-own', { parentId: 'trip' }, T0 - 20, lea.node)]);
+    await sync(lea, [rec('block', 'lea-own', { parentId: TRIP }, T0 - 20, lea.node)]);
     expect(server.worlds.of(server.accounts.get(lea.id)!).records.get('block', 'lea-own')?.fields.parentId).toBeNull();
     // Sharing a block that is not a page is refused.
-    expect((await call('POST', '/api/shares', { rootType: 'block', rootId: 'days', members: [{ userId: lea.id, role: 'editor' }] }, camille.token)).status).toBe(409);
+    expect((await call('POST', '/api/shares', { rootType: 'block', rootId: DAYS, members: [{ userId: lea.id, role: 'editor' }] }, camille.token)).status).toBe(409);
   });
 });

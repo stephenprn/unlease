@@ -44,6 +44,15 @@ export class Worlds {
     return this.of(user);
   }
 
+  /** An account took another id (the first account's, at a restore onto a new server): its world follows. */
+  rename(from: string, to: string): void {
+    const world = this.opened.get(from);
+    if (!world) return;
+    this.opened.delete(from);
+    world.userId = to;
+    this.opened.set(to, world);
+  }
+
   /** An opened world, if it is. */
   opening(userId: string): World | undefined {
     return this.opened.get(userId);

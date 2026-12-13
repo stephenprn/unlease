@@ -425,6 +425,11 @@ export function worldRoutes(world: World, platform: { readonly blobs: BlobStore;
     return c.json({ error: 'internal error' }, 500);
   });
   app.notFound(c => c.json({ error: 'not found' }, 404));
+  // Whatever these routes answer is taken as the type it says, never guessed (a file's bytes above all).
+  app.use('*', async (c, next) => {
+    await next();
+    c.header('X-Content-Type-Options', 'nosniff');
+  });
 
   app.post('/api/sync', bodyLimit({ maxSize: SYNC_LIMIT, onError: tooLarge }), async c => {
     let body: unknown;

@@ -43,6 +43,9 @@ export class RecordStore {
   private readonly setParent: StatementSync;
   private readonly dropParent: StatementSync;
   private readonly subtreeOf: StatementSync;
+  private readonly parentOfKey: StatementSync;
+  private readonly amongAfter: StatementSync;
+  private readonly reseq: StatementSync;
 
   constructor(readonly db: Database) {
     this.getOne = db.prepare('SELECT type, id, fields, clocks, seq FROM records WHERE type = ? AND id = ?');
@@ -61,6 +64,9 @@ export class RecordStore {
     this.setParent = db.prepare('INSERT INTO parents (key, parent) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET parent = excluded.parent');
     this.dropParent = db.prepare('DELETE FROM parents WHERE key = ?');
     this.subtreeOf = db.prepare('WITH RECURSIVE under(key) AS (SELECT ? UNION SELECT parents.key FROM parents JOIN under ON parents.parent = under.key) SELECT key FROM under');
+    this.parentOfKey = db.prepare('SELECT parent FROM parents WHERE key = ?');
+    this.amongAfter = db.prepare(`SELECT type, id, fields, clocks, seq FROM records WHERE seq > ? AND (type || ':' || id) IN (SELECT value FROM json_each(?)) ORDER BY seq LIMIT ?`);
+    this.reseq = db.prepare(`UPDATE records SET seq = ? WHERE (type || ':' || id) = ?`);
     this.indexParents();
   }
 
@@ -73,11 +79,27 @@ export class RecordStore {
     });
   }
 
-  private noteParent(record: SyncRecord): void {
+  /** Notes what a record belongs to; returns whether that changed for a record already placed. */
+  private noteParent(record: SyncRecord): boolean {
     const parent = parentOf(record.type, record.fields);
     const key = `${record.type}:${record.id}`;
-    if (parent) this.setParent.run(key, `${parent.type}:${parent.id}`);
+    const before = (this.parentOfKey.get(key) as { parent: string } | undefined)?.parent ?? null;
+    const now = parent ? `${parent.type}:${parent.id}` : null;
+    if (before === now) return false;
+    if (now) this.setParent.run(key, now);
     else this.dropParent.run(key);
+    return true;
+  }
+
+  /**
+   * A record moved to another container takes everything under it along: each is given a new
+   * sequence, so whoever starts seeing them through the move (a page moved into a shared page)
+   * is sent them, though they did not change.
+   */
+  private carry(record: SyncRecord): void {
+    const under = this.subtree(record.type, record.id);
+    under.delete(`${record.type}:${record.id}`);
+    for (const key of under) this.reseq.run(Number((this.bump.get() as { value: number }).value), key);
   }
 
   /** The keys (`type:id`) of a record and of everything under it, at any depth. */
@@ -93,8 +115,7 @@ export class RecordStore {
   /** Records of `keys` stored after `since`, in order, at most `limit`. */
   sinceAmong(since: number, keys: ReadonlySet<string>, limit: number): StoredRecord[] {
     if (keys.size === 0) return [];
-    const rows = this.db.prepare(`SELECT type, id, fields, clocks, seq FROM records WHERE seq > ? AND (type || ':' || id) IN (SELECT value FROM json_each(?)) ORDER BY seq LIMIT ?`).all(since, JSON.stringify([...keys]), limit);
-    return (rows as unknown as Row[]).map(fromRow);
+    return (this.amongAfter.all(since, JSON.stringify([...keys]), limit) as unknown as Row[]).map(fromRow);
   }
 
   get(type: string, id: string): StoredRecord | undefined {
@@ -110,8 +131,9 @@ export class RecordStore {
   /** Stores `record` under the next sequence. Call inside a transaction. */
   put(record: SyncRecord): number {
     const seq = Number((this.bump.get() as { value: number }).value);
+    const known = this.getOne.get(record.type, record.id) !== undefined;
     this.upsert.run(record.type, record.id, JSON.stringify(record.fields), JSON.stringify(record.clocks), seq);
-    this.noteParent(record);
+    if (this.noteParent(record) && known) this.carry(record);
     return seq;
   }
 

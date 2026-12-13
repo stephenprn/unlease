@@ -164,12 +164,12 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
   const { records, notifier, sync, suite, runner } = founding;
   settings.settleSetup(!records.holdsNothing());
   const { apps, notes, pages, contacts, calendar, clock, radar, tasks } = suite;
+  const shareStore = new ShareStore(db, now);
   const drive = new DriveSync({ db, records, blobs, settings, apps, holdings: () => worlds.holdings(), fetcher: seafile.fetch, now });
   blobs.useRemote(drive);
-  const backups = new BackupService({ db, records, blobs, settings, sync, tmpDir, version: 'test', fetcher: s3.fetch, s3RetryDelaysMs: [], drive, apps, holdings: () => worlds.holdings(), now });
-  const restore = new RestoreService({ sync, records, blobs, settings, tmpDir, fetcher: s3.fetch, s3RetryDelaysMs: [], drive, now, onFiles: () => drive.kick(), exclusive: work => backups.exclusive(work), accounts, worlds });
+  const backups = new BackupService({ db, records, blobs, settings, sync, tmpDir, version: 'test', fetcher: s3.fetch, s3RetryDelaysMs: [], drive, apps, holdings: () => worlds.holdings(), shares: () => shareStore.exportAll(), now });
+  const restore = new RestoreService({ sync, records, blobs, settings, tmpDir, fetcher: s3.fetch, s3RetryDelaysMs: [], drive, now, onFiles: () => drive.kick(), exclusive: work => backups.exclusive(work), accounts, worlds, shares: shareStore });
   const admin = new Administration({ db, apps, blobs, backups, drive, restore, tmpDir, version: 'test', holdings: () => worlds.holdings(), now });
-  const shareStore = new ShareStore(db, now);
   const sharing = new Sharing({ accounts, worlds, store: shareStore, now });
   const calendars = new CalendarSharing({ accounts, worlds, shares: shareStore, now, copyDelayMs: 0 });
   calendars.start();
