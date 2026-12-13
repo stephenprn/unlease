@@ -206,6 +206,40 @@ describe('the people', () => {
   });
 });
 
+describe('each person’s own settings', () => {
+  it('keeps the days worked and the published calendar per person, the server’s to its admins', async () => {
+    const admin = await claim();
+    const lea = await person(admin, 'Léa', 'lea');
+    // Léa's own: her days, her published calendar.
+    const hers = await call('PUT', '/api/settings', { calendar: { workDays: [2, 3, 4], publish: true } }, lea.token);
+    expect(hers.status).toBe(200);
+    expect(hers.body.calendar.workDays).toEqual([2, 3, 4]);
+    expect(hers.body.calendar.publishPath).toMatch(/^\/ical\/[A-Za-z0-9_-]+\.ics$/);
+    // Camille's are untouched.
+    const camille = await call('GET', '/api/settings', undefined, admin.token);
+    expect(camille.body.calendar).toMatchObject({ workDays: [1, 2, 3, 4, 5], publishPath: null });
+    // The server's stay an admin's: its budget, whether Agenda asks Claude.
+    expect((await call('PUT', '/api/settings', { budgetUsd: 1 }, lea.token)).status).toBe(403);
+    expect((await call('PUT', '/api/settings', { calendar: { ask: true } }, lea.token)).status).toBe(403);
+    expect((await call('PUT', '/api/settings', { calendar: { ask: true } }, admin.token)).status).toBe(200);
+    // Each published calendar answers at its own address, with its person's events.
+    await postSync(server, { node: 'lea001', since: 0, records: [rec('calendarEvent', 'e-lea', { title: 'Dentiste de Léa', start: '2026-11-02T14:30', end: '2026-11-02T15:00', timeZone: 'Europe/Paris', feedId: null, recurringId: null, trashedAt: null, deletedAt: null, createdAt: T0 }, T0 - 5000)] }, { Authorization: `Bearer ${lea.token}` });
+    const published = await server.app.request(hers.body.calendar.publishPath);
+    expect(published.status).toBe(200);
+    expect(await published.text()).toContain('Dentiste de Léa');
+  });
+
+  it('shows a member what is set up, never where the server’s backups go nor its keys', async () => {
+    const admin = await claim();
+    const lea = await person(admin, 'Léa', 'lea');
+    server.settings.updateBackup({ endpoint: 'https://s3.example.org', region: 'eu', bucket: 'family', prefix: 'unlease/', accessKeyId: 'AKIAEXAMPLE', secretAccessKey: 'secret-secret-1234', recurrence: 'daily' });
+    const seen = await call('GET', '/api/settings', undefined, lea.token);
+    expect(seen.body.backup).toMatchObject({ configured: true, endpoint: '', bucket: '', accessKeyId: '', secretHint: null });
+    expect(seen.body.analysis).toMatchObject({ enabled: true, keyHint: null });
+    expect((await call('GET', '/api/settings', undefined, admin.token)).body.backup).toMatchObject({ bucket: 'family', secretHint: '…1234' });
+  });
+});
+
 describe('backups', () => {
   it('archive every person, and a server restored from nothing signs them in as before', async () => {
     const admin = await claim();

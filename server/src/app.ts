@@ -265,10 +265,16 @@ export function createApp(options: AppOptions): Hono<Env> {
   const adminOnly: MiddlewareHandler<Env> = async (c, next) => (c.get('who').user.role === 'admin' ? next() : c.json({ error: 'Only an admin can do this' }, 403));
   app.use('/api/admin/*', adminOnly);
   app.use('/api/admin', adminOnly);
-  app.on('PUT', '/api/settings', adminOnly);
 
   const noStore = { 'Cache-Control': 'no-store' };
-  app.get('/api/settings', c => c.json(settings.view(), 200, noStore));
+  // Each person's settings: the server's, and their own (their holidays, the days they work, their
+  // published calendar, their Immich), which they set themselves; the rest is an admin's.
+  const settingsOf = (c: Context<Env>) => {
+    const { user } = c.get('who');
+    const own = worlds.of(user).settings;
+    return { own, admin: user.role === 'admin', view: () => (user.role === 'admin' ? own.view() : own.memberView()) };
+  };
+  app.get('/api/settings', c => c.json(settingsOf(c).view(), 200, noStore));
 
   app.put('/api/settings', bodyLimit({ maxSize: JSON_LIMIT, onError: tooLarge }), async c => {
     let body: unknown;
@@ -277,13 +283,14 @@ export function createApp(options: AppOptions): Hono<Env> {
     } catch {
       return c.json({ error: 'Invalid request' }, 400);
     }
-    const outcome = await applySettingsPatch(settings, body, checks);
+    const mine = settingsOf(c);
+    const outcome = await applySettingsPatch(mine.own, body, checks, mine.admin ? 'admin' : 'member');
     if (!outcome.ok) return c.json({ error: outcome.error }, outcome.status);
     // Field names only: keys and secrets are never logged.
     log.info('settings changed', { fields: Object.keys(body as object).filter(name => ['apps', 'setupDone', 'anthropicApiKey', 'model', 'budgetUsd', 'pages', 'calendar', 'backup', 'drive', 'seerr', 'immich'].includes(name)) });
     // A drive just set, or being turned off: its first pass now.
     if ('drive' in (body as object)) void admin?.drive.run();
-    return c.json(settings.view(), 200, noStore);
+    return c.json(mine.view(), 200, noStore);
   });
 
   const noAdmin = (c: Context) => c.json({ error: 'The Administration is not available on this server' }, 501);
@@ -398,7 +405,7 @@ export function createApp(options: AppOptions): Hono<Env> {
     const world = worlds.of(who.user);
     let own = worldApps.get(world);
     if (!own) {
-      own = worldRoutes(world, { blobs, settings, admin, ...(options.sharing ? { sharing: options.sharing } : {}) });
+      own = worldRoutes(world, { blobs, settings: world.settings, admin, ...(options.sharing ? { sharing: options.sharing } : {}) });
       worldApps.set(world, own);
     }
     return own.fetch(c.req.raw, { ...c.env, who });

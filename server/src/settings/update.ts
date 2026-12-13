@@ -37,7 +37,7 @@ export async function checkKey(apiKey: string, listModels: ListModels): Promise<
 
 export type SettingsOutcome =
   | { readonly ok: true }
-  | { readonly ok: false; readonly status: 400 | 502; readonly error: string };
+  | { readonly ok: false; readonly status: 400 | 403 | 502; readonly error: string };
 
 export type Refusal = Extract<SettingsOutcome, { ok: false }>;
 
@@ -114,7 +114,7 @@ const BUCKET_SHAPE = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
 const REGION_SHAPE = /^[a-z0-9-]{2,40}$/;
 const PREFIX_SHAPE = /^[A-Za-z0-9!_.*'()/-]{0,200}$/;
 
-export const refuse = (status: 400 | 502, error: string): Refusal => ({ ok: false, status, error });
+export const refuse = (status: 400 | 403 | 502, error: string): Refusal => ({ ok: false, status, error });
 
 /** An http(s) address without query or fragment, its trailing slash dropped; null when it is not one. */
 function address(value: unknown): string | null {
@@ -147,9 +147,20 @@ function folderOf(value: unknown): string | null {
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-export async function applySettingsPatch(store: SettingsStore, body: unknown, checks: SettingsChecks): Promise<SettingsOutcome> {
+/** What a member may set: their own (their calendar's holidays, days worked and publication, their Immich), never the server's. */
+const PERSONAL_KEYS: readonly string[] = ['calendar', 'immich'];
+
+/**
+ * `scope`: an admin changes everything; a member only what is their own (`PERSONAL_KEYS`, and of
+ * Agenda's not whether it asks Claude, which is the server's).
+ */
+export async function applySettingsPatch(store: SettingsStore, body: unknown, checks: SettingsChecks, scope: 'admin' | 'member' = 'admin'): Promise<SettingsOutcome> {
   if (!isObject(body)) return refuse(400, 'Invalid request');
   const patch = body;
+  if (scope === 'member') {
+    if (Object.keys(patch).some(key => !PERSONAL_KEYS.includes(key))) return refuse(403, 'Only an admin can do this');
+    if (isObject(patch.calendar) && patch.calendar.ask !== undefined) return refuse(403, 'Only an admin can do this');
+  }
   const changes: SettingsChanges = {};
 
   // The apps the server runs: ready ones only, at least one; nothing to try.

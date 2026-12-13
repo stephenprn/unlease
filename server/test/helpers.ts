@@ -225,7 +225,7 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
 }
 
 /** A record as a device would push it: every field written at one clock. */
-export function rec(type: RecordType | PagesRecordType | ContactsRecordType | CalendarRecordType | ClockRecordType, id: string, fields: Fields, wall: number, node = 'phone1', counter = 0): SyncRecord {
+export function rec(type: RecordType | PagesRecordType | ContactsRecordType | CalendarRecordType | ClockRecordType | 'taskList' | 'task' | 'calendarShare', id: string, fields: Fields, wall: number, node = 'phone1', counter = 0): SyncRecord {
   const clock = formatHlc(wall, counter, node);
   return { type, id, fields, clocks: Object.fromEntries(Object.keys(fields).map(field => [field, clock])) };
 }

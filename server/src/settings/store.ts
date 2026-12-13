@@ -133,17 +133,43 @@ export class SettingsStore {
   private readonly put: StatementSync;
   private readonly remove: StatementSync;
   private readonly driveFiles: StatementSync;
-  private readonly appsListeners = new Set<(enabled: readonly AppId[]) => void>();
+  /** A person's own settings (`forPerson`): their database's; the platform's own for the first account. */
+  private readonly ownDb: Database;
+  private readonly ownAll: StatementSync;
+  private readonly ownPut: StatementSync;
+  private readonly ownRemove: StatementSync;
+  private readonly appsListeners: Set<(enabled: readonly AppId[]) => void>;
   private readonly holidaysListeners = new Set<(holidays: HolidaysConfig) => void>();
 
   constructor(
     private readonly db: Database,
     private readonly fallbacks: SettingsFallbacks,
+    person?: { readonly db: Database; readonly of: SettingsStore },
   ) {
     this.all = db.prepare('SELECT key, value FROM settings');
     this.put = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value');
     this.remove = db.prepare('DELETE FROM settings WHERE key = ?');
     this.driveFiles = db.prepare('SELECT COUNT(*) AS count FROM drive_files');
+    this.ownDb = person?.db ?? db;
+    this.ownAll = person ? person.db.prepare('SELECT key, value FROM settings') : this.all;
+    this.ownPut = person ? person.db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value') : this.put;
+    this.ownRemove = person ? person.db.prepare('DELETE FROM settings WHERE key = ?') : this.remove;
+    // Which apps run is the server's: every person's store tells the same listeners.
+    this.appsListeners = person ? person.of.appsListeners : new Set();
+  }
+
+  /**
+   * The settings as one person has them: the server's (the apps, Claude, S3, the drive, Seerr), and
+   * their own, kept in their world's database: the holidays' country, the days they work, their
+   * published calendar, their Immich. The first account's are the platform's file's, where the
+   * server before accounts kept them.
+   */
+  forPerson(db: Database): SettingsStore {
+    return db === this.db ? this : new SettingsStore(this.db, this.fallbacks, { db, of: this });
+  }
+
+  private ownStored(): Map<string, unknown> {
+    return new Map((this.ownAll.all() as unknown as { key: string; value: unknown }[]).map(row => [row.key, row.value]));
   }
 
   /** The apps the server runs: every ready one until the Administration (or the first run) chose. */
@@ -281,7 +307,7 @@ export class SettingsStore {
 
   /** Agenda's public holidays: none until the setup or the Administration picks a country. */
   holidays(): HolidaysConfig {
-    const stored = this.stored();
+    const stored = this.ownStored();
     const country = stored.get(CALENDAR_COUNTRY);
     const region = stored.get(CALENDAR_REGION);
     const code = typeof country === 'string' && COUNTRY_PATTERN.test(country) ? country : null;
@@ -290,7 +316,7 @@ export class SettingsStore {
 
   /** The published calendar's secret, or null while it is not published. */
   publishSecret(): string | null {
-    const value = this.stored().get(CALENDAR_PUBLISH);
+    const value = this.ownStored().get(CALENDAR_PUBLISH);
     return typeof value === 'string' && /^[A-Za-z0-9_-]{16,128}$/.test(value) ? value : null;
   }
 
@@ -301,7 +327,7 @@ export class SettingsStore {
 
   /** The days worked: Monday to Friday until set. */
   workDays(): readonly number[] {
-    const value = this.stored().get(CALENDAR_WORK_DAYS);
+    const value = this.ownStored().get(CALENDAR_WORK_DAYS);
     if (typeof value !== 'string') return DEFAULT_WORK_DAYS;
     return value === '' ? [] : (parseWorkDays(value.split(',').map(Number)) ?? DEFAULT_WORK_DAYS);
   }
@@ -314,19 +340,21 @@ export class SettingsStore {
 
   updateCalendar(changes: CalendarChanges): void {
     const before = this.holidays();
-    transaction(this.db, () => {
+    // The person's own: their holidays, their published calendar, the days they work.
+    transaction(this.ownDb, () => {
       if (changes.holidays) {
-        if (changes.holidays.country) this.put.run(CALENDAR_COUNTRY, changes.holidays.country);
-        else this.remove.run(CALENDAR_COUNTRY);
-        if (changes.holidays.country && changes.holidays.region) this.put.run(CALENDAR_REGION, changes.holidays.region);
-        else this.remove.run(CALENDAR_REGION);
+        if (changes.holidays.country) this.ownPut.run(CALENDAR_COUNTRY, changes.holidays.country);
+        else this.ownRemove.run(CALENDAR_COUNTRY);
+        if (changes.holidays.country && changes.holidays.region) this.ownPut.run(CALENDAR_REGION, changes.holidays.region);
+        else this.ownRemove.run(CALENDAR_REGION);
       }
-      if (changes.publish === false) this.remove.run(CALENDAR_PUBLISH);
+      if (changes.publish === false) this.ownRemove.run(CALENDAR_PUBLISH);
       // Published again, it keeps the address it had; renewed, the old one stops answering.
-      else if (changes.publish === 'renew' || (changes.publish === true && !this.publishSecret())) this.put.run(CALENDAR_PUBLISH, randomBytes(24).toString('base64url'));
-      if (changes.ask !== undefined) this.put.run(CALENDAR_ASK, changes.ask ? 1 : 0);
-      if (changes.workDays !== undefined) this.put.run(CALENDAR_WORK_DAYS, changes.workDays.join(','));
+      else if (changes.publish === 'renew' || (changes.publish === true && !this.publishSecret())) this.ownPut.run(CALENDAR_PUBLISH, randomBytes(24).toString('base64url'));
+      if (changes.workDays !== undefined) this.ownPut.run(CALENDAR_WORK_DAYS, changes.workDays.join(','));
     });
+    // The server's: whether Agenda asks Claude.
+    if (changes.ask !== undefined) this.put.run(CALENDAR_ASK, changes.ask ? 1 : 0);
     const after = this.holidays();
     if (before.country !== after.country || before.region !== after.region) for (const listener of this.holidaysListeners) listener(after);
   }
@@ -341,10 +369,26 @@ export class SettingsStore {
 
   /** Immich, or null when it is not linked (address and key both set). */
   immich(): ImmichConfig | null {
-    const stored = this.stored();
+    // Each person's own library: their Immich, their key.
+    const stored = this.ownStored();
     const url = stored.get('immich.url');
     const apiKey = stored.get('immich.apiKey');
     return typeof url === 'string' && url && typeof apiKey === 'string' && apiKey ? { url, apiKey } : null;
+  }
+
+  /**
+   * What a member's apps see: what is set up and what is theirs (their calendar's settings, their
+   * Immich), never where the server's backups and files go nor any hint of its keys.
+   */
+  memberView(): ServerSettings {
+    const view = this.view();
+    return {
+      ...view,
+      analysis: { ...view.analysis, keySource: null, keyHint: null },
+      backup: { ...view.backup, endpoint: '', region: '', bucket: '', prefix: '', accessKeyId: '', secretHint: null },
+      drive: { ...view.drive, url: '', folder: DRIVE_FOLDER_DEFAULT, library: null, tokenHint: null },
+      seerr: { url: view.seerr.url, keyHint: view.seerr.keyHint ? '…' : null },
+    };
   }
 
   /** What the apps see: never a key, a secret or a token, only their last four characters. */
@@ -433,11 +477,11 @@ export class SettingsStore {
 
   /** Immich's settings, whole; null unlinks it. */
   updateImmich(config: ImmichConfig | null): void {
-    transaction(this.db, () => {
+    transaction(this.ownDb, () => {
       for (const name of IMMICH_KEYS) {
         const value = config?.[name];
-        if (value) this.put.run(`immich.${name}`, value);
-        else this.remove.run(`immich.${name}`);
+        if (value) this.ownPut.run(`immich.${name}`, value);
+        else this.ownRemove.run(`immich.${name}`);
       }
     });
   }
