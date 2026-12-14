@@ -11,7 +11,7 @@ import { t } from '@unlease/core/i18n';
 
 import { ownerDecision } from './accounts';
 import { handOver, openDatabase, readOwner, readSynced } from './db/database';
-import { setOwnerSettled } from './ownerGate';
+import { setOwnerFailed, setOwnerSettled } from './ownerGate';
 import { getStorageName } from './env';
 import { appData } from '../modules';
 import { setFilesDatabase } from './media/files';
@@ -30,16 +30,21 @@ export interface BootResult {
 
 let lastStorageWarning = 0;
 
-/** The database's records are the signed-in person's (`ownerDecision`): another person's are emptied, an unnamed one adopted or emptied. Whether it was emptied. */
+/**
+ * The database's records are the signed-in person's (`ownerDecision`): another person's are emptied,
+ * an unnamed one adopted or emptied. False when whose they are could not be read or written while a
+ * person is signed in: what is there may be someone else's, so the app stays shut (`setOwnerFailed`)
+ * rather than show it or send it under this person's session.
+ */
 async function takeOwnership(db: IDBDatabase): Promise<boolean> {
   try {
     const stored = await readOwner(db);
     const { empty, owner } = ownerDecision(stored, useSettingsStore.getState().server, stored === null ? await readSynced(db) : false);
     if (empty || owner !== stored) await handOver(db, owner, empty);
-    return empty;
+    return true;
   } catch {
-    // Unreadable: left as it is, rather than lose it.
-    return false;
+    // No one is named (no server, or its key from before accounts): nothing changes hands, left as it is.
+    return !useSettingsStore.getState().server?.account;
   }
 }
 
@@ -90,17 +95,21 @@ function followPerson(db: IDBDatabase | null): void {
     setOwnerSettled(false);
     stopSync();
     handing = handing.then(async () => {
+      let theirs = true;
       try {
         if (db) {
           await flushLibrary();
-          await takeOwnership(db);
+          theirs = await takeOwnership(db);
           // Read again whoever emptied it: another tab may have, and this one still held the last person's records.
-          await loadLibrary({ db, name: getStorageName() });
-          for (const data of appData()) data.boot?.();
+          if (theirs) await loadLibrary({ db, name: getStorageName() });
+          if (theirs) for (const data of appData()) data.boot?.();
         }
+      } catch {
+        theirs = false;
       } finally {
+        if (!theirs) setOwnerFailed();
         // Still the person this hand-over was for: the app is theirs.
-        if (personKey() === now) {
+        else if (personKey() === now) {
           setOwnerSettled(true);
           startSync();
         }
@@ -117,7 +126,7 @@ export async function boot(): Promise<BootResult> {
   loadSpotlightMemory();
   const db = await openDatabase(getStorageName()).catch(() => null);
   // What this browser holds is one person's: another person's records go before anything is read.
-  if (db) await takeOwnership(db);
+  if (db && !(await takeOwnership(db))) setOwnerFailed();
   // Asks the browser never to clear this site's storage on its own: edits and files not yet sent live there.
   void navigator.storage?.persist?.().catch(() => false);
   setFilesDatabase(db);

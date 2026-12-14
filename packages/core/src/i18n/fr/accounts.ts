@@ -180,4 +180,6 @@ export const FR_ACCOUNTS: Dictionary = {
   'Leave what {owner} shares with you?': 'Quitter ce que {owner} vous partage ?',
   'You left what {owner} shares': 'Vous avez quitté ce que partage {owner}',
   'Leave this event': 'Quitter cet événement',
+  'This browser could not be made ready for you': 'Ce navigateur n’a pas pu être préparé pour vous',
+  'Its storage refused. Nothing was sent or shown. Load the page again; if it stays so, free some space or leave private browsing.': 'Son stockage a refusé. Rien n’a été envoyé ni affiché. Rechargez la page ; si cela persiste, libérez de l’espace ou quittez la navigation privée.',
 };

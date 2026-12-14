@@ -6,10 +6,16 @@
  */
 import { create } from 'zustand';
 
-export const useOwnerGate = create<{ readonly settled: boolean }>(() => ({ settled: true }));
+export const useOwnerGate = create<{ readonly settled: boolean; /** The records could not be made the person's (the browser's storage refused): the app stays shut, and says so. */ readonly failed: boolean }>(() => ({ settled: true, failed: false }));
 
 export const ownerSettled = (): boolean => useOwnerGate.getState().settled;
 
 export function setOwnerSettled(settled: boolean): void {
-  if (useOwnerGate.getState().settled !== settled) useOwnerGate.setState({ settled });
+  const now = useOwnerGate.getState();
+  if (now.settled !== settled || now.failed) useOwnerGate.setState({ settled, failed: false });
+}
+
+/** Whose the records are could not be read or written: nothing syncs, nothing shows, until the page is loaded again. */
+export function setOwnerFailed(): void {
+  useOwnerGate.setState({ settled: false, failed: true });
 }

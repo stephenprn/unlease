@@ -219,7 +219,7 @@ function Claim({ url, onDone, foot }: { url: string; onDone: (account: AccountVi
   const [username, setUsername] = useState('');
   const [ownUsername, setOwnUsername] = useState(false);
   const [password, setPassword] = useState('');
-  const [key, setKey] = useState(() => heldServerKey());
+  const [key, setKey] = useState(() => heldServerKey(url));
   const shownUsername = ownUsername ? username : usernameFrom(name);
   const titleId = useId();
   const form = useForm({

@@ -81,10 +81,10 @@ async function json<T>(response: Response, parse: (value: unknown) => T | null):
   return parsed;
 }
 
-/** The server key this browser held before signing in (a browser from before accounts): offered to make the first account, never stored. */
-let heldKey = '';
-export const rememberServerKey = (key: string): void => void (heldKey = key);
-export const heldServerKey = (): string => heldKey;
+/** The server key this browser held for a server before signing in there (a browser from before accounts): offered to make that server's first account, never stored, never offered to another server. */
+let held: { readonly url: string; readonly key: string } | null = null;
+export const rememberServerKey = (url: string, key: string): void => void (held = { url, key });
+export const heldServerKey = (url: string): string => (held?.url === url ? held.key : '');
 
 // ---- before signing in ----
 

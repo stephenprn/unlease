@@ -403,9 +403,10 @@ export function writeLocal(incoming: readonly LocalChange[], now: number = Date.
       if (leaving.length > 0 && shareOf(change, (type, id) => (type === change.type && id === change.id ? { fields: { ...read(type, id)?.fields, ...change.patch } } : read(type, id)), leaving)) continue;
       const guarded = guardChange(change, read, shares, purgeDepth > 0);
       refused ??= guarded.refused;
+      // A record made in this batch says where the next ones of it lie (a line under a note made with it),
+      // refused or not: nothing later on it, or under it, is written as an orphan.
+      if (!records.has(keyOf(change.type, change.id))) made.set(keyOf(change.type, change.id), { ...made.get(keyOf(change.type, change.id)), ...(change.patch as Fields) });
       if (!guarded.patch) continue;
-      // A record made in this batch says where the next ones of it lie (a line under a note made with it).
-      if (!records.has(keyOf(change.type, change.id))) made.set(keyOf(change.type, change.id), { ...made.get(keyOf(change.type, change.id)), ...guarded.patch });
       changes.push(guarded.patch === change.patch ? change : { ...change, patch: guarded.patch as Fields });
     }
     if (refused) for (const listener of refusedListeners) listener(refused, purgeDepth > 0);

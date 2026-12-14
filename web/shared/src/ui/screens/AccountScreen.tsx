@@ -285,7 +285,7 @@ function ServerKeyPage() {
     try {
       // Whose records this browser holds (the first account's), so signing in as that person keeps them.
       await fetchMe(server).catch(() => null);
-      rememberServerKey(server.token);
+      rememberServerKey(server.url, server.token);
       forgetSession(true);
     } finally {
       setBusy(false);

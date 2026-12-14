@@ -83,6 +83,16 @@ describe('what someone shares with this person', () => {
     expect(told).toEqual(['Léa', 'Léa', 'Léa']);
   });
 
+  it('never writes what a refused new record would have held', () => {
+    writeShares([shared('viewer')], 't1');
+    // A line made under the note shared to view, then changed, and something under it: none of it is written.
+    writeLocal([
+      { type: 'check', id: 'new', patch: { noteId: 'shared', text: 'Lait' } },
+      { type: 'check', id: 'new', patch: { checked: true } },
+    ]);
+    expect(getRecord('check', 'new')).toBeUndefined();
+  });
+
   it('is never put in this person’s bin: they are asked whether to leave, and nothing is written', () => {
     writeShares([shared('editor')], 't1');
     const asked: string[][] = [];

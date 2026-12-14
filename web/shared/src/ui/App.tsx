@@ -20,6 +20,7 @@ import { moduleOfRoute, theApp, type AppModule } from '../modules';
 import { adminPlace } from './features/admin/places';
 import { useAppearanceEffect } from './appearanceStyle';
 import { usePageEdges } from './components/scrollEdges';
+import { EmptyState } from './components/EmptyState';
 import { Snackbar } from './components/Snackbar';
 import { Tooltip } from './components/Tooltip';
 import { LookShareDialog } from './features/appearance/LookShareDialog';
@@ -163,6 +164,7 @@ export function App() {
   const mustChoose = useSettingsStore(s => s.server?.token !== '' && s.server?.account?.mustChangePassword === true);
   // Between two people, the library is not the new person's yet: nothing of it shows.
   const settled = useOwnerGate(s => s.settled);
+  const failed = useOwnerGate(s => s.failed);
   // Not during the first-run setup nor on the sign-in screen: a letter typed there must not make a note or a page.
   useGlobalKeys(onboarded && !signedOut && !mustChoose && settled);
   useHeaderHeight();
@@ -207,7 +209,17 @@ export function App() {
     if (opened) recordVisit(opened);
   }, [opened]);
 
-  if (!settled) return <main className={shell.main} aria-busy="true" />;
+  if (!settled) {
+    // Shut for good until the page is loaded again: whose the records are could not be told.
+    if (failed) {
+      return (
+        <main className={shell.main}>
+          <EmptyState as="h1" scene="trash" title={t('This browser could not be made ready for you')} text={t('Its storage refused. Nothing was sent or shown. Load the page again; if it stays so, free some space or leave private browsing.')} />
+        </main>
+      );
+    }
+    return <main className={shell.main} aria-busy="true" />;
+  }
 
   // Signed out, a session that ended, or a temporary password to replace: who you are, before anything else.
   if (onboarded && (signedOut || mustChoose)) {
