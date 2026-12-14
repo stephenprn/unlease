@@ -75,11 +75,11 @@ A person shares one of their records (a type whose schema declares `share`: a Ca
 }
 ```
 
-`keySource` is `app`, `env` or `null`. Keys, secrets and tokens never come back: only their last four characters. `apps.enabled` is every ready app until one is chosen. `setup.done` is false on a new server until a device ends its first run; a server that already held data when it first started with this version (one from before the flag) counts as set up. Once true it stays true (a restore leaves it).
+`calendar` and `immich` are those of the account asking (see `PUT`). `keySource` is `app`, `env` or `null`. Keys, secrets and tokens never come back: only their last four characters. `apps.enabled` is every ready app until one is chosen. `setup.done` is false on a new server until a device ends its first run; a server that already held data when it first started with this version (one from before the flag) counts as set up. Once true it stays true (a restore leaves it).
 
 ### `PUT /api/settings`
 
-A `SettingsPatch` (`{ apps?, setupDone?, anthropicApiKey?, model?, budgetUsd?, pages?, backup?, drive?, seerr? }`, every field optional) answered with the new `ServerSettings`. Nothing is stored unless the whole patch is valid; keys, secrets and tokens are never logged. Refusals are `400 { error }` in French, `502` when the service to try cannot be reached.
+A `SettingsPatch` (`{ apps?, setupDone?, anthropicApiKey?, model?, budgetUsd?, pages?, calendar?, backup?, drive?, seerr?, immich? }`, every field optional) answered with the new `ServerSettings`. An admin may send any of it. `calendar` (the holidays, the days worked, the published calendar; not `calendar.ask`, the server's) and `immich` are **each person's own**: they are stored for the account that sends them, `GET /api/settings` answers with that account's, and a member may send those two and nothing else (`403` otherwise). A member's `GET` leaves out where the backups and the files go and every hint of a key. Nothing is stored unless the whole patch is valid; keys, secrets and tokens are never logged. Refusals are `400 { error }` in French, `502` when the service to try cannot be reached.
 
 - `apps`: the apps the server runs from now on, ready ones only (`READY_APPS`), at least one, kept in the suite's order: "Application inconnue ou pas encore disponible", "Gardez au moins une application". An app turned on starts its work at once, one turned off stops it.
 - `setupDone: true`: the server's first run is over, for good (any other value is "Requête invalide").
