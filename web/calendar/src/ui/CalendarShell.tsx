@@ -14,7 +14,9 @@ import { getLocale, t } from '@unlease/core/i18n';
 import { spotKey } from '@unlease/core/services/spotlight';
 import { readQuickAdd } from '@unlease/calendar/services/quickAdd';
 import { stepDay, VIEW_NAMES } from '@unlease/calendar/services/eventText';
+import { plural } from '@unlease/core/services/format';
 import { feedName } from '@unlease/calendar/services/holidays';
+import { invitations, isListedFeed } from '@unlease/calendar/services/sharedCalendars';
 import { aloneShown, feedKey, labelKey, layerKey, OWN_KEY, shownChoices, type Shown } from '@unlease/calendar/services/shown';
 import { pebbleTurnOf } from '@unlease/design/pebbles';
 import { addDays, addMinutes, deviceZone, instantToWall, monthGrid, startOfMonth } from '@unlease/calendar/services/time';
@@ -290,7 +292,8 @@ function WideNav({ route, onNavigate }: { route: Route; onNavigate: () => void }
   const { labels, feeds } = useCalendarStore();
   const server = useSettingsStore(selectServer);
   const liveLabels = useMemo(() => Object.values(labels).filter(label => label.deletedAt === null).sort((a, b) => (a.position < b.position ? -1 : 1)), [labels]);
-  const liveFeeds = useMemo(() => Object.values(feeds).filter(feed => feed.deletedAt === null).sort((a, b) => (a.position < b.position ? -1 : 1)), [feeds]);
+  const liveFeeds = useMemo(() => Object.values(feeds).filter(isListedFeed).sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : a.id < b.id ? -1 : 1)), [feeds]);
+  const invited = useMemo(() => invitations(Object.values(feeds)).length, [feeds]);
   const opening = useOpeningView();
   const view = route.name === 'agenda' && route.view ? route.view : opening;
   const shown = useMemo(() => new Set(view === 'day' || view === 'today' ? [shownDay] : []), [view, shownDay]);
@@ -364,9 +367,11 @@ function WideNav({ route, onNavigate }: { route: Route; onNavigate: () => void }
             to={paths.feeds}
             onNavigate={onNavigate}
             only={{ key: feedKey(feed.id), shown: listed }}
-            actions={server ? [{ label: t('Read again now'), icon: 'refresh', onSelect: () => void readFeedAgain(feed.id) }] : []}
+            actions={server && feed.kind !== 'person' ? [{ label: t('Read again now'), icon: 'refresh', onSelect: () => void readFeedAgain(feed.id) }] : []}
           />
         ))}
+        {/* Someone offers their calendar: answered on « Autres agendas ». */}
+        {invited > 0 ? <NavRow to={paths.feeds} label={plural(invited, 'invitation')} leading={<NavGlyph name="people" />} current={route.name === 'agendaFeeds'} onNavigate={onNavigate} /> : null}
         {/* What the other apps lay, each named for what it is, its app at the row's end (as the phone's chips). */}
         <ToggleRow label={t('Birthdays')} app={APPS.contacts.name} color={LAYER_COLORS.birthday} stone="birthday" checked={prefs.birthdays} onToggle={() => savePrefs({ birthdays: !prefs.birthdays })} only={{ key: layerKey('birthdays'), shown: listed }} />
         <ToggleRow label={t('Tasks [layer]')} app={APPS.tasks.name} color={LAYER_COLORS.task} stone="task" checked={prefs.tasks} onToggle={() => savePrefs({ tasks: !prefs.tasks })} only={{ key: layerKey('tasks'), shown: listed }} />

@@ -10,9 +10,11 @@
 import { useMemo, type ReactNode } from 'react';
 
 import { APPS } from '@unlease/core/apps';
+import { plural } from '@unlease/core/services/format';
 import { t, tc } from '@unlease/core/i18n';
 import { PERIOD_VIEWS, VIEW_NAMES, type CalendarView } from '@unlease/calendar/services/eventText';
 import { feedName } from '@unlease/calendar/services/holidays';
+import { invitations, isListedFeed } from '@unlease/calendar/services/sharedCalendars';
 import type { GlyphName } from '@unlease/design/glyphs';
 import { pebbleTurnOf } from '@unlease/design/pebbles';
 
@@ -69,7 +71,8 @@ export function PhoneNav({ route, onNavigate }: { route: Route; onNavigate: () =
   const opening = useOpeningView();
   const { labels, feeds } = useCalendarStore();
   const liveLabels = useMemo(() => Object.values(labels).filter(label => label.deletedAt === null).sort((a, b) => (a.position < b.position ? -1 : 1)), [labels]);
-  const liveFeeds = useMemo(() => Object.values(feeds).filter(feed => feed.deletedAt === null).sort((a, b) => (a.position < b.position ? -1 : 1)), [feeds]);
+  const liveFeeds = useMemo(() => Object.values(feeds).filter(isListedFeed).sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : a.id < b.id ? -1 : 1)), [feeds]);
+  const invited = useMemo(() => invitations(Object.values(feeds)).length, [feeds]);
   const view = route.name === 'agenda' ? (route.view ?? opening) : null;
   // A view chosen keeps the day on screen (« Ma journée » is today's).
   const day = route.name === 'agenda' && route.day && view !== 'today' ? route.day : today;
@@ -133,6 +136,7 @@ export function PhoneNav({ route, onNavigate }: { route: Route; onNavigate: () =
             </button>
           );
         })}
+        {invited > 0 ? <NavAction label={plural(invited, 'invitation')} icon="people" onClick={() => go(paths.feeds)} /> : null}
         {liveFeeds.length === 0 ? <NavAction label={t('Subscribe to a calendar')} icon="plus" onClick={() => go(paths.feeds)} /> : null}
         <div className={styles.layerToggles} role="group" aria-label={t('From the other apps')}>
           {layers.map(layer => {

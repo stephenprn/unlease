@@ -37,7 +37,7 @@ export function immichRoutes(app: Hono<Env>, deps: ImmichRouteDeps): void {
     const config = settings.immich();
     return config ? new ImmichClient(config.url, config.apiKey, fetcher) : null;
   };
-  const unlinked = (c: Context<Env>) => c.json({ error: 'Immich is not linked: add it in Administration.' }, 409);
+  const unlinked = (c: Context<Env>) => c.json({ error: 'Immich is not linked: add it in Settings.' }, 409);
   const failed = (c: Context<Env>, error: unknown) => {
     if (error instanceof ImmichError && (error.status === 404 || error.status === 400)) return c.json({ error: 'Not found in Immich' }, 404);
     return c.json({ error: immichProblem(error) }, 502);

@@ -1,6 +1,8 @@
 /**
- * Agenda's own sections of the Administration (and of the setup's « Votre serveur »): « Votre
- * semaine », the days worked (Agenda's week may leave the others out, Clock's « Jours travaillés »
+ * Agenda's sections kept on the server. Each person's own, set from Réglages (`personal`): « Votre
+ * semaine » (also a row of the setup's « Votre serveur »), « Publication » and « Partager mon agenda »
+ * (the people of the server who see one's calendar). The server's, in the Administration: the
+ * questions to Claude. « Votre semaine »: the days worked (Agenda's week may leave the others out, Clock's « Jours travaillés »
  * rings on them) and the public holidays the server fetches from Nager.Date (a country, and a region
  * when it has days of its own); the calendar published at a secret address (for Google Agenda,
  * Apple or Thunderbird to subscribe to); and questions about the calendar to Claude.
@@ -28,7 +30,10 @@ import { SwitchMark } from '@shared/ui/components/Checkbox';
 import { Confirm } from '@shared/ui/components/Dialog';
 import { Icon } from '@shared/ui/components/Icon';
 import settingsStyles from '@shared/ui/features/settings/settings.module.css';
+import { CALENDAR_SHARING_INFO, sharingLine } from '@unlease/calendar/services/sharedCalendars';
 import { fetchCountries, fetchRegions } from './app/api';
+import { useCalendarStore } from './app/store/library';
+import { SharingSection } from './ui/features/CalendarSharing';
 import styles from './ui/calendar.module.css';
 
 async function save(server: ServerConfig, patch: CalendarPatch, done: string): Promise<boolean> {
@@ -244,8 +249,9 @@ function AskSection({ server, settings }: { server: ServerConfig; settings: Serv
 }
 
 export const CALENDAR_ADMIN_SECTIONS: readonly AdminSection[] = [
-  { id: 'calendar-holidays', app: 'calendar', title: () => t('Your week'), glyph: 'calendar', line: holidaysLine, info: HOLIDAYS_INFO, task: 'holidays', Body: HolidaysSection },
-  { id: 'calendar-publish', app: 'calendar', title: () => t('Publishing'), glyph: 'share', line: publishLine, info: PUBLISH_INFO, Body: PublishSection },
+  { id: 'calendar-holidays', app: 'calendar', title: () => t('Your week'), glyph: 'calendar', line: holidaysLine, info: HOLIDAYS_INFO, task: 'holidays', personal: true, Body: HolidaysSection },
+  { id: 'calendar-publish', app: 'calendar', title: () => t('Publishing'), glyph: 'share', line: publishLine, info: PUBLISH_INFO, personal: true, Body: PublishSection },
+  { id: 'calendar-sharing', app: 'calendar', title: () => t('Share my calendar'), glyph: 'people', line: () => sharingLine(Object.values(useCalendarStore.getState().shares)), info: CALENDAR_SHARING_INFO, personal: true, Body: SharingSection },
   { id: 'calendar-ask', app: 'calendar', title: () => t('Questions about the calendar'), glyph: 'bubble', line: askLine, info: ASK_INFO, claude: true, Body: AskSection },
 ];
 

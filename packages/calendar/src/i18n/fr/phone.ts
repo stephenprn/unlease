@@ -90,7 +90,7 @@ export const FR_PHONE: Dictionary = {
   'Until {day}': 'Jusqu’au {day}',
   'The week starts on': 'La semaine commence le',
   'On': 'Le',
-  'Public holidays are chosen in the Administration, under “Public holidays”.': 'Les jours fériés se choisissent dans l’Administration, rubrique « Jours fériés ».',
+  'Public holidays are chosen in Settings, under “Your week”.': 'Les jours fériés se choisissent dans les Réglages, rubrique « Votre semaine ».',
   'The reminders set on your events': 'Les rappels posés sur vos événements',
   'The event will leave all your devices.': 'L’événement disparaîtra de tous vos appareils.',
   'The event in a few words': 'L’événement en quelques mots',

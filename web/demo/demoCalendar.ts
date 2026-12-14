@@ -9,7 +9,11 @@ import { createEvent, blankDraft } from '@unlease/calendar/services/editing';
 import { addDays, deviceZone, instantToDay, weekdayOf } from '@unlease/calendar/services/time';
 import { eventFields, feedFields, labelFields } from '@unlease/calendar/sync/entities';
 
+import { PERSON_FEED_PREFIX } from '@unlease/calendar/models/events';
+
 import type { LocalChange } from '@shared/app/store/records';
+import { DEMO_LEA_ID } from './fakeAccounts';
+import { DEMO_PERSON_FEED } from './fakeCalendar';
 
 const DAY = 86_400_000;
 
@@ -83,8 +87,14 @@ export function calendarChanges(now: number): { readonly time: number; readonly 
       deletedAt: null,
     }),
   });
+  // Léa offers her calendar: an invitation waiting on « Autres agendas » (the fake server brings her events once accepted).
+  const invitation: LocalChange = {
+    type: 'calendarFeed',
+    id: DEMO_PERSON_FEED,
+    patch: { ...feedFields({ kind: 'person', name: 'Léa Martin', url: `${PERSON_FEED_PREFIX}${DEMO_LEA_ID}`, color: 'violet', hidden: false, position: 'a2', refreshedAt: null, error: '', createdAt: now - 3 * 3_600_000, deletedAt: null }), accepted: false, detail: 'details' },
+  };
   return [
     { time: created, changes: labelChanges },
-    { time: created + 60_000, changes: [...events, feed, screening('demo-cal-film-1', addDays(today, 2), 'Preview: The Big Blue'), screening('demo-cal-film-2', addDays(today, 9), 'Film club: Playtime')] },
+    { time: created + 60_000, changes: [...events, feed, invitation, screening('demo-cal-film-1', addDays(today, 2), 'Preview: The Big Blue'), screening('demo-cal-film-2', addDays(today, 9), 'Film club: Playtime')] },
   ];
 }

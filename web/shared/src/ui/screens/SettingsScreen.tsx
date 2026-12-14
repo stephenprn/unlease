@@ -12,7 +12,7 @@ import { useId, useState } from 'react';
 
 import { APPS } from '@unlease/core/apps';
 import { languageWords } from '@unlease/core/appWords';
-import { LOCALE_NAMES, LOCALES, t } from '@unlease/core/i18n';
+import { LOCALE_NAMES, LOCALES, t, tx } from '@unlease/core/i18n';
 import { eraseRowWords } from '@unlease/core/services/erase';
 import { plural } from '@unlease/core/services/format';
 import { SETTINGS_SECTIONS } from '@unlease/core/services/settingsSearch';
@@ -20,9 +20,9 @@ import { lookWords } from '@unlease/design/appearance';
 
 import { ROLE_NAMES } from '@unlease/core/services/accounts';
 
-import { LANGUAGES, selectAccount, selectAppearance, selectLanguages, selectLocale, selectServer, selectThemePreference, setInterfaceLocale, setLanguage, useAdminShown, useSettingsStore } from '../../app/store/settings';
+import { LANGUAGES, selectAccount, selectAppearance, selectLanguages, selectLocale, selectServer, selectServerApps, selectThemePreference, setInterfaceLocale, setLanguage, useAdminShown, useSettingsStore } from '../../app/store/settings';
 import { purging, useRecordsRevision } from '../../app/store/records';
-import { useServerFeature } from '../../app/store/serverSettings';
+import { selectServerSettings, useServerFeature, useServerSettingsStore } from '../../app/store/serverSettings';
 import { setShortcutsOpen, showSnack } from '../../app/store/ui';
 import { theApp } from '../../modules';
 import { Confirm } from '../components/Dialog';
@@ -31,12 +31,16 @@ import { Icon } from '../components/Icon';
 import keys from '../components/keys.module.css';
 import { Segmented } from '../components/Segmented';
 import { LookPebbles } from '../features/appearance/AppearanceSections';
+import { ownPlaces } from '../features/admin/places';
 import { useSectionLanding } from '../features/settings/landing';
 import { GroupHead } from '../features/settings/GroupHead';
 import { Section } from '../features/settings/Section';
 import styles from '../features/settings/settings.module.css';
 import { PageHead } from '../navigation/PageHead';
-import { ADMIN_GLYPH, navigate, paths } from '../router';
+import { ADMIN_GLYPH, navigate, ownSettingPath, paths } from '../router';
+
+/** « Sur tous vos appareils »'s « i »: whose these settings are. */
+const OWN_INFO = tx('Yours alone, kept on the server: the same on all your devices, and no one else’s.');
 
 /** The server's host, the Administration row's value (« unlease.example.org »). */
 function hostOf(url: string): string {
@@ -105,6 +109,8 @@ export function SettingsScreen() {
         ? t('Connected with the server key')
         : `@${account.username} · ${ROLE_NAMES[account.role]} · ${hostOf(server.url)}`;
   const keysId = useId();
+  const own = ownPlaces(useSettingsStore(selectServerApps));
+  const serverSettings = useServerSettingsStore(selectServerSettings);
   // `#language`, `#import` from a search; `#colors` (the look's, from before its page) goes on there.
   useSectionLanding(null);
 
@@ -114,6 +120,25 @@ export function SettingsScreen() {
 
       {/* The app's own first: what is set most (Carnet's board, Agenda's calendar, Contacts' order). */}
       {placed(undefined)}
+
+      {/* The person's own, kept on the server: the same on all their devices, theirs alone (their week, their published calendar, their Immich). */}
+      {server && own.length > 0 ? (
+        <Section title={t('On all your devices')} info={OWN_INFO}>
+          {own.map(place => {
+            const line = serverSettings ? place.line({ url: server.url, settings: serverSettings, status: null, now: 0, unavailable: false }) : null;
+            return (
+              <button key={place.id} type="button" className={styles.row} onClick={() => navigate(ownSettingPath(place.id))}>
+                <Icon name={place.glyph} size={24} />
+                <span className={styles.rowText}>
+                  <span className="t-body">{place.title}</span>
+                  {line ? <span className="t-meta">{line.title}</span> : null}
+                </span>
+                <Icon name="chevronRight" size={20} />
+              </button>
+            );
+          })}
+        </Section>
+      ) : null}
 
       <AppearanceRow />
 

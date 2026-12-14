@@ -6,7 +6,7 @@ export const FR_IMMICH: Dictionary = {
   'An album or photos of your Immich': 'Un album ou des photos de votre Immich',
   // The block
   'No photos chosen': 'Aucune photo choisie',
-  'Link Immich in Administration to show its photos here': 'Reliez Immich dans l’administration pour montrer ses photos ici',
+  'Link Immich in Settings to show its photos here': 'Reliez Immich dans les Réglages pour montrer ses photos ici',
   'Choose photos from Immich': 'Choisir des photos dans Immich',
   'Immich is not linked on this server: its photos can’t be shown.': 'Immich n’est pas relié à ce serveur : ses photos ne peuvent pas s’afficher.',
   'This album is empty.': 'Cet album est vide.',

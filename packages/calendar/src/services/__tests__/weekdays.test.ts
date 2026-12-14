@@ -78,9 +78,9 @@ describe('the days a week shows', () => {
   });
 
   it('says which days, and where they are chosen', () => {
-    expect(workingDaysMeta([1, 2, 3, 4, 5])).toBe('Du lundi au vendredi, comme choisi dans l’Administration (« Votre semaine »).');
+    expect(workingDaysMeta([1, 2, 3, 4, 5])).toBe('Du lundi au vendredi, comme choisi dans « Votre semaine ».');
     setLocale('en');
-    expect(workingDaysMeta([1, 3, 5])).toBe('Monday, Wednesday, Friday, as chosen in the Administration (“Your week”).');
+    expect(workingDaysMeta([1, 3, 5])).toBe('Monday, Wednesday, Friday, as chosen in “Your week”.');
   });
 });
 

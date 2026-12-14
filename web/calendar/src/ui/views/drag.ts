@@ -12,7 +12,7 @@ import { addDays, addMinutes, instantToWall, isDay, wallToInstant } from '@unlea
 import { showUndo } from '@shared/app/store/ui';
 import { kindOf } from '../../app/hooks/useItems';
 import { moveEvent } from '../../app/store/actions';
-import { askScope } from '../../app/store/calendarUi';
+import { askScope, splits } from '../../app/store/calendarUi';
 
 /** Whether an occurrence can be moved by hand: one's own event's (not a layer's, not a subscription's). */
 export const movable = (item: Occurrence): boolean => kindOf(item.key) === 'event' && isOwn(item.event);
@@ -37,7 +37,7 @@ export function resizedTimes(item: Occurrence, minutes: number): { start: string
 /** Writes a move, asking which events of a series first; the slip offers to take it back. */
 export async function commitMove(item: Occurrence, times: { readonly start: string; readonly end?: string }): Promise<void> {
   if (times.start === item.start && (times.end === undefined || times.end === item.end)) return;
-  const scope = asksScope(item) ? await askScope(t('Move a repeating event')) : 'all';
+  const scope = asksScope(item) ? await askScope(t('Move a repeating event'), { following: splits(item.seriesId) }) : 'all';
   if (!scope) return;
   const undo = moveEvent(item, times, scope);
   showUndo(t('Event moved'), undo);

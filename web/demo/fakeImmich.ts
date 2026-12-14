@@ -37,7 +37,7 @@ const json = (value: unknown, status = 200): Response => new Response(JSON.strin
 /** Answers an Immich route, or null for another address. `linked`: the Administration has it. */
 export function immichRoute(url: URL, method: string, linked: boolean, keep: (id: string, blob: Blob) => void): Response | null {
   if (!url.pathname.startsWith(`${IMMICH_PATH}/`)) return null;
-  if (!linked) return json({ error: 'Immich is not linked: add it in Administration.' }, 409);
+  if (!linked) return json({ error: 'Immich is not linked: add it in Settings.' }, 409);
   const path = url.pathname.slice(IMMICH_PATH.length);
   if (path === '/albums' && method === 'GET') return json({ albums: ALBUMS.map(entry => entry.album) });
   const album = /^\/albums\/([^/]+)$/.exec(path);

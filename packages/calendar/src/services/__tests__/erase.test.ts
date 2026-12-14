@@ -71,7 +71,7 @@ describe('erasing Agenda', () => {
     const detail = (id: string) => parts.find(part => part.id === id)!.detail.replace(/\u00a0/g, ' ');
     expect(detail('events')).toBe('2 événements, dont 1 qui se répète et 1 dans la corbeille');
     expect(detail('imported')).toBe('1 événement venu d’un fichier ou d’une invitation, dont 1 qui se répète');
-    expect(detail('subscriptions')).toBe('1 agenda (Club de foot), 1 événement en tout. Les jours fériés restent : ils se règlent dans l’Administration.');
+    expect(detail('subscriptions')).toBe('1 agenda (Club de foot), 1 événement en tout. Les jours fériés restent : ils se choisissent dans les Réglages.');
     expect(detail('labels')).toBe('2 libellés · les événements qui les portent restent, sans eux');
   });
 

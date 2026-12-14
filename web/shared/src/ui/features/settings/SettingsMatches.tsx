@@ -12,6 +12,7 @@ import { t } from '@unlease/core/i18n';
 import { findSettings, placesFor, settingsWhere, SETTINGS_SHOWN, type SettingsPlace } from '@unlease/core/services/settingsSearch';
 import type { GlyphName } from '@unlease/design/glyphs';
 
+import { adminShownNow } from '../../../app/store/settings';
 import { theApp } from '../../../modules';
 import { Highlight } from '../../components/Highlight';
 import { Icon } from '../../components/Icon';
@@ -23,7 +24,9 @@ export type WebSettingsPlace = SettingsPlace<GlyphName>;
 /** The places this app's search finds on the web: every app's, then its own (`AppModule.settingsPlaces`). */
 export function appSettingsPlaces(): readonly WebSettingsPlace[] {
   const app = theApp();
-  return placesFor(app.id, 'web', app.settingsPlaces ?? []);
+  const places = placesFor(app.id, 'web', app.settingsPlaces ?? []);
+  // The Administration is its admins': no one else is offered a place of it.
+  return adminShownNow() ? places : places.filter(place => place.area !== 'admin');
 }
 
 /** A place's address: a section of the Administration (`/notes/admin/backup`), or Réglages at one of its sections, on its page (`/notes/settings#language`, `/notes/settings/appearance#ground`). */

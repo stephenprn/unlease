@@ -42,7 +42,7 @@ import { useListMotion } from '@shared/ui/useListMotion';
 import { keepEventFile, sendFiles } from '../../app/files';
 import { addEvent, createLabel, saveEvent } from '../../app/store/actions';
 import { LabelChips } from '@shared/ui/components/LabelChips';
-import { askScope, handDraft, useCalendarUi } from '../../app/store/calendarUi';
+import { askScope, handDraft, splits, useCalendarUi } from '../../app/store/calendarUi';
 import { useNow } from '../../app/hooks/useToday';
 import { useCalendarStore } from '../../app/store/library';
 import { usePrefsStore } from '../../app/store/prefs';
@@ -167,7 +167,7 @@ function EventForm({ occurrence, initial, typed = false }: { occurrence: Occurre
         navigate(paths.event(id), { replace: true });
         return;
       }
-      const scope = asksScope(occurrence) ? await askScope(t('Edit a repeating event')) : 'all';
+      const scope = asksScope(occurrence) ? await askScope(t('Edit a repeating event'), { following: splits(occurrence.seriesId) }) : 'all';
       if (!scope) return false;
       const undo = saveEvent(occurrence, clean, scope, since.current);
       if (clean.files.some(file => !file.uploaded)) sendFiles();

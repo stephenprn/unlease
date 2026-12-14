@@ -61,6 +61,11 @@ export interface AdminSection {
   readonly claude?: boolean;
   /** The setup task (`seerr`) it is the form of, in « Votre serveur ». */
   readonly task?: string;
+  /**
+   * Each person's own (their week and holidays, their published calendar): kept on the server for
+   * their account, set by them from Réglages (« Sur tous vos appareils »), never in the Administration.
+   */
+  readonly personal?: boolean;
 }
 
 /** A piece of the Réglages, the app's own (Carnet's section, the Keep import). */

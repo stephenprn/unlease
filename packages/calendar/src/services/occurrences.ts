@@ -5,7 +5,7 @@
  * all-day event covers its days whatever the zone; a timed one is placed by its instant, so an event
  * set in New York shows at its hour here.
  */
-import { isLive, type CalendarEvent, type CalendarFeed, type Day } from '../models/events';
+import { isInvitation, isLive, type CalendarEvent, type CalendarFeed, type Day } from '../models/events';
 import { parseRule, expandRule } from './recurrence';
 import { addDays, addMinutes, civilMinutes, dayToInstant, instantToDay, isDay, minutesBetween, wallToInstant } from './time';
 
@@ -39,10 +39,10 @@ export interface OccurrenceFilter {
   readonly labelId?: string | null;
 }
 
-/** The ids of the calendars hidden or gone: their events are left out. */
+/** The ids of the calendars hidden, gone or only offered (an invitation not accepted): their events are left out. */
 export function hiddenFeedIds(feeds: Iterable<CalendarFeed>): Set<string> {
   const out = new Set<string>();
-  for (const feed of feeds) if (feed.hidden || feed.deletedAt !== null) out.add(feed.id);
+  for (const feed of feeds) if (feed.hidden || feed.deletedAt !== null || isInvitation(feed)) out.add(feed.id);
   return out;
 }
 

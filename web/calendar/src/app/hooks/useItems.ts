@@ -14,6 +14,7 @@ import { eventColor, LAYER_COLORS as LAYERS } from '@unlease/calendar/services/c
 import { birthdayTitle } from '@unlease/calendar/services/eventText';
 import { birthdaysIn, tasksIn } from '@unlease/calendar/services/layers';
 import { compareOccurrences, hiddenFeedIds, occurrencesIn, type Occurrence } from '@unlease/calendar/services/occurrences';
+import { busyTitled, busyTitledMap } from '@unlease/calendar/services/sharedCalendars';
 import { addDays, addMinutes, dayToInstant, isDay } from '@unlease/calendar/services/time';
 import { pageDatesIn } from '@unlease/pages/services/pageDates';
 
@@ -100,7 +101,8 @@ function useItemsIn(): ItemsIn {
   const blocks = usePageBlocksStore(s => s.blocks);
   return useMemo(() => {
     const hiddenFeeds = hiddenFeedIds(Object.values(feeds));
-    const list = Object.values(events);
+    // An event of a calendar shared « only when busy » has no title: « Occupé ».
+    const list = busyTitled(Object.values(events), feeds, t('Busy'));
     const hidden = { hideOwn, hiddenLabels };
     return (from, to) => {
       const out = occurrencesIn(list, from, to, { hiddenFeeds }).filter(item => !ownHidden(item.event, hidden, labels));
@@ -166,4 +168,11 @@ export function useColorOf(): (item: Occurrence) => LineColor {
     },
     [labels, feeds, own],
   );
+}
+
+/** The library's events as a page or a card names them: one of a calendar shared « only when busy » reads « Occupé ». */
+export function useEventsShown(): Readonly<Record<string, CalendarEvent>> {
+  const events = useCalendarStore(s => s.events);
+  const feeds = useCalendarStore(s => s.feeds);
+  return useMemo(() => busyTitledMap(events, feeds, t('Busy')), [events, feeds]);
 }

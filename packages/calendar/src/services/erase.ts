@@ -86,7 +86,7 @@ export function calendarEraseParts(library: CalendarEraseLibrary): ErasePart[] {
       id: 'subscriptions',
       title: t('Your subscriptions'),
       // The holidays are no part: they are set in the Administration.
-      detail: holidays && alive(holidays) ? t('{calendars} ({names}), {events} in all. The public holidays stay: they are set in the Administration.', followed) : t('{calendars} ({names}), {events} in all', followed),
+      detail: holidays && alive(holidays) ? t('{calendars} ({names}), {events} in all. The public holidays stay: they are set in Settings.', followed) : t('{calendars} ({names}), {events} in all', followed),
       count: feeds.length,
       glyph: 'globe',
     },

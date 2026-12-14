@@ -31,7 +31,8 @@ import { useUnsaved } from '@shared/ui/components/useUnsaved';
 import { navigate, type Route } from '@shared/ui/router';
 import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { askCalendar } from '../../app/api';
-import { kindOf, LAYER_COLORS, useColorOf } from '../../app/hooks/useItems';
+import { kindOf, LAYER_COLORS, useColorOf, useEventsShown } from '../../app/hooks/useItems';
+import { useInvitationNotice } from './CalendarSharing';
 import { useNow } from '../../app/hooks/useToday';
 import { mentionWords } from '../../app/names';
 import { addEvent } from '../../app/store/actions';
@@ -57,7 +58,7 @@ function AnchorBox({ anchor, anchorRef }: { anchor: Anchor; anchorRef: React.Ref
 
 /** What a peeked key is: an occurrence of an event, or a layer's item and what it names. */
 function usePeeked(key: string): { readonly kind: 'event'; readonly item: Occurrence } | { readonly kind: 'birthday'; readonly contactId: string; readonly day: string } | { readonly kind: 'task'; readonly taskId: string } | { readonly kind: 'page'; readonly pageId: string; readonly day: string } | null {
-  const events = useCalendarStore(s => s.events);
+  const events = useEventsShown();
   return useMemo(() => {
     const kind = kindOf(key);
     const parts = key.split(':');
@@ -346,7 +347,7 @@ function Quick({ quick }: { quick: QuickDraft }) {
 }
 
 /** « Cet événement, et les suivants, ou tous ? », for a change to an event of a series. */
-function ScopeForm({ title, resolve }: { title: string; resolve: (scope: EditScope | null) => void }) {
+function ScopeForm({ title, whole, resolve }: { title: string; whole: boolean; resolve: (scope: EditScope | null) => void }) {
   const [scope, setScope] = useState<EditScope>('this');
   const titleId = useId();
   return (
@@ -374,7 +375,8 @@ function ScopeForm({ title, resolve }: { title: string; resolve: (scope: EditSco
         onChange={setScope}
         choices={[
           { value: 'this', label: t('This event') },
-          { value: 'following', label: t('This and following events') },
+          // A shared series is never cut in two (`splits`).
+          ...(whole ? [] : [{ value: 'following' as const, label: t('This and following events') }]),
           { value: 'all', label: t('All events') },
         ]}
       />
@@ -386,7 +388,7 @@ function ScopeDialog() {
   const ask = useCalendarUi(s => s.scopeAsk);
   return (
     <Layer open={ask !== null} onDismiss={() => ask?.resolve(null)} label={ask?.title ?? ''}>
-      {ask ? <ScopeForm title={ask.title} resolve={ask.resolve} /> : null}
+      {ask ? <ScopeForm title={ask.title} whole={ask.whole} resolve={ask.resolve} /> : null}
     </Layer>
   );
 }
@@ -515,6 +517,8 @@ function AskPanel() {
 }
 
 export function CalendarOverlays({ route }: { route: Route; pagePath: string }) {
+  // Someone offers their calendar: said once, wherever in Agenda this person is.
+  useInvitationNotice();
   const peek = useCalendarUi(s => s.peek);
   const quick = useCalendarUi(s => s.quick);
   return (

@@ -3,7 +3,7 @@
  * (`/notes/admin`, `/pages/admin`), opened from the launcher at the header's end.
  *
  * Its home lists its sections with each one's state in a line: first those every app shares (the
- * apps the server runs, the server itself, Claude, the backups to S3, the files on Seafile, Immich), then
+ * apps the server runs, its people, the server itself, Claude, the backups to S3, the files on Seafile), then
  * the app's own under its name (Carnet's Seerr, Pages' questions). Each section is a page of its own
  * (`/notes/admin/<id>`): its « how it works » first, then its sheet of paper. A section that needs a
  * server says so until one is connected.
@@ -12,6 +12,7 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 
 import { t, tx } from '@unlease/core/i18n';
 import { serverFacts, type StatusTone } from '@unlease/core/services/admin';
+import { OWN_SETTINGS } from '@unlease/core/services/settingsSearch';
 
 import { useMinute } from '../../app/hooks/useMinute';
 import { selectServerSettings, useServerSettingsStore } from '../../app/store/serverSettings';
@@ -26,13 +27,12 @@ import { AppsSection } from '../features/settings/AppsSection';
 import { BackupSection } from '../features/settings/BackupSection';
 import { ClaudeSection } from '../features/settings/ClaudeSection';
 import { DriveSection } from '../features/settings/DriveSection';
-import { ImmichSection } from '../features/settings/ImmichSection';
 import { Section, StatusRow, toneColor } from '../features/settings/Section';
 import { ServerSection } from '../features/settings/ServerSection';
 import styles from '../features/settings/settings.module.css';
 import { useAdmin, type Admin } from '../features/settings/useAdmin';
 import { PageHead } from '../navigation/PageHead';
-import { adminPath, Link, navigate, paths, type Route } from '../router';
+import { adminPath, Link, navigate, ownSettingPath, paths, type Route } from '../router';
 
 /** The server's page, its address field ready to type. */
 const ADDRESS = 'address';
@@ -42,16 +42,19 @@ export function AdminScreen({ route }: { route: Route }) {
   // The server's settings are its admins': anyone else lands in Réglages.
   const shown = useAdminShown();
   useEffect(() => {
-    if (!shown) navigate(paths.settings, { replace: true });
-  }, [shown]);
+    if (!shown) navigate(route.name === 'admin' && route.section && OWN_SETTINGS.includes(route.section) ? ownSettingPath(route.section) : paths.settings, { replace: true });
+  }, [shown, route]);
   const section = route.name === 'admin' ? route.section : null;
   const on = useSettingsStore(selectServerApps);
   const place = section ? adminPlace(section, on) : null;
+  // A section that became each person's own (their week, their published calendar, their Immich): its page in Réglages.
+  const moved = section !== null && OWN_SETTINGS.includes(section);
   // A section no app the server runs has (an app turned off since, an address mistyped): the home.
   const lost = section !== null && place === null;
   useEffect(() => {
-    if (lost) navigate(adminPath(), { replace: true });
-  }, [lost]);
+    if (moved) navigate(ownSettingPath(section), { replace: true });
+    else if (lost) navigate(adminPath(), { replace: true });
+  }, [lost, moved, section]);
   // An older link to a section of the one long page (`/admin#reading`): its page now.
   useEffect(() => {
     const hash = location.hash.slice(1);
@@ -168,8 +171,6 @@ function SectionBody({ place, admin: state }: { place: AdminPlace; admin: Admin 
       return server && settings ? <BackupSection key={key} server={server} backup={settings.backup} admin={state} /> : null;
     case 'drive':
       return server && settings ? <DriveSection key={key} server={server} drive={settings.drive} admin={state} /> : null;
-    case 'immich':
-      return server && settings ? <ImmichSection key={key} server={server} immich={settings.immich} /> : null;
     default:
       return null;
   }

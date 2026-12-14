@@ -83,7 +83,7 @@ export const FR_WEB: Dictionary = {
   'Where an event’s place opens.': 'Où le lieu d’un événement s’ouvre.',
   'Open in {app}': 'Ouvrir dans {app}',
   'No birthday': 'Pas d’anniversaire',
-  'Country and region: in the Administration': 'Pays et région : dans l’Administration',
+  'Country and region: in “Your week”': 'Pays et région : dans « Votre semaine »',
   'Period shown': 'Période affichée',
   'Previous period': 'Période précédente',
   'Next period': 'Période suivante',

@@ -33,21 +33,35 @@ export const SETTINGS_SECTIONS = { appearance: 'appearance', colors: 'colors', g
  * give a large group a page of its own; and the two of « Données » that are flows of their own, the
  * import's wizard and « Effacer des données ». The web's `/<app>/settings/appearance`, the phone's
  * screens. « Compte », the person signed in: their name and colour, their password, their devices.
+ * `own`: one of the person's own settings kept on the server (their week and holidays, their
+ * published calendar, their Immich), each a page (`/<app>/settings/own/<id>`).
  */
-export type SettingsPage = 'appearance' | 'import' | 'erase' | 'account';
+export type SettingsPage = 'appearance' | 'import' | 'erase' | 'account' | 'own';
 
 /** The sections on the look's page; the import's and the erase's are pages of their own; every other is on the overview. */
 const LOOK_SECTIONS: readonly string[] = [SETTINGS_SECTIONS.appearance, SETTINGS_SECTIONS.colors, SETTINGS_SECTIONS.ground];
+
+/**
+ * The person's own settings kept on the server, each a page of Réglages (`own`): their week and
+ * holidays, their published calendar, the calendar they share with other people, their Immich.
+ * These are addresses (once the Administration's): never renamed.
+ */
+export const OWN_SETTINGS: readonly string[] = ['calendar-holidays', 'calendar-publish', 'calendar-sharing', 'immich'];
+
+/** « Compte »'s address, as a search's place names it. */
+export const ACCOUNT_SECTION = 'account';
 
 /** The page of Réglages a section sits on: « Apparence »'s for the look's, null for the overview. */
 export function settingsPageOf(section: string | null): SettingsPage | null {
   if (section === SETTINGS_SECTIONS.import) return 'import';
   if (section === SETTINGS_SECTIONS.erase) return 'erase';
+  if (section === ACCOUNT_SECTION) return 'account';
+  if (section !== null && OWN_SETTINGS.includes(section)) return 'own';
   return section !== null && LOOK_SECTIONS.includes(section) ? 'appearance' : null;
 }
 
 /** A page's name, French (`tx`), as a place's second line says where it is. */
-const SETTINGS_PAGE_TITLES: Readonly<Record<SettingsPage, string>> = { appearance: tx('Appearance'), import: tx('Import'), erase: tx('Erase data'), account: tx('Account') };
+const SETTINGS_PAGE_TITLES: Readonly<Record<SettingsPage, string>> = { appearance: tx('Appearance'), import: tx('Import'), erase: tx('Erase data'), account: tx('Account'), own: tx('Settings') };
 
 /** A place a search finds. `G` is the glyph's name: the design system's, which the core does not know (each app's package types its own). */
 export interface SettingsPlace<G extends string = string> {
@@ -93,8 +107,10 @@ export const SHARED_SETTINGS_PLACES: readonly SettingsPlace[] = [
   shared({ id: 'shortcuts', area: 'settings', section: SETTINGS_SECTIONS.data, title: tx('Keyboard shortcuts'), within: tx('Data'), glyph: 'keyboard', words: ['touches', 'shortcuts', 'keyboard', 'keys', 'hotkeys'], only: 'web' }),
   shared({ id: 'erase', area: 'settings', section: SETTINGS_SECTIONS.erase, title: tx('Erase data'), within: tx('Data'), glyph: 'eraser', words: ['effacer', 'tout supprimer', 'remise a zero', 'reinitialiser', 'vider', 'erase', 'delete all', 'wipe', 'reset', 'clear'] }),
 
+  shared({ id: 'account', area: 'settings', section: ACCOUNT_SECTION, title: tx('Account'), within: null, glyph: 'person', words: ['compte', 'profil', 'mot de passe', 'nom', 'appareils', 'sessions', 'deconnexion', 'se deconnecter', 'account', 'profile', 'password', 'name', 'devices', 'sign out', 'log out'] }),
   shared({ id: 'admin', area: 'admin', section: null, title: tx('Administration'), within: null, glyph: 'server', words: ['admin', 'server settings'] }),
   shared({ id: 'admin-apps', area: 'admin', section: 'apps', title: tx('Apps'), within: null, glyph: 'apps', words: ['activer', 'desactiver', 'apps', 'enable', 'disable', 'turn on', 'turn off'] }),
+  shared({ id: 'admin-people', area: 'admin', section: 'people', title: tx('People'), within: null, glyph: 'people', words: ['personnes', 'comptes', 'utilisateurs', 'famille', 'membres', 'mot de passe', 'inviter', 'people', 'accounts', 'users', 'family', 'members', 'password', 'invite'] }),
   shared({ id: 'admin-server', area: 'admin', section: 'server', title: tx('Server'), within: null, glyph: 'server', words: ['adresse', 'jeton', 'connexion', 'connecter', 'relier', 'synchronisation', 'address', 'url', 'token', 'connect', 'sync', 'host', 'version'] }),
   shared({ id: 'admin-claude', area: 'admin', section: 'reading', title: 'Claude', within: null, glyph: 'sparkle', words: ['ia', 'ai', 'anthropic', 'intelligence artificielle', 'artificial intelligence', 'lecture', 'reading'] }),
   shared({ id: 'claude-key', area: 'admin', section: 'reading', title: tx('Claude API key'), within: 'Claude', glyph: 'key', words: ['anthropic', 'api key', 'secret'] }),
@@ -176,7 +192,7 @@ export function settingsWhere(place: SettingsPlace<string>): string {
   const trail = [settingsAreaName(place.area)];
   const page = place.area === 'settings' ? settingsPageOf(place.section) : null;
   // The page itself (« Apparence ») sits on the overview; what it holds says it is on it.
-  if (page !== null && place.section !== page) trail.push(t(SETTINGS_PAGE_TITLES[page]));
+  if (page !== null && page !== 'own' && place.section !== page) trail.push(t(SETTINGS_PAGE_TITLES[page]));
   if (place.within && !(page !== null && place.within === SETTINGS_PAGE_TITLES[page] && trail.length > 1)) trail.push(t(place.within));
   return trail.join(' › ');
 }

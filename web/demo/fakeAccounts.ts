@@ -24,10 +24,13 @@ interface DemoPerson extends Writable<Profile> {
 /** The demo browser's token: Camille's session. */
 export const DEMO_TOKEN = 'demo-session-camille';
 
+/** Léa's account: she shares a note and offers her calendar. */
+export const DEMO_LEA_ID = '01a00000-0000-7000-8000-000000000002';
+
 const started = Date.now();
 const people: DemoPerson[] = [
   { id: '01a00000-0000-7000-8000-000000000001', username: 'camille', name: 'Camille Martin', color: 'green', role: 'admin', disabled: false, mustChangePassword: false, founding: true, createdAt: started - 400 * DAY, lastSeenAt: started, devices: 3 },
-  { id: '01a00000-0000-7000-8000-000000000002', username: 'lea', name: 'Léa Martin', color: 'violet', role: 'member', disabled: false, mustChangePassword: false, founding: false, createdAt: started - 120 * DAY, lastSeenAt: started - 2 * 3_600_000, devices: 2 },
+  { id: DEMO_LEA_ID, username: 'lea', name: 'Léa Martin', color: 'violet', role: 'member', disabled: false, mustChangePassword: false, founding: false, createdAt: started - 120 * DAY, lastSeenAt: started - 2 * 3_600_000, devices: 2 },
   { id: '01a00000-0000-7000-8000-000000000003', username: 'hugo', name: 'Hugo Martin', color: 'orange', role: 'member', disabled: false, mustChangePassword: false, founding: false, createdAt: started - 30 * DAY, lastSeenAt: started - 3 * DAY, devices: 1 },
 ];
 let showProfiles = true;

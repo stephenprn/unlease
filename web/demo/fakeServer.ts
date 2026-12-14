@@ -62,7 +62,7 @@ import { BRIEFING_TYPE, SUBJECT_TYPE } from '@unlease/radar/sync/types';
 
 import { CONTACT_PHOTO_PATH, isContactPhotoRequest } from '@unlease/contacts/sync/photos';
 import { demoImage } from './demoImages';
-import { calendarRoute, writeHolidays } from './fakeCalendar';
+import { calendarRoute, sharedCalendarPushed, writeHolidays } from './fakeCalendar';
 import { pageVersionsRoute } from './fakePageVersions';
 import { PLACES_PATH } from '@unlease/core/sync/places';
 import { fakePlaces } from './fakePlaces';
@@ -336,6 +336,7 @@ export class FakeServer {
       const record = this.records.get(key)?.record;
       if (record?.type === 'link' && record.fields.status === 'pending' && record.fields.deletedAt === null) this.read(record.id);
       if (record?.type === SUBJECT_TYPE) this.radarSearch(record.id);
+      if (merged.changed && record && (record.type === 'calendarShare' || record.type === 'calendarFeed')) sharedCalendarPushed({ records: () => this.allRecords(), write: (type, id, patch) => this.write(type, id, patch) }, record);
     }
     if (changed) this.notify();
   }

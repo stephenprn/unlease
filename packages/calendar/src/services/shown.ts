@@ -7,7 +7,7 @@
  * `hidden`, synced) or `layer:<name>` (what another app lays on the calendar, or the weather: this
  * device's `CalendarPrefs`). « Only » puts away every other key listed, layers included.
  */
-import type { CalendarFeed, CalendarLabel } from '../models/events';
+import { isInvitation, type CalendarFeed, type CalendarLabel } from '../models/events';
 import type { CalendarPrefs } from '../models/prefs';
 
 /** What the other apps lay on the calendar (and the weather), each shown or not on this device. */
@@ -33,7 +33,8 @@ export function shownNow({ own, labels, feeds, prefs }: { own?: boolean; labels?
   const out: Record<string, boolean> = {};
   if (own !== undefined) out[OWN_KEY] = own;
   if (labels) for (const label of labels.all) if (label.deletedAt === null) out[labelKey(label.id)] = !labels.hidden.includes(label.id);
-  for (const feed of feeds) if (feed.deletedAt === null) out[feedKey(feed.id)] = !feed.hidden;
+  // An invitation not answered is not a calendar yet.
+  for (const feed of feeds) if (feed.deletedAt === null && !isInvitation(feed)) out[feedKey(feed.id)] = !feed.hidden;
   for (const layer of CALENDAR_LAYERS) out[layerKey(layer)] = prefs[layer];
   return out;
 }

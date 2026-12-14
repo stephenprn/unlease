@@ -9,8 +9,8 @@
  */
 import { create } from 'zustand';
 
-import type { CalendarEvent, CalendarFeed, CalendarLabel } from '@unlease/calendar/models/events';
-import { eventFromRecord, feedFromRecord, labelFromRecord } from '@unlease/calendar/sync/entities';
+import type { CalendarEvent, CalendarFeed, CalendarLabel, CalendarShare } from '@unlease/calendar/models/events';
+import { eventFromRecord, feedFromRecord, labelFromRecord, shareFromRecord } from '@unlease/calendar/sync/entities';
 import { CALENDAR_TYPES } from '@unlease/calendar/sync/types';
 
 import type { Projection } from '@shared/app/store/records';
@@ -22,11 +22,13 @@ export interface CalendarState {
   readonly labels: Readonly<Record<string, CalendarLabel>>;
   /** Every subscribed calendar (the holidays' too), deleted ones too. */
   readonly feeds: Readonly<Record<string, CalendarFeed>>;
+  /** The people one's own calendar is shared with (or offered to), revoked ones too. */
+  readonly shares: Readonly<Record<string, CalendarShare>>;
   /** Bumped by every change: cheap invalidation for derived caches (the spotlight, the occurrences). */
   readonly revision: number;
 }
 
-const EMPTY: CalendarState = { events: {}, labels: {}, feeds: {}, revision: 0 };
+const EMPTY: CalendarState = { events: {}, labels: {}, feeds: {}, shares: {}, revision: 0 };
 
 export const useCalendarStore = create<CalendarState>(() => EMPTY);
 
@@ -39,6 +41,7 @@ export const calendarProjection: Projection = {
       let events = base.events;
       let labels = base.labels;
       let feeds = base.feeds;
+      let shares = base.shares;
       for (const record of changed) {
         if (record.type === 'calendarEvent') {
           if (events === base.events) events = { ...base.events };
@@ -49,9 +52,12 @@ export const calendarProjection: Projection = {
         } else if (record.type === 'calendarFeed') {
           if (feeds === base.feeds) feeds = { ...base.feeds };
           (feeds as Record<string, CalendarFeed>)[record.id] = feedFromRecord(record);
+        } else if (record.type === 'calendarShare') {
+          if (shares === base.shares) shares = { ...base.shares };
+          (shares as Record<string, CalendarShare>)[record.id] = shareFromRecord(record);
         }
       }
-      return { events, labels, feeds, revision: base.revision + 1 };
+      return { events, labels, feeds, shares, revision: base.revision + 1 };
     }, true);
   },
   clear() {

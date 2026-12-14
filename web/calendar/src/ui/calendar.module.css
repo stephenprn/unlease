@@ -3057,3 +3057,43 @@ li.person {
     height: 40px;
   }
 }
+
+/* « Partager mon agenda » and the invitations: a person, what stands, then what can be done. */
+.shareRows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 0 6px;
+  list-style: none;
+}
+
+.shareRow {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 60px;
+  padding: 6px 12px;
+}
+
+.shareText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.shareText :global(.t-meta) {
+  color: var(--ink-muted);
+}
+
+@media (max-width: 620px) {
+  .shareRow {
+    flex-wrap: wrap;
+  }
+
+  /* The person and their line keep the first row; what can be done goes under, at the text's edge. */
+  .shareText {
+    flex-basis: calc(100% - 80px);
+  }
+}

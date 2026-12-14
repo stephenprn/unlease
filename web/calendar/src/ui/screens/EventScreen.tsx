@@ -14,10 +14,9 @@ import { EmptyState } from '@shared/ui/components/EmptyState';
 import { OutlinedBox } from '@shared/ui/components/Outline';
 import { useLocation } from '@shared/ui/router';
 import { NARROW, useMedia } from '@shared/ui/useMedia';
-import { useColorOf } from '../../app/hooks/useItems';
+import { useColorOf, useEventsShown } from '../../app/hooks/useItems';
 import { useNow } from '../../app/hooks/useToday';
 import { restore } from '../../app/store/actions';
-import { useCalendarStore } from '../../app/store/library';
 import { usePrefsStore } from '../../app/store/prefs';
 import styles from '../calendar.module.css';
 import { Detail, EventActions, EventDetails, EventExtras, useWhenNotes } from '../features/EventDetails';
@@ -26,7 +25,8 @@ import { MentionedIn } from '../features/MentionedIn';
 export function EventScreen({ id }: { id: string }) {
   const { search } = useLocation();
   const at = new URLSearchParams(search).get('at');
-  const events = useCalendarStore(s => s.events);
+  // As the views name them: an event known only as « Occupé ».
+  const events = useEventsShown();
   const colorOf = useColorOf();
   const narrow = useMedia(NARROW);
   const item = findOccurrence(events, id, at);

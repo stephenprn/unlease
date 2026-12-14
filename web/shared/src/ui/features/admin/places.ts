@@ -83,14 +83,35 @@ function ownPlace(app: AppId, own: AdminSection): AdminPlace {
  * in the suite's order, for the apps the server runs (`on`; every app until it says).
  */
 export function adminGroups(on: readonly AppId[] | null): readonly AdminGroup[] {
-  const shared: AdminGroup = { app: null, title: t('For every app'), places: SHARED_ADMIN_SECTIONS.map(sharedPlace) };
-  const sections = theApp().adminSections ?? [];
+  // What is each person's own (their Immich, their week, their published calendar) is set from Réglages.
+  const shared: AdminGroup = { app: null, title: t('For every app'), places: SHARED_ADMIN_SECTIONS.filter(id => !OWN_SHARED.includes(id)).map(sharedPlace) };
+  const sections = (theApp().adminSections ?? []).filter(section => !section.personal);
   const owned = APP_IDS.filter(app => (on === null || on.includes(app)) && sections.some(own => own.app === app)).map(app => ({
     app,
     title: APPS[app].name,
     places: sections.filter(own => own.app === app).map(own => ownPlace(app, own)),
   }));
   return [shared, ...owned];
+}
+
+/** The shared sections that are each person's own: their Immich library. */
+const OWN_SHARED: readonly SharedAdminSection[] = ['immich'];
+/** The apps that show Immich's photos: its row sits in their Réglages. */
+const IMMICH_APPS: readonly AppId[] = ['pages', 'contacts'];
+
+/**
+ * The person's own settings kept on the server, as Réglages lists them (« Sur tous vos appareils »):
+ * the app's own (Agenda's week and published calendar), then their Immich where the app shows it.
+ */
+export function ownPlaces(on: readonly AppId[] | null): readonly AdminPlace[] {
+  const app = theApp();
+  const own = (app.adminSections ?? []).filter(section => section.personal && (on === null || on.includes(section.app))).map(section => ownPlace(section.app, section));
+  return IMMICH_APPS.includes(app.id) ? [...own, sharedPlace('immich')] : own;
+}
+
+/** One of the person's own settings by its address; null when this app has none of that name. */
+export function ownSetting(id: string, on: readonly AppId[] | null): AdminPlace | null {
+  return ownPlaces(on).find(place => place.id === id) ?? (id === 'immich' ? sharedPlace('immich') : null);
 }
 
 /** One section by its address; null when no app the server runs has it. */

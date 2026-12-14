@@ -88,7 +88,10 @@ export const selectAccount = (s: SettingsState): AccountView | null => (s.server
  * Whether this browser shows the Administration: without a server (it connects one there), with the
  * server key (the first account, an admin, before it signs in), or for an admin.
  */
-export const useAdminShown = (): boolean => useSettingsStore(s => !s.server || !s.server.account || s.server.account.serverKey || s.server.account.role === 'admin');
+const adminShown = (s: SettingsState): boolean => !s.server || !s.server.account || s.server.account.serverKey || s.server.account.role === 'admin';
+export const useAdminShown = (): boolean => useSettingsStore(adminShown);
+/** The same, read now (a search's places). */
+export const adminShownNow = (): boolean => adminShown(useSettingsStore.getState());
 
 /** A server whose person signed out (or whose session ended): the sign-in screen shows. */
 export const selectSignedOut = (s: SettingsState): boolean => s.server !== null && s.server.token === '';

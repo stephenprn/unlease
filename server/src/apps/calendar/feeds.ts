@@ -232,7 +232,8 @@ export class FeedReader {
       return { ok: false, status: 404, error: 'Calendar not found' };
     }
     const feed = feedFromRecord(record);
-    if (feed.kind === 'holidays') return { ok: true };
+    // The holidays keep their own pace; a person's calendar is the platform's (`sharing/calendars.ts`).
+    if (feed.kind === 'holidays' || feed.kind === 'person') return { ok: true };
     this.read.set(feedId, { url: feed.url, at: now });
     const address = feedAddress(feed.url);
     const fail = (error: string): FeedOutcome => {

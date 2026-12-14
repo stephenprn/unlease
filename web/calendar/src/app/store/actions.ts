@@ -9,7 +9,9 @@ import { positionBetween } from '@unlease/core/services/fractionalIndex';
 import type { Fields } from '@unlease/core/sync/record';
 import { mergeField } from '@unlease/core/sync/textMerge';
 import { nextLineColor, type LineColor } from '@unlease/design/colors';
-import { CALENDAR_TEXT_LIMITS, EVENT_LIMITS, isOwn, type CalendarEvent, type EventFile } from '@unlease/calendar/models/events';
+import type { Person } from '@unlease/core/sync/accounts';
+import { CALENDAR_TEXT_LIMITS, EVENT_LIMITS, isOwn, type CalendarEvent, type CalendarFeed, type CalendarShare, type EventFile, type ShareDetail } from '@unlease/calendar/models/events';
+import { acceptChange, declineChange, detailChange, inviteChanges, revokeChange } from '@unlease/calendar/services/sharedCalendars';
 import { createEvent, deleteForGood, deleteOccurrence, duplicateEvent, moveOccurrence, restoreEvent, saveOccurrence, type EditScope, type EventChange, type EventDraft } from '@unlease/calendar/services/editing';
 import { erasedCount } from '@unlease/core/services/erase';
 import { calendarEraseChanges } from '@unlease/calendar/services/erase';
@@ -300,4 +302,30 @@ export function setFeedHidden(id: string, hidden: boolean): void {
 /** Unsubscribed: the server lets its events go. */
 export function deleteFeed(id: string, now: number = Date.now()): Undo {
   return writeWithUndo([{ type: 'calendarFeed', id, patch: { deletedAt: now } }], now);
+}
+
+// ── one's calendar shared with people of the server (`calendar/services/sharedCalendars`) ──
+
+/** Invites `person` to see one's calendar (again, after a no: a fresh invitation). */
+export function inviteToCalendar(person: Person, detail: ShareDetail, now: number = Date.now()): void {
+  writeLocal(inviteChanges(person, detail, Object.values(state().shares), now), now);
+}
+
+export function setShareDetail(share: CalendarShare, detail: ShareDetail): void {
+  if (share.detail !== detail) writeLocal([detailChange(share, detail)]);
+}
+
+/** No longer shared with that person; the slip takes it back. */
+export function stopSharingCalendar(share: CalendarShare, now: number = Date.now()): Undo {
+  return writeWithUndo([revokeChange(share, now)], now);
+}
+
+/** Yes to someone's invitation. */
+export function acceptCalendar(feed: CalendarFeed): void {
+  writeLocal([acceptChange(feed)]);
+}
+
+/** No to an invitation, or a person's calendar taken off: its owner is told, and can ask again. */
+export function declineCalendar(feed: CalendarFeed, now: number = Date.now()): Undo {
+  return writeWithUndo([declineChange(feed, now)], now);
 }

@@ -29,7 +29,7 @@ export const FR_IMMICH: Dictionary = {
   'API key refused by Immich': 'Clé API refusée par Immich',
   'This API key lacks a permission: give it album.read, asset.read, asset.view and person.read': 'Il manque une permission à cette clé API : donnez-lui album.read, asset.read, asset.view et person.read',
   'Immich answered with an error': 'Immich a répondu par une erreur',
-  'Immich is not linked: add it in Administration.': 'Immich n’est pas relié : ajoutez-le dans l’administration.',
+  'Immich is not linked: add it in Settings.': 'Immich n’est pas relié : ajoutez-le dans les Réglages.',
   'Not found in Immich': 'Introuvable dans Immich',
   // Pictures, wherever they show
   'Reading Immich…': 'Lecture d’Immich…',

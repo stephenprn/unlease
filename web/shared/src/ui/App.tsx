@@ -42,6 +42,7 @@ import { SetupScreen } from './screens/SetupScreen';
 import { SignInScreen } from './screens/SignInScreen';
 import { useOwnerGate } from '../app/ownerGate';
 import { AccountScreen } from './screens/AccountScreen';
+import { OwnSettingScreen } from './screens/OwnSettingScreen';
 import { useGlobalKeys } from './shortcuts';
 import { NARROW, useMedia } from './useMedia';
 
@@ -99,7 +100,7 @@ function pageUnder(route: Route, background: string | undefined): Route {
 function pathOf(route: Route): string {
   switch (route.name) {
     case 'settings':
-      return settingsPagePath(route.page);
+      return settingsPagePath(route.page, route.section);
     case 'admin':
       return adminPath(route.section);
     default:
@@ -111,7 +112,7 @@ function pathOf(route: Route): string {
 function Page({ route, module }: { route: Route; module: AppModule | null }) {
   switch (route.name) {
     case 'settings':
-      return route.page === 'appearance' ? <AppearanceScreen /> : route.page === 'import' ? <ImportScreen /> : route.page === 'erase' ? <EraseScreen /> : route.page === 'account' ? <AccountScreen /> : <SettingsScreen />;
+      return route.page === 'appearance' ? <AppearanceScreen /> : route.page === 'import' ? <ImportScreen /> : route.page === 'erase' ? <EraseScreen /> : route.page === 'account' ? <AccountScreen /> : route.page === 'own' ? <OwnSettingScreen section={route.section ?? ''} /> : <SettingsScreen />;
     case 'admin':
       return <AdminScreen route={route} />;
     case 'home':

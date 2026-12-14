@@ -227,7 +227,7 @@ export function labelHelp(name: string, labels: Readonly<Record<string, Calendar
 /** A calendar's line among the files: how many events, and why it is left out at first. */
 export function calendarMeta(file: ImportFile, events: number): string {
   const known = knownCalendar(importFileName(file));
-  if (known === 'holidays') return t('{events} · public holidays: Agenda shows them already, set in the Administration.', { events: plural(events, 'event') });
+  if (known === 'holidays') return t('{events} · public holidays: Agenda shows them already, set in Settings.', { events: plural(events, 'event') });
   if (known === 'birthdays') return t('{events} · birthdays: Agenda shows your contacts’ already.', { events: plural(events, 'event') });
   return plural(events, 'event');
 }

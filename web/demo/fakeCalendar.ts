@@ -226,3 +226,73 @@ export function calendarRoute(store: CalendarStore, url: URL, method: string, bo
   }
   return null;
 }
+
+// ── a calendar shared between people (the real server's `sharing/calendars.ts`) ──
+
+/** Léa's calendar, offered to the demo's person: the invitation the demo opens with. */
+export const DEMO_PERSON_FEED = 'demo-cal-lea';
+
+/** What Léa's calendar holds once accepted: a few days of hers, around today. */
+const LEA_EVENTS: readonly { readonly id: string; readonly days: number; readonly from: string; readonly to: string; readonly title: string; readonly place: string }[] = [
+  { id: 'demo-cal-lea-1', days: 1, from: '09:00', to: '10:30', title: 'Yoga', place: 'Studio des Pentes, Lyon' },
+  { id: 'demo-cal-lea-2', days: 3, from: '18:00', to: '19:30', title: 'Parents’ evening', place: 'École Jean-Macé' },
+  { id: 'demo-cal-lea-3', days: 6, from: '12:30', to: '14:00', title: 'Lunch with Inès', place: '' },
+];
+
+const day = (ahead: number): string => {
+  const at = new Date(Date.now() + ahead * 86_400_000);
+  return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`;
+};
+
+/**
+ * What a push about a shared calendar sets off, as the real server does across two people's data:
+ * the demo's person inviting someone sees them accept a moment later; accepting Léa's invitation
+ * brings her events in (without their words when she shares only when busy), and taking her
+ * calendar off takes them away.
+ */
+export function sharedCalendarPushed(store: CalendarStore, record: SyncRecord): void {
+  if (record.type === 'calendarShare' && record.fields.deletedAt === null && record.fields.state !== 'accepted') {
+    setTimeout(() => {
+      const now = store.records().find(each => each.type === 'calendarShare' && each.id === record.id);
+      if (now && now.fields.deletedAt === null) store.write('calendarShare', record.id, { state: 'accepted' });
+    }, 2_500);
+    return;
+  }
+  if (record.type !== 'calendarFeed' || record.fields.kind !== 'person') return;
+  const held = store.records().filter(each => each.type === 'calendarEvent' && each.fields.feedId === record.id);
+  if (typeof record.fields.deletedAt === 'number') {
+    for (const event of held) if (event.fields.deletedAt === null) store.write('calendarEvent', event.id, { deletedAt: Date.now() });
+    return;
+  }
+  if (record.fields.accepted !== true || record.id !== DEMO_PERSON_FEED || held.some(event => event.fields.deletedAt === null)) return;
+  const busy = record.fields.detail === 'busy';
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const now = Date.now();
+  for (const event of LEA_EVENTS) {
+    store.write('calendarEvent', event.id, {
+      title: busy ? '' : event.title,
+      description: '',
+      place: busy ? '' : event.place,
+      start: `${day(event.days)}T${event.from}`,
+      end: `${day(event.days)}T${event.to}`,
+      timeZone: zone,
+      rrule: '',
+      exdates: [],
+      recurringId: null,
+      originalStart: '',
+      reminders: [],
+      labelIds: [],
+      contactIds: [],
+      files: [],
+      feedId: record.id,
+      uid: event.id,
+      url: '',
+      color: null,
+      dayOff: false,
+      trashedAt: null,
+      createdAt: now,
+      deletedAt: null,
+    });
+  }
+  store.write('calendarFeed', record.id, { refreshedAt: now, error: '' });
+}

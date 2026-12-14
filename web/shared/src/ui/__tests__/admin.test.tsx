@@ -295,8 +295,9 @@ describe('the Administration', () => {
     fakeServer({ drive: SEAFILE });
     render(<AdminScreen route={parseRoute('/notes/admin')} />);
     const shared = screen.getByRole('region', { name: 'Pour toutes les applications' });
-    expect(within(shared).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/notes/admin/apps', '/notes/admin/people', '/notes/admin/server', '/notes/admin/reading', '/notes/admin/backup', '/notes/admin/drive', '/notes/admin/immich']);
-    expect(await within(shared).findByText(/^Immich non relié/)).toBeInTheDocument();
+    expect(within(shared).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/notes/admin/apps', '/notes/admin/people', '/notes/admin/server', '/notes/admin/reading', '/notes/admin/backup', '/notes/admin/drive']);
+    // Each person's own (their Immich) is set from Réglages, never here.
+    expect(within(shared).queryByText(/Immich/)).not.toBeInTheDocument();
     // The state alone, one line: what it holds and its budget are on the section's page.
     expect(await within(shared).findByText('carnet.test')).toBeInTheDocument();
     expect(within(shared).getByText('Clé …k3Xq · Opus 5.5')).toBeInTheDocument();

@@ -67,7 +67,7 @@ export function ImmichBlock({ block }: { block: Block }) {
         ) : (
           <button type="button" className={styles.immichEmpty} data-outline="panel" aria-haspopup="dialog" onClick={() => setPicking(true)}>
             <Icon name="image" size={24} />
-            <span className="t-body">{settings && !base ? t('Link Immich in Administration to show its photos here') : t('Choose photos from Immich')}</span>
+            <span className="t-body">{settings && !base ? t('Link Immich in Settings to show its photos here') : t('Choose photos from Immich')}</span>
           </button>
         )}
         {picker}

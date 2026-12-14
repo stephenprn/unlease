@@ -3,7 +3,8 @@
  * format iCal », any iCalendar address, or a calendar behind a login, read over CalDAV: a mailbox's,
  * Nextcloud's), read by the server and kept read-only here, each shown or
  * hidden on every device, renamed, coloured, read again now (one, or all at once) or unsubscribed; the public holidays
- * (set in the Administration) among them. A file rather than an address goes to the import, its
+ * (chosen in « Votre semaine ») and the calendars other people of the server share with this one
+ * (accepted from their invitation, above the form) among them; and the way to share one's own. A file rather than an address goes to the import, its
  * events copied once (`paths.importer`). An address is tried by the server before it is followed:
  * one that asks for a login shows the login's fields, one that opens several calendars asks which; a
  * failure is said in the form, nothing followed. A CalDAV calendar's login can be given again from
@@ -16,6 +17,7 @@ import { formatRelative } from '@unlease/core/services/format';
 import { HOLIDAYS_FEED_ID, type CalendarFeed } from '@unlease/calendar/models/events';
 import { feedAddress, feedNameFrom } from '@unlease/calendar/services/feeds';
 import { feedName } from '@unlease/calendar/services/holidays';
+import { isListedFeed, personFeedLine, personOfCalendar, sharingLine } from '@unlease/calendar/services/sharedCalendars';
 import { FEED_LOGIN_LIMITS, type FeedConnectResponse } from '@unlease/calendar/sync/routes';
 import { createId } from '@unlease/core/services/ids';
 
@@ -28,16 +30,18 @@ import { Switch } from '@shared/ui/components/Checkbox';
 import { EmptyState } from '@shared/ui/components/EmptyState';
 import { IconButton } from '@shared/ui/components/IconButton';
 import { OutlinedBox } from '@shared/ui/components/Outline';
+import { PersonTile } from '@shared/ui/components/PersonTile';
 import { FormMessage } from '@shared/ui/components/FormMessage';
 import { TextField } from '@shared/ui/components/TextField';
 import { useForm, type FieldBinding, type SaveOutcome } from '@shared/ui/components/useForm';
 import { PageHead } from '@shared/ui/navigation/PageHead';
-import { adminPath, Link, navigate, paths as shellPaths } from '@shared/ui/router';
+import { Link, navigate, ownSettingPath, paths as shellPaths } from '@shared/ui/router';
 import { connectFeed } from '../../app/api';
 import { readFeedAgain, readFeedsAgain } from '../../app/feedReading';
-import { addFeed, deleteFeed, renameFeed, setFeedAccount, setFeedColor, setFeedHidden } from '../../app/store/actions';
+import { addFeed, declineCalendar, deleteFeed, renameFeed, setFeedAccount, setFeedColor, setFeedHidden } from '../../app/store/actions';
 import { useCalendarStore } from '../../app/store/library';
 import styles from '../calendar.module.css';
+import { Invitations } from '../features/CalendarSharing';
 import { ColorPicker } from '../features/ColorPicker';
 import { NameField } from '../features/NameField';
 
@@ -117,6 +121,8 @@ function FeedRow({ feed }: { feed: CalendarFeed }) {
   const [relogging, setRelogging] = useState(false);
   const caldav = feed.kind === 'caldav';
   const holidays = feed.id === HOLIDAYS_FEED_ID;
+  // Another person's calendar: named and kept by the server as its owner shares it; this person's to show, colour or take off.
+  const person = personOfCalendar(feed);
   const refresh = async (): Promise<void> => {
     setBusy(true);
     await readFeedAgain(feed.id);
@@ -129,8 +135,11 @@ function FeedRow({ feed }: { feed: CalendarFeed }) {
         <span className={styles.itemLine}>
           <Switch checked={!feed.hidden} onChange={on => setFeedHidden(feed.id, !on)} label={t('Show {name}', { name: feedName(feed) })} />
         </span>
-        {holidays ? (
-          <span className={`${styles.itemName} ${styles.itemLine} t-body-strong`}>{feedName(feed)}</span>
+        {holidays || person ? (
+          <span className={`${styles.itemName} ${styles.itemLine} t-body-strong`}>
+            {person ? <PersonTile person={person} size={28} bare /> : null}
+            {feedName(feed)}
+          </span>
         ) : (
           <div className={styles.itemName}>
             <NameField ariaLabel={t('Name')} value={feed.name} onSave={value => renameFeed(feed.id, value)} maxLength={200} />
@@ -138,15 +147,19 @@ function FeedRow({ feed }: { feed: CalendarFeed }) {
         )}
         <span className={styles.itemLine}>
           {caldav ? <IconButton icon="key" label={t('Change the login of {name}', { name: feedName(feed) })} disabled={!server} pressed={relogging} onClick={() => setRelogging(on => !on)} /> : null}
-          <IconButton icon="refresh" label={t('Read again now')} disabled={busy || !server} onClick={() => void refresh()} />
-          {holidays ? null : <IconButton icon="trash" label={t('Unsubscribe from {name}', { name: feed.name })} onClick={() => showUndo(t('Unsubscribed'), deleteFeed(feed.id))} />}
+          {person ? null : <IconButton icon="refresh" label={t('Read again now')} disabled={busy || !server} onClick={() => void refresh()} />}
+          {holidays ? null : person ? (
+            <IconButton icon="trash" label={t('Take off the calendar of {name}', { name: feed.name })} onClick={() => showUndo(t('Calendar taken off'), declineCalendar(feed))} />
+          ) : (
+            <IconButton icon="trash" label={t('Unsubscribe from {name}', { name: feed.name })} onClick={() => showUndo(t('Unsubscribed'), deleteFeed(feed.id))} />
+          )}
         </span>
       </div>
       <div className={styles.itemNotes}>
-        <p className="t-meta">{feedState(feed, now)}</p>
-        {holidays ? (
-          <Link to={adminPath('calendar-holidays')} className="t-meta">
-            {t('Country and region: in the Administration')}
+        <p className="t-meta">{person ? personFeedLine(feed) : feedState(feed, now)}</p>
+        {person ? null : holidays ? (
+          <Link to={ownSettingPath('calendar-holidays')} className="t-meta">
+            {t('Country and region: in “Your week”')}
           </Link>
         ) : (
           <p className={`${styles.itemAddress} t-meta`}>{caldav && feed.account ? t('{address} · as {account}', { address: feed.url, account: feed.account }) : feed.url}</p>
@@ -160,10 +173,12 @@ function FeedRow({ feed }: { feed: CalendarFeed }) {
 
 export function FeedsScreen() {
   const feeds = useCalendarStore(s => s.feeds);
-  const live = useMemo(() => Object.values(feeds).filter(feed => feed.deletedAt === null).sort((a, b) => (a.position < b.position ? -1 : 1)), [feeds]);
+  // An invitation not answered is not a calendar yet: it waits above (`Invitations`).
+  const live = useMemo(() => Object.values(feeds).filter(isListedFeed).sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : a.id < b.id ? -1 : 1)), [feeds]);
   const server = useSettingsStore(selectServer);
-  // « Tout relire »: the subscriptions (the holidays keep their pace), shown from two of them.
-  const followed = live.filter(feed => feed.id !== HOLIDAYS_FEED_ID).length;
+  const shares = useCalendarStore(s => s.shares);
+  // « Tout relire »: the subscriptions (the holidays and people's calendars keep their pace), shown from two of them.
+  const followed = live.filter(feed => feed.id !== HOLIDAYS_FEED_ID && feed.kind !== 'person').length;
   const [readingAll, setReadingAll] = useState(false);
   const readAll = async (): Promise<void> => {
     setReadingAll(true);
@@ -237,6 +252,7 @@ export function FeedsScreen() {
         title={t('Other calendars')}
         info={t('Subscribe to a calendar by its address: in Google Calendar, the calendar’s Settings, “Secret address in iCal format”; or a CalDAV calendar’s (a mailbox’s, Nextcloud’s…), with its login. The server reads it again every six hours; its events stay read-only.')}
       />
+      <Invitations />
       <form className={styles.form} onSubmit={form.onSubmit(add)} noValidate>
         <TextField
           label={t('Calendar address')}
@@ -268,8 +284,17 @@ export function FeedsScreen() {
           {t('Import an .ics file')}
         </Button>
       </div>
+      {/* The other way round: one's own calendar, shown to people of the server. */}
+      {server?.token ? (
+        <div className={styles.feedsImport}>
+          <p className="t-meta">{sharingLine(Object.values(shares)).title}</p>
+          <Button kind="tonal" icon="people" onClick={() => navigate(ownSettingPath('calendar-sharing'))}>
+            {t('Share my calendar')}
+          </Button>
+        </div>
+      ) : null}
       {live.length === 0 ? (
-        <EmptyState scene="reminders" title={t('No other calendars')} text={t('The calendars you subscribe to, and the public holidays, appear here.')} />
+        <EmptyState scene="reminders" title={t('No other calendars')} text={t('The calendars you subscribe to, those people share with you, and the public holidays, appear here.')} />
       ) : (
         <div className={styles.feeds}>
           {followed > 1 ? (

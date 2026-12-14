@@ -1,5 +1,5 @@
 /**
- * « Votre semaine » and what hangs on it: the days worked chosen in the Administration and sent with
+ * « Votre semaine » and what hangs on it: the days worked chosen in Réglages (each person’s own, kept on the server) and sent with
  * its « Enregistrer »; « Jours travaillés seulement » leaving the others out of the week and the month
  * (every day when none or all seven are worked); a day off, offered for an all-day event only and said
  * on its page; « Me réveiller pour cet événement », only for an event still to come at an hour, while
@@ -93,11 +93,37 @@ describe('the days worked in the views', () => {
     open('/agenda/settings');
     render(<App />);
     const setting = await screen.findByRole('switch', { name: /Jours travaillés seulement/ });
-    expect(setting).toHaveTextContent('Du mardi au samedi, comme choisi dans l’Administration (« Votre semaine »).');
+    expect(setting).toHaveTextContent('Du mardi au samedi, comme choisi dans « Votre semaine ».');
+  });
+
+  it('is each person’s own, set from Réglages by anyone signed in, a member too', async () => {
+    // A server that runs Agenda.
+    const settings: ServerSettings = { ...settingsWith([1, 2, 3, 4, 5]), apps: { enabled: ['calendar'] } };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => (String(input).endsWith('/api/settings') ? Response.json(settings) : String(input).includes('/api/calendar/holidays/') ? Response.json({ countries: [], regions: [] }) : new Response('{}', { status: 404 }))),
+    );
+    setServer({ ...SERVER, account: { id: 'u2', username: 'lea', name: 'Léa', color: 'violet', role: 'member', mustChangePassword: false, serverKey: false, founding: false } });
+    useServerSettingsStore.setState({ settings });
+    open('/agenda/settings');
+    const { unmount } = render(<App />);
+    // Asked again each time: the page settles as the server's settings are read.
+    const own = (): HTMLElement => screen.getByRole('region', { name: 'Sur tous vos appareils' });
+    await waitFor(() => expect(within(own()).getByRole('button', { name: /^Votre semaine/ })).toBeInTheDocument());
+    expect(within(own()).getByRole('button', { name: /^Publication/ })).toBeInTheDocument();
+    expect(within(own()).getByRole('button', { name: /^Partager mon agenda/ })).toHaveTextContent('Partagé avec personne');
+    // A member has no Administration, and its old address lands on the setting's own page.
+    expect(screen.queryByRole('button', { name: /^Administration/ })).not.toBeInTheDocument();
+    unmount();
+    open('/agenda/admin/calendar-holidays');
+    render(<App />);
+    await waitFor(() => expect(location.pathname).toBe('/agenda/settings/own/calendar-holidays'));
+    expect(await screen.findByRole('heading', { name: 'Votre semaine' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Enregistrer' })).toBeInTheDocument();
   });
 });
 
-describe('« Votre semaine » in the Administration', () => {
+describe('« Votre semaine », the person’s own', () => {
   it('sends the days worked with its « Enregistrer », the button waking at their change', async () => {
     const sent: unknown[] = [];
     vi.stubGlobal(

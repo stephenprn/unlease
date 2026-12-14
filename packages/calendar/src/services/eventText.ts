@@ -192,7 +192,7 @@ export function shownWeekdays(workingDaysOnly: boolean, workDays: readonly numbe
 }
 
 /** « Jours travaillés seulement »'s line in the Réglages, on both clients: the days, as the Administration sets them. */
-export const workingDaysMeta = (workDays: readonly number[]): string => t('{days}, as chosen in the Administration (“Your week”).', { days: workDaysWords(workDays) });
+export const workingDaysMeta = (workDays: readonly number[]): string => t('{days}, as chosen in “Your week”.', { days: workDaysWords(workDays) });
 
 /** The days of a row a view keeps (`shownWeekdays`; null, or no day, keeps them all). */
 export function keepWeekdays(days: readonly Day[], weekdays: readonly number[] | null): Day[] {

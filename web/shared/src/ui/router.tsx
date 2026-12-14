@@ -41,7 +41,7 @@ export interface Routes {
   /** `/`: the app's home. */
   readonly home: object;
   /** Réglages: its overview (null), or one of its pages (`/notes/settings/appearance`, the look's). */
-  readonly settings: { readonly page: SettingsPage | null };
+  readonly settings: { readonly page: SettingsPage | null; /** `own`: which of the person's own settings (`/notes/settings/own/immich`). */ readonly section?: string };
   /** The Administration, the server's settings for every app: its home (null) or one of its sections (`/notes/admin/backup`). */
   readonly admin: { readonly section: string | null };
   readonly notFound: object;
@@ -109,6 +109,10 @@ export function parseRoute(path: string): Route {
   if (clean === `${appHome}/settings/import`) return { name: 'settings', page: 'import' };
   if (clean === `${appHome}/settings/erase`) return { name: 'settings', page: 'erase' };
   if (clean === `${appHome}/settings/account`) return { name: 'settings', page: 'account' };
+  if (clean.startsWith(`${appHome}/settings/own/`)) {
+    const own = /^\/([\w-]+)$/.exec(clean.slice(`${appHome}/settings/own`.length));
+    if (own) return { name: 'settings', page: 'own', section: own[1]! };
+  }
   if (clean === `${appHome}/admin`) return { name: 'admin', section: null };
   if (clean.startsWith(`${appHome}/admin/`)) {
     const admin = /^\/([\w-]+)$/.exec(clean.slice(`${appHome}/admin`.length));
@@ -153,9 +157,14 @@ export const paths = {
   },
 };
 
-/** Réglages' overview or one of its pages. */
-export function settingsPagePath(page: SettingsPage | null): string {
-  return page ? `${paths.settings}/${page}` : paths.settings;
+/** Réglages' overview or one of its pages (`own` with which of the person's own settings). */
+export function settingsPagePath(page: SettingsPage | null, section?: string): string {
+  return page ? `${paths.settings}/${page}${page === 'own' && section ? `/${section}` : ''}` : paths.settings;
+}
+
+/** One of the person's own settings kept on the server (their week, their published calendar, their Immich). */
+export function ownSettingPath(id: string): string {
+  return settingsPagePath('own', id);
 }
 
 /**
@@ -163,7 +172,12 @@ export function settingsPagePath(page: SettingsPage | null): string {
  * (`/notes/settings/appearance#ground`), the others on the overview (`/notes/settings#language`).
  */
 export function settingsPath(section?: string | null): string {
-  return section ? `${settingsPagePath(settingsPageOf(section))}#${section}` : paths.settings;
+  if (!section) return paths.settings;
+  const page = settingsPageOf(section);
+  // The person's own settings and « Compte » are pages by themselves.
+  if (page === 'own') return ownSettingPath(section);
+  if (page === 'account') return paths.account;
+  return `${settingsPagePath(page)}#${section}`;
 }
 
 /** The Administration's home, or one of its sections (`server`, `reading`, an app's `seerr`). */

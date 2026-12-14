@@ -6,6 +6,8 @@
  */
 import { create } from 'zustand';
 
+import { shareFor } from '@shared/app/store/shares';
+
 import type { EditScope, EventDraft } from '@unlease/calendar/services/editing';
 
 /** A rectangle on screen the popover stands beside. */
@@ -34,6 +36,8 @@ export interface QuickDraft {
 interface ScopeAsk {
   readonly title: string;
   readonly resolve: (scope: EditScope | null) => void;
+  /** « Cet événement et les suivants » left out (`splits`). */
+  readonly whole: boolean;
 }
 
 export interface CalendarUiState {
@@ -76,13 +80,23 @@ export const setAskOpen = (askOpen: boolean): void => useCalendarUi.setState({ a
 export const setFewWords = (fewWords: string | null): void => useCalendarUi.setState({ fewWords });
 export const setSearching = (searching: boolean): void => useCalendarUi.setState({ searching });
 
-/** Asks which events of a series a change is for; null when the person cancels. */
-export function askScope(title: string): Promise<EditScope | null> {
+/**
+ * Whether changing « this and the following » of a series may be offered: it cuts the series in two,
+ * the second a new event. A shared series stays whole (its second half would be shared with no one,
+ * and made by a member it would land in their own calendar, out of everyone else's sight).
+ */
+export function splits(seriesId: string): boolean {
+  return shareFor({ type: 'calendarEvent', id: seriesId }) === null;
+}
+
+/** Asks which events of a series a change is for; null when the person cancels. `following: false` leaves « this and the following » out. */
+export function askScope(title: string, options: { readonly following?: boolean } = {}): Promise<EditScope | null> {
   return new Promise(resolve => {
     useCalendarUi.getState().scopeAsk?.resolve(null);
     useCalendarUi.setState({
       scopeAsk: {
         title,
+        whole: options.following === false,
         resolve: scope => {
           useCalendarUi.setState({ scopeAsk: null });
           resolve(scope);

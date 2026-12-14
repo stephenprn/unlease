@@ -173,4 +173,7 @@ export const FR_ACCOUNTS: Dictionary = {
   'What this browser holds of this server goes, unsent changes included. Nothing changes on the server.': 'Ce que ce navigateur garde de ce serveur disparaît, modifications non envoyées comprises. Rien ne change sur le serveur.',
   'What this phone holds of this server goes, unsent changes included. Nothing changes on the server.': 'Ce que ce téléphone garde de ce serveur disparaît, modifications non envoyées comprises. Rien ne change sur le serveur.',
   'Something inside it is already shared: stop sharing that first': 'Quelque chose à l’intérieur est déjà partagé : arrêtez d’abord ce partage',
+  'On all your devices': 'Sur tous vos appareils',
+  'Yours alone, kept on the server: the same on all your devices, and no one else’s.': 'Les vôtres seulement, gardés sur le serveur : les mêmes sur tous vos appareils, et ceux de personne d’autre.',
+  'This setting is kept on a server, for all your devices: this browser has none.': 'Ce réglage est gardé sur un serveur, pour tous vos appareils : ce navigateur n’en a pas.',
 };
