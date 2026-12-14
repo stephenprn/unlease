@@ -23,13 +23,15 @@ import { bootstrap } from './bootstrap';
 import { putOffTask, settleDays, toggleDone } from './store/actions';
 import { useLibraryStore } from './store/libraryStore';
 import { setPrefs, usePrefsStore } from './store/prefs';
+import { viewedLists } from './viewing';
 
 const ARMED = 'tasks.armed';
 const BOOK = 'tasks';
 /** How often the notices are seen to with the app closed: a new day's plan and review are armed then. */
 export const REFRESH_MINUTES = 60;
 
-const keyOf = (notice: TaskNotification): string => JSON.stringify([notice.at, notice.title, notice.body]);
+// Armed again when its buttons come or go (a list shared to view, then to edit); the key of every other notice is as it was.
+const keyOf = (notice: TaskNotification): string => JSON.stringify(notice.readOnly ? [notice.at, notice.title, notice.body, 'read'] : [notice.at, notice.title, notice.body]);
 
 /** The notifications this phone should ring, by id, from what it holds now. */
 export function wantedNotices(now: number): Map<string, TaskNotification> {
@@ -37,12 +39,13 @@ export function wantedNotices(now: number): Map<string, TaskNotification> {
   if (!usePrefsStore.getState().ringsHere) return wanted;
   const { tasks, days, settings, lists } = useLibraryStore.getState();
   const closed = new Set<Day>(Object.values(days).filter(day => day.deletedAt === null && day.closedAt !== null).map(day => day.day));
+  const viewed = viewedLists();
   for (const notice of planNotices(Object.values(tasks), settings, closed, now)) {
     // A task's own words under its title, else its list's name, so the notification never stands bare.
     const task = notice.taskId ? tasks[notice.taskId] : undefined;
     const list = task ? (lists[task.listId] ?? (task.listId === DEFAULT_LIST_ID ? DEFAULT_LIST : undefined)) : undefined;
     const body = notice.body || (list ? listTitle(list) : '');
-    wanted.set(notice.key, { id: notice.key, kind: notice.kind, at: notice.at, title: notice.title, body, taskId: notice.taskId, day: notice.day });
+    wanted.set(notice.key, { id: notice.key, kind: notice.kind, at: notice.at, title: notice.title, body, taskId: notice.taskId, day: notice.day, ...(task && viewed.has(task.listId) ? { readOnly: true } : {}) });
   }
   return wanted;
 }
@@ -84,6 +87,9 @@ export function reconcileNotices(now: number = Date.now()): Promise<void> {
 export async function answerNotice(event: NoticeEvent, now: number = Date.now()): Promise<void> {
   if (event.kind !== 'done' && event.kind !== 'tomorrow') return;
   await disarmNotice(event.id).catch(() => undefined);
+  // A notification armed before its list became one to view only: its buttons answer nothing.
+  const task = useLibraryStore.getState().tasks[event.taskId];
+  if (task && viewedLists().has(task.listId)) return;
   if (event.kind === 'done') toggleDone(event.taskId, now);
   else putOffTask(event.taskId, undefined, now);
   await reconcileNotices(now);

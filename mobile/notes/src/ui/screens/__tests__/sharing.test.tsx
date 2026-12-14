@@ -2,7 +2,8 @@
  * Sharing a note from the phone (the web's `ShareDialog`): its owner picks people of the server in
  * « Partager avec des personnes », the server is asked, and the note's bar shows their faces; a note
  * someone shares with this person to view reads as it is, with « Quitter » in place of « Supprimer »,
- * and a write that reaches it all the same is kept off it and said on a slip.
+ * and a write that reaches it all the same is kept off it and said on a slip. Putting away a note
+ * someone else shares (the board's « Corbeille ») writes nothing: the shell asks « Quitter ? ».
  */
 import React from 'react';
 import { TextInput } from 'react-native';
@@ -14,7 +15,8 @@ import { closeDatabase, openDatabase } from '@shared/data/db/database';
 import { writePreference } from '@shared/data/repositories/stateRepository';
 import { setShares, useSharesStore } from '@shared/app/store/sharesStore';
 import { resetBootstrap } from '@app/bootstrap';
-import { createNote, updateNote } from '@app/store/actions';
+import { showSnack } from '@shared/app/store/uiStore';
+import { createNote, trashNotes, updateNote } from '@app/store/actions';
 import { resetLibrary, useLibraryStore } from '@app/store/libraryStore';
 import { AppProviders } from '@app/providers/AppProviders';
 import { navigationRef } from '@ui/navigation/navigationRef';
@@ -144,5 +146,50 @@ it('reads a note shared to view, and leaves it instead of deleting it', async ()
   await press(pressable(tree, 'Quitter').at(-1));
   expect(calls.some(call => call.method === 'POST' && call.path === '/api/shares/share-2/leave')).toBe(true);
   expect(useSharesStore.getState().shares).toEqual([]);
+  await act(async () => tree.unmount());
+});
+
+it('asks whether to leave a shared note put in the bin, writes nothing, and leaves on « Quitter »', async () => {
+  const { tree, id } = await openNote();
+  const share: ShareInfo = { id: 'share-3', root: { type: 'note', id }, owner: LEA, members: [{ person: { id: ME.id, name: ME.name, color: ME.color }, role: 'editor' }], role: 'editor' };
+  await act(async () => {
+    setShares([share]);
+    jest.advanceTimersByTime(400);
+  });
+  // As the board's selection does: the write, then its own slip with the way back.
+  await act(async () => {
+    const undo = trashNotes([id]);
+    showSnack('Note mise à la corbeille', { label: 'Annuler', run: undo }, { tone: 'success' });
+    jest.advanceTimersByTime(400);
+  });
+  // Nothing went to the bin, and nothing says it did.
+  expect(useLibraryStore.getState().notes[id]?.trashedAt).toBeNull();
+  expect(texts(tree)).not.toContain('Note mise à la corbeille');
+  expect(texts(tree)).toEqual(expect.arrayContaining(['Quitter ce que Léa vous partage ?', 'Ce n’est pas à vous de le supprimer. En le quittant, il disparaît de vos applications et de vos appareils ; Léa et les autres le gardent tel quel.']));
+  expect(calls.some(call => /\/leave$/.test(call.path))).toBe(false);
+  await press(pressable(tree, 'Quitter').at(-1));
+  expect(calls.some(call => call.method === 'POST' && call.path === '/api/shares/share-3/leave')).toBe(true);
+  expect(useSharesStore.getState().shares).toEqual([]);
+  expect(texts(tree)).toContain('Vous avez quitté ce que partage Léa');
+  await act(async () => tree.unmount());
+});
+
+it('leaves the shared note where it is when the question is cancelled', async () => {
+  const { tree, id } = await openNote();
+  const share: ShareInfo = { id: 'share-4', root: { type: 'note', id }, owner: LEA, members: [{ person: { id: ME.id, name: ME.name, color: ME.color }, role: 'viewer' }], role: 'viewer' };
+  await act(async () => {
+    setShares([share]);
+    jest.advanceTimersByTime(400);
+  });
+  await act(async () => {
+    trashNotes([id]);
+    jest.advanceTimersByTime(400);
+  });
+  expect(texts(tree)).toContain('Quitter ce que Léa vous partage ?');
+  await press(pressable(tree, 'Annuler').at(-1));
+  expect(texts(tree)).not.toContain('Quitter ce que Léa vous partage ?');
+  expect(calls.some(call => /\/leave$/.test(call.path))).toBe(false);
+  expect(useSharesStore.getState().shares).toHaveLength(1);
+  expect(useLibraryStore.getState().notes[id]?.trashedAt).toBeNull();
   await act(async () => tree.unmount());
 });

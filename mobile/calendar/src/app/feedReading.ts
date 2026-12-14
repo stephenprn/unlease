@@ -15,10 +15,10 @@ import { refreshFeed, refreshFeeds } from './sync/transport';
 
 const failure = (error: unknown): string => (error instanceof Error && error.message ? t(error.message) : t('Server unreachable'));
 
-/** Whether a calendar is followed by its address (the holidays keep their own pace). */
+/** Whether a calendar is followed by its address (the holidays keep their own pace, and a person's calendar is kept by the server as its owner changes it). */
 export function followsFeeds(): boolean {
   const { feeds, feedOrder } = useLibraryStore.getState();
-  return feedOrder.some(id => id !== HOLIDAYS_FEED_ID && feeds[id] !== undefined);
+  return feedOrder.some(id => id !== HOLIDAYS_FEED_ID && feeds[id] !== undefined && feeds[id].kind !== 'person');
 }
 
 /** One calendar read again now. */

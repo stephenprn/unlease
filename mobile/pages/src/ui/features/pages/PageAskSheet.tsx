@@ -33,6 +33,7 @@ import {
 } from '@app/pagesAsk';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { setPagePrivate } from '@app/store/pages';
+import { useShareFor } from '@shared/app/sharing';
 import { selectModel, useSettingsStore } from '@shared/app/store/settingsStore';
 import { showSnack } from '@shared/app/store/uiStore';
 import { copyText } from '@shared/platform/clipboard';
@@ -98,6 +99,8 @@ function AskBody({ pageId, settings, onCite }: { pageId: string; settings: Pages
   const subCount = useLibraryStore(s => askableSubPages(s, pageId));
   const kept = useLibraryStore(s => isPrivatePage(s.blocks, pageId));
   const ownKept = useLibraryStore(s => s.blocks[pageId]?.private === true);
+  // Shared with this person to view: what Claude may read of it is its owner's to say.
+  const viewing = useShareFor({ type: 'block', id: pageId })?.role === 'viewer';
   const model = useSettingsStore(selectModel);
   const [draft, setDraft] = useState('');
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -126,7 +129,7 @@ function AskBody({ pageId, settings, onCite }: { pageId: string; settings: Pages
       <View style={styles.private}>
         <Icon name="eyeOff" size={24} color={theme.color.inkMuted} />
         <AppText variant="body">{ownKept ? t('This page is kept away from Claude: neither it nor its sub-pages are sent.') : t('A page above this one keeps it away from Claude: nothing of it is sent.')}</AppText>
-        {ownKept ? <Button kind="tonal" icon="eye" label={t('Show to Claude')} onPress={() => setPagePrivate(pageId, false)} /> : null}
+        {ownKept && !viewing ? <Button kind="tonal" icon="eye" label={t('Show to Claude')} onPress={() => setPagePrivate(pageId, false)} /> : null}
       </View>
     );
   }

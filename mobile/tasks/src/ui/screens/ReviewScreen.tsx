@@ -5,6 +5,7 @@
  * list, or let go; ticked if it was done after all. Making a specific plan for what is unfinished is
  * what lets it go out of mind, so every choice names a place. A word on the day, if one comes.
  * « Clore la journée » writes it all down at once; a task left without a choice stays left over.
+ * A task of a list someone shares to view is left out: what becomes of it is its owner's to decide.
  */
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -19,6 +20,7 @@ import type { ReviewChoice } from '@unlease/tasks/services/review';
 import { dayProgress } from '@unlease/tasks/services/words';
 import { dayOf, reviewDay } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
+import { viewedLists } from '@app/viewing';
 import { showSnack } from '@shared/app/store/uiStore';
 import { AppText, Button, Checkbox, EdgeScrollView, FormFoot, Ground, Organic, Tappable, TextField, TopBar } from '@shared/ui/components';
 import { corners } from '@shared/ui/theme/shape';
@@ -56,7 +58,7 @@ export function ReviewScreen({ navigation, route }: ScreenProps<'Review'>) {
   const next = past ? today : addDays(today, 1);
   const all = useMemo(() => Object.values(tasks), [tasks]);
   // The day's tasks: those in it (today), or those still planned for it (a day gone by).
-  const [shown] = useState<Task[]>(() => all.filter(task => (past ? task.planned === day && task.parentId === null && task.deletedAt === null && task.trashedAt === null && !task.done : inDay(task, day, doneOn(task, day, dayOf)))));
+  const [shown] = useState<Task[]>(() => all.filter(task => !viewedLists().has(task.listId) && (past ? task.planned === day && task.parentId === null && task.deletedAt === null && task.trashedAt === null && !task.done : inDay(task, day, doneOn(task, day, dayOf)))));
   const open = shown.filter(task => !doneOn(task, day, dayOf) && !(task.done && !task.repeat));
   const doneCount = shown.length - open.length;
   const [choices, setChoices] = useState<Record<string, { kind: Choice; to?: Day }>>({});

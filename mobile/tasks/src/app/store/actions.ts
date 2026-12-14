@@ -23,6 +23,7 @@ import { DEFAULT_LIST_FIELDS } from '@unlease/tasks/sync/entities';
 import { TASK_LIST_TYPE, TASK_TYPE } from '@unlease/tasks/sync/types';
 
 import { purging } from '@shared/app/store/library';
+import { viewedLists } from '../viewing';
 import { getRecord, mergeRemote, saveTypedField, useLibraryStore, writeLocal, type LocalChange } from './libraryStore';
 
 export type Undo = () => void;
@@ -72,7 +73,11 @@ export function ensureDefaultList(): void {
 export function settleDays(now: number = Date.now()): void {
   const today = dayOf(now);
   const tasks = allTasks();
-  const changes: LocalChange[] = [...daysToKeep(tasks, Object.values(state().days), today, dayOf), ...settleLeftovers(tasks, today, state().settings.leftover)];
+  // What is left over in a list someone shares to view is its owner's to carry or put back: never tried
+  // from here (it would be refused, and said, each time a later day is looked at).
+  const viewed = viewedLists();
+  const mine = viewed.size > 0 ? tasks.filter(task => !viewed.has(task.listId)) : tasks;
+  const changes: LocalChange[] = [...daysToKeep(tasks, Object.values(state().days), today, dayOf), ...settleLeftovers(mine, today, state().settings.leftover)];
   if (changes.length > 0) writeLocal(changes, now);
 }
 
@@ -160,7 +165,8 @@ export function restore(id: string, now: number = Date.now()): Undo {
 
 export function deleteTaskForGood(id: string, now: number = Date.now()): void {
   const task = live(id);
-  if (task) writeLocal(deleteForGood(task, allTasks(), now), now);
+  // Never a task of a list someone else shares (`purging`).
+  if (task) purging(() => writeLocal(deleteForGood(task, allTasks(), now), now));
 }
 
 /** « Vider la corbeille »: how many tasks went. */

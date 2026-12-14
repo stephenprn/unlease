@@ -3,6 +3,7 @@ import React from 'react';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import type { ServerSettings } from '@unlease/core/sync/settings';
+import type { ServerConfig } from '@shared/app/store/settingsStore';
 import { closeDatabase, openDatabase } from '@shared/data/db/database';
 import { writePreference } from '@shared/data/repositories/stateRepository';
 import { bootstrap, resetBootstrap } from '@app/bootstrap';
@@ -75,7 +76,8 @@ let mounted: ReactTestRenderer | null = null;
 
 export const current = (): ReactTestRenderer => mounted!;
 
-export async function boot({ onboarded, prepare }: { onboarded: boolean; prepare?: () => void }): Promise<ReactTestRenderer> {
+/** `server`: the server (and the person signed in) the phone was connected to before the app opened. */
+export async function boot({ onboarded, prepare, server }: { onboarded: boolean; prepare?: () => void; server?: ServerConfig }): Promise<ReactTestRenderer> {
   const previous = mounted;
   if (previous) await act(async () => previous.unmount());
   closeDatabase();
@@ -83,6 +85,7 @@ export async function boot({ onboarded, prepare }: { onboarded: boolean; prepare
   resetBootstrap();
   openDatabase({ name: 'app.sqlite' });
   if (onboarded) writePreference('onboarded', true);
+  if (server) writePreference('server', server);
   if (prepare) {
     // What the phone held before the app opened: written once the library is loaded.
     bootstrap();

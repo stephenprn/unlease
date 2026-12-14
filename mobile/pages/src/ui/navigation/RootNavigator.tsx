@@ -12,7 +12,7 @@ import { EraseScreen } from '../screens/EraseScreen';
 import { ImportScreen } from '../screens/ImportScreen';
 import { PageScreen } from '../screens/PageScreen';
 import { PagesScreen } from '../screens/PagesScreen';
-import { AccountSettingsScreen, AppearanceSettingsScreen, SettingsScreen } from '../screens/SettingsScreen';
+import { AccountSettingsScreen, AppearanceSettingsScreen, OwnSettingsScreen, SettingsScreen } from '../screens/SettingsScreen';
 import { SetupScreen } from '../screens/SetupScreen';
 import { TrashScreen } from '../screens/TrashScreen';
 import { VersionsScreen } from '../screens/VersionsScreen';
@@ -56,6 +56,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       Page: 'page/:id',
       Trash: 'trash',
       Settings: 'settings',
+      OwnSetting: 'settings/own/:section',
       Import: 'import',
       Admin: 'admin/:section?',
     },
@@ -82,6 +83,7 @@ export function RootNavigator(): React.ReactElement {
       <Stack.Screen name="Settings" component={SettingsScreen} options={DEEPER} />
       <Stack.Screen name="Appearance" component={AppearanceSettingsScreen} options={DEEPER} />
       <Stack.Screen name="Account" component={AccountSettingsScreen} options={DEEPER} />
+      <Stack.Screen name="OwnSetting" component={OwnSettingsScreen} options={DEEPER} />
       <Stack.Screen name="Import" component={ImportScreen} options={DEEPER} />
       <Stack.Screen name="Erase" component={EraseScreen} options={DEEPER} />
       <Stack.Screen name="Admin" component={AdminScreen} options={DEEPER} />

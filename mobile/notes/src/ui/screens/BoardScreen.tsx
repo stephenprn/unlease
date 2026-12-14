@@ -40,6 +40,7 @@ import { EmptyBoard } from '../features/board/EmptyBoard';
 import { Wall } from '../features/board/Wall';
 import { useWallMetrics } from '../features/board/wallLayout';
 import { DeleteLineSheet, type LinksFate } from '../features/lines/DeleteLineSheet';
+import { othersShare } from '@app/sharedNotes';
 import { MoveSheet } from '../features/lines/MoveSheet';
 import { NewLineSheet } from '../features/lines/NewLineSheet';
 import { sortDeletedLinksOnSlip } from '../features/lines/sortingSlips';
@@ -84,6 +85,8 @@ export function BoardScreen({ navigation, route }: ScreenProps<'Board'>) {
   const [colorOpen, setColorOpen] = useState(false);
   // A selection holding collections with links: deleting asks where the links go first.
   const [deleteIds, setDeleteIds] = useState<readonly string[]>([]);
+  // What of that selection someone else shares: left, never binned, asked about once the person's own are dealt with.
+  const [leaveIds, setLeaveIds] = useState<readonly string[]>([]);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   // A pull asks for a sync, on the wall and on an empty view alike.
@@ -239,12 +242,20 @@ export function BoardScreen({ navigation, route }: ScreenProps<'Board'>) {
   };
   const trashSelected = () => {
     const { notes, linksByNote } = useLibraryStore.getState();
-    if (collectionsWithLinks(selected, notes, linksByNote).length === 0) {
-      bulk(() => trashNotes(selected), byCount(t('Note moved to the bin'), t('Notes moved to the bin')));
+    // What someone else shares is never binned, nor its links moved: the person's own notes go first,
+    // with their slip and its way back, then the shell asks whether to leave the others (`writeLocal`
+    // writes nothing of them, and its question keeps any later « done » slip off).
+    const others = selected.filter(id => othersShare(id) !== null);
+    const own = selected.filter(id => othersShare(id) === null);
+    if (collectionsWithLinks(own, notes, linksByNote).length === 0) {
+      if (own.length > 0) bulk(() => trashNotes(own), own.length > 1 ? t('Notes moved to the bin') : t('Note moved to the bin'));
+      else clearSelection();
+      if (others.length > 0) trashNotes(others);
       return;
     }
     // "Non classé" never goes to the bin, so its links are not asked about.
-    setDeleteIds(selected.filter(id => id !== INBOX_ID));
+    setDeleteIds(own.filter(id => id !== INBOX_ID));
+    setLeaveIds(others);
     setDeleteOpen(true);
   };
   /** The selection goes to the bin; the links of its collections where the person said. */
@@ -262,6 +273,8 @@ export function BoardScreen({ navigation, route }: ScreenProps<'Board'>) {
     } else {
       sortDeletedLinksOnSlip(links, trashLines(deleteIds, INBOX_ID), deleted);
     }
+    // The rest of the selection, someone else's: « Quitter ? », nothing written.
+    if (leaveIds.length > 0) trashNotes(leaveIds);
   };
 
   const title = viewTitle(view, labelName);

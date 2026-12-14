@@ -17,7 +17,7 @@ import { FeedsScreen } from '../screens/FeedsScreen';
 import { ImportScreen } from '../screens/ImportScreen';
 import { LabelsScreen } from '../screens/LabelsScreen';
 import { SearchScreen } from '../screens/SearchScreen';
-import { AccountSettingsScreen, AppearanceSettingsScreen, SettingsScreen } from '../screens/SettingsScreen';
+import { AccountSettingsScreen, AppearanceSettingsScreen, OwnSettingsScreen, SettingsScreen } from '../screens/SettingsScreen';
 import { SetupScreen } from '../screens/SetupScreen';
 import { TrashScreen } from '../screens/TrashScreen';
 import type { RootStackParamList } from './types';
@@ -47,6 +47,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       Trash: 'trash',
       Ask: 'ask',
       Settings: 'settings',
+      OwnSetting: 'settings/own/:section',
       Admin: 'admin/:section?',
     },
   },
@@ -81,6 +82,7 @@ export function RootNavigator(): React.ReactElement {
       <Stack.Screen name="Settings" component={SettingsScreen} options={DEEPER} />
       <Stack.Screen name="Appearance" component={AppearanceSettingsScreen} options={DEEPER} />
       <Stack.Screen name="Account" component={AccountSettingsScreen} options={DEEPER} />
+      <Stack.Screen name="OwnSetting" component={OwnSettingsScreen} options={DEEPER} />
       <Stack.Screen name="Erase" component={EraseScreen} options={DEEPER} />
       <Stack.Screen name="Admin" component={AdminScreen} options={DEEPER} />
     </Stack.Navigator>

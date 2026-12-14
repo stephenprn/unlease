@@ -1,7 +1,8 @@
 /**
  * One thing of a day on the Planning's panel, as « Ma journée » draws its rows (`ListRow`'s geometry):
  * its calendar's stone or its layer's glyph in the 24 slot, its title over its time and place, and an
- * event's place a map can find, « Y aller » at its end while it is not over (`DirectionsButton`). What
+ * event's place a map can find, « Y aller » at its end while it is not over (`DirectionsButton`), after
+ * the faces of the people an event is shared with. What
  * is over lies back (its mark at 0.55, its words in the second ink); what runs now reads a weight up.
  */
 import React, { memo } from 'react';
@@ -12,6 +13,7 @@ import { SHAPES } from '@unlease/design/shapes';
 import type { AgendaItem } from '@app/agenda';
 
 import { AppText, Tappable, usePanelRowCorners, type RowPlace } from '@shared/ui/components';
+import { RootFaces } from '@shared/ui/features/sharing/ShareSheet';
 import { listPressDelay } from '@shared/ui/theme/motion';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
@@ -62,6 +64,8 @@ function AgendaRowComponent({ item, day, twelveHours, over = false, now = false,
           {placeName ? `${time} · ${placeName}` : time}
         </AppText>
       </View>
+      {/* An event shared with people of the server: who else has it, at the row's end. */}
+      {item.kind === 'event' ? <RootFaces type="calendarEvent" id={item.occurrence.seriesId} size={18} /> : null}
       {directions ? <DirectionsButton place={directions} /> : null}
     </Tappable>
   );

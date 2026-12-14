@@ -203,6 +203,22 @@ export interface Usage {
   readonly total: UsageTotals;
   readonly model: string;
   readonly budgetUsd: number;
+  /** What the person asking cost this month (a server with accounts). */
+  readonly mine?: PersonUsage;
+  /** What each person cost this month, the highest first: an admin's to see. */
+  readonly people?: readonly PersonUsage[];
+}
+
+export interface PersonUsage {
+  readonly userId: string;
+  readonly calls: number;
+  readonly costUsd: number;
+}
+
+function personUsage(value: unknown): PersonUsage | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const raw = value as { userId?: unknown; calls?: unknown; costUsd?: unknown };
+  return typeof raw.userId === 'string' && typeof raw.calls === 'number' && typeof raw.costUsd === 'number' ? { userId: raw.userId, calls: raw.calls, costUsd: raw.costUsd } : null;
 }
 
 const totals = (value: unknown): UsageTotals => {
@@ -214,12 +230,15 @@ export async function fetchUsage(config: ServerConfig): Promise<Usage | null> {
   try {
     const response = await request(`${config.url}/api/usage`, { method: 'GET', headers: authHeader(config.token) });
     if (!response.ok) return null;
-    const body = (await response.json()) as { monthToDate?: unknown; total?: unknown; model?: unknown; budgetUsd?: unknown };
+    const body = (await response.json()) as { monthToDate?: unknown; total?: unknown; model?: unknown; budgetUsd?: unknown; mine?: unknown; people?: unknown };
+    const mine = personUsage(body.mine);
     return {
       month: totals(body.monthToDate),
       total: totals(body.total),
       model: String(body.model ?? ''),
       budgetUsd: Number(body.budgetUsd ?? 0),
+      ...(mine ? { mine } : {}),
+      ...(Array.isArray(body.people) ? { people: body.people.flatMap(each => personUsage(each) ?? []) } : {}),
     };
   } catch {
     return null;

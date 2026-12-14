@@ -7,9 +7,10 @@
  */
 import { createId } from '@unlease/core/services/ids';
 import { positionBetween } from '@unlease/core/services/fractionalIndex';
+import type { Person } from '@unlease/core/sync/accounts';
 import type { Fields } from '@unlease/core/sync/record';
 import { LINE_COLORS, type LineColor } from '@unlease/design/colors';
-import { EVENT_LIMITS, isLive, type CalendarEvent, type EventFile } from '@unlease/calendar/models/events';
+import { EVENT_LIMITS, isLive, type CalendarEvent, type CalendarFeed, type CalendarShare, type EventFile, type ShareDetail } from '@unlease/calendar/models/events';
 import { nextColor } from '@unlease/calendar/services/colors';
 import {
   createEvent,
@@ -28,6 +29,7 @@ import { calendarEraseChanges } from '@unlease/calendar/services/erase';
 import type { IcsCalendar } from '@unlease/calendar/services/ics';
 import { forgetImport, importChanges, importedEvents, trashImported, type ImportPlan } from '@unlease/calendar/services/importing';
 import type { Occurrence } from '@unlease/calendar/services/occurrences';
+import { acceptChange, declineChange, detailChange, inviteChanges, revokeChange, type ShareChange } from '@unlease/calendar/services/sharedCalendars';
 import { feedFields, labelFields } from '@unlease/calendar/sync/entities';
 
 import { purging } from '@shared/app/store/library';
@@ -247,6 +249,36 @@ export function updateFeed(id: string, patch: Partial<{ name: string; color: Lin
 /** « Se désabonner »: the calendar goes; the server tombstones its events. The undo follows it again. */
 export function unsubscribe(id: string, now: number = Date.now()): Undo {
   return writeWithUndo([{ type: 'calendarFeed', id, patch: { deletedAt: now } }], now);
+}
+
+// ── one's calendar shared with people of the server (`calendar/services/sharedCalendars`) ──
+
+/** The package's changes as this library writes them. */
+const asLocal = (changes: readonly ShareChange[]): LocalChange[] => changes.map(change => ({ type: change.type, id: change.id, patch: change.patch as Fields }));
+
+/** Invites `person` to see one's calendar (again, after a no: a fresh invitation, the old one gone in the same batch). */
+export function inviteToCalendar(person: Person, detail: ShareDetail, now: number = Date.now()): void {
+  writeLocal(asLocal(inviteChanges(person, detail, Object.values(useLibraryStore.getState().shares), now)), now);
+}
+
+/** How much one person sees of one's calendar. */
+export function setShareDetail(share: CalendarShare, detail: ShareDetail): void {
+  if (share.detail !== detail) writeLocal(asLocal([detailChange(share, detail)]));
+}
+
+/** No longer shared with that person; the slip takes it back. */
+export function stopSharingCalendar(share: CalendarShare, now: number = Date.now()): Undo {
+  return writeWithUndo(asLocal([revokeChange(share, now)]), now);
+}
+
+/** Yes to someone's invitation: the server copies their events in. */
+export function acceptCalendar(feed: CalendarFeed): void {
+  writeLocal(asLocal([acceptChange(feed)]));
+}
+
+/** No to an invitation, or a person's calendar taken off: its owner is told, and can ask again. The undo puts it back. */
+export function declineCalendar(feed: CalendarFeed, now: number = Date.now()): Undo {
+  return writeWithUndo(asLocal([declineChange(feed, now)]), now);
 }
 
 /** The live events of one's own (not subscriptions', not the bin's), series and exceptions. */

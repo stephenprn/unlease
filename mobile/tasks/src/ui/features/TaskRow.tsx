@@ -4,6 +4,8 @@
  * list; when it was last done; how often it was put off: two at most, `rowFacts`), its star at the
  * end, its open subtasks under it. Ticking says so on a slip with « Annuler ». Put off often enough, it
  * offers under itself to split it, give it a day or let it go (Amazing Marvin's count, never red).
+ * A task of a list someone shares to view is read: its box and its subtasks' do nothing, and it has
+ * no star nor way to put it off.
  */
 import React, { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -11,6 +13,7 @@ import { StyleSheet, View } from 'react-native';
 import { t, tc } from '@unlease/core/i18n';
 import type { Day, Task } from '@unlease/tasks/models/task';
 import { setStarred, toggleDone, trash } from '@app/store/actions';
+import { useViewedLists } from '@app/viewing';
 import { showSnack } from '@shared/app/store/uiStore';
 import { AppText, Button, Checkbox, Icon, IconButton, Tappable } from '@shared/ui/components';
 import { corners } from '@shared/ui/theme/shape';
@@ -47,6 +50,8 @@ function TaskRowComponent({ task, done, today, now, listName = null, subtasks = 
   const styles = useThemedStyles(makeStyles);
   const meta = rowMeta(task, today, now, { listName, inDay, done, subtasks: subtasks.length > 0 ? { done: subtasks.filter(child => child.done).length, total: subtasks.length } : null });
   const title = task.title || t('Untitled task');
+  // A task of a list someone shares to view: read, never ticked, starred or put off from here.
+  const viewing = useViewedLists().has(task.listId);
   const tick = (): void => {
     const undo = toggleDone(task.id);
     if (!done) showUndo(task.repeat ? t('Done for today') : tc('task', 'Done'), undo);
@@ -54,7 +59,7 @@ function TaskRowComponent({ task, done, today, now, listName = null, subtasks = 
   return (
     <View style={styles.wrap}>
       <Tappable style={styles.row} onPress={() => onOpen(task.id)} accessibilityRole="button" accessibilityLabel={[title, meta.due?.late ? t('Late') : null, meta.due?.text, meta.rest].filter(Boolean).join(', ')}>
-        <Checkbox checked={done} onToggle={tick} label={done ? t('Mark as not done: {task}', { task: title }) : t('Mark as done: {task}', { task: title })} recede />
+        <Checkbox checked={done} disabled={viewing} onToggle={tick} label={done ? t('Mark as not done: {task}', { task: title }) : t('Mark as done: {task}', { task: title })} recede />
         <View style={styles.text}>
           <AppText variant="body" color={done ? theme.color.inkMuted : theme.color.ink} numberOfLines={3}>
             {title}
@@ -77,9 +82,9 @@ function TaskRowComponent({ task, done, today, now, listName = null, subtasks = 
         </View>
         {trailing}
         {/* Starred: the glyph's filled form in ink, no pebble behind it, so a list of starred tasks stays calm. */}
-        <IconButton icon="star" label={task.starred ? t('Unstar') : tc('task', 'Star')} solid={task.starred} color={task.starred ? theme.color.ink : theme.color.inkMuted} onPress={() => setStarred(task.id, !task.starred)} />
+        {viewing ? null : <IconButton icon="star" label={task.starred ? t('Unstar') : tc('task', 'Star')} solid={task.starred} color={task.starred ? theme.color.ink : theme.color.inkMuted} onPress={() => setStarred(task.id, !task.starred)} />}
       </Tappable>
-      {stale ? (
+      {stale && !viewing ? (
         <View style={styles.stale}>
           <View style={styles.staleActions}>
             <Button kind="text" small icon="indent" label={t('Split it')} onPress={() => onOpen(task.id)} />
@@ -90,7 +95,7 @@ function TaskRowComponent({ task, done, today, now, listName = null, subtasks = 
       ) : null}
       {subtasks.map(child => (
         <Tappable key={child.id} style={[styles.row, styles.child]} onPress={() => onOpen(child.id)} accessibilityRole="button" accessibilityLabel={child.title || t('Untitled task')}>
-          <Checkbox checked={child.done} onToggle={() => toggleDone(child.id)} label={child.title || t('Untitled task')} compact recede />
+          <Checkbox checked={child.done} disabled={viewing} onToggle={() => toggleDone(child.id)} label={child.title || t('Untitled task')} compact recede />
           <AppText variant="body" color={child.done ? theme.color.inkMuted : theme.color.ink} numberOfLines={2} style={styles.text}>
             {child.title || t('Untitled task')}
           </AppText>

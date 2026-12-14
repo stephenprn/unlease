@@ -5,15 +5,15 @@ import { collectionEmblem } from '@unlease/notes/models/collections';
 import { t } from '@unlease/core/i18n';
 import { asLineColor } from '@unlease/design/colors';
 import { shownHint, shownTitle } from '@unlease/notes/models/entities';
-import { useLines } from '@app/hooks/useLines';
+import { useWritableLines } from '@app/hooks/useLines';
 
 import { Emblem, Icon, ListRow, Sheet, SheetScroll } from '../../components';
 import { useTheme } from '@shared/ui/theme/ThemeProvider';
 
-/** `exclude`: collections not offered (those being deleted). */
+/** `exclude`: collections not offered (those being deleted); one shared with this person to view never is (nothing is filed into it from here). */
 export function MoveSheet({ visible, currentLineId, onDismiss, onPick, title = t('Change collection'), exclude = [] }: { visible: boolean; currentLineId: string | null; onDismiss: () => void; onPick: (lineId: string) => void; title?: string; exclude?: readonly string[] }) {
   const theme = useTheme();
-  const lines = useLines().filter(line => !exclude.includes(line.id));
+  const lines = useWritableLines().filter(line => !exclude.includes(line.id));
   return (
     <Sheet visible={visible} onDismiss={onDismiss} title={title} tall>
       <SheetScroll>

@@ -13,6 +13,7 @@ import { upcoming } from '@unlease/calendar/services/occurrences';
 import { weekdayDay } from '@unlease/calendar/services/eventText';
 import { CALENDAR_SETTINGS_PLACES } from '@unlease/calendar/services/settingsPlaces';
 import { nameOf } from '@app/mentionNames';
+import { useEventsShown } from '@app/shownEvents';
 import { useLibraryStore } from '@app/store/libraryStore';
 
 import { AppText, EdgeFlatList, EmptyLine, EmptyState, Ground, ListRow, SearchHeader } from '@shared/ui/components';
@@ -29,7 +30,8 @@ export function SearchScreen({ navigation }: ScreenProps<'Search'>) {
     else navigation.navigate(screen, place.section ? { section: place.section } : undefined);
   };
   const styles = useThemedStyles(makeStyles);
-  const events = useLibraryStore(s => s.events);
+  // As the views name them: an event known only as busy is found, and listed, as « Occupé ».
+  const events = useEventsShown();
   const feeds = useLibraryStore(s => s.feeds);
   const [query, setQuery] = useState('');
   const found = useMemo(() => {

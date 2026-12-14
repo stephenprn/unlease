@@ -32,6 +32,7 @@ import { choiceOf, choiceWords, describeRule, parseRule } from '@unlease/calenda
 import { addDays, addMinutes, clockPart, deviceZone, isDay, today as todayOf } from '@unlease/calendar/services/time';
 import { addEvent, createLabel, saveEvent } from '@app/store/actions';
 import { handedGuests } from '@app/handedEvent';
+import { useSplits } from '@app/shownEvents';
 import { selectPrefs, useCalendarUiStore } from '@app/store/calendarUi';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { pickEventDocument, pickEventPhoto } from '@app/eventFiles';
@@ -209,6 +210,8 @@ export function EditEventScreen({ navigation, route }: ScreenProps<'Edit'>) {
   /** The reminder the sheet changes; null while it adds one. */
   const [replacing, setReplacing] = useState<number | null>(null);
   const [scoping, setScoping] = useState(false);
+  // Whether « this and the following » may be offered: never for a shared series.
+  const splitting = useSplits(initial.occurrence?.seriesId ?? null);
   const [removed, setRemoved] = useState<readonly string[]>([]);
   const [showZone, setShowZone] = useState(() => !isDay(initial.draft.start) && !!initial.draft.timeZone && initial.draft.timeZone !== zone);
   const people = useLibraryStore(s => s.people.contacts);
@@ -563,7 +566,8 @@ export function EditEventScreen({ navigation, route }: ScreenProps<'Edit'>) {
       <RepeatSheet visible={sheet === 'repeat'} start={draft.start} rrule={draft.rrule} today={today} weekStart={prefs.weekStart} onDismiss={() => setSheet(null)} onRule={rrule => set({ rrule })} />
       <ReminderSheet visible={sheet === 'reminder'} allDay={allDay} chosen={draft.reminders} replacing={replacing} onDismiss={() => setSheet(null)} onPick={pickReminder} />
       <ContactPickerSheet visible={sheet === 'guests'} title={t('Add people')} onDismiss={() => setSheet(null)} onPick={contact => set({ contactIds: [...new Set([...draft.contactIds, contact.id])] })} />
-      <ScopeSheet visible={scoping} deleting={false} onDismiss={() => setScoping(false)} onScope={commit} />
+      {/* A shared series stays whole: only « this event » or « all » (`useSplits`). */}
+      <ScopeSheet visible={scoping} deleting={false} whole={!splitting} onDismiss={() => setScoping(false)} onScope={commit} />
       {unsaved.dialog}
       <PlaceSearchHost />
     </View>

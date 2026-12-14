@@ -1,6 +1,6 @@
 /**
- * Agenda's records as screens read them: every event, label and subscribed calendar
- * (`@unlease/calendar/models/events`), the labels' and calendars' order. A projection of the shared
+ * Agenda's records as screens read them: every event, label and subscribed calendar, and the people
+ * one's own calendar is shared with (`@unlease/calendar/models/events`), the labels' and calendars' order. A projection of the shared
  * library (`@shared/app/store/library`): only the touched maps are replaced, and an entry keeps its
  * identity unless its own record changed.
  *
@@ -9,8 +9,8 @@
  */
 import { comparePositions } from '@unlease/core/services/fractionalIndex';
 import type { SyncRecord } from '@unlease/core/sync/record';
-import type { CalendarEvent, CalendarFeed, CalendarLabel } from '@unlease/calendar/models/events';
-import { eventFromRecord, feedFromRecord, labelFromRecord } from '@unlease/calendar/sync/entities';
+import type { CalendarEvent, CalendarFeed, CalendarLabel, CalendarShare } from '@unlease/calendar/models/events';
+import { eventFromRecord, feedFromRecord, labelFromRecord, shareFromRecord } from '@unlease/calendar/sync/entities';
 import type { LibraryBase, LibraryProjection } from '@shared/app/store/library';
 
 export interface CalendarState extends LibraryBase {
@@ -20,13 +20,15 @@ export interface CalendarState extends LibraryBase {
   readonly calendarLabels: Readonly<Record<string, CalendarLabel>>;
   /** The live labels, in their order. */
   readonly calendarLabelOrder: readonly string[];
-  /** Every subscribed calendar (and the holidays'), deleted ones too. */
+  /** Every subscribed calendar (the holidays', and those other people share: an invitation not answered too), deleted ones too. */
   readonly feeds: Readonly<Record<string, CalendarFeed>>;
-  /** The live calendars, in their order. */
+  /** The live calendars, in their order (an invitation not answered among them: a list leaves it out, `isListedFeed`). */
   readonly feedOrder: readonly string[];
+  /** The people one's own calendar is shared with (or offered to), revoked ones too. */
+  readonly shares: Readonly<Record<string, CalendarShare>>;
 }
 
-const EMPTY: CalendarState = { events: {}, calendarLabels: {}, calendarLabelOrder: [], feeds: {}, feedOrder: [], revision: 0 };
+const EMPTY: CalendarState = { events: {}, calendarLabels: {}, calendarLabelOrder: [], feeds: {}, feedOrder: [], shares: {}, revision: 0 };
 
 function sameIds(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((id, index) => id === b[index]);
@@ -45,6 +47,7 @@ export function calendarProjection(): LibraryProjection<CalendarState> {
     let events = false;
     let labels = false;
     let feeds = false;
+    let shares = false;
     for (const record of changed) {
       if (record.type === 'calendarEvent') {
         if (!events) draft.events = { ...draft.events };
@@ -58,6 +61,10 @@ export function calendarProjection(): LibraryProjection<CalendarState> {
         if (!feeds) draft.feeds = { ...draft.feeds };
         feeds = true;
         (draft.feeds as Record<string, CalendarFeed>)[record.id] = feedFromRecord(record);
+      } else if (record.type === 'calendarShare') {
+        if (!shares) draft.shares = { ...draft.shares };
+        shares = true;
+        (draft.shares as Record<string, CalendarShare>)[record.id] = shareFromRecord(record);
       }
     }
     if (labels) {

@@ -27,7 +27,8 @@ import { formatUsd } from '@shared/ui/features/settings/money';
 import { ReadingTrack } from '@shared/ui/components/ReadingTrack';
 import { useModuleSearch } from './useModuleSearch';
 
-export function AskSheet({ id, visible, onDismiss }: { id: string; visible: boolean; onDismiss: () => void }) {
+/** `readOnly`: a link of a collection shared to view, whose note is not this person's to write: the answer is read, never added to it. */
+export function AskSheet({ id, visible, onDismiss, readOnly = false }: { id: string; visible: boolean; onDismiss: () => void; readOnly?: boolean }) {
   // A question typed and not asked is asked about before the sheet closes on it.
   const [dirty, setDirty] = useState(false);
   const unsaved = useUnsaved(visible && dirty);
@@ -35,7 +36,7 @@ export function AskSheet({ id, visible, onDismiss }: { id: string; visible: bool
   return (
     <>
       <Sheet visible={visible} onDismiss={cancel} title={MODULE_NAMES.ask} tall>
-        <AskBody id={id} onDismiss={onDismiss} onCancel={cancel} onDirty={setDirty} />
+        <AskBody id={id} onDismiss={onDismiss} onCancel={cancel} onDirty={setDirty} readOnly={readOnly} />
       </Sheet>
       {unsaved.dialog}
     </>
@@ -48,7 +49,7 @@ const open = (url: string) => Linking.openURL(url).catch(() => showSnack(t('Coul
 const LIST_LINE = /^[-•]\s+/;
 
 /** Mounted with the sheet each time it opens: the form first, then the question, dropped when the sheet goes. */
-function AskBody({ id, onDismiss, onCancel, onDirty }: { id: string; onDismiss: () => void; onCancel: () => void; onDirty: (dirty: boolean) => void }) {
+function AskBody({ id, onDismiss, onCancel, onDirty, readOnly }: { id: string; onDismiss: () => void; onCancel: () => void; onDirty: (dirty: boolean) => void; readOnly: boolean }) {
   const theme = useTheme();
   const model = useSettingsStore(selectModel);
   const styles = useThemedStyles(makeStyles);
@@ -188,7 +189,7 @@ function AskBody({ id, onDismiss, onCancel, onDirty }: { id: string; onDismiss: 
     </SheetScroll>
     <FormFoot>
       <Button kind="text" label={t('Another question')} onPress={another} />
-      <Button kind="tonal" label={t('Add to your note')} icon="note" onPress={add} />
+      {readOnly ? null : <Button kind="tonal" label={t('Add to your note')} icon="note" onPress={add} />}
     </FormFoot>
     </>
   );

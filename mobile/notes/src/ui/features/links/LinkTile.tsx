@@ -23,6 +23,7 @@ import { peopleNames } from '@unlease/notes/services/noteMentions';
 import { useBlobSource } from '@shared/app/hooks/useImageSource';
 import { selectCanRead, useSettingsStore } from '@shared/app/store/settingsStore';
 import { useServerFeature } from '@shared/app/hooks/useServerFeature';
+import { useViewedRoots } from '@shared/app/store/sharesStore';
 import { showSnack } from '@shared/app/store/uiStore';
 import { reanalyzeLink, setLinkDone } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
@@ -63,7 +64,9 @@ function LinkTileComponent({ id, shape, width, onOpen, onLongPress, onHeight }: 
   const theme = useTheme();
   const link = useLibraryStore(s => s.links[id]);
   const reading = useSettingsStore(selectCanRead);
-  const claude = useServerFeature('claude');
+  // A link of a collection someone shares to view: read, opened, never stamped, moved or read again from here.
+  const readOnly = useViewedRoots('note').has(link?.noteId ?? '');
+  const claude = useServerFeature('claude') && !readOnly;
   const source = useBlobSource(link?.imageIds[0]);
   const [unloaded, setUnloaded] = useState<readonly string[]>([]);
   const [ratio, setRatio] = useState<number | null>(null);
@@ -154,9 +157,9 @@ function LinkTileComponent({ id, shape, width, onOpen, onLongPress, onHeight }: 
     <Tappable
       unstable_pressDelay={listPressDelay}
       onPress={() => onOpen(id)}
-      onLongPress={() => onLongPress?.(id)}
+      onLongPress={readOnly ? undefined : () => onLongPress?.(id)}
       accessibilityLabel={[text.title, text.source, pending ? null : price, pending || !priceChange ? null : priceChangeText(link, Date.now())?.text, people.length > 0 ? people.join(', ') : null, state, note ? t('Your note: {note}', { note }) : null].filter(Boolean).join(', ')}
-      accessibilityActions={[...(pending ? [] : [{ name: 'stamp', label: done ? t('Put back to do') : t('Mark as {stamp}', { stamp: stampWord(link.kind).toLowerCase() }) }]), { name: 'open', label: t('Open the link') }]}
+      accessibilityActions={[...(pending || readOnly ? [] : [{ name: 'stamp', label: done ? t('Put back to do') : t('Mark as {stamp}', { stamp: stampWord(link.kind).toLowerCase() }) }]), { name: 'open', label: t('Open the link') }]}
       onAccessibilityAction={event => {
         if (event.nativeEvent.actionName === 'stamp') toggle();
         else Linking.openURL(link.url).catch(() => showSnack(t('Couldn’t open this link'), undefined, { tone: 'error' }));

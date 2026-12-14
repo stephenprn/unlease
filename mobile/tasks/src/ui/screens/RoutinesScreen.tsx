@@ -2,7 +2,7 @@
  * « Récurrentes »: every task that comes back, whatever its list (the laundry, the groceries, the
  * bins), each with its rhythm, when it was last done, and for those counted after the last time a
  * calm gauge of how due it is; its box ticked for today, its sun putting it in today's plan or out. Ticked, it stays
- * here and waits for the next time.
+ * here and waits for the next time. One of a list someone shares to view is read: neither ticked nor planned.
  */
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -14,6 +14,7 @@ import { doneOn, dueness } from '@unlease/tasks/services/repeat';
 import { routineFacts } from '@unlease/tasks/services/words';
 import { dayOf, planTask, toggleDone, unplanTask } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
+import { useViewedLists } from '@app/viewing';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { AppText, Checkbox, Icon, IconButton, EdgeScrollView, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Tappable, TopBar } from '@shared/ui/components';
 import { corners } from '@shared/ui/theme/shape';
@@ -31,6 +32,7 @@ export function RoutinesScreen({ navigation }: ScreenProps<'Routines'>) {
   const now = useMinute();
   const today = todayOf(now);
   const tasks = useLibraryStore(s => s.tasks);
+  const viewed = useViewedLists();
   const all = useMemo(() => routines(Object.values(tasks)).sort((a, b) => (dueness(b, today) ?? -1) - (dueness(a, today) ?? -1)), [tasks, today]);
   return (
     <View style={styles.screen}>
@@ -44,10 +46,12 @@ export function RoutinesScreen({ navigation }: ScreenProps<'Routines'>) {
             const done = doneOn(task, today, dayOf);
             const due = dueness(task, today);
             const inDay = task.planned === today;
+            const viewing = viewed.has(task.listId);
             return (
               <Tappable key={task.id} style={styles.row} onPress={() => navigation.navigate('Task', { id: task.id })} accessibilityRole="button">
                 <Checkbox
                   checked={done}
+                  disabled={viewing}
                   onToggle={() => {
                     const undo = toggleDone(task.id);
                     if (!done) showUndo(t('Done for today'), undo);
@@ -67,6 +71,7 @@ export function RoutinesScreen({ navigation }: ScreenProps<'Routines'>) {
                   </View>
                   {due !== null ? <Gauge value={due} width={96} /> : null}
                 </View>
+                {viewing ? null : (
                 <IconButton
                   icon="sun"
                   label={inDay ? t('Take it out of my day') : t('Add to my day')}
@@ -77,6 +82,7 @@ export function RoutinesScreen({ navigation }: ScreenProps<'Routines'>) {
                     else showUndo(t('Added to your day'), planTask(task.id, today));
                   }}
                 />
+                )}
               </Tappable>
             );
           })

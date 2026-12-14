@@ -19,7 +19,7 @@ import { addLinks, type PlacedLink } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { selectServer, useSettingsStore } from '@shared/app/store/settingsStore';
 import { useServerFeatureState } from '@shared/app/hooks/useServerFeature';
-import { useLines } from '@app/hooks/useLines';
+import { useWritableLines } from '@app/hooks/useLines';
 import { showSnack } from '@shared/app/store/uiStore';
 import { closeCapture, selectCaptureOpen, selectCaptureText, startTransfer, useCaptureStore } from '@app/store/captureStore';
 import { readClipboard } from '@shared/platform/clipboard';
@@ -55,7 +55,8 @@ export interface LinkCaptureSheetProps {
 
 export function LinkCaptureSheet({ visible, initial, preset = null, title = t('File a link'), offerClipboard = true, onDismiss, onAdded, onAdmin }: LinkCaptureSheetProps) {
   const theme = useTheme();
-  const lines = useLines();
+  // Never a collection shared with this person to view: nothing is filed into it from here.
+  const lines = useWritableLines();
   // Claude files it (« Automatique ») once the server said it has a key; said it has none, the way to the Administration. Not said yet: neither (a link added still waits for its reading).
   const claude = useServerFeatureState('claude');
   const reading = claude === 'on';

@@ -50,6 +50,8 @@ export interface TaskNotification {
   readonly body: string;
   readonly taskId: string | null;
   readonly day: string;
+  /** A task of a list someone shares to view: it rings without « Fait » nor « Demain », which are not this person's to answer. */
+  readonly readOnly?: boolean;
 }
 
 function notification(notice: TaskNotification): Notification {
@@ -64,7 +66,7 @@ function notification(notice: TaskNotification): Notification {
       importance: notice.kind === 'task' ? AndroidImportance.HIGH : AndroidImportance.DEFAULT,
       smallIcon: 'ic_stat_tasks',
       pressAction: { id: 'default', launchActivity: launchActivity() },
-      ...(notice.kind === 'task'
+      ...(notice.kind === 'task' && !notice.readOnly
         ? {
             actions: [
               { title: tc('task', 'Done'), pressAction: { id: ACTION_DONE } },

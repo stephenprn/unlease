@@ -28,6 +28,7 @@ import { collectionTemplate, kindTemplateId, otherCollectionsOf, presetFields, s
 
 import { getRecord, mergeRemote, useLibraryStore, writeLocal, type LibraryState, type LocalChange } from './libraryStore';
 import { write } from './writes';
+import { othersShare } from '../sharedNotes';
 import { reportCollectionUsed } from '@platform/shortcuts';
 import { purging } from '@shared/app/store/library';
 import { selectCanRead, useSettingsStore } from '@shared/app/store/settingsStore';
@@ -738,12 +739,14 @@ export function applyMoves(from: string, moves: readonly SortMove[], filedBy: Li
 /**
  * "Supprimer" for notes that include collections holding links: all go to the bin, and the
  * collections' links with them (`linksTo` null) or to the top of `linksTo`, in the same batch.
+ * A collection someone else shares is never binned (`writeLocal` asks whether to leave it), and its
+ * links are its owner's: they stay in it.
  */
 export function trashLines(ids: readonly string[], linksTo: string | null, now: number = Date.now()): Undo {
   const { linksByNote } = state();
   const trashed = ids.filter(id => id !== INBOX_ID);
   const target = linksTo !== null && !trashed.includes(linksTo) ? linksTo : null;
-  const links = target === null ? [] : trashed.flatMap(id => linksByNote[id] ?? []);
+  const links = target === null ? [] : trashed.filter(id => othersShare(id) === null).flatMap(id => linksByNote[id] ?? []);
   return writeWithUndo([
     ...trashed.map(id => ({ type: 'note' as const, id, patch: { trashedAt: now, pinned: false } })),
     ...(links.length > 0 ? moveToTop(links, target!, target === INBOX_ID ? null : 'person') : []),

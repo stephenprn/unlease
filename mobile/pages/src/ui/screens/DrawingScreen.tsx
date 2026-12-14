@@ -3,7 +3,8 @@
  * undo and redo), the canvas on a sheet (of paper, or of the drawing's own background: « Fond », in
  * its block's `color`), and the same tools as a drawing note at the foot. Every stroke and the
  * background are saved as they change, into the page's own undo too, so Back leaves with
- * everything kept. A drawing in the bin reads as it is and takes nothing.
+ * everything kept. A drawing in the bin reads as it is and takes nothing; so does one of a page
+ * someone shares with this person to view.
  */
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -14,6 +15,7 @@ import { DRAWING_NONE, drawingBackgroundOf } from '@unlease/notes/models/drawing
 import { isInBin } from '@unlease/pages/services/blocks';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { saveBlockText, updateBlock } from '@app/store/pages';
+import { useShareFor } from '@shared/app/sharing';
 
 import { EmptyState, Grain, Ground, IconButton, Organic, TopBar } from '@shared/ui/components';
 import { DrawingCanvas } from '@carnet/ui/features/drawing/DrawingCanvas';
@@ -36,7 +38,9 @@ export function DrawingScreen({ navigation, route }: ScreenProps<'Drawing'>) {
   const background = useLibraryStore(s => drawingBackgroundOf(s.blocks[block]?.color));
   const read = useCallback(() => useLibraryStore.getState().blocks[block]?.drawing ?? '', [block]);
   const save = useCallback((since: string, typed: string) => saveBlockText(page, block, since, typed, {}, 'drawing'), [page, block]);
-  const editable = exists && !binned;
+  // Shared to view: its strokes are its owner's.
+  const viewing = useShareFor({ type: 'block', id: block })?.role === 'viewer';
+  const editable = exists && !binned && !viewing;
   const editor = useDrawingEditor({ stored, read, save, editable });
   const back = () => navigation.goBack();
 

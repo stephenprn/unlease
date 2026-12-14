@@ -4,7 +4,10 @@
  * the keyboard with its actions; the top bar undoes and redoes, and its menu adds a sub-page,
  * moves, copies, shares or bins the page. The title joins the top bar once it has scrolled up
  * under it. A page in the bin reads as it is and takes nothing: its banner restores it or deletes it
- * for good, as the web's does.
+ * for good, as the web's does. A page someone shares with this person to view reads as it is too,
+ * and its menu offers nothing that would be refused (no sub-page, history or « Ne pas montrer à
+ * Claude »; inside a viewed share, no move, copy, lock or bin either); a member's shared page is
+ * left (« Quitter », asked first by the shell), never binned.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, Share, StyleSheet, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
@@ -26,7 +29,7 @@ import { canRedo, canUndo, redoPage, undoPage } from '@app/store/pageHistory';
 import { createPage, duplicateBlocks, insertBlock, renamePage, restorePage, setPageLocked, setPagePrivate, splitTitle, trashPage } from '@app/store/pages';
 import { expandAll, rememberPage, requestTitleFocus, takeTitleFocus } from '@app/store/pagesUi';
 import { lockByHand, lockState, useLockOpen, useSecureWhile } from '@shared/app/lock';
-import { showSnack } from '@shared/app/store/uiStore';
+import { askLeave, showSnack } from '@shared/app/store/uiStore';
 import { contactPlace, eventPlace, notesPlace, openInApp } from '@shared/app/openApp';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { SharedFaces, SharedFacesButton, useShareAction } from '@shared/ui/features/sharing/ShareSheet';
@@ -258,9 +261,19 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
   const icon = useLibraryStore(s => s.blocks[id]?.icon ?? null);
   const binned = useLibraryStore(s => isInBin(s.blocks, id));
   // A page shared with everything under it; where it sits in each person's pages is theirs.
-  const sharing = useShareAction({ type: 'block', id }, title, t('Each person keeps the page where they like among their own.'), { onLeft: () => navigation.goBack() });
+  const sharing = useShareAction({ type: 'block', id }, title, t('Each person keeps the page where they like among their own.'));
   // Shared with this person as a viewer (itself, or a page above it): read, never written.
   const viewing = sharing.share?.role === 'viewer';
+  // Someone else's page, shared with this person itself (not one above it): theirs to place, lock and leave, never to bin.
+  const member = sharing.share !== null && sharing.share.role !== 'owner' && sharing.share.root.id === id ? sharing.share : null;
+  // A page inside what is shared to view: nothing of it is this person's, not even where it sits.
+  const inside = viewing && member === null;
+  // Left (from its menu, its sheet, or by its owner's doing): it is no longer here, the screen goes back.
+  const wasMember = useRef(false);
+  useEffect(() => {
+    if (wasMember.current && sharing.share === null && navigation.canGoBack()) navigation.goBack();
+    wasMember.current = member !== null;
+  }, [member, sharing.share, navigation]);
   const readOnly = binned || viewing;
   const empty = useLibraryStore(s => (s.blocksByParent[id]?.length ?? 0) === 0);
   const blank = useBlankPage(id);
@@ -487,10 +500,16 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
       showSnack(t('Page moved to the bin'), { label: t('Undo'), run: undo }, { tone: 'success' });
     },
   };
-  // A member of this very page leaves it (the owner's page stays theirs), never bins it.
-  const away = sharing.leave ?? toBin;
+  // A member of this very page leaves it (asked first, `LeaveDialog`: its owner keeps it whole), never bins
+  // it; inside a share viewed, a page is not this person's to put away at all.
+  const away = member
+    ? { label: t('Leave'), icon: 'trash' as const, danger: true, separatorBefore: true, onPress: () => askLeave([member]) }
+    : inside
+      ? null
+      : toBin;
+  const move = { label: t('Move to…'), icon: 'transfer' as const, onPress: () => openPageSheet({ kind: 'movePage', page: id }) };
   // Behind the shut lock, only what its title allows: a move, its protection, the bin.
-  const shutItems = [{ label: t('Move to…'), icon: 'transfer' as const, onPress: () => openPageSheet({ kind: 'movePage', page: id }) }, ...lockItems, away];
+  const shutItems = [...(inside ? [] : [move, ...lockItems]), ...(away ? [away] : [])];
   const markdown = {
     label: t('Share as Markdown'),
     icon: 'share' as const,
@@ -499,41 +518,55 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
       Share.share({ message: pageMarkdown(id), title }).catch(() => {});
     },
   };
-  // A viewer's: its words to take elsewhere, with whom it is shared, and leaving it.
-  const viewerItems = [markdown, ...(sharing.item ? [sharing.item] : []), ...(sharing.leave ? [sharing.leave] : [])];
+  // The web's menu: shared to view, what would change the page is left out (a sub-page, its history, what
+  // Claude may read); inside a viewed share, so is where it sits, a copy beside it (it would land in the share),
+  // its lock and the bin. Reading, asking, taking its words elsewhere and seeing who has it stay.
   const menuItems = [
     ...(ask && !kept ? [{ label: t('Ask Claude'), icon: 'sparkle' as const, onPress: () => openPagesAsk(id) }] : []),
-    {
-      label: t('Add a sub-page'),
-      icon: 'pagePlus' as const,
-      onPress: () => {
-        flushAll();
-        const child = createPage({ parentId: id });
-        requestTitleFocus(child);
-        openPage(child);
-      },
-    },
-    { label: t('Move to…'), icon: 'transfer' as const, onPress: () => openPageSheet({ kind: 'movePage', page: id }) },
-    {
-      label: t('Duplicate'),
-      icon: 'copy' as const,
-      onPress: () => {
-        flushAll();
-        const [copy] = duplicateBlocks(null, [id]);
-        if (copy) navigation.dispatch(StackActions.replace('Page', { id: copy }));
-      },
-    },
+    ...(viewing
+      ? []
+      : [
+          {
+            label: t('Add a sub-page'),
+            icon: 'pagePlus' as const,
+            onPress: () => {
+              flushAll();
+              const child = createPage({ parentId: id });
+              requestTitleFocus(child);
+              openPage(child);
+            },
+          },
+        ]),
+    ...(inside
+      ? []
+      : [
+          move,
+          {
+            label: t('Duplicate'),
+            icon: 'copy' as const,
+            onPress: () => {
+              flushAll();
+              const [copy] = duplicateBlocks(null, [id]);
+              // Nothing was copied when the write was refused: the screen stays on the page.
+              if (copy && useLibraryStore.getState().blocks[copy]) navigation.dispatch(StackActions.replace('Page', { id: copy }));
+            },
+          },
+        ]),
     markdown,
     ...(sharing.item ? [sharing.item] : []),
-    {
-      label: t('Version history'),
-      icon: 'clock' as const,
-      onPress: () => {
-        flushAll();
-        navigation.navigate('Versions', { page: id });
-      },
-    },
-    ...(ask && (ownKept || !kept)
+    ...(viewing
+      ? []
+      : [
+          {
+            label: t('Version history'),
+            icon: 'clock' as const,
+            onPress: () => {
+              flushAll();
+              navigation.navigate('Versions', { page: id });
+            },
+          },
+        ]),
+    ...(ask && !viewing && (ownKept || !kept)
       ? [
           ownKept
             ? { label: t('Show to Claude'), icon: 'eye' as const, onPress: () => setPagePrivate(id, false) }
@@ -547,9 +580,10 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
               },
         ]
       : []),
-    ...lockItems,
-    away,
+    ...(inside ? [] : lockItems),
+    ...(away ? [away] : []),
   ];
+  const shownItems = shut ? shutItems : menuItems;
 
   return (
     <View style={styles.screen}>
@@ -562,7 +596,10 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
               {icon ? `${icon} ${title}` : title}
             </AppText>
             {binned ? null : shut || viewing ? (
-              <IconButton icon="more" label={t('More actions')} shape={0} onPress={() => setMenu(true)} />
+              // Shut inside a share viewed, nothing is left to offer: no menu.
+              shownItems.length > 0 ? (
+                <IconButton icon="more" label={t('More actions')} shape={0} onPress={() => setMenu(true)} />
+              ) : null
             ) : (
               <>
                 <IconButton icon="undo" label={t('Undo')} shape={1} disabled={!canUndo(id)} onPress={() => step('undo')} />
@@ -663,7 +700,7 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
         <TableSheetHost />
         <MediaHost />
       </PageContext.Provider>
-      <Menu visible={menu} items={shut ? shutItems : viewing ? viewerItems : menuItems} onDismiss={() => setMenu(false)} />
+      <Menu visible={menu} items={shownItems} onDismiss={() => setMenu(false)} />
       {sharing.sheet}
       <LockPasswordSheet visible={choosing} reason={t('Choose the password that will protect this page.')} onDismiss={() => setChoosing(false)} onSaved={() => setPageLocked(id, true)} />
       <Menu visible={folding} items={foldedItems} onDismiss={() => setFolding(false)} />

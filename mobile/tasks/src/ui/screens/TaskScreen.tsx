@@ -5,7 +5,8 @@
  * after the last time, or whenever needed), its list, its star; then, once it exists, its subtasks
  * (added and ticked at once), the note of Carnet it came from, the days it was done, and the bin.
  * A link can fill it in (Carnet's « Ajouter à Tasks »): nothing is saved before « Enregistrer ».
- * Leaving with changes asks first.
+ * Leaving with changes asks first. A task of a list someone shares to view is read here: its fields
+ * and its subtasks' boxes do nothing, and it has no « Enregistrer », no new subtask and no bin.
  */
 import React, { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
@@ -20,7 +21,9 @@ import { childrenByParent, listsInOrder, listTitle } from '@unlease/tasks/servic
 import { repeatWords } from '@unlease/tasks/services/repeat';
 import { addTask, moveTask, saveNotes, saveTask, toggleDone, trash } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
+import { useViewedLists } from '@app/viewing';
 import { notesPlace, openInApp } from '@shared/app/openApp';
+import { useShareFor } from '@shared/app/sharing';
 import { showSnack } from '@shared/app/store/uiStore';
 import { AppText, Button, Checkbox, EdgeScrollView, FormFoot, Ground, Icon, ListRow, NewItemField, PickerField, Segmented, Sheet, SheetScroll, TextField, TopBar, useUnsaved, WeekdayToggles } from '@shared/ui/components';
 import { SwitchRow } from '@shared/ui/features/appearance/SwitchRow';
@@ -66,11 +69,16 @@ export function TaskScreen({ navigation, route }: ScreenProps<'Task'>) {
   const now = Date.now();
   const today = todayOf(now);
   const prefill = useMemo(() => readPrefill(queryOf(params as Record<string, string | undefined>)), [params]);
-  const [initial] = useState<Draft>(() =>
-    task
-      ? { title: task.title, notes: task.notes, listId: task.listId, due: task.due, time: task.time, repeat: task.repeat, starred: task.starred, today: task.planned === today }
-      : { title: prefill.title, notes: prefill.notes, listId: params.listId ?? (params.parentId ? (tasks[params.parentId]?.listId ?? DEFAULT_LIST_ID) : DEFAULT_LIST_ID), due: null, time: null, repeat: null, starred: false, today: params.today === today },
-  );
+  // The lists someone shares to view take nothing from this person: no new task, none moved in.
+  const viewedLists = useViewedLists();
+  const [initial] = useState<Draft>(() => {
+    if (task) return { title: task.title, notes: task.notes, listId: task.listId, due: task.due, time: task.time, repeat: task.repeat, starred: task.starred, today: task.planned === today };
+    const asked = params.listId ?? (params.parentId ? (tasks[params.parentId]?.listId ?? DEFAULT_LIST_ID) : DEFAULT_LIST_ID);
+    return { title: prefill.title, notes: prefill.notes, listId: viewedLists.has(asked) ? DEFAULT_LIST_ID : asked, due: null, time: null, repeat: null, starred: false, today: params.today === today };
+  });
+  // A task of such a list is read, never changed: who shares it is said once, over its fields.
+  const viewing = task !== undefined && viewedLists.has(task.listId);
+  const share = useShareFor(viewing && task ? { type: 'taskList', id: task.listId } : null);
   const [draft, setDraft] = useState(initial);
   const [sheet, setSheet] = useState<'day' | 'time' | 'repeat' | 'list' | null>(null);
   const [sent, setSent] = useState(false);
@@ -81,7 +89,7 @@ export function TaskScreen({ navigation, route }: ScreenProps<'Task'>) {
   const close = (): void => navigation.goBack();
   const titleProblem = draft.title.trim() ? null : t('Give the task a title.');
   const children = useMemo(() => (task ? (childrenByParent(Object.values(tasks)).get(task.id) ?? []) : []), [tasks, task]);
-  const ordered = useMemo(() => listsInOrder(Object.values(lists)), [lists]);
+  const ordered = useMemo(() => listsInOrder(Object.values(lists)).filter(list => !viewedLists.has(list.id)), [lists, viewedLists]);
   const listName = (listId: string): string => listTitle(lists[listId] ?? { id: listId, title: '' });
 
   if (id && (!task || task.deletedAt !== null)) {
@@ -152,13 +160,20 @@ export function TaskScreen({ navigation, route }: ScreenProps<'Task'>) {
       <TopBar title={task ? t('Task') : t('New task')} onBack={unsaved.guard(close)} closes />
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         <EdgeScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <TextField label={t('Title')} value={draft.title} onChangeText={title => set({ title })} maxLength={TASK_LIMITS.title} autoFocus={!task && !prefill.title} error={sent ? titleProblem : null} />
-          <TextField label={t('Details')} optional multiline value={draft.notes} onChangeText={notes => set({ notes })} maxLength={TASK_LIMITS.notes} />
-          <SwitchRow icon="sun" title={t('In my day')} supporting={t('Planned for today, beside what falls on it.')} value={draft.today} onChange={on => set({ today: on })} />
-          <PickerField label={t('Date')} icon="calendar" value={draft.due ? dayName(draft.due, now) : null} placeholder={t('No date')} onPress={() => setSheet('day')} optional />
-          {draft.due ? <PickerField label={t('Time')} icon="bell" value={draft.time} placeholder={t('All day: nothing rings')} onPress={() => setSheet('time')} optional help={draft.time ? t('It rings on your phones at this time.') : undefined} /> : null}
-          <PickerField label={t('Repeat')} icon="refresh" value={repeatShown} onPress={() => setSheet('repeat')} />
-          {draft.repeat && draft.repeat.mode !== 'free' ? (
+          {viewing && share ? (
+            <AppText variant="meta" color={theme.color.inkMuted}>
+              {t('{owner} shares this list with you: you can view it.', { owner: share.owner.name })}
+            </AppText>
+          ) : null}
+          <TextField label={t('Title')} value={draft.title} onChangeText={title => set({ title })} maxLength={TASK_LIMITS.title} autoFocus={!task && !prefill.title} error={sent ? titleProblem : null} editable={!viewing} />
+          {/* Nothing to read in details left empty by its owner. */}
+          {viewing && !draft.notes ? null : <TextField label={t('Details')} optional={!viewing} multiline value={draft.notes} onChangeText={notes => set({ notes })} maxLength={TASK_LIMITS.notes} editable={!viewing} />}
+          <SwitchRow icon="sun" title={t('In my day')} supporting={t('Planned for today, beside what falls on it.')} value={draft.today} onChange={on => set({ today: on })} disabled={viewing} />
+          <PickerField label={t('Date')} icon="calendar" value={draft.due ? dayName(draft.due, now) : null} placeholder={t('No date')} onPress={() => setSheet('day')} optional={!viewing} disabled={viewing} />
+          {draft.due ? <PickerField label={t('Time')} icon="bell" value={draft.time} placeholder={t('All day: nothing rings')} onPress={() => setSheet('time')} optional={!viewing} disabled={viewing} help={draft.time ? t('It rings on your phones at this time.') : undefined} /> : null}
+          <PickerField label={t('Repeat')} icon="refresh" value={repeatShown} onPress={() => setSheet('repeat')} disabled={viewing} />
+          {/* Its rhythm's controls are its owner's: « Répéter » says it in words. */}
+          {draft.repeat && draft.repeat.mode !== 'free' && !viewing ? (
             <View style={styles.rhythm}>
               <Segmented
                 label={t('Counted')}
@@ -190,20 +205,21 @@ export function TaskScreen({ navigation, route }: ScreenProps<'Task'>) {
               </AppText>
             </View>
           ) : null}
-          <PickerField label={t('List')} icon="list" value={listName(draft.listId)} onPress={() => setSheet('list')} />
-          <SwitchRow icon="star" title={t('Starred')} value={draft.starred} onChange={starred => set({ starred })} />
+          <PickerField label={t('List')} icon="list" value={listName(draft.listId)} onPress={() => setSheet('list')} disabled={viewing} />
+          <SwitchRow icon="star" title={t('Starred')} value={draft.starred} onChange={starred => set({ starred })} disabled={viewing} />
 
-          {task && task.parentId === null ? (
+          {task && task.parentId === null && !(viewing && children.length === 0) ? (
             <View style={styles.section}>
               <AppText variant="section">{t('Subtasks')}</AppText>
               {children.map(child => (
                 <View key={child.id} style={styles.child}>
-                  <Checkbox checked={child.done} onToggle={() => toggleDone(child.id)} label={child.title || t('Untitled task')} recede />
+                  <Checkbox checked={child.done} disabled={viewing} onToggle={() => toggleDone(child.id)} label={child.title || t('Untitled task')} recede />
                   <AppText variant="body" color={child.done ? theme.color.inkMuted : theme.color.ink} style={styles.grow} onPress={() => navigation.push('Task', { id: child.id })}>
                     {child.title || t('Untitled task')}
                   </AppText>
                 </View>
               ))}
+              {viewing ? null : (
               <NewItemField
                 value={newChild}
                 onChangeText={setNewChild}
@@ -218,6 +234,7 @@ export function TaskScreen({ navigation, route }: ScreenProps<'Task'>) {
                 maxLength={TASK_LIMITS.title}
                 keepKeyboard
               />
+              )}
             </View>
           ) : null}
           {(task?.refType ?? prefill.refType) === 'note' && (task?.refId ?? prefill.refId) ? (
@@ -234,7 +251,7 @@ export function TaskScreen({ navigation, route }: ScreenProps<'Task'>) {
               </AppText>
             </View>
           ) : null}
-          {task ? (
+          {task && !viewing ? (
             <Button
               kind="dangerText"
               icon="trash"
@@ -249,8 +266,15 @@ export function TaskScreen({ navigation, route }: ScreenProps<'Task'>) {
           ) : null}
         </EdgeScrollView>
         <FormFoot screen>
-          <Button kind="text" label={t('Cancel')} onPress={unsaved.guard(close)} />
-          <Button icon="check" label={t('Save')} onPress={save} />
+          {viewing ? (
+            // Nothing to save: the one way on is out.
+            <Button label={t('Close')} onPress={close} />
+          ) : (
+            <>
+              <Button kind="text" label={t('Cancel')} onPress={unsaved.guard(close)} />
+              <Button icon="check" label={t('Save')} onPress={save} />
+            </>
+          )}
         </FormFoot>
       </KeyboardAvoidingView>
       <DaySheet

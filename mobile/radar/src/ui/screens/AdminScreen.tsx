@@ -6,5 +6,5 @@ import { AdminScreen as SuiteAdmin } from '@shared/ui/screens/AdminScreen';
 import type { ScreenProps } from '../navigation/types';
 
 export function AdminScreen({ navigation, route }: ScreenProps<'Admin'>) {
-  return <SuiteAdmin app="radar" section={route.params?.section ?? null} onBack={() => navigation.goBack()} onOpen={section => navigation.push('Admin', { section })} appSections={[]} />;
+  return <SuiteAdmin app="radar" section={route.params?.section ?? null} onBack={() => navigation.goBack()} onOpen={section => navigation.push('Admin', { section })} onOwn={section => navigation.replace('OwnSetting', { section })} appSections={[]} />;
 }

@@ -4,19 +4,22 @@
  * runs, the server itself, Claude's key, model and budget, the backup to S3, the files on Seafile),
  * then the app's own under its name (`appSections`: Carnet's Seerr, Pages' questions). Each section
  * is a screen of its own (the `Admin` screen with its `section`), its « how it works » first; one
- * that needs a server says so until one is connected.
+ * that needs a server says so until one is connected. What is each person's own (their Immich, an
+ * app's `personal` sections: their week, their published calendar) is not here: it is set from
+ * Réglages (`OwnSettingsSection`, `OwnSettingScreen`), and an old address of one opens it there.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Linking, StyleSheet, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 
 import { t } from '@unlease/core/i18n';
 import { APPS, type AppId } from '@unlease/core/apps';
 import { PEOPLE_INFO } from '@unlease/core/services/accounts';
-import { appsLine, backupLine, CLAUDE_INFO, claudeLine, driveLine, formatMoment, immichLine, peopleLine, serverLine, SHARED_ADMIN_SECTIONS, SHARED_ADMIN_TITLES, type SharedAdminSection, type StatusLine } from '@unlease/core/services/admin';
+import { appsLine, backupLine, CLAUDE_INFO, claudeLine, driveLine, formatMoment, peopleLine, serverLine, SHARED_ADMIN_SECTIONS, SHARED_ADMIN_TITLES, type SharedAdminSection, type StatusLine } from '@unlease/core/services/admin';
 import type { ServerSettings } from '@unlease/core/sync/settings';
 import type { GlyphName } from '@unlease/design/glyphs';
 import { serverEmpty } from '@unlease/core/services/setup';
+import { OWN_SETTINGS } from '@unlease/core/services/settingsSearch';
 import { formatBytes } from '@unlease/core/services/format';
 import type { BackupSnapshot, RestoreMode } from '@unlease/core/sync/admin';
 import { useAdmin, useBackups, type AdminState } from '@shared/app/hooks/useAdmin';
@@ -31,7 +34,7 @@ import { APPS_INFO, AppsSection } from '../features/admin/AppsSection';
 import { BACKUP_INFO, BackupSection } from '../features/admin/BackupSection';
 import { ClaudeSection, type ClaudeExtra } from '../features/admin/ClaudeSection';
 import { DRIVE_INFO, DriveSection } from '../features/admin/DriveSection';
-import { IMMICH_INFO, ImmichSection } from '../features/admin/ImmichSection';
+import { OWN_SHARED } from '../features/admin/ownSettings';
 import type { AdminOverlays, Confirmation, RestoreTarget } from '../features/admin/overlays';
 import { RestoreDialog } from '../features/admin/RestoreDialog';
 import { usePeopleSection } from '../features/accounts/PeopleSection';
@@ -70,6 +73,12 @@ export interface AppAdminSection {
   readonly render: (context: AdminContext) => React.ReactNode;
   /** What the app asks of Claude (Pages' questions): the setup shows it under Claude's key (the web's `claude`). */
   readonly claude?: boolean;
+  /**
+   * Each person's own (their week and holidays, their published calendar, the calendar they share):
+   * kept on the server for their account, set by them from Réglages (« Sur tous vos appareils »),
+   * never in the Administration (the web's `personal`).
+   */
+  readonly personal?: boolean;
 }
 
 export interface AdminScreenProps {
@@ -84,11 +93,13 @@ export interface AdminScreenProps {
   readonly claudeExtra?: ClaudeExtra;
   /** The app's own sections, after the shared ones. */
   readonly appSections?: readonly AppAdminSection[];
+  /** A section that became each person's own (`OWN_SETTINGS`), asked by an old address: its page in Réglages, in this screen's place. */
+  readonly onOwn?: (section: string) => void;
 }
 
 const SHARED_ICONS: Record<SharedAdminSection, GlyphName> = { apps: 'apps', people: 'people', server: 'server', reading: 'sparkle', backup: 'cloud', drive: 'file', immich: 'image' };
 
-const SHARED_INFO: Partial<Record<SharedAdminSection, string>> = { apps: APPS_INFO, people: PEOPLE_INFO, server: SERVER_INFO, reading: CLAUDE_INFO, backup: BACKUP_INFO, drive: DRIVE_INFO, immich: IMMICH_INFO };
+const SHARED_INFO: Partial<Record<SharedAdminSection, string>> = { apps: APPS_INFO, people: PEOPLE_INFO, server: SERVER_INFO, reading: CLAUDE_INFO, backup: BACKUP_INFO, drive: DRIVE_INFO };
 
 /** A section as the home lists it and its screen heads it. */
 interface Place {
@@ -102,7 +113,7 @@ interface Place {
   readonly own?: AppAdminSection;
 }
 
-export function AdminScreen({ app, section, onBack, onOpen, claudeExtra, appSections = [] }: AdminScreenProps) {
+export function AdminScreen({ app, section, onBack, onOpen, claudeExtra, appSections = [], onOwn }: AdminScreenProps) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const server = useSettingsStore(selectServer);
@@ -119,11 +130,18 @@ export function AdminScreen({ app, section, onBack, onOpen, claudeExtra, appSect
   const [sending, setSending] = useState<RestoreTarget['kind'] | null>(null);
   const restoreBusy = sending !== null || admin.status?.restore.running === true;
   const bubble = useInfoBubble();
-  // The server's settings are its admins': anyone else goes back to Réglages.
+  // The server's settings are its admins': anyone else goes back to Réglages. A section that became
+  // each person's own (their week, their published calendar, their Immich) is its page there, for everyone.
   const shown = useAdminShown();
+  const moved = section !== null && OWN_SETTINGS.includes(section) && onOwn !== undefined;
+  // Sent once: the screen draws again (its settings arriving) before the navigator has taken it away.
+  const left = useRef(false);
   useEffect(() => {
-    if (!shown) onBack();
-  }, [shown, onBack]);
+    if (left.current || (!moved && shown)) return;
+    left.current = true;
+    if (moved) onOwn(section);
+    else onBack();
+  }, [shown, moved, section, onOwn, onBack]);
 
   const overlays: AdminOverlays = {
     ask: setConfirmation,
@@ -183,14 +201,15 @@ export function AdminScreen({ app, section, onBack, onOpen, claudeExtra, appSect
         return settings ? backupLine(settings.backup, admin.status?.backup ?? null, now) : null;
       case 'drive':
         return settings ? driveLine(settings.drive, admin.status?.drive ?? null, now) : null;
-      case 'immich':
-        return settings ? immichLine(settings.immich) : null;
       default:
         return null;
     }
   };
-  const shared: Place[] = SHARED_ADMIN_SECTIONS.map(id => ({ id, title: SHARED_ADMIN_TITLES[id], icon: SHARED_ICONS[id], info: SHARED_INFO[id], needsServer: id !== 'server', line: sharedLine(id) }));
-  const own: Place[] = appSections.map(each => ({ id: each.id, title: each.title(), icon: each.icon, info: each.info, needsServer: true, line: settings ? each.line(settings) : null, own: each }));
+  // What is each person's own (their Immich, their week, their published calendar) is set from Réglages.
+  const shared: Place[] = SHARED_ADMIN_SECTIONS.filter(id => !OWN_SHARED.includes(id)).map(id => ({ id, title: SHARED_ADMIN_TITLES[id], icon: SHARED_ICONS[id], info: SHARED_INFO[id], needsServer: id !== 'server', line: sharedLine(id) }));
+  const own: Place[] = appSections
+    .filter(each => !each.personal)
+    .map(each => ({ id: each.id, title: each.title(), icon: each.icon, info: each.info, needsServer: true, line: settings ? each.line(settings) : null, own: each }));
   const place = section ? [...shared, ...own].find(each => each.id === section) ?? null : null;
 
   // As on the web: its glyph (22) on a tile of the primary's wash, its title in body strong over its state (the dot leading it), a chevron.
@@ -238,8 +257,6 @@ export function AdminScreen({ app, section, onBack, onOpen, claudeExtra, appSect
         return admin.settings ? <BackupSection server={server} admin={admin} backups={backups} overlays={overlays} now={now} sending={sending} /> : unavailable;
       case 'drive':
         return admin.settings ? <DriveSection server={server} admin={admin} overlays={overlays} now={now} /> : unavailable;
-      case 'immich':
-        return admin.settings ? <ImmichSection server={server} admin={admin} overlays={overlays} /> : unavailable;
       default:
         return null;
     }

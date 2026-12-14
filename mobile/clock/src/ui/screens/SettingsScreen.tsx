@@ -31,6 +31,7 @@ import { Section } from '@shared/ui/features/settings/Section';
 import { SettingsScroll } from '@shared/ui/features/settings/SettingsScroll';
 import { AppearanceScreen } from '@shared/ui/screens/AppearanceScreen';
 import { AccountScreen } from '@shared/ui/screens/AccountScreen';
+import { OwnSettingScreen } from '@shared/ui/screens/OwnSettingScreen';
 import { useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 import { SoundSheet } from '../features/editor/SoundSheet';
@@ -155,6 +156,11 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
 /** « Compte »: the person signed in, their password and devices (`@shared/ui/screens/AccountScreen`). */
 export function AccountSettingsScreen({ navigation }: ScreenProps<'Account'>) {
   return <AccountScreen onBack={() => navigation.goBack()} onServer={() => navigation.navigate('Admin', { section: 'server' })} />;
+}
+
+/** One of the person's own settings kept on the server (`@shared/ui/screens/OwnSettingScreen`): from « Sur tous vos appareils », a search, or an old address of the Administration. */
+export function OwnSettingsScreen({ navigation, route }: ScreenProps<'OwnSetting'>) {
+  return <OwnSettingScreen app="clock" section={route.params?.section ?? null} onBack={() => navigation.goBack()} onLost={() => navigation.replace('Settings')} />;
 }
 
 export function AppearanceSettingsScreen({ navigation, route }: ScreenProps<'Appearance'>) {

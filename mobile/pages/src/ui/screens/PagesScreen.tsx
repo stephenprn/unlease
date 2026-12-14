@@ -31,10 +31,13 @@ import { useLibraryStore, type LibraryState } from '@app/store/libraryStore';
 import { createPage, duplicateBlocks, trashPage } from '@app/store/pages';
 import { requestTitleFocus, setExpanded } from '@app/store/pagesUi';
 import { useLockOpen } from '@shared/app/lock';
-import { selectDrawerOpen, setDrawerOpen, showSnack, useUiStore } from '@shared/app/store/uiStore';
+import { useShareFor } from '@shared/app/sharing';
+import { useRootShares } from '@shared/app/store/sharesStore';
+import { askLeave, selectDrawerOpen, setDrawerOpen, showSnack, useUiStore } from '@shared/app/store/uiStore';
 
-import { AppText, EdgeScrollView, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Icon, ListRow, SearchHeader, Sheet, SyncLine, Tappable, useArrivals, usePaced, usePullToSync } from '@shared/ui/components';
+import { AppText, EdgeScrollView, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Icon, ListRow, SearchHeader, Sheet, SHEET_INSET, SyncLine, Tappable, useArrivals, usePaced, usePullToSync } from '@shared/ui/components';
 import { settingsFound, SettingsMatches, settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
+import { RootFaces } from '@shared/ui/features/sharing/ShareSheet';
 import { Drawer } from '../navigation/Drawer';
 import type { ScreenProps } from '../navigation/types';
 import { listIn, listMove, listOut, listPressDelay } from '@shared/ui/theme/motion';
@@ -79,11 +82,14 @@ function PageMark({ icon }: { icon: string | null }) {
 /**
  * A page as a row: its mark, its title, then where it sits or what it holds and when it changed.
  * Held down, it opens the page's actions, as its row in the drawer's tree does. Found by a search,
- * the words that matched are marked, as everywhere.
+ * the words that matched are marked, as everywhere. A page shared itself shows who else has it, their
+ * faces after its title.
  */
 const PageRow = memo(function PageRow({ id, now, recent, onOpen, onActions, snippet, query }: { id: string; now: number; recent: boolean; onOpen: (id: string) => void; onActions?: (id: string) => void; snippet?: string; query?: string }) {
   const styles = useThemedStyles(makeStyles);
+  const theme = useTheme();
   const page = useLibraryStore(s => s.blocks[id]);
+  const share = useRootShares('block').get(id) ?? null;
   // A recent page shows where it sits and its first words; any other its sub-pages: each row works out only what it shows.
   const glance = useLibraryStore(useShallow(s => (recent ? pageGlance(s, id) : NO_GLANCE)));
   const subPages = useLibraryStore(s => (recent ? 0 : childPagesOf(s, id).length));
@@ -99,15 +105,19 @@ const PageRow = memo(function PageRow({ id, now, recent, onOpen, onActions, snip
       onLongPress={onActions ? () => onActions(id) : undefined}
       style={styles.row}
       accessibilityRole="link"
-      accessibilityLabel={[title, line, facts].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, share ? (share.role === 'owner' ? t('Shared with {people}', { people: share.members.map(member => member.person.name).join(', ') }) : t('Shared by {owner}', { owner: share.owner.name })) : null, line, facts].filter(Boolean).join(', ')}
       accessibilityActions={onActions ? [{ name: 'actions', label: t('More actions') }] : undefined}
       onAccessibilityAction={onActions ? () => onActions(id) : undefined}
     >
       <PageMark icon={page.icon} />
       <View style={styles.rowText}>
-        <AppText variant="bodyStrong" numberOfLines={1} highlight={query ? matchRanges(title, query) : undefined}>
-          {title}
-        </AppText>
+        <View style={styles.titleLine}>
+          <AppText variant="bodyStrong" numberOfLines={1} highlight={query ? matchRanges(title, query) : undefined} style={styles.titleWords}>
+            {title}
+          </AppText>
+          {/* On the ground: the faces' edge is the wall's. */}
+          <RootFaces type="block" id={id} size={16} ring={theme.color.wall} />
+        </View>
         {line ? (
           <AppText variant="meta" numberOfLines={1} highlight={query ? matchRanges(line, query) : undefined}>
             {line}
@@ -123,37 +133,57 @@ const PageRow = memo(function PageRow({ id, now, recent, onOpen, onActions, snip
 
 /**
  * A page's actions, from its row in the drawer's tree held down: the web tree's « + » and menu (a
- * sub-page, a copy, the bin, the bin's slip taking it back).
+ * sub-page, a copy, the bin, the bin's slip taking it back). What someone shares with this person
+ * offers only what they may do: to view, no sub-page (and the sheet says why, once); inside a share
+ * viewed, no copy beside it nor the bin; a member's shared page is left (« Quitter », asked by the
+ * shell), never binned.
  */
 function PageActionsSheet({ id, onDismiss, onOpen, onNewPage }: { id: string | null; onDismiss: () => void; onOpen: (id: string) => void; onNewPage: (parentId: string) => void }) {
+  const styles = useThemedStyles(makeStyles);
   // Kept while the sheet leaves, so its title does not change on the way out.
   const [shown, setShown] = useState(id);
   if (id && id !== shown) setShown(id);
   const title = useLibraryStore(s => (shown ? s.blocks[shown]?.text.trim() || t(UNTITLED_PAGE) : ''));
+  const share = useShareFor(shown ? { type: 'block', id: shown } : null);
+  const viewing = share?.role === 'viewer';
+  const member = share !== null && share.role !== 'owner' && share.root.id === shown ? share : null;
+  const inside = viewing && member === null;
   const act = (run: (page: string) => void) => () => {
     onDismiss();
     if (id) run(id);
   };
   return (
     <Sheet visible={id !== null} onDismiss={onDismiss} title={title}>
-      <ListRow icon="pagePlus" title={t('Add a sub-page')} onPress={act(onNewPage)} />
-      <ListRow
-        icon="copy"
-        title={t('Duplicate')}
-        onPress={act(page => {
-          const [copy] = duplicateBlocks(null, [page]);
-          if (copy) onOpen(copy);
-        })}
-      />
-      <ListRow
-        icon="trash"
-        title={t('Move to bin')}
-        danger
-        onPress={act(page => {
-          const undo = trashPage(page);
-          showSnack(t('Page moved to the bin'), { label: t('Undo'), run: undo }, { tone: 'success' });
-        })}
-      />
+      {viewing && share ? (
+        <AppText variant="meta" style={styles.viewing}>
+          {t('{owner} shares this page with you: you can view it.', { owner: share.owner.name })}
+        </AppText>
+      ) : null}
+      {viewing ? null : <ListRow icon="pagePlus" title={t('Add a sub-page')} onPress={act(onNewPage)} />}
+      {inside ? null : (
+        <ListRow
+          icon="copy"
+          title={t('Duplicate')}
+          onPress={act(page => {
+            const [copy] = duplicateBlocks(null, [page]);
+            // Nothing was copied when the write was refused: nowhere to go.
+            if (copy && useLibraryStore.getState().blocks[copy]) onOpen(copy);
+          })}
+        />
+      )}
+      {member ? (
+        <ListRow icon="trash" title={t('Leave')} danger onPress={act(() => askLeave([member]))} />
+      ) : inside ? null : (
+        <ListRow
+          icon="trash"
+          title={t('Move to bin')}
+          danger
+          onPress={act(page => {
+            const undo = trashPage(page);
+            showSnack(t('Page moved to the bin'), { label: t('Undo'), run: undo }, { tone: 'success' });
+          })}
+        />
+      )}
     </Sheet>
   );
 }
@@ -341,6 +371,11 @@ const makeStyles = (theme: Theme) =>
     // A list row's geometry (inset 6, padded 10): the mark on the section heads' 16, the words at 56.
     row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, marginHorizontal: 6, paddingHorizontal: 10, paddingVertical: 8, marginVertical: GEOMETRY.rowGap / 2, ...corners(SHAPES.tab) },
     rowText: { flex: 1, gap: 1 },
+    // The title, then the faces of who else has the page: the words give way, the faces stay whole.
+    titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    titleWords: { flexShrink: 1 },
+    // A sheet's lead, on its rows' column: whose page this is, over what is left to do with it.
+    viewing: { paddingHorizontal: SHEET_INSET, paddingBottom: 8 },
     // An emoji is a little wider than a glyph: its 32 box takes the 24 slot's room, centred on it.
     mark: { width: 32, height: 32, marginHorizontal: -4, alignItems: 'center', justifyContent: 'center' },
     emoji: { fontSize: 24, lineHeight: 30 },

@@ -24,11 +24,13 @@ import { deletedWords, relativeWhen, reminderWords, whenLine, zoneNote } from '@
 import { feedName } from '@unlease/calendar/services/holidays';
 import { linkParts, placeLink } from '@unlease/calendar/services/links';
 import { findOccurrence } from '@unlease/calendar/services/occurrences';
+import { isPersonFeed, personFeedLine } from '@unlease/calendar/services/sharedCalendars';
 import { today as todayOf } from '@unlease/calendar/services/time';
 import { describeRule, parseRule } from '@unlease/calendar/services/recurrence';
 import { WEATHER_WORDS, temperatures, weatherKind } from '@unlease/calendar/services/weather';
 import { resolveContact } from '@unlease/contacts/services/duplicates';
 import { deleteEvent, duplicate, restoreFromBin } from '@app/store/actions';
+import { useEventsShown } from '@app/shownEvents';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { selectPrefs, useCalendarUiStore } from '@app/store/calendarUi';
 import { useWeather } from '@app/hooks/useWeather';
@@ -105,7 +107,8 @@ export function EventScreen({ navigation, route }: ScreenProps<'Event'>) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const now = useMinute();
-  const events = useLibraryStore(s => s.events);
+  // As the views name them: an event of a calendar shared « only when busy » reads « Occupé ».
+  const events = useEventsShown();
   const labels = useLibraryStore(s => s.calendarLabels);
   const feeds = useLibraryStore(s => s.feeds);
   const people = useLibraryStore(s => s.people.contacts);
@@ -132,6 +135,7 @@ export function EventScreen({ navigation, route }: ScreenProps<'Event'>) {
   // An event of one's own, shared: the people invited see it in their Agenda, its reminders, labels and colour their own.
   const sharing = useShareAction(occurrence && isOwn(occurrence.event) ? { type: 'calendarEvent', id: occurrence.seriesId } : null, occurrence?.event.title.trim() || t('Untitled'), t('Each person keeps their own reminders, labels and colour.'), {
     onLeft: () => navigation.goBack(),
+    leaveLabel: t('Leave this event'),
   });
 
   if (!occurrence || occurrence.event.deletedAt !== null) {
@@ -338,7 +342,8 @@ export function EventScreen({ navigation, route }: ScreenProps<'Event'>) {
             {feed ? (
               <Line icon="calendar">
                 <AppText variant="body">{feedName(feed) || t('Unnamed calendar')}</AppText>
-                <AppText variant="meta">{t('Subscribed calendar: read-only')}</AppText>
+                {/* A person's calendar says whose it is and how much of it shows; a subscription, that it is one. */}
+                <AppText variant="meta">{isPersonFeed(feed) ? personFeedLine(feed) : t('Subscribed calendar: read-only')}</AppText>
                 {/* Read-only: its copy in sight, where it says so (the menu keeps it too). */}
                 <Button kind="tonal" small icon="copy" label={t('Copy to my calendar')} onPress={copy} style={styles.copy} />
               </Line>

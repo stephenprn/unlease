@@ -31,6 +31,8 @@ export function AdminScreen({ navigation, route }: ScreenProps<'Admin'>) {
       section={route.params?.section ?? null}
       onBack={() => navigation.goBack()}
       onOpen={section => navigation.push('Admin', { section })}
+      // What became each person's own (their Immich, their week…) is its page in Réglages.
+      onOwn={section => navigation.replace('OwnSetting', { section })}
       claudeExtra={linkReadingExtra}
       appSections={SECTIONS}
     />

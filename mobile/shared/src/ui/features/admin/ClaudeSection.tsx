@@ -13,9 +13,12 @@ import { claudeKeyProblem, claudeUse } from '@unlease/core/services/setup';
 import { ANTHROPIC_CONSOLE, CLAUDE_MODEL_NAMES, CLAUDE_MODELS, type ClaudeModel, type ServerSettings } from '@unlease/core/sync/settings';
 import { rememberServerSettings, type ServerConfig } from '@shared/app/store/settingsStore';
 import { showSnack } from '@shared/app/store/uiStore';
-import { fetchServerSettings, fetchUsage, saveServerSettings, type Usage } from '@shared/app/sync/transport';
+import type { Person } from '@unlease/core/sync/accounts';
+import { fetchDirectory } from '@shared/app/accounts';
+import { fetchServerSettings, fetchUsage, saveServerSettings, type PersonUsage, type Usage } from '@shared/app/sync/transport';
 
-import { AppText, Button, ListRow, Organic, Segmented, TextField, useForm } from '../../components';
+import { AppText, Button, ListRow, Organic, PersonTile, Segmented, TextField, useForm } from '../../components';
+import { GroupHead } from '../settings/GroupHead';
 import { StatusRow } from './StatusRow';
 import type { Confirmation } from './overlays';
 import { corners } from '@shared/ui/theme/shape';
@@ -177,12 +180,49 @@ export function ClaudeSection({ server, ask, extra }: { server: ServerConfig; as
       </View>
 
       <UsagePanel usage={usage} budgetUsd={analysis.budgetUsd} />
+      {usage?.people ? <PeopleUsage server={server} people={usage.people} /> : null}
       {extra?.({ settings, usage })}
     </View>
   );
 }
 
 /** The month's spend over a strip filled against the budget (the web's, the same words: the apps' own counts are theirs, Carnet's links read). */
+/** Who spent what this month, the highest first: shown to an admin once the server has several people (alone, the month's total says it all). */
+function PeopleUsage({ server, people }: { server: ServerConfig; people: readonly PersonUsage[] }) {
+  const [directory, setDirectory] = useState<readonly Person[]>([]);
+  useEffect(() => {
+    let live = true;
+    fetchDirectory(server).then(
+      list => live && setDirectory(list),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [server]);
+  if (people.length === 0 || directory.length < 2) return null;
+  return (
+    <>
+      <GroupHead title={t('This month, by person')} />
+      {people.map(each => {
+        const person = directory.find(one => one.id === each.userId);
+        return (
+          <View key={each.userId} style={styles.person} accessible>
+            {/* The face in the rows' 24 slot, its 28 reaching 2 past it on each side. */}
+            <View style={styles.personFace}>{person ? <PersonTile person={person} size={28} bare /> : null}</View>
+            <AppText variant="body" numberOfLines={1} style={styles.personName}>
+              {person?.name ?? t('Someone no longer here')}
+            </AppText>
+            <AppText variant="body" style={styles.figure}>
+              {usd(each.costUsd)}
+            </AppText>
+          </View>
+        );
+      })}
+    </>
+  );
+}
+
 function UsagePanel({ usage, budgetUsd }: { usage: Usage | null; budgetUsd: number }) {
   const theme = useTheme();
   if (!usage) {
@@ -213,6 +253,11 @@ function UsagePanel({ usage, budgetUsd }: { usage: Usage | null; budgetUsd: numb
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   usage: { gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
+  // A row to read, on the panel's columns: the face, the name, the amount at the row's end in tabular figures.
+  person: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 16 },
+  personFace: { width: 24, alignItems: 'center' },
+  personName: { flex: 1 },
+  figure: { fontVariant: ['tabular-nums'] },
   // A strip at the detail radius, sunk in paper with an outline edge, filled in the action's colour (waiting past 80%).
   meter: { height: 10, borderWidth: 1, overflow: 'hidden', ...corners(SHAPES.detail) },
   meterFill: { position: 'absolute', top: 0, bottom: 0, left: 0 },

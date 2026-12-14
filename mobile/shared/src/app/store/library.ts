@@ -12,7 +12,9 @@
  * (`sync/syncManager`) finds it with `activeLibrary`.
  *
  * `writeLocal` is the one door for what the person does, and what other people share with them is
- * kept there (`guardChange`): to view, it is never written; by a purge (`purging`), never erased.
+ * kept there (`guardChange`): to view, it is never written; by a purge (`purging`), never erased;
+ * put away (the bin, a deletion), it is never written either: the person is asked whether to leave
+ * it (`onLeaveAsked`, the shell's « Quitter ? »).
  */
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
 
@@ -23,7 +25,7 @@ import { sameClocks } from '@unlease/core/sync/engine';
 import { createClock, hlcNode, observeClocks, randomNodeId, tick, type ClockState } from '@unlease/core/sync/hlc';
 import { adoptReplacedClocks, mergeRecord, writeFields, type Fields, type SyncRecord } from '@unlease/core/sync/record';
 import { appOfType, fitField, typesOfApps, type RecordRef } from '@unlease/core/sync/schema';
-import { foreignKeys, guardChange, type ShareInfo } from '@unlease/core/sync/sharing';
+import { foreignKeys, guardChange, leftShares, shareOf, type ShareInfo } from '@unlease/core/sync/sharing';
 import { mergeField } from '@unlease/core/sync/textMerge';
 import {
   acknowledge as acknowledgeRows,
@@ -112,12 +114,22 @@ export interface Library<S extends LibraryBase> extends LibraryEngine {
 }
 
 const refusedListeners = new Set<(share: ShareInfo, purging: boolean) => void>();
+const leaveListeners = new Set<(shares: readonly ShareInfo[]) => void>();
 let purgeDepth = 0;
 
 /** Told of a write refused on what is shared with this person to view, or kept off someone else's by a purge (the shell says so on a slip). */
 export function onRefusedWrite(listener: (share: ShareInfo, purging: boolean) => void): () => void {
   refusedListeners.add(listener);
   return () => refusedListeners.delete(listener);
+}
+
+/**
+ * Told when a write would put away what someone else shares with this person (its bin, a deletion):
+ * nothing of it was written, and the shell asks whether to leave those shares (`LeaveDialog`).
+ */
+export function onLeaveAsked(listener: (shares: readonly ShareInfo[]) => void): () => void {
+  leaveListeners.add(listener);
+  return () => leaveListeners.delete(listener);
 }
 
 /**
@@ -213,7 +225,7 @@ export function createLibrary<S extends LibraryBase>(app: AppId, projection: Lib
    * What of a batch this person may write (`guardChange`): everything, without shares; else each
    * change weighed where its record lies, a record made earlier in the batch readable by the next
    * ones (a line under a note made with it, a block under a sub-page that was itself refused).
-   * What was refused is told once (`onRefusedWrite`).
+   * What was refused is told once (`onRefusedWrite`); what would leave a share is asked (`onLeaveAsked`).
    */
   function allowed(incoming: readonly LocalChange[]): readonly LocalChange[] {
     const shares = useSharesStore.getState().shares;
@@ -229,7 +241,12 @@ export function createLibrary<S extends LibraryBase>(app: AppId, projection: Lib
       const fields = made.get(key);
       return fields ? { fields } : undefined;
     };
+    // Putting away what someone else shares means leaving it: asked first (`onLeaveAsked`), never
+    // written from here, nor anything else of the batch that lies in those shares.
+    const leaving = purge ? [] : leftShares(incoming, shares);
+    if (leaving.length > 0) for (const listener of leaveListeners) listener(leaving);
     for (const change of incoming) {
+      if (leaving.length > 0 && shareOf(change, (type, id) => (type === change.type && id === change.id ? { fields: { ...read(type, id)?.fields, ...change.patch } } : read(type, id)), leaving)) continue;
       const guarded = guardChange(change, read, shares, purge);
       refused ??= guarded.refused;
       // A record made in this batch says where the next ones of it lie, refused or not: what follows

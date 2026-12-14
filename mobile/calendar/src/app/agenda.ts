@@ -1,6 +1,6 @@
 /**
  * What the views show for a range of days, from everything this phone holds: the events (their
- * occurrences, the calendars hidden left out), and the layers of the other apps the person keeps on
+ * occurrences, the calendars hidden or only offered left out, those known only as busy named « Occupé »), and the layers of the other apps the person keeps on
  * (`CalendarPrefs`): the contacts' birthdays, Tasks' dated tasks, the days written in pages. Pure,
  * so the views, the widgets and the tests read it the same way.
  */
@@ -12,6 +12,7 @@ import { hiddenFeedIds, occurrencesIn, type Occurrence } from '@unlease/calendar
 import { dayToInstant } from '@unlease/calendar/services/time';
 import { pageDatesIn, type PageDate } from '@unlease/pages/services/pageDates';
 
+import { eventsShown } from './shownEvents';
 import { useCalendarUiStore } from './store/calendarUi';
 import type { LibraryState } from './store/libraryStore';
 
@@ -33,7 +34,8 @@ export interface Agenda {
 
 export function agendaIn(state: LibraryState, prefs: CalendarPrefs, from: string, to: string, labelId: string | null = null): Agenda {
   const hidden = hiddenFeedIds(Object.values(state.feeds));
-  const occurrences = occurrencesIn(Object.values(state.events), from, to, { hiddenFeeds: hidden, labelId });
+  // As the views name them: an event of a calendar shared « only when busy » reads « Occupé ».
+  const occurrences = occurrencesIn(Object.values(eventsShown(state)), from, to, { hiddenFeeds: hidden, labelId });
   const extras: AgendaItem[] = [];
   if (labelId) return { occurrences, extras };
   if (prefs.birthdays) for (const birthday of birthdaysIn(Object.values(state.people.contacts), from, to)) extras.push({ kind: 'birthday', key: birthday.key, birthday });

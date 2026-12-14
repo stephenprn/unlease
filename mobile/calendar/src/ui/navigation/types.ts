@@ -55,7 +55,10 @@ export type RootStackParamList = {
   Settings: { readonly section?: string } | undefined;
   /** Réglages' « Apparence » page, or one of its sections (`appearance`, `colors`, `ground`), from its row or a search. */
   Appearance: { readonly section?: string } | undefined;
-  Account: undefined;
+  /** « Compte »; a search hands it its place's `section`, which it has no use for. */
+  Account: { readonly section?: string } | undefined;
+  /** One of the person's own settings kept on the server (`OWN_SETTINGS`: their week, their Immich…), from Réglages' « Sur tous vos appareils », a search or an old address of the Administration. */
+  OwnSetting: { readonly section?: string } | undefined;
   /** The Administration's home, or one of its sections. */
   Admin: { readonly section?: string } | undefined;
 };

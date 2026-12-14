@@ -8,7 +8,7 @@ import { INBOX_ID, type LinkItem } from '@unlease/notes/models/entities';
 import { capTargets, inboxToSort, sortable, sortLink, sortTargets } from '@unlease/notes/services/sorting';
 import { SORT_LIMITS, type SortMove, type SortResponse, type SortTarget, type SortTask } from '@unlease/notes/sync/sorting';
 
-import { linesOf } from './hooks/useLines';
+import { linesOf, writableLines } from './hooks/useLines';
 import { applyMoves, type Undo } from './store/actions';
 import { useLibraryStore } from './store/libraryStore';
 import { useSettingsStore } from '@shared/app/store/settingsStore';
@@ -33,11 +33,11 @@ export function linksIn(lineId: string): LinkItem[] {
   return (linksByNote[lineId] ?? []).map(id => links[id]).filter((link): link is LinkItem => link !== undefined);
 }
 
-/** Every live collection but "Non classé", as Claude reads them. */
+/** Every live collection but "Non classé" and those shared with this person to view (nothing is filed into them from here), as Claude reads them. */
 function targets(): SortTarget[] {
   const { noteOrder, notes, links } = useLibraryStore.getState();
   return sortTargets(
-    linesOf(noteOrder, notes).filter(line => line.id !== INBOX_ID),
+    writableLines(linesOf(noteOrder, notes)).filter(line => line.id !== INBOX_ID),
     Object.values(links),
   );
 }

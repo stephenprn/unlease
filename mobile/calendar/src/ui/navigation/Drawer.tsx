@@ -1,6 +1,7 @@
 /**
  * Agenda's drawer, in the suite's frame (`NavDrawer`), as Google's but short: « Ma journée » (the day
- * at a glance) as a place of its own over the calendar's views, a grid of six tiles; the labels (each narrows the calendar to its events); the calendars one subscribes to
+ * at a glance) as a place of its own over the calendar's views, a grid of six tiles; the labels (each narrows the calendar to its events); the calendars one subscribes to,
+ * those other people share (once accepted: an invitation waiting is a row « 1 invitation » leading to « Autres agendas »)
  * and the holidays, each shown or hidden on every device, with what the other apps bring (birthdays,
  * Carnet's reminders, Pages' days, the weather) as toggles, two a row, each named for what it lays and
  * the app it comes from under it, shown or not on this phone (a
@@ -16,7 +17,9 @@ import { StyleSheet, View } from 'react-native';
 import { APPS } from '@unlease/core/apps';
 import { t, tc } from '@unlease/core/i18n';
 import { PERIOD_VIEWS, VIEW_NAMES, type CalendarView } from '@unlease/calendar/services/eventText';
+import { plural } from '@unlease/core/services/format';
 import { feedName } from '@unlease/calendar/services/holidays';
+import { invitations, isListedFeed } from '@unlease/calendar/services/sharedCalendars';
 import { feedKey, layerKey, shownChoices, shownNow, type Shown } from '@unlease/calendar/services/shown';
 import type { LineColor } from '@unlease/design/colors';
 import type { GlyphName } from '@unlease/design/glyphs';
@@ -181,8 +184,11 @@ function DrawerComponent({ open, view, label, onClose, onPlace }: DrawerProps) {
   const prefs = useCalendarUiStore(selectPrefs);
   const labelOrder = useLibraryStore(s => s.calendarLabelOrder);
   const labels = useLibraryStore(s => s.calendarLabels);
-  const feedOrder = useLibraryStore(s => s.feedOrder);
+  const everyFeed = useLibraryStore(s => s.feedOrder);
   const feeds = useLibraryStore(s => s.feeds);
+  // An invitation not answered is not a calendar yet: it has a row of its own, which leads to where it is answered.
+  const feedOrder = useMemo(() => everyFeed.filter(id => feeds[id] !== undefined && isListedFeed(feeds[id])), [everyFeed, feeds]);
+  const invited = useMemo(() => invitations(Object.values(feeds)).length, [feeds]);
   // As on the web: only while the server offers the questions and Claude has a key.
   const ask = useSettingsStore(selectCalendarAsk);
   const layers: { readonly key: Layer; readonly title: string; readonly app: string | null }[] = [
@@ -228,6 +234,8 @@ function DrawerComponent({ open, view, label, onClose, onPlace }: DrawerProps) {
           const name = feedName(feed) || t('Unnamed calendar');
           return <FeedRow key={id} id={id} name={name} color={feed.color} shown={!feed.hidden} onPress={() => updateFeed(id, { hidden: !feed.hidden })} hold={holdOf(feedKey(id), name)} />;
         })}
+        {/* Someone offers their calendar: answered on « Autres agendas ». */}
+        {invited > 0 ? <DrawerItem label={plural(invited, 'invitation')} icon="people" onPress={() => onPlace('feeds')} /> : null}
         {feedOrder.length === 0 ? <DrawerItem label={t('Subscribe to a calendar')} icon="plus" onPress={() => onPlace('feeds')} /> : null}
         <View style={styles.layers} accessibilityLabel={t('From the other apps')}>
           {layers.map(layer => (

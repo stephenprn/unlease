@@ -21,6 +21,9 @@ import { useMinute } from '@shared/app/hooks/useMinute';
 import { forgetSession, selectAccount, selectServer, useSettingsStore } from '@shared/app/store/settingsStore';
 import { showSnack } from '@shared/app/store/uiStore';
 import { flushNow, pendingCount } from '@shared/app/sync/syncManager';
+import { fetchUsage } from '@shared/app/sync/transport';
+import { useServerFeature } from '@shared/app/hooks/useServerFeature';
+import { formatUsd } from '@unlease/core/services/format';
 
 import { AppText, Button, Dialog, EdgeScrollView, FormFoot, Ground, Icon, LineColorPicker, ListRow, PersonTile, Sheet, SHEET_INSET, SheetScroll, TextField, TopBar, useForm } from '../components';
 import { Section } from '../features/settings/Section';
@@ -142,6 +145,17 @@ function Identity() {
   const account = useSettingsStore(selectAccount)!;
   const [name, setName] = useState(account.name);
   const form = useForm({ name: accountProblem('name', name) }, { sendOnDone: () => saveName() });
+  // Said only where Claude has a key: nothing to count otherwise.
+  const claude = useServerFeature('claude');
+  const [spent, setSpent] = useState<number | null>(null);
+  useEffect(() => {
+    if (!claude) return;
+    let live = true;
+    void fetchUsage(server).then(usage => live && setSpent(usage?.mine?.costUsd ?? null));
+    return () => {
+      live = false;
+    };
+  }, [server, claude]);
   async function saveName(): Promise<boolean> {
     if (name.trim() === account.name) return true;
     try {
@@ -160,6 +174,12 @@ function Identity() {
         <View style={styles.personText}>
           <AppText variant="title">{account.name}</AppText>
           <AppText variant="meta">{`@${account.username} · ${ROLE_NAMES[account.role]}`}</AppText>
+          {/* What this person's own links, questions and subjects cost of the server's Claude this month. */}
+          {spent !== null ? (
+            <AppText variant="meta" style={styles.figure}>
+              {t('Claude this month: {cost}', { cost: formatUsd(spent) })}
+            </AppText>
+          ) : null}
         </View>
       </View>
       <View style={styles.fields}>
@@ -287,6 +307,8 @@ function ServerKeySection() {
 const makeStyles = (theme: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: theme.color.wall },
+    // An amount, in tabular figures.
+    figure: { fontVariant: ['tabular-nums'] },
     fill: { flex: 1 },
     content: { padding: 12, paddingBottom: 48, gap: 20 },
     person: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, paddingVertical: 8 },

@@ -15,6 +15,7 @@ import { findSettings, placesFor, settingsPageOf, settingsWhere, SETTINGS_SHOWN,
 import type { GlyphName } from '@unlease/design/glyphs';
 import { SHAPES } from '@unlease/design/shapes';
 import { ownApp } from '@shared/app/store/library';
+import { selectAdminShown, useAdminShown, useSettingsStore } from '@shared/app/store/settingsStore';
 
 import { AppText, Icon, ListRow, Tappable } from '../../components';
 import { corners } from '../../theme/shape';
@@ -37,23 +38,44 @@ export interface SettingsMatchesProps {
 
 /**
  * The screen a place opens: the Administration's, « Apparence »'s page (the look's sections,
- * `settingsPageOf`), the import's or the erase's own screen, or Réglages'. Those of a page take
- * the place's `section` (`settingsParams`); the import's and the erase's take none.
+ * `settingsPageOf`), the import's or the erase's own screen, « Compte », one of the person's own
+ * settings kept on the server (`OwnSetting`: their week, their published calendar, their Immich), or
+ * Réglages'. Those of a page take the place's `section`; the import's and the erase's take none
+ * (« Compte » is handed it and has no use for it).
  */
-export function settingsScreenOf(place: PhoneSettingsPlace): 'Admin' | 'Appearance' | 'Settings' | 'Import' | 'Erase' {
+export function settingsScreenOf(place: PhoneSettingsPlace): 'Admin' | 'Appearance' | 'Settings' | 'Import' | 'Erase' | 'Account' | 'OwnSetting' {
   if (place.area === 'admin') return 'Admin';
-  const page = settingsPageOf(place.section);
-  return page === 'appearance' ? 'Appearance' : page === 'import' ? 'Import' : page === 'erase' ? 'Erase' : 'Settings';
+  switch (settingsPageOf(place.section)) {
+    case 'appearance':
+      return 'Appearance';
+    case 'import':
+      return 'Import';
+    case 'erase':
+      return 'Erase';
+    case 'account':
+      return 'Account';
+    case 'own':
+      return 'OwnSetting';
+    default:
+      return 'Settings';
+  }
+}
+
+/** The places this app's search finds: every app's, then its own; the Administration is its admins', and no one else is offered a place of it. */
+function placesShown(own: readonly PhoneSettingsPlace[], adminShown: boolean): readonly PhoneSettingsPlace[] {
+  const places = placesFor(ownApp(), 'phone', own);
+  return adminShown ? places : places.filter(place => place.area !== 'admin');
 }
 
 /** How many settings the words name (the search's summary says « Rien d'autre » under them). */
 export function settingsFound(query: string, own: readonly PhoneSettingsPlace[]): number {
-  return findSettings(placesFor(ownApp(), 'phone', own), query).length;
+  return findSettings(placesShown(own, selectAdminShown(useSettingsStore.getState())), query).length;
 }
 
 export function SettingsMatches({ query, own, onOpen, style }: SettingsMatchesProps) {
   const theme = useTheme();
-  const places = useMemo(() => placesFor(ownApp(), 'phone', own), [own]);
+  const adminShown = useAdminShown();
+  const places = useMemo(() => placesShown(own, adminShown), [own, adminShown]);
   const found = useMemo(() => findSettings(places, query), [places, query]);
   // « Tout voir » opens the group whole for what is typed now; typing on, it is short again.
   const [whole, setWhole] = useState<string | null>(null);

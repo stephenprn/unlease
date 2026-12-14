@@ -3,7 +3,7 @@
  * link is something to buy (`notes/services/priceWatch`): the price before its last change and since
  * when (a drop in the `ok` ink, a rise quiet), when the server last read it, and « Vérifier le
  * prix », busy while the server reads the page, its answer as a slip of its tone. The web's
- * `PriceWatch`.
+ * `PriceWatch`. `readOnly` (a link of a collection shared to view): what was read, no check asked.
  */
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -20,7 +20,7 @@ import { AppText, Button } from '../../components';
 import { useTheme } from '@shared/ui/theme/ThemeProvider';
 
 /** `underPrice`: right under the price's row, it sits close to it. */
-export function PriceWatch({ id, underPrice }: { id: string; underPrice: boolean }) {
+export function PriceWatch({ id, underPrice, readOnly = false }: { id: string; underPrice: boolean; readOnly?: boolean }) {
   const theme = useTheme();
   const link = useLibraryStore(s => s.links[id]);
   const line = useLibraryStore(s => (link ? s.notes[link.noteId] : undefined));
@@ -57,7 +57,7 @@ export function PriceWatch({ id, underPrice }: { id: string; underPrice: boolean
       ) : null}
       <View style={styles.foot}>
         <AppText variant="meta">{priceCheckedText(link, now)}</AppText>
-        <Button kind="text" small icon="refresh" label={t('Check the price')} busy={checking} onPress={check} />
+        {readOnly ? null : <Button kind="text" small icon="refresh" label={t('Check the price')} busy={checking} onPress={check} />}
       </View>
     </View>
   );

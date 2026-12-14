@@ -13,6 +13,7 @@ import { dismissReminder, type PressedEvent } from '@platform/notifications';
 
 import { bootstrap } from '../bootstrap';
 import { useEventAlarms } from '../hooks/useEventAlarms';
+import { useInvitationNotice } from '../hooks/useInvitationNotice';
 import { listenForShares } from '../intake';
 import { publishWidgets } from '../widgets';
 import { later } from '../later';
@@ -32,6 +33,9 @@ const openEvent = (event: PressedEvent): void => {
   if (event.directions.id) later(dismissReminder(event.directions.id));
   later(openPlace(event.directions.place, { directions: true }));
 };
+
+/** « Voir » on an invitation's slip: « Autres agendas », where it waits. Stable, as the notice's effect restarts on a new one. */
+const seeInvitations = (): void => navigate('Feeds');
 
 /** Back in the foreground: the widgets learn the new day. Stable, as the lifecycle hook restarts on a new one. */
 const onForeground = (): void => later(publishWidgets());
@@ -54,6 +58,8 @@ function Overlays(): React.ReactElement {
     [onboarded],
   );
   useEventAlarms(openEvent);
+  // Someone offers their calendar: said once, wherever in Agenda this person is; « Voir » leads to where it is answered.
+  useInvitationNotice(seeInvitations);
   return (
     <>
       <ServicesCssSheet />

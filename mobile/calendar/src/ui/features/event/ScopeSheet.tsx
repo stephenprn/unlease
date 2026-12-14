@@ -12,10 +12,11 @@ const SCOPE_WORDS: Readonly<Record<EditScope, string>> = localized({
   all: tx('All events'),
 });
 
-export function ScopeSheet({ visible, deleting, onDismiss, onScope }: { visible: boolean; deleting: boolean; onDismiss: () => void; onScope: (scope: EditScope) => void }) {
+/** `whole`: « Cet événement et les suivants » left out, for a change to a shared series, never cut in two (`useSplits`). */
+export function ScopeSheet({ visible, deleting, whole = false, onDismiss, onScope }: { visible: boolean; deleting: boolean; whole?: boolean; onDismiss: () => void; onScope: (scope: EditScope) => void }) {
   return (
     <Sheet visible={visible} onDismiss={onDismiss} title={deleting ? t('Delete a repeating event') : t('Edit a repeating event')}>
-      {EDIT_SCOPES.map(scope => (
+      {EDIT_SCOPES.filter(scope => !(whole && scope === 'following')).map(scope => (
         <ListRow
           key={scope}
           title={SCOPE_WORDS[scope]}

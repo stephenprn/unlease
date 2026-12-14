@@ -3,7 +3,7 @@
  * « Trier par », the country of the numbers written without their `+`, « Indicatif par défaut », the
  * maps app addresses open in, « Ouvrir les adresses dans », then the birthdays' notices and what keeps
  * them from ringing on time, only while something does), the copy into the phone's own address book
- * (« On this phone »); then « Apparence » (one row opening its own
+ * (« On this phone »), the person's own Immich kept on the server (« Sur tous vos appareils »); then « Apparence » (one row opening its own
  * page: the theme, the paper's grain, the colours and the ground), the language, the import (its
  * wizard), « Nettoyer les contacts » (its own place: the duplicates, the numbers, the names…), the
  * export as a `.vcf`, the bin and « Effacer des données », and the way to the
@@ -35,10 +35,12 @@ import { AdminEntrySection, AppearanceEntrySection, EraseEntryRow, LanguageSecti
 import { BackgroundSyncSection } from '@shared/ui/features/settings/BackgroundSyncRows';
 import { PhoneMirrorRows } from '@shared/ui/features/settings/PhoneMirrorRows';
 import { ReminderHealthSection } from '@shared/ui/features/settings/ReminderHealthSection';
+import { OwnSettingsSection } from '@shared/ui/features/settings/OwnSettingsSection';
 import { Section } from '@shared/ui/features/settings/Section';
 import { SettingsScroll } from '@shared/ui/features/settings/SettingsScroll';
 import { AppearanceScreen } from '@shared/ui/screens/AppearanceScreen';
 import { AccountScreen } from '@shared/ui/screens/AccountScreen';
+import { OwnSettingScreen } from '@shared/ui/screens/OwnSettingScreen';
 import { useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 import { BirthdayNotices } from '../features/contacts/BirthdayNotices';
@@ -115,6 +117,8 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
             supporting={t('Read-only, under its own account')}
           />
         </Section>
+        {/* The person's own, kept on the server: the same on all their devices, theirs alone. */}
+        <OwnSettingsSection app="contacts" onOpen={section => navigation.navigate('OwnSetting', { section })} />
         <BackgroundSyncSection />
 
         <ReminderHealthSection wanted={birthdays.enabled} makerSettings={makerBatterySettings} />
@@ -166,6 +170,11 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
 /** « Compte »: the person signed in, their password and devices (`@shared/ui/screens/AccountScreen`). */
 export function AccountSettingsScreen({ navigation }: ScreenProps<'Account'>) {
   return <AccountScreen onBack={() => navigation.goBack()} onServer={() => navigation.navigate('Admin', { section: 'server' })} />;
+}
+
+/** One of the person's own settings kept on the server (`@shared/ui/screens/OwnSettingScreen`): from « Sur tous vos appareils », a search, or an old address of the Administration. */
+export function OwnSettingsScreen({ navigation, route }: ScreenProps<'OwnSetting'>) {
+  return <OwnSettingScreen app="contacts" section={route.params?.section ?? null} onBack={() => navigation.goBack()} onLost={() => navigation.replace('Settings')} />;
 }
 
 export function AppearanceSettingsScreen({ navigation, route }: ScreenProps<'Appearance'>) {

@@ -1,4 +1,7 @@
-/** Tasks' bin on the phone: the tasks binned (their subtasks with them), each a week; restored with « Annuler », deleted for good after asking. */
+/**
+ * Tasks' bin on the phone: the tasks binned (their subtasks with them), each a week; restored with « Annuler », deleted for good after asking.
+ * Those of a list someone shares to view are not listed: restoring or deleting them is not this person's.
+ */
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -7,6 +10,7 @@ import { formatRelative, plural } from '@unlease/core/services/format';
 import { binnedTasks, listTitle } from '@unlease/tasks/services/lists';
 import { deleteTaskForGood, emptyBin, restore } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
+import { useViewedLists } from '@app/viewing';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { showSnack } from '@shared/app/store/uiStore';
 import { BinList, BinRow, Dialog, Ground, Icon, IconButton, TopBar } from '@shared/ui/components';
@@ -25,7 +29,8 @@ export function BinScreen({ navigation }: ScreenProps<'Bin'>) {
   const now = useMinute();
   const tasks = useLibraryStore(s => s.tasks);
   const lists = useLibraryStore(s => s.lists);
-  const binned = useMemo(() => binnedTasks(Object.values(tasks)), [tasks]);
+  const viewed = useViewedLists();
+  const binned = useMemo(() => binnedTasks(Object.values(tasks)).filter(task => !viewed.has(task.listId)), [tasks, viewed]);
   const [asking, setAsking] = useState<string | null>(null);
   return (
     <View style={styles.screen}>

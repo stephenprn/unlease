@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 
 import { INBOX_ID, type Note } from '@unlease/notes/models/entities';
 import { shownOutsideLock } from '@unlease/notes/services/lock';
+import { useViewedRoots, viewedRoots } from '@shared/app/store/sharesStore';
 
 import { useLibraryStore, type LibraryState } from '../store/libraryStore';
 
@@ -21,4 +22,16 @@ export function useLines(): readonly Note[] {
   const notes = useLibraryStore(selectNotes);
   const order = useLibraryStore(selectOrder);
   return useMemo(() => linesOf(order, notes), [order, notes]);
+}
+
+/** The collections a link can be filed into from here: never one someone shares with this person to view. */
+export function writableLines(lines: readonly Note[], viewed: ReadonlySet<string> = viewedRoots('note')): readonly Note[] {
+  return viewed.size === 0 ? lines : lines.filter(line => !viewed.has(line.id));
+}
+
+/** `writableLines` in a component (« Changer de collection », « Ranger un lien »). */
+export function useWritableLines(): readonly Note[] {
+  const lines = useLines();
+  const viewed = useViewedRoots('note');
+  return useMemo(() => writableLines(lines, viewed), [lines, viewed]);
 }

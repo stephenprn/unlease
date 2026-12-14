@@ -12,6 +12,7 @@ import { DEFAULT_LIST_ID, TASK_LIMITS } from '@unlease/tasks/models/task';
 import { listsInOrder, listTitle, openCount } from '@unlease/tasks/services/lists';
 import { readQuickTask } from '@unlease/tasks/services/quickAdd';
 import { addTask, dayOf } from '@app/store/actions';
+import { useViewedLists } from '@app/viewing';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { leaveQuick, pointWidget } from '@app/widgets';
 import { STARRED_TARGET } from '@app/widgetPayloads';
@@ -53,7 +54,9 @@ function QuickAdd({ target }: { target: string }) {
   const [open, setOpen] = useState(true);
   const [typed, setTyped] = useState('');
   const [added, setAdded] = useState(0);
-  const listId = target && target !== 'today' && target !== STARRED_TARGET && lists[target] ? target : DEFAULT_LIST_ID;
+  // A widget showing a list someone shares to view adds nothing to it: the task goes to this person's own list, and the sheet says so.
+  const viewed = useViewedLists();
+  const listId = target && target !== 'today' && target !== STARRED_TARGET && lists[target] && !viewed.has(target) ? target : DEFAULT_LIST_ID;
   const where = target === 'today' ? t('My day') : target === STARRED_TARGET ? t('Starred') : listTitle(lists[listId] ?? { id: listId, title: '' });
   const dismiss = useCallback(() => {
     setOpen(false);

@@ -1,6 +1,7 @@
 /**
  * Pages' settings, in every app's order: Pages' own first, once a password guards pages (« Pages
- * protégées »: the password changed, and on a phone that can, the fingerprint), « Apparence » (one row
+ * protégées »: the password changed, and on a phone that can, the fingerprint), « Sur tous vos
+ * appareils » (the person's own Immich, kept on the server), « Apparence » (one row
  * opening its own page: the theme, the paper's grain, the colours and the ground), the language,
  * « Données » (the import first, the bin, « Effacer des données » last), and the way to the
  * Administration last (the server, Claude, backups and files). What this phone alone keeps; the
@@ -22,13 +23,16 @@ import { useLockState } from '@shared/app/lock';
 import { FingerprintRow, LockPasswordSheet } from '@shared/ui/features/lock';
 import { AdminEntrySection, AppearanceEntrySection, EraseEntryRow, LanguageSection } from '@shared/ui/features/settings/DeviceSections';
 import { BackgroundSyncSection } from '@shared/ui/features/settings/BackgroundSyncRows';
+import { OwnSettingsSection } from '@shared/ui/features/settings/OwnSettingsSection';
 import { Section } from '@shared/ui/features/settings/Section';
 import { SettingsScroll } from '@shared/ui/features/settings/SettingsScroll';
 import { AppearanceScreen } from '@shared/ui/screens/AppearanceScreen';
 import { AccountScreen } from '@shared/ui/screens/AccountScreen';
+import { OwnSettingScreen } from '@shared/ui/screens/OwnSettingScreen';
 import { useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 import type { ScreenProps } from '../navigation/types';
+import { SECTIONS } from './AdminScreen';
 
 export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
   const styles = useThemedStyles(makeStyles);
@@ -50,6 +54,8 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
             <FingerprintRow openFirst={t('Open a protected page with the password first.')} />
           </Section>
         ) : null}
+        {/* The person's own, kept on the server: the same on all their devices, theirs alone. */}
+        <OwnSettingsSection app="pages" appSections={SECTIONS} onOpen={section => navigation.navigate('OwnSetting', { section })} />
         <BackgroundSyncSection />
 
         <AppearanceEntrySection onOpen={() => navigation.navigate('Appearance')} />
@@ -97,6 +103,11 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
 /** « Compte »: the person signed in, their password and devices (`@shared/ui/screens/AccountScreen`). */
 export function AccountSettingsScreen({ navigation }: ScreenProps<'Account'>) {
   return <AccountScreen onBack={() => navigation.goBack()} onServer={() => navigation.navigate('Admin', { section: 'server' })} />;
+}
+
+/** One of the person's own settings kept on the server (`@shared/ui/screens/OwnSettingScreen`): from « Sur tous vos appareils », a search, or an old address of the Administration. */
+export function OwnSettingsScreen({ navigation, route }: ScreenProps<'OwnSetting'>) {
+  return <OwnSettingScreen app="pages" section={route.params?.section ?? null} appSections={SECTIONS} onBack={() => navigation.goBack()} onLost={() => navigation.replace('Settings')} />;
 }
 
 export function AppearanceSettingsScreen({ navigation, route }: ScreenProps<'Appearance'>) {

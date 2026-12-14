@@ -4,7 +4,8 @@
  * is a full day (never a limit), then what the package offers (`suggestions`): what was left over
  * from before, the tasks that come back and are due again (with their gauge), the starred ones, those
  * whose day is near, then every list's. Each row goes in and out of today at a tap; what is in wears
- * the leaf's tick. « C’est parti » closes.
+ * the leaf's tick. « C’est parti » closes. The tasks of a list someone shares to view are not offered:
+ * what their day holds is their owner's to plan.
  */
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -22,6 +23,7 @@ import { todayView } from '@unlease/tasks/services/today';
 import { dueChip } from '@unlease/tasks/services/words';
 import { dayOf, planTask, quickAdd, unplanTask } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
+import { useViewedLists } from '@app/viewing';
 import { AppText, Button, CheckMark, EdgeScrollView, FormFoot, Ground, NewItemField, Tappable, TopBar } from '@shared/ui/components';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
@@ -75,7 +77,8 @@ export function PlanScreen({ navigation }: ScreenProps<'Plan'>) {
   const all = useMemo(() => Object.values(tasks), [tasks]);
   const view = useMemo(() => todayView(all, Object.values(days), settings, today, dayOf), [all, days, settings, today]);
   // What was offered when the screen opened stays offered: a row picked does not jump away.
-  const [offered] = useState(() => suggestions(all, today, new Set([...view.open, ...view.done].map(row => row.task.id))));
+  const viewed = useViewedLists();
+  const [offered] = useState(() => suggestions(all, today, new Set([...view.open, ...view.done].map(row => row.task.id))).filter(entry => !viewed.has(entry.task.listId)));
   const [typed, setTyped] = useState('');
   const listName = (task: Task): string => listTitle(lists[task.listId] ?? { id: task.listId, title: '' });
   const lineOf = (task: Task, group: SuggestionGroup): string => {
@@ -98,7 +101,7 @@ export function PlanScreen({ navigation }: ScreenProps<'Plan'>) {
   const add = (): void => {
     if (quickAdd(typed, DEFAULT_LIST_ID, true)) setTyped('');
   };
-  const added = all.filter(task => task.planned === today && task.parentId === null && task.deletedAt === null && task.trashedAt === null && !task.done && !offered.some(entry => entry.task.id === task.id));
+  const added = all.filter(task => task.planned === today && task.parentId === null && task.deletedAt === null && task.trashedAt === null && !task.done && !viewed.has(task.listId) && !offered.some(entry => entry.task.id === task.id));
   return (
     <View style={styles.screen}>
       <Ground />

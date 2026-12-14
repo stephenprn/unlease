@@ -3,6 +3,9 @@
  * note. Two actions stay at hand in a bar at the foot (stamp it, open the page); the collection
  * in the top bar is where the link is moved; the rest waits in the menu. Under the title, the
  * modules its collection picked for such links (`ModuleBar`).
+ *
+ * A link of a collection someone shares with this person to view reads as it is: opened, copied,
+ * shared, never stamped, moved, noted, read again or deleted from here.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Keyboard, KeyboardAvoidingView, Linking, ScrollView, Share, StyleSheet, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
@@ -21,6 +24,7 @@ import { useBlobSource } from '@shared/app/hooks/useImageSource';
 import { deleteLink, moveLink, reanalyzeLink, saveTypedText, setLinkDone } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { useLockOpen, useSecureWhile } from '@shared/app/lock';
+import { useShareFor } from '@shared/app/sharing';
 import { isLockedNote } from '@unlease/notes/services/lock';
 import { LockedNote } from '../features/lock/LockedNote';
 import { useShallow } from 'zustand/react/shallow';
@@ -57,6 +61,10 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
   const [parting, setParting] = useState<LinkItem | undefined>(undefined);
   const link = parting ?? live;
   const line = useLibraryStore(s => (link ? s.notes[link.noteId] : undefined));
+  // Its collection shared by someone else: to view, nothing of the link is this person's to change; its facts are its owner's choice either way.
+  const share = useShareFor(link ? { type: 'link', id } : null);
+  const member = share !== null && share.role !== 'owner';
+  const viewing = share?.role === 'viewer';
   // What its reading says (unknown counts as read: a pending link waits for the server)…
   const reading = useSettingsStore(selectCanRead);
   // …and what Claude may be asked here (read again, its facts): once the server said it has a key.
@@ -186,19 +194,22 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
         </View>
       ) : null}
       {/* « Suivi des prix », under the price, while its collection watches (the web's). */}
-      <PriceWatch id={id} underPrice={link.price !== null || doneAt !== null} />
+      <PriceWatch id={id} underPrice={link.price !== null || doneAt !== null} readOnly={viewing} />
     </View>
   );
 
   // What became of the reading, and the way on: one panel, its action under the words.
-  const action = claude
-    ? unread || failed
-      ? { label: unread ? t('Read the page') : t('Try again'), run: () => reanalyzeLink(id) }
-      : null
-    : !reading && unread
-      ? // With a server, what is missing is the key: straight to that section (the web's).
-        { label: t('Administration'), run: () => navigation.navigate('Admin', { section: server ? 'reading' : 'server' }) }
-      : null;
+  // Reading it (again) is its owner's when the collection is shared to view.
+  const action = viewing
+    ? null
+    : claude
+      ? unread || failed
+        ? { label: unread ? t('Read the page') : t('Try again'), run: () => reanalyzeLink(id) }
+        : null
+      : !reading && unread
+        ? // With a server, what is missing is the key: straight to that section (the web's).
+          { label: t('Administration'), run: () => navigation.navigate('Admin', { section: server ? 'reading' : 'server' }) }
+        : null;
   const notice =
     link.status === 'pending' && reading ? (
       <View style={styles.reading}>
@@ -233,7 +244,7 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
         title={line ? shownTitle(line) : undefined}
         emblem={line ? { emblem: collectionEmblem(line.id, line.emblem), color: asLineColor(line.color) } : undefined}
         onTitlePress={
-          line
+          line && !viewing
             ? () => {
                 // The keyboard of the note field would cover the collections.
                 Keyboard.dismiss();
@@ -241,7 +252,7 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
               }
             : undefined
         }
-        titleLabel={line ? t('Collection {name}: change collection', { name: shownTitle(line) }) : undefined}
+        titleLabel={line && !viewing ? t('Collection {name}: change collection', { name: shownTitle(line) }) : undefined}
         onBack={() => navigation.goBack()}
         actions={
           <IconButton
@@ -276,7 +287,7 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
                 </View>
               )}
               {/* The modules right under the title and the price (the web's). */}
-              <ModuleBar id={id} onOpen={setModule} />
+              <ModuleBar id={id} onOpen={setModule} readOnly={viewing} />
             </View>
             {/* Back from the cook mode, its timers still count down here. */}
             {link.kind === 'recipe' ? <KitchenTimers linkId={id} /> : null}
@@ -310,14 +321,16 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
                     <AppText variant="meta" style={styles.flex}>
                       {t('Read before its facts last changed.')}
                     </AppText>
-                    {claude ? <Button kind="text" small label={t('Read again')} onPress={() => reanalyzeLink(id)} style={styles.staleAction} /> : null}
+                    {claude && !viewing ? <Button kind="text" small label={t('Read again')} onPress={() => reanalyzeLink(id)} style={styles.staleAction} /> : null}
                   </View>
                 ) : null}
               </View>
             ) : null}
 
-            <PeopleField type="link" id={id} ids={link.contactIds} />
+            <PeopleField type="link" id={id} ids={link.contactIds} editable={!viewing} />
 
+            {/* Shared to view, its owner's note is read, never typed in; none, no empty field. */}
+            {viewing && !comment ? null : (
             <TextField
               label={t('Your note')}
               value={comment}
@@ -331,7 +344,9 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
               maxLength={TEXT_LIMITS.link.comment}
               style={styles.comment}
               accessibilityLabel={t('Your note on this link')}
+              editable={!viewing}
             />
+            )}
 
             <View style={styles.details}>
               {/* The address itself, always: the title above is the page's, or read from the address (the web's). */}
@@ -347,6 +362,8 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
       {/* The two things done here, under the thumb; it steps aside while the note is typed. */}
       {keyboard ? null : (
         <View style={[styles.bar, { paddingBottom: insets.bottom + 12 }]}>
+          {/* Stamping it is its owner's (or an editor's): shared to view, the page alone. */}
+          {viewing ? null : (
           <Button
             kind="tonal"
             label={link.done ? t('Put back to do') : stampWord(link.kind)}
@@ -356,6 +373,7 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
               showSnack(link.done ? t('Back to do') : t('Stamped “{stamp}”', { stamp: stampWord(link.kind) }), { label: t('Undo'), run: undo }, { tone: 'success' });
             }}
           />
+          )}
           <Button label={t('Open the page')} icon="external" onPress={open} style={styles.primary} />
         </View>
       )}
@@ -364,7 +382,7 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
         visible={menu}
         onDismiss={() => setMenu(false)}
         items={[
-          { label: t('Change collection'), icon: 'transfer', onPress: () => setMoving(true) },
+          ...(viewing ? [] : [{ label: t('Change collection'), icon: 'transfer' as const, onPress: () => setMoving(true) }]),
           {
             label: t('Copy the address'),
             icon: 'copy',
@@ -374,25 +392,29 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
               ),
           },
           { label: t('Share'), icon: 'share', onPress: () => Share.share({ message: link.url, title: link.title || undefined }).catch(() => {}) },
-          ...(claude ? [{ label: link.status === 'skipped' ? t('Read the page') : t('Read the page again'), icon: 'refresh' as const, onPress: () => reanalyzeLink(id) }] : []),
-          // Where its facts are chosen: its collection's page, or its kind's usual facts (« Non classé »'s link of no kind has none).
-          ...(claude && (fiche.collection || (fiche.kind && fiche.kind !== 'other'))
+          ...(claude && !viewing ? [{ label: link.status === 'skipped' ? t('Read the page') : t('Read the page again'), icon: 'refresh' as const, onPress: () => reanalyzeLink(id) }] : []),
+          // Where its facts are chosen: its collection's page, or its kind's usual facts (« Non classé »'s link of no kind has none); its owner's choice in a collection someone else shares.
+          ...(claude && !member && (fiche.collection || (fiche.kind && fiche.kind !== 'other'))
             ? [{ label: t('Facts Claude notes'), icon: 'list' as const, onPress: () => navigation.navigate('Template', fiche.collection ? { collection: fiche.collection } : { kind: fiche.kind! }) }]
             : []),
-          {
-            label: t('Delete'),
-            icon: 'trash',
-            danger: true,
-            onPress: () => {
-              setParting(link);
-              const undo = deleteLink(id);
-              navigation.goBack();
-              showSnack(t('Link deleted'), { label: t('Undo'), run: undo }, { tone: 'success' });
-            },
-          },
+          ...(viewing
+            ? []
+            : [
+                {
+                  label: t('Delete'),
+                  icon: 'trash' as const,
+                  danger: true,
+                  onPress: () => {
+                    setParting(link);
+                    const undo = deleteLink(id);
+                    navigation.goBack();
+                    showSnack(t('Link deleted'), { label: t('Undo'), run: undo }, { tone: 'success' });
+                  },
+                },
+              ]),
         ]}
       />
-      <ModuleSheets id={id} opened={module} onDismiss={() => setModule(null)} />
+      <ModuleSheets id={id} opened={module} onDismiss={() => setModule(null)} readOnly={viewing} />
       <MoveSheet
         visible={moving}
         currentLineId={link.noteId}

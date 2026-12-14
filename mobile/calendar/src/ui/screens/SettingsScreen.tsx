@@ -1,7 +1,9 @@
 /**
  * Agenda's settings, in every app's order: the calendar's own on this phone first (the week's first
  * day, the working days only and week numbers, the hours' format, a new event's length and reminders, the maps app
- * places open in, the morning summary, then what keeps the reminders from ringing on the minute, only while something
+ * places open in, the morning summary, the copy to the phone's calendar, then « Sur tous vos appareils »
+ * (the person's own kept on the server: their week, their published calendar, the calendar they share),
+ * then what keeps the reminders from ringing on the minute, only while something
  * does); then « Apparence » (one row opening its own page: the theme, the paper's grain, the colours
  * and the ground), the language, the import and the export of one's events as an `.ics`, the other
  * calendars, the bin and « Effacer des données », and the way to the Administration last.
@@ -38,15 +40,18 @@ import { AdminEntrySection, AppearanceEntrySection, EraseEntryRow, LanguageSecti
 import { BackgroundSyncSection } from '@shared/ui/features/settings/BackgroundSyncRows';
 import { PhoneMirrorRows } from '@shared/ui/features/settings/PhoneMirrorRows';
 import { ReminderHealthSection } from '@shared/ui/features/settings/ReminderHealthSection';
+import { OwnSettingsSection } from '@shared/ui/features/settings/OwnSettingsSection';
 import { Section } from '@shared/ui/features/settings/Section';
 import { SettingsScroll } from '@shared/ui/features/settings/SettingsScroll';
 import { AppearanceScreen } from '@shared/ui/screens/AppearanceScreen';
 import { AccountScreen } from '@shared/ui/screens/AccountScreen';
+import { OwnSettingScreen } from '@shared/ui/screens/OwnSettingScreen';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 import { DigestSection } from '../features/digest/DigestSection';
 import { ReminderSheet } from '../features/event/ReminderSheet';
 import type { ScreenProps } from '../navigation/types';
+import { SECTIONS } from './AdminScreen';
 
 /** Text as UTF-8 bytes (the save screen takes bytes). */
 function utf8(text: string): Uint8Array {
@@ -71,6 +76,8 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
   const prefs = useCalendarUiStore(selectPrefs);
   const workDays = useSettingsStore(selectWorkDays);
   const events = useLibraryStore(s => s.events);
+  // « Partager mon agenda »'s row says who it is shared with: drawn again as that changes.
+  useLibraryStore(s => s.shares);
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   const [reminding, setReminding] = useState<'timed' | 'allDay' | null>(null);
   const [lengthOpen, setLengthOpen] = useState(false);
@@ -145,6 +152,8 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
           />
         </Section>
 
+        {/* The person's own, kept on the server: the same on all their devices, theirs alone. */}
+        <OwnSettingsSection app="calendar" appSections={SECTIONS} onOpen={section => navigation.navigate('OwnSetting', { section })} />
         <BackgroundSyncSection />
 
 
@@ -230,6 +239,11 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
 /** « Compte »: the person signed in, their password and devices (`@shared/ui/screens/AccountScreen`). */
 export function AccountSettingsScreen({ navigation }: ScreenProps<'Account'>) {
   return <AccountScreen onBack={() => navigation.goBack()} onServer={() => navigation.navigate('Admin', { section: 'server' })} />;
+}
+
+/** One of the person's own settings kept on the server (`@shared/ui/screens/OwnSettingScreen`): from « Sur tous vos appareils », a search, or an old address of the Administration. */
+export function OwnSettingsScreen({ navigation, route }: ScreenProps<'OwnSetting'>) {
+  return <OwnSettingScreen app="calendar" section={route.params?.section ?? null} appSections={SECTIONS} onBack={() => navigation.goBack()} onLost={() => navigation.replace('Settings')} />;
 }
 
 export function AppearanceSettingsScreen({ navigation, route }: ScreenProps<'Appearance'>) {

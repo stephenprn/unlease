@@ -20,7 +20,8 @@ import { useSettingsStore } from '@shared/app/store/settingsStore';
 import { appScheme } from '@shared/app/variant';
 import { COLLECTION_SHORTCUT, setSharingShortcuts, sharingShortcutsAvailable } from '@platform/shortcuts';
 
-import { linesOf } from './hooks/useLines';
+import { linesOf, writableLines } from './hooks/useLines';
+import { viewedShare } from './sharedNotes';
 import { useLibraryStore, type LibraryState } from './store/libraryStore';
 
 /** What the share sheet shows of one app. */
@@ -44,9 +45,9 @@ function lastFiled(line: Note, library: Library): number {
   return at;
 }
 
-/** The collections the share sheet offers, the latest filed into first; never « Non classé » (the app's own line is that). */
+/** The collections the share sheet offers, the latest filed into first; never « Non classé » (the app's own line is that), nor one shared with this person to view. */
 export function sharedCollections(library: Library, count: number = SHARED_COLLECTIONS): Note[] {
-  return linesOf(library.noteOrder, library.notes)
+  return writableLines(linesOf(library.noteOrder, library.notes))
     .filter(line => line.id !== INBOX_ID)
     .map(line => ({ line, at: lastFiled(line, library) }))
     .sort((a, b) => b.at - a.at)
@@ -54,11 +55,11 @@ export function sharedCollections(library: Library, count: number = SHARED_COLLE
     .map(entry => entry.line);
 }
 
-/** The live collection a share's shortcut names, or null (none, since deleted or protected: the share is filed as any). */
+/** The live collection a share's shortcut names, or null (none, since deleted, protected or shared with this person to view only: the share is filed as any). */
 export function collectionOfShortcut(shortcutId: string | undefined, library: Pick<LibraryState, 'notes'> = useLibraryStore.getState()): string | null {
   if (!shortcutId?.startsWith(PREFIX)) return null;
   const line = library.notes[shortcutId.slice(PREFIX.length)];
-  return line && line.kind === 'links' && line.deletedAt === null && line.trashedAt === null && line.id !== INBOX_ID && shownOutsideLock(line) ? line.id : null;
+  return line && line.kind === 'links' && line.deletedAt === null && line.trashedAt === null && line.id !== INBOX_ID && shownOutsideLock(line) && viewedShare(line.id) === null ? line.id : null;
 }
 
 /** A collection as its shortcut: its title, what opening it from the launcher opens, its emblem in its pigment on its wash (by day: the pictures are static). */

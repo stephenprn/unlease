@@ -13,6 +13,7 @@ import { todayView } from '@unlease/tasks/services/today';
 import { dayProgress, dueChip } from '@unlease/tasks/services/words';
 
 import { dayOf } from './store/actions';
+import { viewedLists } from './viewing';
 import type { LibraryState } from './store/libraryStore';
 
 export const WIDGET_LIMITS = { rows: 60 } as const;
@@ -27,6 +28,8 @@ export interface WidgetRow {
   readonly meta: string;
   readonly late: boolean;
   readonly checked: boolean;
+  /** A task of a list someone shares to view: its box is not this person's to tick (a tick on it is not written, `applyWidgetTicks`). Absent otherwise. */
+  readonly readOnly?: true;
 }
 
 export interface TodayPayload {
@@ -68,7 +71,7 @@ function shortDay(now: number): string {
 function row(task: Task, checked: boolean, today: string, now: number): WidgetRow {
   const chip = dueChip(task, today, now);
   const meta = chip?.text ?? (task.repeat && !checked ? lastDoneWords(task, today) : '');
-  return { id: task.id, title: task.title || t('Untitled task'), meta, late: chip?.late === true && !checked, checked };
+  return { id: task.id, title: task.title || t('Untitled task'), meta, late: chip?.late === true && !checked, checked, ...(viewedLists().has(task.listId) ? { readOnly: true as const } : {}) };
 }
 
 export function todayPayload(state: LibraryState, now: number): TodayPayload {

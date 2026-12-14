@@ -86,10 +86,17 @@ function send(id: number, json: string): void {
   publishWidget(id, json);
 }
 
-/** What was ticked on the home screen, written as one change. Returns how many ticks there were. */
+/**
+ * What was ticked on the home screen, written as one change. Returns how many ticks there were.
+ * A tick that was not written (an item of a note someone shares with this person to view) leaves
+ * its box ticked on the widget alone: every widget is handed its picture again, as the notes stand.
+ */
 export async function applyWidgetTicks(): Promise<number> {
   const ticks = await takeWidgetTicks();
-  if (ticks.length > 0) setChecks(ticks);
+  if (ticks.length === 0) return 0;
+  setChecks(ticks);
+  const { checks } = useLibraryStore.getState();
+  if (ticks.some(tick => checks[tick.id] !== undefined && checks[tick.id]!.checked !== tick.checked)) sent.clear();
   return ticks.length;
 }
 

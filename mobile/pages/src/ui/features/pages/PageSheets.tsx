@@ -24,7 +24,9 @@ import { mentionLabel } from '@app/hooks/usePages';
 import { useLibraryStore, type LibraryState } from '@app/store/libraryStore';
 import { createPage, deleteBlocks, duplicateBlocks, insertAfter, insertColumns, insertTable, moveBlocks, movePage, placeBlock, setPageIcon, setShowDone, showTargetAs, targetBlock, trashPage, TURNABLE, turnInto, updateBlock } from '@app/store/pages';
 import { requestTitleFocus } from '@app/store/pagesUi';
-import { showSnack } from '@shared/app/store/uiStore';
+import { shareFor, useShareFor } from '@shared/app/sharing';
+import { selectShares, useSharesStore } from '@shared/app/store/sharesStore';
+import { askLeave, showSnack } from '@shared/app/store/uiStore';
 
 import { AppText, Button, EmptyLine, FormFoot, Icon, ListRow, Organic, Sheet, SHEET_INSET, SheetScroll, Tappable, TextField, useForm } from '@shared/ui/components';
 import { GEOMETRY } from '@unlease/design/palette';
@@ -294,6 +296,9 @@ function BlockActionsSheet({ page, openPage }: { page: string; openPage: (id: st
   const styles = useThemedStyles(makeStyles);
   const block = useLibraryStore(s => (sheet ? s.blocks[sheet.block] : undefined));
   const embedsCollection = useLibraryStore(s => !!block && block.kind === 'embed' && block.target?.type === 'note' && s.notes[block.target.id]?.kind === 'links');
+  // A sub-page that is someone else's, shared with this person and kept here among their own: left, never binned.
+  const share = useShareFor(block?.kind === 'page' ? { type: 'block', id: block.id } : null);
+  const member = share !== null && block !== undefined && share.role !== 'owner' && share.root.id === block.id ? share : null;
   const rows: { readonly label: string; readonly icon: GlyphName; readonly run: () => void; readonly danger?: boolean; readonly opensSheet?: boolean }[] = [];
   if (block) {
     const id = block.id;
@@ -324,7 +329,9 @@ function BlockActionsSheet({ page, openPage }: { page: string; openPage: (id: st
     );
     if (RICH_KINDS.has(block.kind) || block.kind === 'code' || block.kind === 'table') rows.push({ label: t('Share the text'), icon: 'share', run: () => { Share.share({ message: blocksMarkdown([id]) }).catch(() => {}); } });
     rows.push(
-      block.kind === 'page'
+      member
+        ? { label: t('Leave'), icon: 'trash', danger: true, run: () => askLeave([member]) }
+        : block.kind === 'page'
         ? {
             label: t('Move to bin'),
             icon: 'trash',
@@ -479,7 +486,8 @@ const NO_PAGES: Pick<LibraryState, 'blocks' | 'blocksByParent'> = { blocks: {}, 
  * it under its title, sorted by where it sits; the one the blocks (or the page) are in ticked; a field
  * to find one among many. While nothing is typed, the pages changed last come first under
  * « Récentes » (the home's own), then every page under « Toutes les pages » (`movePlaces`). Never a
- * page they would land inside; a page may also go to the top level.
+ * page they would land inside, nor one someone shares with this person to view (nothing is added to
+ * it from here); a page may also go to the top level.
  */
 function MoveHost({ page, openPage }: { page: string; openPage: (id: string) => void }) {
   const blocksSheet = useSheetOf('move');
@@ -499,10 +507,13 @@ function MoveHost({ page, openPage }: { page: string; openPage: (id: string) => 
   // Where they are now: the page the blocks are in, or the page's own parent (null: the top level).
   const current = pageSheet.visible && pageSheet.sheet ? containingPage(shown.blocks, pageSheet.sheet.page) : page;
   const movingKey = moving.join(',');
+  const shares = useSharesStore(selectShares);
   const { recent, all } = useMemo(() => {
     const subjects = movingKey ? movingKey.split(',') : [];
-    return movePlaces(shown.blocks, shown.blocksByParent, { query, exclude: id => subjects.some(subject => isWithin(shown.blocks, id, subject)), current, untitled: t(UNTITLED_PAGE) });
-  }, [shown.blocks, shown.blocksByParent, query, movingKey, current]);
+    // A page shared to view (itself, or under one) takes nothing: never a destination.
+    const viewed = (id: string): boolean => shares.length > 0 && shareFor({ type: 'block', id }, shares)?.role === 'viewer';
+    return movePlaces(shown.blocks, shown.blocksByParent, { query, exclude: id => subjects.some(subject => isWithin(shown.blocks, id, subject)) || viewed(id), current, untitled: t(UNTITLED_PAGE) });
+  }, [shown.blocks, shown.blocksByParent, query, movingKey, current, shares]);
   const headed = recent.length > 0;
   const choice = ({ page: target, path }: MovePlace, key: string) => (
     <PageChoice key={key} title={target.text.trim() || t(UNTITLED_PAGE)} icon={target.icon} path={path} here={target.id === current} onPress={() => pick(target.id)} />

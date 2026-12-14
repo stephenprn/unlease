@@ -3,7 +3,9 @@
  * server kept of the page, by day, each with what it changed; one opened shows read-only, each block
  * marked against the page now (a bar when it changed since, faded when it is no longer there), and
  * « Restaurer cette version » at the foot brings it back as one step of the page's undo, with Undo on
- * its slip (`restoreVersion`). Without a server there is no history.
+ * its slip (`restoreVersion`). Without a server there is no history. A page someone shares with this
+ * person to view has none here: its history is its owner's to read and restore, and the screen,
+ * reached all the same (a link kept, a role changed meanwhile), goes back.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -22,6 +24,7 @@ import { getRecord, useLibraryStore } from '@app/store/libraryStore';
 import { restoreVersion } from '@app/store/pages';
 import { fetchPageVersion, fetchPageVersions } from '@app/sync/transport';
 import { useMinute } from '@shared/app/hooks/useMinute';
+import { useShareFor } from '@shared/app/sharing';
 import { useSettingsStore } from '@shared/app/store/settingsStore';
 import { showSnack } from '@shared/app/store/uiStore';
 
@@ -141,6 +144,13 @@ export function VersionsScreen({ navigation, route }: ScreenProps<'Versions'>) {
   const now = useMinute();
   // Back from a version opened goes to the list; a restore leaves the screen.
   const leaving = useRef(false);
+  // Shared with this person to view (itself, or a page above it): nothing to restore, the screen leaves.
+  const viewing = useShareFor({ type: 'block', id: page })?.role === 'viewer';
+  useEffect(() => {
+    if (!viewing) return;
+    leaving.current = true;
+    if (navigation.canGoBack()) navigation.goBack();
+  }, [viewing, navigation]);
   useEffect(() => {
     if (!opened) return;
     return navigation.addListener('beforeRemove', event => {
@@ -151,7 +161,7 @@ export function VersionsScreen({ navigation, route }: ScreenProps<'Versions'>) {
   }, [navigation, opened]);
 
   useEffect(() => {
-    if (!config) return;
+    if (!config || viewing) return;
     const controller = new AbortController();
     fetchPageVersions(config, page, controller.signal).then(
       list => setListing({ state: 'ready', versions: list.versions }),
@@ -160,7 +170,7 @@ export function VersionsScreen({ navigation, route }: ScreenProps<'Versions'>) {
       },
     );
     return () => controller.abort();
-  }, [config, page, attempt]);
+  }, [config, page, attempt, viewing]);
 
   const retryListing = (): void => {
     setListing({ state: 'loading' });
@@ -188,7 +198,7 @@ export function VersionsScreen({ navigation, route }: ScreenProps<'Versions'>) {
   }, [version, revision]);
 
   const restore = (): void => {
-    if (!version) return;
+    if (!version || viewing) return;
     const { undo } = restoreVersion(version);
     leaving.current = true;
     navigation.goBack();
@@ -267,7 +277,7 @@ export function VersionsScreen({ navigation, route }: ScreenProps<'Versions'>) {
       <Ground />
       <TopBar title={t('Versions of {page}', { page: title })} onBack={() => navigation.goBack()} />
       <EdgeScrollView contentContainerStyle={[styles.content, { paddingBottom: (version ? 0 : insets.bottom) + 24 }]}>{body}</EdgeScrollView>
-      {version ? (
+      {version && !viewing ? (
         <View style={{ paddingBottom: insets.bottom }}>
           <FormFoot>
             <Button kind="text" label={t('Back to the versions')} onPress={() => setOpened(null)} />

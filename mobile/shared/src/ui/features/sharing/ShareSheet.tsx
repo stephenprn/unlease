@@ -19,6 +19,7 @@ import { SHAPES } from '@unlease/design/shapes';
 import { fetchDirectory } from '@shared/app/accounts';
 import { isRootOf, leaveShare, saveShare, stopSharing, useShareFor } from '@shared/app/sharing';
 import { selectAccount, selectServer, useSettingsStore } from '@shared/app/store/settingsStore';
+import { useRootShares } from '@shared/app/store/sharesStore';
 import { showSnack } from '@shared/app/store/uiStore';
 import { flushNow } from '@shared/app/sync/syncManager';
 
@@ -267,6 +268,12 @@ export function SharedFaces({ share, size = 22, max = 4, ring }: { share: ShareI
       ) : null}
     </View>
   );
+}
+
+/** The faces of a shared page, list, note or event on its row in a list or a tree; nothing when it is not shared itself. */
+export function RootFaces({ type, id, size = 18, max = 2, ring }: { type: string; id: string; size?: number; max?: number; ring?: string }) {
+  const share = useRootShares(type).get(id) ?? null;
+  return share ? <SharedFaces share={share} size={size} max={max} ring={ring} /> : null;
 }
 
 /** « Partagé avec Léa, Tom » for its owner, « Partagé par Léa » for the others. */

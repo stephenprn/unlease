@@ -2,7 +2,9 @@
  * The home-screen widgets' side of the app (android/.../widget). Every placed widget is handed the
  * picture of what it shows (`widgetPayloads`), again a moment after the library changes and when the
  * day turns; what was ticked on the home screen is written as one change. Runs wherever JavaScript
- * does: the app, the quick window over the home screen, and the headless task a tick starts.
+ * does: the app, the quick window over the home screen, and the headless task a tick starts. A tick
+ * that is not this person's to make (a task of a list shared to view) is not written, and the widgets
+ * are drawn again as things are: the box the home screen ticked by itself goes back.
  */
 import { flushNow } from '@shared/app/sync/syncManager';
 import { selectLocale, useSettingsStore } from '@shared/app/store/settingsStore';
@@ -12,6 +14,7 @@ import { closeQuick, placedWidgets, publishWidget, setWidgetTarget, shareWithWid
 import { bootstrap } from './bootstrap';
 import { toggleDone } from './store/actions';
 import { useLibraryStore } from './store/libraryStore';
+import { viewedLists } from './viewing';
 import { widgetPayload } from './widgetPayloads';
 import { doneOn } from '@unlease/tasks/services/repeat';
 import { todayOf } from '@unlease/tasks/services/days';
@@ -86,15 +89,26 @@ function send(id: number, json: string): void {
   publishWidget(id, json);
 }
 
-/** What was ticked on the home screen, each written as the app would; how many ticks there were. */
+/**
+ * What was ticked on the home screen, each written as the app would; how many ticks there were. The
+ * widget drew each tick at once, by itself: one that was not written (a task of a list shared to
+ * view, a task gone) leaves it showing what is not true, so every widget is handed its picture again
+ * (`sent` forgotten: the picture is the one it was last sent, and would not go out otherwise).
+ */
 export async function applyWidgetTicks(now: number = Date.now()): Promise<number> {
   const ticks = await takeWidgetTicks();
   const today = todayOf(now);
+  const viewed = viewedLists();
+  let untrue = false;
   for (const tick of ticks) {
     const task = useLibraryStore.getState().tasks[tick.id];
-    if (!task || task.deletedAt !== null) continue;
-    if (doneOn(task, today, todayOf) !== tick.checked) toggleDone(tick.id, now);
+    // Read, never ticked: nothing is written, with no slip to say why where there is no screen.
+    const mine = task && task.deletedAt === null && !viewed.has(task.listId);
+    if (mine && doneOn(task, today, todayOf) !== tick.checked) toggleDone(tick.id, now);
+    const after = useLibraryStore.getState().tasks[tick.id];
+    if (!after || after.deletedAt !== null || doneOn(after, today, todayOf) !== tick.checked) untrue = true;
   }
+  if (untrue) sent.clear();
   return ticks.length;
 }
 

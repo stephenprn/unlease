@@ -4,6 +4,12 @@
  * them, the order and the filter this phone keeps for the collection (`lineView`), and « Tout
  * lire » while Claude could read links kept unread here, else « Tout relire » for those
  * read before the last change to its own facts (« Ce que Claude relève »).
+ *
+ * Shared with people of the server (the web's `LineScreen`): their faces in its head, « Partager avec
+ * des personnes » in its menu. For someone it is shared with to view it reads as it is: a sentence
+ * in the add field's place, its links opened but never stamped, moved or read again, and neither
+ * « Modifier la collection », « Modules » nor Claude's checks in its menu; a member leaves it
+ * (« Quitter la collection ») instead of deleting it.
  */
 import React, { useMemo, useState } from 'react';
 import { Keyboard, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
@@ -40,7 +46,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button, EmptyState, Ground, GroundSlice, Icon, IconButton, Menu, Organic, ScrollEdges, settleIn, TopBar, usePullToSync } from '../components';
 import { CollectionHeader } from '../features/lines/CollectionHeader';
 import { DeleteLineSheet, type LinksFate } from '../features/lines/DeleteLineSheet';
-import { useShareAction } from '@shared/ui/features/sharing/ShareSheet';
+import { SharedFacesButton, useShareAction } from '@shared/ui/features/sharing/ShareSheet';
 import { EditLineSheet } from '../features/lines/EditLineSheet';
 import { FilteredEmpty, LAYOUT_GLYPHS, LineRefineBar, LineViewSheets, ReadAllBanner, type LineViewSheet } from '../features/lines/LineRefine';
 import { ModulesSheet } from '../features/lines/ModulesSheet';
@@ -183,8 +189,14 @@ export function LineScreen({ navigation, route }: ScreenProps<'Line'>) {
   const section = useLockState().section;
   const guarded = isLockedNote(line);
   useSecureWhile(guarded && lockOpen);
-  // Shared with people of the server as a note is (« Non classé » never is): the menu's « Partager avec des personnes », a member's « Quitter ».
-  const sharing = useShareAction(id !== INBOX_ID ? { type: 'note', id } : null, line?.title.trim() || t('Untitled'), t('Each person keeps their own pin, labels, colour and archive.'), { onLeft: () => navigation.goBack() });
+  // Shared with people of the server (« Non classé » never is, nor one in the bin): who sees it, the menu's
+  // « Partager avec des personnes », a member's « Quitter la collection », and whether this person may add to it.
+  const sharing = useShareAction(line && id !== INBOX_ID && line.trashedAt === null ? { type: 'note', id } : null, line ? shownTitle(line) : '', t('Each person keeps it pinned, coloured and filed as they like.'), {
+    onLeft: () => navigation.goBack(),
+    leaveLabel: t('Leave the collection'),
+  });
+  const member = sharing.share !== null && sharing.share.role !== 'owner' ? sharing.share : null;
+  const viewing = member?.role === 'viewer';
 
   if (!line || line.deletedAt !== null) {
     // Gone while open (deleted on another device): a way back, never a blank screen.
@@ -203,6 +215,11 @@ export function LineScreen({ navigation, route }: ScreenProps<'Line'>) {
   // Opened from the bin, it reads as it is and takes nothing until it is restored (the note's way).
   const trashed = line.trashedAt !== null;
   const add = (text: string) => {
+    // Shared to view: nothing is added from here.
+    if (member && viewing) {
+      showSnack(t('{owner} shares this collection with you to view: you can’t add to it.', { owner: member.owner.name }), undefined, { tone: 'warning' });
+      return;
+    }
     const found = extractUrls(text);
     if (found.length === 0) {
       setUrl(text);
@@ -218,10 +235,11 @@ export function LineScreen({ navigation, route }: ScreenProps<'Line'>) {
 
   // What is left to do. With none, it says nothing: the empty panel, or "Déjà faits · n", says it (never « 0 lien » over them).
   const summary = toDo > 0 ? [plural(toDo, 'link'), total ? t('total {amount}', { amount: total }) : null].filter(Boolean).join(' · ') : '';
-  const canReview = !inbox && reading && sortableCount > 0;
+  // Its links are its owner's to check when it is shared to view.
+  const canReview = !inbox && reading && sortableCount > 0 && !viewing;
   // Claude could read some links here now: those kept unread while the filter shows them, or those that failed under their own filter.
   const retrying = view.filter === 'failed';
-  const toRead = !reading || trashed ? 0 : retrying ? failed : view.filter === 'all' || view.filter === 'unread' ? skipped : 0;
+  const toRead = !reading || trashed || viewing ? 0 : retrying ? failed : view.filter === 'all' || view.filter === 'unread' ? skipped : 0;
   const readAll = (): void => {
     const links = linksOf(useLibraryStore.getState(), id).filter(link => (retrying ? link.status === 'failed' : link.status === 'skipped'));
     const sent = readLinks(links.map(link => link.id));
@@ -230,11 +248,13 @@ export function LineScreen({ navigation, route }: ScreenProps<'Line'>) {
   };
   const cost = formatUsd(toRead * CLAUDE_COST_PER_LINK[model]);
 
-  /** Held, a link (a row, a tile, a table's line) moves to another collection. */
-  const moveFrom = (lid: string): void => {
-    Keyboard.dismiss();
-    setMoving(lid);
-  };
+  /** Held, a link (a row, a tile, a table's line) moves to another collection; never out of one shared to view. */
+  const moveFrom = viewing
+    ? undefined
+    : (lid: string): void => {
+        Keyboard.dismiss();
+        setMoving(lid);
+      };
 
   /** The collection goes to the bin; its links where the person said. */
   const remove = (fate: LinksFate) => {
@@ -278,6 +298,8 @@ export function LineScreen({ navigation, route }: ScreenProps<'Line'>) {
               actions={
                 trashed ? null : (
                   <>
+                  {/* Who else has it: their faces open the sheet. */}
+                  <SharedFacesButton share={sharing.share} onPress={sharing.open} ring={theme.color.wall} />
                   {all > 0 ? (
                     <IconButton
                       icon={LAYOUT_GLYPHS[layout]}
@@ -308,6 +330,11 @@ export function LineScreen({ navigation, route }: ScreenProps<'Line'>) {
                 </AppText>
                 <Button kind="tonal" label={t('Restore')} icon="restore" onPress={() => restoreNotes([id])} />
               </Organic>
+            ) : viewing && member ? (
+              // Shared to view: what it is, in the add field's place; nothing is added from here.
+              <AppText variant="meta" color={theme.color.inkMuted} style={styles.viewing}>
+                {t('{owner} shares this collection with you: you can view it.', { owner: member.owner.name })}
+              </AppText>
             ) : (
             <>
             <Organic frost style={[styles.add, problem ? styles.addInvalid : null]}>
@@ -347,7 +374,7 @@ export function LineScreen({ navigation, route }: ScreenProps<'Line'>) {
             </>
             )}
             {/* Read again with the collection's own facts as they are now: once nothing is left unread (never both wells). */}
-            {toRead < 2 && reading && !trashed && readBefore.length > 0 ? (
+            {toRead < 2 && reading && !trashed && !viewing && readBefore.length > 0 ? (
               <ReadAllBanner
                 text={readAgainWords(readBefore.length, formatUsd(readBefore.length * CLAUDE_COST_PER_LINK[model]))}
                 action={readBefore.length === 1 ? t('Read again') : t('Read all again')}
@@ -387,7 +414,9 @@ export function LineScreen({ navigation, route }: ScreenProps<'Line'>) {
                   <AppText variant="body" color={theme.color.inkMuted} style={styles.emptyText}>
                     {inbox
                       ? t('Links Claude can’t file arrive here.')
-                      : t('Share a link from another app, or paste it here.')}
+                      : viewing
+                        ? t('No links')
+                        : t('Share a link from another app, or paste it here.')}
                   </AppText>
                 </Organic>
               </Animated.View>
@@ -435,11 +464,11 @@ export function LineScreen({ navigation, route }: ScreenProps<'Line'>) {
         visible={menu}
         onDismiss={() => setMenu(false)}
         items={[
-          { label: t('Edit the collection'), icon: 'edit', onPress: () => setEditing(true) },
-          { label: t('Modules'), icon: 'puzzle', onPress: () => setModulesOpen(true) },
+          // Its words, modules and links are its owner's when it is shared to view; where this person keeps it stays theirs.
+          ...(viewing ? [] : [{ label: t('Edit the collection'), icon: 'edit' as const, onPress: () => setEditing(true) }, { label: t('Modules'), icon: 'puzzle' as const, onPress: () => setModulesOpen(true) }]),
           ...(sharing.item ? [sharing.item] : []),
-          // What Claude reads on its links: « Non classé » reads each by its kind.
-          ...(inbox || !reading ? [] : [{ label: t('Facts Claude notes'), icon: 'list' as const, onPress: () => navigation.navigate('Template', { collection: id }) }]),
+          // What Claude reads on its links: « Non classé » reads each by its kind; a collection someone else shares, by its owner's choice.
+          ...(inbox || !reading || member ? [] : [{ label: t('Facts Claude notes'), icon: 'list' as const, onPress: () => navigation.navigate('Template', { collection: id }) }]),
           ...(canReview ? [{ label: t('Check links'), icon: 'sparkle' as const, onPress: () => setReviewing(true) }] : []),
           ...(inbox && reading && sortableCount > 0 && otherLines && !sorting ? [{ label: t('Sort Unsorted'), icon: 'sparkle' as const, onPress: sortInboxOnSlip }] : []),
           {
@@ -551,6 +580,8 @@ const makeStyles = (theme: Theme) =>
     empty: { marginHorizontal: 12, marginTop: 16, paddingHorizontal: 28, paddingVertical: 36, borderWidth: 1.5, borderStyle: 'dashed', borderColor: theme.color.outline },
     emptyText: { textAlign: 'center' },
     // The note editor's bin banner, in the add field's place (its margins).
+    // The add field's place and margins, the words on the rows' frames (16 in).
+    viewing: { marginHorizontal: 16, marginTop: 14, marginBottom: 8 },
     trashBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 12, marginTop: 14, marginBottom: 8, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: theme.color.paperHigh, ...corners(SHAPES.panel) },
     trashText: { flex: 1 },
     heading: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 8 },

@@ -1,8 +1,8 @@
 /**
  * Pages' drawer, in the suite's frame (`NavDrawer`): the pages' home, then the tree of pages (a
  * branch opened shows its sub-pages, each device keeping its own open branches; a page's icon stands
- * in the same column as every row's, its branch's chevron at the row's end; held down, its actions,
- * as the web tree's « + » and menu), « Nouvelle page »;
+ * in the same column as every row's, its branch's chevron at the row's end, the faces of who else has
+ * it when it is shared itself; held down, its actions, as the web tree's « + » and menu), « Nouvelle page »;
  * the bin, the settings and the Administration at the foot; the suite's other apps under them
  * (`NavDrawer`).
  */
@@ -16,6 +16,8 @@ import { UNTITLED_PAGE } from '@unlease/pages/models/blocks';
 import { useChildPages } from '@app/hooks/usePages';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { setExpanded, usePagesUiStore } from '@app/store/pagesUi';
+import { useRootShares } from '@shared/app/store/sharesStore';
+import { RootFaces } from '@shared/ui/features/sharing/ShareSheet';
 
 import { AppText, Icon, Tappable } from '@shared/ui/components';
 import { AdminDrawerItem, DrawerDivider, DrawerHeading, DrawerItem, NavDrawer } from '@shared/ui/components/NavDrawer';
@@ -67,6 +69,7 @@ const PageBranch = memo(function PageBranch({ id, depth, current, onPage, onActi
   const page = useLibraryStore(s => s.blocks[id]);
   const children = useChildPages(id);
   const expanded = usePagesUiStore(s => s.expanded.has(id));
+  const shared = useRootShares('block').has(id);
   if (!page) return null;
   const selected = current === `page:${id}`;
   const title = page.text.trim() || t(UNTITLED_PAGE);
@@ -80,8 +83,14 @@ const PageBranch = memo(function PageBranch({ id, depth, current, onPage, onActi
         // In line with every row at the top of the tree, a sub-page further in; a branch's chevron at the end.
         style={[depth > 0 ? { paddingLeft: 16 + depth * TREE_STEP } : null, children.length > 0 ? styles.withFold : null]}
         trailing={
-          page.locked || children.length > 0 ? (
+          shared || page.locked || children.length > 0 ? (
             <>
+              {/* Shared itself: who else has it, their faces edged in the paper the row lies on. */}
+              {shared ? (
+                <View style={page.locked ? styles.faces : children.length > 0 ? styles.lockBeforeFold : styles.lock}>
+                  <RootFaces type="block" id={id} size={16} ring={selected ? theme.color.actionContainer : theme.ground.base} />
+                </View>
+              ) : null}
               {/* Behind the lock: its title shows, a small lock after it in the second ink. */}
               {page.locked ? (
                 <View style={children.length > 0 ? styles.lockBeforeFold : styles.lock} accessibilityLabel={t('Protected by a password')}>
@@ -129,6 +138,8 @@ const makeStyles = () =>
     withFold: { paddingRight: 4 },
     pageEmoji: { fontSize: 18, lineHeight: 24 },
     lock: { marginLeft: 8 },
+    // Before the lock, which keeps the room to the row's end.
+    faces: { marginLeft: 8 },
     lockBeforeFold: { marginLeft: 8, marginRight: -4 },
   });
 

@@ -6,7 +6,8 @@
  * "Garder une copie" has the server make a page in Pages (then "Voir la copie" opens it, in Pages
  * when it is installed, else on the web); "Ajouter à l’agenda" has Claude read its date and opens
  * Agenda's new event with it (Agenda's app, else its web app); "Pour N personnes" is a stepper in the bar itself. The
- * web's `ModuleBar`.
+ * web's `ModuleBar`. `readOnly` (a link of a collection shared to view) leaves out what would write
+ * on the link: « Garder une copie » (a copy already kept still opens), the answer added to its note.
  */
 import React, { useEffect, useState } from 'react';
 import { Keyboard, Linking, StyleSheet, View } from 'react-native';
@@ -44,7 +45,7 @@ const isSheetModule = (module: LinkModule): module is SheetModule => SHEET_MODUL
 
 const open = (url: string) => Linking.openURL(url).catch(() => showSnack(t('Couldn’t open this link'), undefined, { tone: 'error' }));
 
-export function ModuleBar({ id, onOpen }: { id: string; onOpen: (module: SheetModule) => void }) {
+export function ModuleBar({ id, onOpen, readOnly = false }: { id: string; onOpen: (module: SheetModule) => void; readOnly?: boolean }) {
   const link = useLibraryStore(s => s.links[id]);
   const line = useLibraryStore(s => (link ? s.notes[link.noteId] : undefined));
   const can = useModuleAbilities();
@@ -102,9 +103,10 @@ export function ModuleBar({ id, onOpen }: { id: string; onOpen: (module: SheetMo
     }
     if (module === 'agenda') return <Button key={module} kind="tonal" small label={label} icon={icon} busy={dating} onPress={toAgenda} />;
     if (module === 'archive') {
+      // The copy is written on the link (`copy`): never asked for a link this person only views.
       return copy ? (
         <Button key={module} kind="tonal" small label={t('See the copy')} icon="page" onPress={() => void openInApp('pages', pagePlace(copy))} />
-      ) : (
+      ) : readOnly ? null : (
         <Button key={module} kind="tonal" small label={label} icon={icon} busy={copying} onPress={keep} />
       );
     }
@@ -158,7 +160,7 @@ function SeerrButton({ link }: { link: LinkItem }) {
 }
 
 /** The sheets the bar opens, mounted at the screen's root: a sheet covers the box it is mounted in. */
-export function ModuleSheets({ id, opened, onDismiss }: { id: string; opened: SheetModule | null; onDismiss: () => void }) {
+export function ModuleSheets({ id, opened, onDismiss, readOnly = false }: { id: string; opened: SheetModule | null; onDismiss: () => void; readOnly?: boolean }) {
   return (
     <>
       <CouponsSheet id={id} visible={opened === 'coupons'} onDismiss={onDismiss} />
@@ -168,7 +170,7 @@ export function ModuleSheets({ id, opened, onDismiss }: { id: string; opened: Sh
       <RatingsSheet id={id} visible={opened === 'ratings'} onDismiss={onDismiss} />
       <RecapSheet id={id} visible={opened === 'recap'} onDismiss={onDismiss} />
       <CoverageSheet id={id} visible={opened === 'coverage'} onDismiss={onDismiss} />
-      <AskSheet id={id} visible={opened === 'ask'} onDismiss={onDismiss} />
+      <AskSheet id={id} visible={opened === 'ask'} onDismiss={onDismiss} readOnly={readOnly} />
     </>
   );
 }

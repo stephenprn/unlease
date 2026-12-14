@@ -25,6 +25,7 @@ import { appScheme } from '@shared/app/variant';
 
 import { agendaIn, itemsOn, LAYER_COLORS, timedStartOn, type AgendaItem } from './agenda';
 import { nameOf } from './mentionNames';
+import { withShownEvents } from './shownEvents';
 import type { LibraryState } from './store/libraryStore';
 import { useCalendarUiStore } from './store/calendarUi';
 
@@ -276,7 +277,9 @@ function countdownOccurrence(occurrence: Occurrence, year: number, twelve: boole
 }
 
 /** « Compte à rebours » for `target` (`event:<id>`). */
-export function countdownPayload(target: string, state: LibraryState, prefs: CalendarPrefs, now: number): CountdownPayload {
+export function countdownPayload(target: string, library: LibraryState, prefs: CalendarPrefs, now: number): CountdownPayload {
+  // An event of a calendar shared « only when busy » counts down as « Occupé ».
+  const state = withShownEvents(library);
   const id = countdownEventId(target);
   const series = state.events[id];
   const occurrences = countdownOccurrences(state, id, now);
@@ -324,7 +327,8 @@ function choice(state: LibraryState, occurrence: Occurrence, now: number, twelve
  * occurrence, the nearest first, the calendars hidden left out); a query searches every event (the
  * coming ones first, then the past).
  */
-export function countdownChoices(state: LibraryState, prefs: CalendarPrefs, query: string, now: number): CountdownChoice[] {
+export function countdownChoices(library: LibraryState, prefs: CalendarPrefs, query: string, now: number): CountdownChoice[] {
+  const state = withShownEvents(library);
   const first = today(now);
   if (query.trim()) {
     return searchEvents(Object.values(state.events), state.feeds, query, target => nameOf(state, target) ?? '', first)

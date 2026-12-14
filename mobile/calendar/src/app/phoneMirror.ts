@@ -12,11 +12,13 @@ import { deviceZone } from '@unlease/calendar/services/time';
 import { SUITE_NAME } from '@unlease/core/apps';
 import { mirrorChanges, type WrittenRow } from '@unlease/core/services/mirror';
 import { createPhoneMirror } from '@shared/app/phoneMirror';
+import { isListedFeed } from '@unlease/calendar/services/sharedCalendars';
 import { DEV_BUILD } from '@shared/app/variant';
 import { selectAppearance, useSettingsStore } from '@shared/app/store/settingsStore';
 import type { PhoneMirrorNative } from '@shared/platform/phoneMirror';
 
 import { nameOf } from './mentionNames';
+import { eventsShown } from './shownEvents';
 import { useLibraryStore } from './store/libraryStore';
 
 const CHUNK = 200;
@@ -24,10 +26,11 @@ const CHUNK = 200;
 async function run(native: PhoneMirrorNative): Promise<void> {
   const state = useLibraryStore.getState();
   const written = JSON.parse(await native.written()) as { calendars: WrittenRow[]; events: WrittenRow[] };
-  const calendars = mirrorChanges(mirroredCalendars(Object.values(state.feeds), { name: APP_NAME, color: selectAppearance(useSettingsStore.getState()).primary }), written.calendars);
+  // An invitation not answered is not a calendar yet; an event known only as busy is copied as « Occupé ».
+  const calendars = mirrorChanges(mirroredCalendars(Object.values(state.feeds).filter(isListedFeed), { name: APP_NAME, color: selectAppearance(useSettingsStore.getState()).primary }), written.calendars);
   if (calendars.upserts.length > 0 || calendars.deletes.length > 0) await native.apply(JSON.stringify({ calendars, events: { upserts: [], deletes: [] } }));
   const events = mirrorChanges(
-    mirroredEvents(Object.values(state.events), state.calendarLabels, state.feeds, { deviceZone: deviceZone(), nameOf: target => nameOf(useLibraryStore.getState(), target) }),
+    mirroredEvents(Object.values(eventsShown(state)), state.calendarLabels, state.feeds, { deviceZone: deviceZone(), nameOf: target => nameOf(useLibraryStore.getState(), target) }),
     written.events,
   );
   const none = { upserts: [], deletes: [] };

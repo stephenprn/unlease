@@ -7,7 +7,8 @@
  * Slid sideways it is stamped (or put back to do), as a contact's row calls: past its threshold it
  * clicks and turns full strength, and only let go there does it act (a throw short of it springs
  * back); under Reduce Motion the row stays put and what the slide would uncover fades in over it.
- * Pressed, it opens the link's page.
+ * Pressed, it opens the link's page. Read-only (a collection someone shares to view), it only
+ * opens: no slide, no stamp, no reading asked.
  *
  * The row as drawn, handed its link and what stamping and reading again write: Carnet's `LinkRow`
  * connects it to its library, and Pages (which shows collections in its pages) to its own. A leaf:
@@ -61,9 +62,11 @@ export interface LinkRowViewProps {
   /** The finger down on the row and lifted: its list's rules step aside while it is pressed. */
   readonly onPressIn?: () => void;
   readonly onPressOut?: () => void;
+  /** Its collection is shared with this person to view: nothing of the link is changed from its row. */
+  readonly readOnly?: boolean;
 }
 
-function LinkRowViewComponent({ id, link, onOpen, onLongPress, onSetDone, onRetry, onPressIn, onPressOut }: LinkRowViewProps) {
+function LinkRowViewComponent({ id, link, onOpen, onLongPress, onSetDone, onRetry, onPressIn, onPressOut, readOnly = false }: LinkRowViewProps) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const { width: screen } = useWindowDimensions();
@@ -71,8 +74,8 @@ function LinkRowViewComponent({ id, link, onOpen, onLongPress, onSetDone, onRetr
   // The row and what its slide uncovers share one outline for life; its picture's frame has its own.
   const outline = 'row';
   const reading = useSettingsStore(selectCanRead);
-  // « Réessayer », « Lire la page »: once the server said Claude has a key.
-  const claude = useServerFeature('claude');
+  // « Réessayer », « Lire la page »: once the server said Claude has a key, on a link this person may change.
+  const claude = useServerFeature('claude') && !readOnly;
   const source = useBlobSource(link?.imageIds[0]);
   const done = !!link?.done;
   const pending = !!link && link.status === 'pending' && reading;
@@ -108,7 +111,7 @@ function LinkRowViewComponent({ id, link, onOpen, onLongPress, onSetDone, onRetr
   const pan = useMemo(
     () =>
       Gesture.Pan()
-        .enabled(!pending)
+        .enabled(!pending && !readOnly)
         .activeOffsetX([-14, 14])
         .failOffsetY([-12, 12])
         .onStart(() => {
@@ -142,7 +145,7 @@ function LinkRowViewComponent({ id, link, onOpen, onLongPress, onSetDone, onRetr
           };
           x.value = reduced ? withTiming(0, { duration: duration.short, easing: standard }, back) : withSpring(0, { ...spatial, velocity: event.velocityX * (past ? RESIST : 1) }, back);
         }),
-    [pending, done, reduced, threshold, toggle, x, over, armed],
+    [pending, readOnly, done, reduced, threshold, toggle, x, over, armed],
   );
 
   const strip = useAnimatedStyle(() => ({ transform: [{ translateX: reduced ? 0 : x.value }] }));
@@ -214,8 +217,8 @@ function LinkRowViewComponent({ id, link, onOpen, onLongPress, onSetDone, onRetr
             onPressIn={onPressIn}
             onPressOut={onPressOut}
             accessibilityLabel={[text.title, text.source, pending ? null : price, pending || !priceChange ? null : priceChangeText(link, Date.now())?.text, state, note ? t('Your note: {note}', { note }) : null].filter(Boolean).join(', ')}
-            accessibilityActions={pending ? undefined : [{ name: 'stamp', label: done ? t('Put back to do') : t('Mark as {stamp}', { stamp: stampWord(link.kind).toLowerCase() }) }]}
-            onAccessibilityAction={toggle}
+            accessibilityActions={pending || readOnly ? undefined : [{ name: 'stamp', label: done ? t('Put back to do') : t('Mark as {stamp}', { stamp: stampWord(link.kind).toLowerCase() }) }]}
+            onAccessibilityAction={readOnly ? undefined : toggle}
             outline={outline}
             style={styles.row}
           >

@@ -185,3 +185,40 @@ describe('Contacts, across the suite', () => {
     expect(Linking.openURL).toHaveBeenCalledWith('unlease-pages://page/page1');
   });
 });
+
+describe('Contacts, the person’s own Immich', () => {
+  const SERVER = 'https://suite.test';
+  const member = { id: 'u1', username: 'camille', name: 'Camille', color: 'green', role: 'member' as const, mustChangePassword: false, serverKey: false, founding: false };
+
+  beforeEach(() => {
+    global.fetch = jest.fn(fakeFetch) as unknown as typeof fetch;
+    jest.spyOn(Linking, 'getInitialURL').mockResolvedValue(null);
+  });
+
+  afterEach(async () => {
+    await act(async () => setServer(null));
+  });
+
+  afterAll(unmountAll);
+
+  it('is a row of Réglages, « Sur tous vos appareils », opening its own screen: a member has no Administration', async () => {
+    const tree = await boot({ onboarded: true });
+    await act(async () => setServer({ url: SERVER, token: 'session', account: member }));
+    await go('Settings');
+    expect(textOf(tree)).toContain('Sur tous vos appareils');
+    // Its state in one line, once the server's settings are read.
+    expect(pressables(tree, 'Photos sur Immich')[0]!.props.accessibilityValue).toEqual({ text: 'Immich non relié' });
+    expect(pressables(tree, 'Administration')).toHaveLength(0);
+    await act(async () => {
+      pressables(tree, 'Photos sur Immich')[0]!.props.onPress();
+    });
+    await settle();
+    expect(navigationRef.getCurrentRoute()).toMatchObject({ name: 'OwnSetting', params: { section: 'immich' } });
+    // The Administration's section, whole: its state, its address and its key, « Tester et enregistrer ».
+    expect(textOf(tree)).toContain('Adresse d’Immich');
+    expect(textOf(tree)).toContain('Tester et enregistrer');
+    // An old address of the Administration's lands there too.
+    await go('Admin', { section: 'immich' });
+    expect(navigationRef.getCurrentRoute()).toMatchObject({ name: 'OwnSetting', params: { section: 'immich' } });
+  });
+});

@@ -1,7 +1,7 @@
 /**
  * Every phone app's root: the providers, the navigator the app hands in, the overlays above every
- * screen (the snackbar, the sheet that sends the look to the other apps, the app's own, and the
- * app-off screen when the server does not run it).
+ * screen (the snackbar, the sheet that sends the look to the other apps, « Quitter ? » for what
+ * someone else shares, the app's own, and the app-off screen when the server does not run it).
  * Bootstrap runs once, synchronously, before the theme provider mounts: the stored theme applies from
  * the first frame and no store changes mid-render.
  */
@@ -14,13 +14,14 @@ import { NavigationContainer, type InitialState, type LinkingOptions, type Navig
 import type { AppId } from '@unlease/core/apps';
 import { t } from '@unlease/core/i18n';
 import { useOwnerSettled } from '@shared/app/ownerGate';
-import { onRefusedWrite } from '@shared/app/store/library';
+import { onLeaveAsked, onRefusedWrite } from '@shared/app/store/library';
 import { selectLocale, selectMustChoose, selectOnboarded, selectSignedOut, useSettingsStore } from '@shared/app/store/settingsStore';
-import { showSnack } from '@shared/app/store/uiStore';
+import { askLeave, showRefusal } from '@shared/app/store/uiStore';
 import { useBackgroundSyncWarning } from '@shared/app/hooks/useBackgroundHealth';
 
 import { AppText, Snackbar } from './components';
 import { LookShareSheet } from './features/appearance/LookShare';
+import { LeaveDialog } from './features/sharing/LeaveDialog';
 import { AppOffScreen, useAppOff } from './screens/AppOffScreen';
 import { SignInScreen } from './screens/SignInScreen';
 import type { Theme } from './theme/theme';
@@ -87,14 +88,17 @@ function Gate<P extends object>({ boot, app, linking, navigationRef, children, o
   const signIn = onboarded && (signedOut || mustChoose);
   // Between two people, the library is not the new person's yet: nothing of it shows.
   const settled = useOwnerSettled();
-  // A write kept off what someone shares (to view only, or by a purge): said once, never silently dropped.
+  // A write kept off what someone shares (to view only, or by a purge): said once, never silently
+  // dropped, on a slip the action's own « done » never replaces (`showRefusal`).
   useEffect(
     () =>
       onRefusedWrite((share, purged) => {
-        showSnack(purged ? t('What {owner} shares with you was left as it is.', { owner: share.owner.name }) : t('{owner} shares this with you to view: it was not changed.', { owner: share.owner.name }), undefined, { tone: 'warning' });
+        showRefusal(purged ? t('What {owner} shares with you was left as it is.', { owner: share.owner.name }) : t('{owner} shares this with you to view: it was not changed.', { owner: share.owner.name }));
       }),
     [],
   );
+  // Something of someone else's put away here: asked first, never written (`LeaveDialog`).
+  useEffect(() => onLeaveAsked(askLeave), []);
   if (!boot.ok) {
     return (
       <View style={styles.centre}>
@@ -123,6 +127,8 @@ function Gate<P extends object>({ boot, app, linking, navigationRef, children, o
         {children}
         {overlays}
         <LookShareSheet />
+        {/* « Quitter ? »: over every screen and sheet of the app. */}
+        <LeaveDialog />
       </View>
       {/* The last person's library is still in memory: the wall alone, over the screens, until it is the new person's. */}
       {settled ? null : <View style={[StyleSheet.absoluteFill, styles.blank]} accessibilityState={{ busy: true }} />}

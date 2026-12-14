@@ -29,6 +29,7 @@ import { todayView } from '@unlease/tasks/services/today';
 import { dayProgress } from '@unlease/tasks/services/words';
 import { addList, clearDone, dayOf, giveTaskDay, quickAdd, removeList, renameTaskList, sortTaskList } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
+import { useViewedLists } from '@app/viewing';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { selectDrawerOpen, setDrawerOpen, useUiStore } from '@shared/app/store/uiStore';
 import { AppText, Button, Dialog, EdgeScrollView, EmptyLine, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Icon, IconButton, ListRow, Menu, NewItemField, Organic, SearchHeader, Sheet, SheetScroll, SyncLine, Tappable, usePullToSync } from '@shared/ui/components';
@@ -126,7 +127,10 @@ function TodayView({ now, onOpen, onPlan, onReview, onGiveDay }: { now: number; 
   const add = (): void => {
     if (quickAdd(typed, DEFAULT_LIST_ID, true)) setTyped('');
   };
-  const leftoverDays = [...new Set(view.leftovers.map(task => task.planned!))].sort();
+  // What is left over in a list someone shares to view is its owner's to decide: not counted here.
+  const viewed = useViewedLists();
+  const leftovers = view.leftovers.filter(task => !viewed.has(task.listId));
+  const leftoverDays = [...new Set(leftovers.map(task => task.planned!))].sort();
   const evening = new Date(now).getHours() >= 16;
   return (
     <View style={styles.place}>
@@ -161,11 +165,11 @@ function TodayView({ now, onOpen, onPlan, onReview, onGiveDay }: { now: number; 
           <Button icon="sun" label={t('Plan')} onPress={onPlan} />
         </Organic>
       ) : null}
-      {view.leftovers.length > 0 ? (
+      {leftovers.length > 0 ? (
         <View style={styles.leftover}>
           <Icon name="refresh" size={18} color={theme.color.inkMuted} />
           <AppText variant="meta" color={theme.color.inkMuted} style={styles.grow}>
-            {plural(view.leftovers.length, 'task left from before', 'tasks left from before')}
+            {plural(leftovers.length, 'task left from before', 'tasks left from before')}
           </AppText>
           <Button kind="text" small label={t('Decide')} onPress={() => onReview(leftoverDays[leftoverDays.length - 1])} />
         </View>

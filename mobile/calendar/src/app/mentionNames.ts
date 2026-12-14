@@ -11,6 +11,7 @@ import { isLockedNote } from '@unlease/notes/services/lock';
 import { resolveContact } from '@unlease/contacts/services/duplicates';
 import { contactName } from '@unlease/contacts/services/names';
 
+import { eventsShown } from './shownEvents';
 import type { LibraryState } from './store/libraryStore';
 
 export function nameOf(state: LibraryState, target: Ref): string | null {
@@ -34,7 +35,8 @@ export function nameOf(state: LibraryState, target: Ref): string | null {
       return page && page.deletedAt === null ? page.text.trim() || '…' : null;
     }
     case 'event': {
-      const event = state.events[target.id];
+      // As the views name it: one known only as busy is « Occupé ».
+      const event = eventsShown(state)[target.id];
       return event && event.deletedAt === null ? event.title.trim() || '…' : null;
     }
     default:

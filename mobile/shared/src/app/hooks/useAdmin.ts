@@ -29,8 +29,13 @@ export interface AdminState {
   readonly setStatus: (status: AdminStatus | null) => void;
 }
 
-/** `active`: the screen is shown; nothing is asked while it is not. */
-export function useAdmin(server: ServerConfig | null, active: boolean): AdminState {
+/**
+ * `active`: the screen is shown; nothing is asked while it is not. `status: false`: the settings
+ * alone, for a page anyone signed in opens (one of the person's own settings, in Réglages): the
+ * live status is the admins', and a member asking for it would only be refused.
+ */
+export function useAdmin(server: ServerConfig | null, active: boolean, options: { readonly status?: boolean } = {}): AdminState {
+  const withStatus = options.status !== false;
   const [settings, setSettingsState] = useState<ServerSettings | null>(null);
   const [status, setStatusState] = useState<AdminStatus | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -52,9 +57,9 @@ export function useAdmin(server: ServerConfig | null, active: boolean): AdminSta
     });
   }, [server, setSettings]);
   const loadStatus = useCallback(() => {
-    if (!server) return;
+    if (!server || !withStatus) return;
     fetchAdminStatus(server).then(setStatus);
-  }, [server, setStatus]);
+  }, [server, setStatus, withStatus]);
   const reload = useCallback(() => {
     loadSettings();
     loadStatus();
