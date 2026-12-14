@@ -5,7 +5,7 @@
  * Bootstrap runs once, synchronously, before the theme provider mounts: the stored theme applies from
  * the first frame and no store changes mid-render.
  */
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -13,7 +13,10 @@ import { NavigationContainer, type InitialState, type LinkingOptions, type Navig
 
 import type { AppId } from '@unlease/core/apps';
 import { t } from '@unlease/core/i18n';
+import { useOwnerSettled } from '@shared/app/ownerGate';
+import { onRefusedWrite } from '@shared/app/store/library';
 import { selectLocale, selectMustChoose, selectOnboarded, selectSignedOut, useSettingsStore } from '@shared/app/store/settingsStore';
+import { showSnack } from '@shared/app/store/uiStore';
 import { useBackgroundSyncWarning } from '@shared/app/hooks/useBackgroundHealth';
 
 import { AppText, Snackbar } from './components';
@@ -82,6 +85,16 @@ function Gate<P extends object>({ boot, app, linking, navigationRef, children, o
   const signedOut = useSettingsStore(selectSignedOut);
   const mustChoose = useSettingsStore(selectMustChoose);
   const signIn = onboarded && (signedOut || mustChoose);
+  // Between two people, the library is not the new person's yet: nothing of it shows.
+  const settled = useOwnerSettled();
+  // A write kept off what someone shares (to view only, or by a purge): said once, never silently dropped.
+  useEffect(
+    () =>
+      onRefusedWrite((share, purged) => {
+        showSnack(purged ? t('What {owner} shares with you was left as it is.', { owner: share.owner.name }) : t('{owner} shares this with you to view: it was not changed.', { owner: share.owner.name }), undefined, { tone: 'warning' });
+      }),
+    [],
+  );
   if (!boot.ok) {
     return (
       <View style={styles.centre}>
@@ -106,12 +119,14 @@ function Gate<P extends object>({ boot, app, linking, navigationRef, children, o
       fallback={<View style={styles.blank} />}
     >
       {/* Off, or signed out, the app's screens stay mounted under its notice, out of TalkBack's reach. */}
-      <View style={styles.fill} importantForAccessibility={off || signIn ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={off || signIn}>
+      <View style={styles.fill} importantForAccessibility={off || signIn || !settled ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={off || signIn || !settled}>
         {children}
         {overlays}
         <LookShareSheet />
       </View>
-      {off && !signIn ? <AppOffScreen app={app} onSettings={onSettings} /> : null}
+      {/* The last person's library is still in memory: the wall alone, over the screens, until it is the new person's. */}
+      {settled ? null : <View style={[StyleSheet.absoluteFill, styles.blank]} accessibilityState={{ busy: true }} />}
+      {off && !signIn && settled ? <AppOffScreen app={app} onSettings={onSettings} /> : null}
       {signIn ? (
         <SignInScreen
           app={app}
@@ -120,7 +135,7 @@ function Gate<P extends object>({ boot, app, linking, navigationRef, children, o
         />
       ) : null}
       <Snackbar />
-      <BackgroundSyncWarning enabled={!off && !signIn && onboarded} />
+      <BackgroundSyncWarning enabled={!off && !signIn && onboarded && settled} />
     </NavigationContainer>
   );
 }

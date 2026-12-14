@@ -18,8 +18,10 @@ import type { AdminStatus, RestoreReport } from '@unlease/core/sync/admin';
 import type { ServerSettings } from '@unlease/core/sync/settings';
 import type { AccountView } from '@unlease/core/sync/accounts';
 import { closeDatabase, openDatabase } from '@shared/data/db/database';
+import { loadAllRecords } from '@shared/data/repositories/recordRepository';
 import { readPreferences, writePreference } from '@shared/data/repositories/stateRepository';
 import { resetBootstrap } from '@app/bootstrap';
+import { createNote } from '@app/store/actions';
 import { resetLibrary, useLibraryStore } from '@app/store/libraryStore';
 import { useSettingsStore } from '@shared/app/store/settingsStore';
 import { AppProviders } from '@app/providers/AppProviders';
@@ -54,8 +56,8 @@ interface Server {
   accounts?: { claim: boolean; people: AccountView[] };
 }
 
-const LEA: AccountView = { id: 'u-lea', name: 'Léa Martin', username: 'lea', color: 'peach', role: 'admin', mustChangePassword: false, serverKey: false };
-const TOM: AccountView = { id: 'u-tom', name: 'Tom Durand', username: 'tom', color: 'sky', role: 'member', mustChangePassword: false, serverKey: false };
+const LEA: AccountView = { id: 'u-lea', name: 'Léa Martin', username: 'lea', color: 'peach', role: 'admin', mustChangePassword: false, serverKey: false, founding: true };
+const TOM: AccountView = { id: 'u-tom', name: 'Tom Durand', username: 'tom', color: 'sky', role: 'member', mustChangePassword: false, serverKey: false, founding: false };
 let tokens = 0;
 
 let server: Server;
@@ -103,7 +105,7 @@ function fakeFetch(input: string, init?: { method?: string; body?: unknown }) {
   }
   if (accounts && url.pathname === '/api/auth/claim') {
     if (body?.serverKey !== 'cle-du-serveur') return Promise.resolve(answer({ error: 'This is not the server key' }, 401));
-    const founder: AccountView = { id: 'u-founder', name: String(body.name), username: String(body.username), color: 'leaf', role: 'admin', mustChangePassword: false, serverKey: false };
+    const founder: AccountView = { id: 'u-founder', name: String(body.name), username: String(body.username), color: 'leaf', role: 'admin', mustChangePassword: false, serverKey: false, founding: true };
     accounts.claim = false;
     accounts.people.push(founder);
     return Promise.resolve(answer({ token: `session-${founder.username}-founder-0123456789`, account: founder }));
@@ -681,6 +683,61 @@ describe('signing in on a server with accounts', () => {
     await type(fields(tree).at(-1)!, 'mot de passe');
     await press(tree, 'Se connecter');
     expect(useSettingsStore.getState().server).toMatchObject({ token: 'session-tom-1-0123456789', account: { id: 'u-tom' } });
+    expect(textOf(tree)).not.toContain('Votre session a pris fin');
+  });
+
+  it('takes nothing of a sibling app when no session of its own can be opened: never its token', async () => {
+    server.settings = { ...UNSET, setup: { done: true } };
+    server.accounts = people();
+    suite.siblings = [{ packageName: 'com.stephenprn.pages', server: 'https://carnet.test', token: 'session-de-pages-0123456789', appearance: JSON.stringify(DEFAULT_APPEARANCE), grain: '', locale: '' }];
+    // The network drops as the session is asked for.
+    (global.fetch as jest.Mock).mockImplementation((input: string, init?: { method?: string; body?: unknown }) => (new URL(input).pathname === '/api/auth/sibling' ? Promise.reject(new TypeError('Network request failed')) : fakeFetch(input, init)));
+    const tree = await boot(false);
+    await press(tree, 'Utiliser la configuration de Pages');
+    await settle();
+    expect(useSettingsStore.getState().server).toBeNull();
+    expect(useSettingsStore.getState().onboarded).toBe(false);
+    expect(calls.some(call => call.path === '/api/sync')).toBe(false);
+    // Said under the address, which is the sibling's: « Continuer » asks who they are.
+    expect(textOf(tree)).toContain('Serveur injoignable');
+    expect(fields(tree)[0]!.props.value).toBe('https://carnet.test');
+  });
+
+  it('leaves a server from the sign-in screen only once asked, and empties what this phone held of it first', async () => {
+    server.settings = { ...UNSET, setup: { done: true } };
+    server.accounts = people();
+    const previous = mounted;
+    if (previous) await act(async () => previous.unmount());
+    closeDatabase();
+    resetLibrary();
+    resetBootstrap();
+    openDatabase({ name: 'setup.sqlite' });
+    writePreference('server', { url: 'https://carnet.test', token: '', account: TOM });
+    writePreference('onboarded', true);
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(<AppProviders />);
+    });
+    await settle();
+    mounted = tree;
+    // What Tom had not sent when his session ended.
+    let id = '';
+    await act(async () => {
+      id = createNote({ kind: 'text', title: 'À Tom, pas envoyée' });
+    });
+    await press(tree, 'Un autre serveur');
+    // Asked first: nothing has gone yet.
+    expect(textOf(tree)).toContain('Quitter ce serveur ?');
+    expect(textOf(tree)).toContain('Ce que ce téléphone garde de ce serveur disparaît, modifications non envoyées comprises. Rien ne change sur le serveur.');
+    expect(useSettingsStore.getState().server).not.toBeNull();
+    expect(useLibraryStore.getState().notes[id]).toBeDefined();
+    await press(tree, 'Quitter');
+    // Emptied, read again (« Non classé » alone), then the first run.
+    expect(useSettingsStore.getState().server).toBeNull();
+    expect(useSettingsStore.getState().onboarded).toBe(false);
+    expect(Object.keys(useLibraryStore.getState().notes)).toEqual(['inbox']);
+    expect(loadAllRecords().map(stored => stored.record.id)).toEqual(['inbox']);
+    expect(textOf(tree)).toContain('Continuer');
     expect(textOf(tree)).not.toContain('Votre session a pris fin');
   });
 });

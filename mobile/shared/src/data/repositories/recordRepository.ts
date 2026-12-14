@@ -1,7 +1,8 @@
 /**
  * Every synced record, as stored on the phone. `saveLocal` marks a row pending;
  * `saveMerged` leaves the mark as it was, so an unacknowledged local change stays pending.
- * A row also keeps the base of its unacknowledged typed text (`core/sync/bases`).
+ * A row also keeps the base of its unacknowledged typed text (`core/sync/bases`), and, while it
+ * waits, when it began to (`pended`): the order it is sent in.
  */
 import { sameClocks } from '@unlease/core/sync/engine';
 import type { Clocks, Fields, SyncRecord } from '@unlease/core/sync/record';
@@ -60,11 +61,15 @@ export function loadAllRecords(): StoredRecord[] {
 
 export function saveLocal(records: readonly SyncRecord[], basesOf: BasesOf = () => null): void {
   transaction(() => {
+    // After everything that waits already; a row still waiting keeps its place.
+    let pended = Number(selectOne<{ n: number | null }>('SELECT MAX(pended) AS n FROM records WHERE pending = 1')?.n ?? 0);
     for (const record of records) {
+      pended += 1;
       run(
-        `INSERT INTO records (type, id, fields, clocks, pending, bases) VALUES (?, ?, ?, ?, 1, ?)
-         ON CONFLICT (type, id) DO UPDATE SET fields = excluded.fields, clocks = excluded.clocks, pending = 1, bases = excluded.bases`,
-        [record.type, record.id, JSON.stringify(record.fields), JSON.stringify(record.clocks), encodeBases(basesOf(record))],
+        `INSERT INTO records (type, id, fields, clocks, pending, bases, pended) VALUES (?, ?, ?, ?, 1, ?, ?)
+         ON CONFLICT (type, id) DO UPDATE SET fields = excluded.fields, clocks = excluded.clocks, bases = excluded.bases,
+           pended = CASE WHEN records.pending = 1 THEN records.pended ELSE excluded.pended END, pending = 1`,
+        [record.type, record.id, JSON.stringify(record.fields), JSON.stringify(record.clocks), encodeBases(basesOf(record)), pended],
       );
     }
   });
@@ -99,9 +104,14 @@ export function saveBases(entries: readonly { type: string; id: string; base: Sy
   });
 }
 
+/**
+ * What waits to be sent, in the order it was written (the web's): a batch goes as the app wrote it,
+ * what holds something before what it holds, and the same rows come out first each time. Rows that
+ * waited before the order was kept, or were all marked at once (`markAllPending`), go first, by type and id.
+ */
 export function pendingRecords(limit: number): SyncRecord[] {
   return selectAll<RecordRow>(
-    'SELECT type, id, fields, clocks, pending, bases FROM records WHERE pending = 1 LIMIT ?',
+    'SELECT type, id, fields, clocks, pending, bases FROM records WHERE pending = 1 ORDER BY pended, type, id LIMIT ?',
     [limit],
   ).map(decode);
 }
@@ -121,7 +131,7 @@ export function acknowledge(sent: readonly SyncRecord[], basesOf: BasesOf = () =
       );
       if (!row) continue;
       if (sameClocks(decode(row), copy)) {
-        run('UPDATE records SET pending = 0, bases = NULL WHERE type = ? AND id = ?', [copy.type, copy.id]);
+        run('UPDATE records SET pending = 0, bases = NULL, pended = NULL WHERE type = ? AND id = ?', [copy.type, copy.id]);
         continue;
       }
       const base = basesOf(copy);

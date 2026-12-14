@@ -388,7 +388,7 @@ export function forgetSession(keepPerson: boolean): void {
   if (server) save('server', { url: server.url, token: '', ...(keepPerson && server.account ? { account: server.account } : {}) });
 }
 
-/** Back to the first run, without a server (signed out, another server wanted): what this phone holds stays until someone else signs in. */
+/** Back to the first run, without a server. The settings alone: « Un autre serveur » empties what this phone holds of the last one first (`leaveServer`, `app/owner`). */
 export function restartSetup(): void {
   setServer(null);
   save('onboarded', false);

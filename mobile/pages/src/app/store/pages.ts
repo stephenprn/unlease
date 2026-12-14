@@ -23,6 +23,7 @@ import { restorePlan, type RestorePlan } from '@unlease/pages/services/versions'
 import type { PageVersion } from '@unlease/pages/sync/versions';
 
 import { saveTypedText, writeWithUndo, type Undo } from './actions';
+import { purging } from '@shared/app/store/library';
 import { getRecord, useLibraryStore, writeLocal, type LocalChange } from './libraryStore';
 import { commit, recordTyping, type Caret } from './pageHistory';
 
@@ -235,7 +236,8 @@ export function restorePage(id: string, now: number = Date.now()): Undo {
 export function deletePageForever(ids: readonly string[], now: number = Date.now()): void {
   const batch = new Batch(now);
   for (const id of ids) batch.remove(id, true);
-  writeLocal(batch.changes(), now);
+  // Never what someone else shared (`purging`): theirs stays, deleted for good only by them.
+  purging(() => writeLocal(batch.changes(), now));
 }
 
 /** The pages in the bin: those put there themselves (what they hold went with them). */

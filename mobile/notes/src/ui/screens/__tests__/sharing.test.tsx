@@ -1,7 +1,8 @@
 /**
  * Sharing a note from the phone (the web's `ShareDialog`): its owner picks people of the server in
  * « Partager avec des personnes », the server is asked, and the note's bar shows their faces; a note
- * someone shares with this person to view reads as it is, with « Quitter » in place of « Supprimer ».
+ * someone shares with this person to view reads as it is, with « Quitter » in place of « Supprimer »,
+ * and a write that reaches it all the same is kept off it and said on a slip.
  */
 import React from 'react';
 import { TextInput } from 'react-native';
@@ -13,8 +14,8 @@ import { closeDatabase, openDatabase } from '@shared/data/db/database';
 import { writePreference } from '@shared/data/repositories/stateRepository';
 import { setShares, useSharesStore } from '@shared/app/store/sharesStore';
 import { resetBootstrap } from '@app/bootstrap';
-import { createNote } from '@app/store/actions';
-import { resetLibrary } from '@app/store/libraryStore';
+import { createNote, updateNote } from '@app/store/actions';
+import { resetLibrary, useLibraryStore } from '@app/store/libraryStore';
 import { AppProviders } from '@app/providers/AppProviders';
 import { navigationRef } from '@ui/navigation/navigationRef';
 
@@ -22,7 +23,7 @@ jest.useFakeTimers();
 
 Object.assign((TextInput as unknown as { prototype: object }).prototype, { setSelection: jest.fn(), focus: jest.fn() });
 
-const ME: AccountView = { id: 'u-sam', name: 'Sam', username: 'sam', color: 'sky', role: 'admin', mustChangePassword: false, serverKey: false };
+const ME: AccountView = { id: 'u-sam', name: 'Sam', username: 'sam', color: 'sky', role: 'admin', mustChangePassword: false, serverKey: false, founding: false };
 const LEA = { id: 'u-lea', name: 'Léa', color: 'peach' };
 const TOM = { id: 'u-tom', name: 'Tom', color: 'leaf' };
 
@@ -35,13 +36,13 @@ let calls: Call[] = [];
 
 const answer = (body: unknown, code = 200) => ({ ok: code < 400, status: code, headers: { get: () => null }, json: async () => body, clone: () => answer(body, code) });
 
-/** The server's routes as sharing uses them; a sync waits forever (nothing comes). */
+/** The server's routes as sharing uses them; a sync takes what is pushed at once, and a long-poll waits forever (nothing comes). */
 function fakeFetch(input: string, init?: { method?: string; body?: unknown }) {
   const url = new URL(input);
   const method = init?.method ?? 'GET';
   const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : null;
   calls.push({ method, path: `${url.pathname}${url.search}`, body });
-  if (url.pathname === '/api/sync') return new Promise(() => {});
+  if (url.pathname === '/api/sync') return (body as { wait?: number }).wait ? new Promise(() => {}) : Promise.resolve(answer({ records: [], cursor: 0, more: false, serverTime: Date.now() }));
   if (url.pathname === '/api/auth/me') return Promise.resolve(answer(ME));
   if (url.pathname === '/api/users' && url.search === '?directory') return Promise.resolve(answer([{ id: ME.id, name: ME.name, color: ME.color }, LEA, TOM]));
   if (url.pathname === '/api/shares' && method === 'POST') {
@@ -108,6 +109,10 @@ it('shares a note with people of the server, and shows their faces in its bar', 
   expect(texts(tree)).toEqual(expect.arrayContaining(['Partagé avec', 'Peut modifier', 'Peut voir', 'Ajouter une personne']));
   await press(pressable(tree, 'Partager').at(-1));
   expect(calls.find(call => call.method === 'POST' && call.path === '/api/shares')?.body).toEqual({ rootType: 'note', rootId: id, members: [{ userId: LEA.id, role: 'editor' }] });
+  // The note itself reached the server before it was shared: the server shares what it holds.
+  const pushed = calls.findIndex(call => call.path === '/api/sync' && (call.body as { records: { id: string }[] }).records.some(record => record.id === id));
+  expect(pushed).toBeGreaterThanOrEqual(0);
+  expect(pushed).toBeLessThan(calls.findIndex(call => call.method === 'POST' && call.path === '/api/shares'));
   expect(useSharesStore.getState().shares.map(share => share.root)).toEqual([{ type: 'note', id }]);
   // Her face in the note's bar, which opens the sheet again.
   expect(pressable(tree, 'Partagé avec…').length).toBeGreaterThan(0);
@@ -124,6 +129,13 @@ it('reads a note shared to view, and leaves it instead of deleting it', async ()
   expect(texts(tree)).toContain('Léa vous partage cette note : vous pouvez la voir.');
   const title = tree.root.findAll(node => node.type === TextInput && node.props.accessibilityLabel === 'Titre')[0];
   expect(title?.props.editable).toBe(false);
+  // A write that gets to the library's door all the same changes nothing, and the shell says so.
+  await act(async () => {
+    updateNote(id, { title: 'Les miennes' });
+    jest.advanceTimersByTime(400);
+  });
+  expect(useLibraryStore.getState().notes[id]?.title).toBe('Courses');
+  expect(texts(tree)).toContain('Léa vous le partage en lecture seule : rien n’a été modifié.');
   await press(pressable(tree, 'Plus d’actions')[0]);
   expect(menuItem(tree, 'Supprimer')).toBeUndefined();
   await press(menuItem(tree, 'Quitter'));

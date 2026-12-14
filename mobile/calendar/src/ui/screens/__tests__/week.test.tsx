@@ -109,7 +109,7 @@ describe('the days worked, days off and alarms in Agenda', () => {
     });
     await settle();
     expect(textOf(tree)).toContain('Jours travaillés seulement');
-    expect(textOf(tree)).toContain('Du mardi au samedi, comme choisi dans l’Administration (« Votre semaine »).');
+    expect(textOf(tree)).toContain('Du mardi au samedi, comme choisi dans « Votre semaine ».');
   });
 
   it('offers a day off for an all-day event only, saves it and says it on the event', async () => {

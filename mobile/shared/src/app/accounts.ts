@@ -34,7 +34,7 @@ import { deviceModel } from '@shared/platform/device';
 
 import { ownApp } from './store/library';
 import { forgetSession, setAccount, setServer, useSettingsStore, type ServerConfig } from './store/settingsStore';
-import { check, request, SyncError } from './sync/transport';
+import { check, reachServer, request, SyncError } from './sync/transport';
 
 /** How this app names itself in « Vos appareils »: the phone's model, and the app (the server names it). */
 export function deviceInfo(): DeviceInfo {
@@ -82,6 +82,14 @@ async function json<T>(response: Response, parse: (value: unknown) => T | null):
   return parsed;
 }
 
+/**
+ * The server key this app held before signing in (a phone from before accounts), and the server it
+ * is of: offered to make that server's first account, never stored, never shown to another server.
+ */
+let heldKey: { readonly url: string; readonly key: string } | null = null;
+export const rememberServerKey = (url: string, key: string): void => void (heldKey = { url, key });
+export const heldServerKey = (url: string): string => (heldKey?.url === url ? heldKey.key : '');
+
 // ---- before signing in ----
 
 /** The faces of the sign-in screen, and whether the server's first account is still to be made. */
@@ -109,16 +117,21 @@ function keepSession(url: string, signed: SignedIn): void {
 
 /**
  * A session of this app's own, from a sibling app's connection on this phone (`POST /api/auth/sibling`
- * with its token): the same person, signed in without typing anything. Null when the server cannot
- * (one from before accounts): the sibling's connection is then taken as it is, as before.
+ * with its token): the same person, signed in without typing anything.
+ *
+ * The sibling's token itself is taken (the answer's `account` absent) only from a server that says
+ * it has no accounts (one from before them: every app holds its one token, as before). On a server
+ * with accounts, this app has a session of its own or none: whatever goes wrong (the network, a
+ * refusal, an answer that cannot be read) is thrown, for the person to sign in themselves. Two apps
+ * never share one session's token: signing one out would end the other's, and this app would sync
+ * under a token before the server said whose records it opens.
  */
-export async function siblingSession(sibling: Pick<ServerConfig, 'url' | 'token'>): Promise<ServerConfig | null> {
-  try {
-    const signed = await json(await send(sibling, 'POST', '/api/auth/sibling', { device: deviceInfo() }), parseSignedIn);
-    return { url: sibling.url, token: signed.token, account: signed.account };
-  } catch {
-    return null;
-  }
+export async function siblingSession(sibling: Pick<ServerConfig, 'url' | 'token'>): Promise<ServerConfig> {
+  // What the server says of itself, without a token: an address that does not answer throws here, and nothing is taken.
+  const health = await reachServer(sibling.url);
+  if (!health.accounts) return { url: sibling.url, token: sibling.token };
+  const signed = await json(await send(sibling, 'POST', '/api/auth/sibling', { device: deviceInfo() }), parseSignedIn);
+  return { url: sibling.url, token: signed.token, account: signed.account };
 }
 
 // ---- one's own account ----
@@ -126,7 +139,9 @@ export async function siblingSession(sibling: Pick<ServerConfig, 'url' | 'token'
 /** Who this app's token signs in (a phone holding the server key learns it is the first account). */
 export async function fetchMe(config: ServerConfig): Promise<AccountView> {
   const account = await json(await send(config, 'GET', '/api/auth/me'), parseAccount);
-  setAccount(account);
+  // Someone else signed in while it was asked (or this one out): their account is not this answer's.
+  const now = useSettingsStore.getState().server;
+  if (now?.url === config.url && now.token === config.token) setAccount(account);
   return account;
 }
 
@@ -234,16 +249,19 @@ export async function saveUsersSettings(config: ServerConfig, showProfiles: bool
 
 /**
  * Whom this app's database belongs to (the web's `ownerDecision`): the person signed in. A database
- * without an owner (a phone from before accounts) is theirs; one of another person's is emptied
- * first. Without a server, nothing changes hands.
+ * of another person's is emptied first. One without an owner is theirs when it never synced (a phone
+ * that kept everything to itself); one that synced before accounts (`synced`) holds the first
+ * account's data, and goes to no one else: anyone else signing in finds it emptied. Without a
+ * server, nothing changes hands.
  */
-export function ownerDecision(stored: string | null, server: ServerConfig | null): { readonly empty: boolean; readonly owner: string | null } {
+export function ownerDecision(stored: string | null, server: ServerConfig | null, synced = false): { readonly empty: boolean; readonly owner: string | null } {
   if (!server) return { empty: false, owner: stored };
   const person = server.account?.id ?? null;
   // Signed out on purpose: what is here was theirs, and goes.
   if (!server.token && person === null) return { empty: stored !== null, owner: null };
   // A phone holding the server key, before the server said whose it is: left as it is.
   if (person === null) return { empty: false, owner: stored };
+  if (stored === null) return { empty: synced && server.account?.founding !== true, owner: person };
   // Signed in, or a session that ended (a password changed elsewhere): theirs, kept for when they sign in again.
-  return { empty: stored !== null && stored !== person, owner: person };
+  return { empty: stored !== person, owner: person };
 }

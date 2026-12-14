@@ -65,7 +65,7 @@ import { selectAppearance, selectLocale, selectServer, setAppearance, setInterfa
 import { showSnack } from '@shared/app/store/uiStore';
 import { connectedSibling, findSiblings, type Sibling } from '@shared/app/suiteLink';
 import { checkServer, fetchAdminStatus, reachServer, saveServerSettings, SyncError, type Health } from '@shared/app/sync/transport';
-import { siblingSession } from '@shared/app/accounts';
+import { rememberServerKey, siblingSession } from '@shared/app/accounts';
 import { startSync, stopSync } from '@shared/app/sync/syncManager';
 
 import { AppText, Button, CheckMark, Collage, Dialog, EdgeScrollView, footEdge, FormMessage, Ground, Icon, ListRow, Organic, PanelTappable, placedRow, TextField, useForm, type RowPlace } from '../components';
@@ -661,7 +661,11 @@ function Welcome({ app, siblings, onConnected, onLater }: { app: AppId; siblings
         setLegacy(true);
         // The token field starts clean, its help showing.
         form.reset();
-      } else setReached({ url: address(), health });
+      } else {
+        // A token this app held for this server before it had accounts is its key: offered if the first account is still to be made.
+        if (server && !server.account && server.token && server.url === address()) rememberServerKey(server.url, server.token);
+        setReached({ url: address(), health });
+      }
       return true;
     } catch (failure) {
       const message = failure instanceof Error ? t(failure.message) : t('Server unreachable');
@@ -684,9 +688,19 @@ function Welcome({ app, siblings, onConnected, onLater }: { app: AppId; siblings
   const takeSibling = (withLook: boolean) => {
     if (!sibling) return;
     setSiblingBusy(withLook ? 'setup' : 'connection');
-    // A session of this app's own for the same person; a server from before accounts takes the sibling's token, as before.
+    // A session of this app's own for the same person; only a server from before accounts gives the sibling's token, as before.
     void siblingSession(sibling.server)
-      .then(own => connect(own ?? { url: sibling.server.url, token: sibling.server.token }, sibling, withLook))
+      .then(
+        own => connect(own, sibling, withLook),
+        (failure: unknown) => {
+          // No session of its own (the network, the sibling's session ended): nothing is taken, and its address waits in the field for the person to sign in themselves.
+          setUrl(sibling.server.url);
+          const message = failure instanceof Error ? t(failure.message) : t('Server unreachable');
+          const field = failure instanceof SyncError ? connectFailureField(failure.kind, failure.status) : 'address';
+          form.fail(field === 'token' ? null : field, failure instanceof SyncError ? connectFailureMessage(failure.kind, message) : message);
+          return false;
+        },
+      )
       .finally(() => setSiblingBusy(null));
   };
 

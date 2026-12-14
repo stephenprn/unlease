@@ -10,6 +10,9 @@
  *
  * One library per app (one process, one database): `createLibrary` makes it and the sync loop
  * (`sync/syncManager`) finds it with `activeLibrary`.
+ *
+ * `writeLocal` is the one door for what the person does, and what other people share with them is
+ * kept there (`guardChange`): to view, it is never written; by a purge (`purging`), never erased.
  */
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
 
@@ -20,6 +23,7 @@ import { sameClocks } from '@unlease/core/sync/engine';
 import { createClock, hlcNode, observeClocks, randomNodeId, tick, type ClockState } from '@unlease/core/sync/hlc';
 import { adoptReplacedClocks, mergeRecord, writeFields, type Fields, type SyncRecord } from '@unlease/core/sync/record';
 import { appOfType, fitField, typesOfApps, type RecordRef } from '@unlease/core/sync/schema';
+import { foreignKeys, guardChange, type ShareInfo } from '@unlease/core/sync/sharing';
 import { mergeField } from '@unlease/core/sync/textMerge';
 import {
   acknowledge as acknowledgeRows,
@@ -32,7 +36,7 @@ import {
 } from '@shared/data/repositories/recordRepository';
 import { readSyncState, writeSyncState } from '@shared/data/repositories/stateRepository';
 
-import { loadShares, setShares } from './sharesStore';
+import { loadShares, setShares, useSharesStore } from './sharesStore';
 import { setSyncState, useSyncStore } from './syncStore';
 
 /** What every projection's state carries: bumped by every change, a cheap invalidation for derived caches like search. */
@@ -82,7 +86,12 @@ export interface LibraryEngine {
   onLocalWrite(listener: () => void): () => void;
   mergeRemote(incoming: readonly SyncRecord[], now?: number): SyncRecord[];
   acknowledge(sent: readonly SyncRecord[]): void;
-  markAllPending(): void;
+  /**
+   * The server lost or replaced its data: every record of this person's goes to it again. What other
+   * people share with them is theirs to send: it is dropped here, to be pulled anew. Returns how many
+   * records were dropped (their shares' cursors then start again, the sync's to reset).
+   */
+  markAllPending(): number;
   basesFor(sent: readonly SyncRecord[]): SyncRecord[];
   observeServerTime(serverTime: number, localTime?: number): void;
   /** Drops records without a trace (no tombstone, nothing to send), the app's view drawn again: what the server says to forget. */
@@ -100,6 +109,29 @@ export interface Library<S extends LibraryBase> extends LibraryEngine {
   writeImported(incoming: readonly SyncRecord[], now?: number): number;
   /** Test seam. */
   reset(): void;
+}
+
+const refusedListeners = new Set<(share: ShareInfo, purging: boolean) => void>();
+let purgeDepth = 0;
+
+/** Told of a write refused on what is shared with this person to view, or kept off someone else's by a purge (the shell says so on a slip). */
+export function onRefusedWrite(listener: (share: ShareInfo, purging: boolean) => void): () => void {
+  refusedListeners.add(listener);
+  return () => refusedListeners.delete(listener);
+}
+
+/**
+ * Runs what deletes in bulk or for good (« Effacer des données », a bin emptied, « Supprimer
+ * définitivement »): inside, nothing is written on what other people shared with this one, whatever
+ * the app's own code picks. Their records stay theirs; this person leaves a share from its own entry.
+ */
+export function purging<T>(work: () => T): T {
+  purgeDepth += 1;
+  try {
+    return work();
+  } finally {
+    purgeDepth -= 1;
+  }
 }
 
 /** A phone whose date is off by less than this is trusted: it is network latency, not a wrong clock. */
@@ -136,7 +168,17 @@ export function createLibrary<S extends LibraryBase>(app: AppId, projection: Lib
 
   const keyOf = (type: string, id: string): string => `${type}:${id}`;
   const basesOf = (record: { type: string; id: string }): SyncRecord | null => bases.get(keyOf(record.type, record.id)) ?? null;
-  const decode = (base: S, changed: readonly SyncRecord[]): S => ({ ...projection.decode(base, changed), revision: base.revision + 1 });
+  /**
+   * The last revision given out. It only grows, across reloads too (a hand-over to another person
+   * reads the library again): a widget or a derived cache that kept a revision never mistakes the
+   * next person's library for the one it drew.
+   */
+  let revision = 0;
+  const nextRevision = (): number => {
+    revision = Math.max(revision, useStore.getState().revision) + 1;
+    return revision;
+  };
+  const decode = (base: S, changed: readonly SyncRecord[]): S => ({ ...projection.decode(base, changed), revision: nextRevision() });
   const ready = (): ClockState => {
     if (!clock) throw new Error('library not loaded');
     return clock;
@@ -167,7 +209,45 @@ export function createLibrary<S extends LibraryBase>(app: AppId, projection: Lib
     loadShares();
   }
 
-  function writeLocal(changes: readonly LocalChange[], now: number = Date.now()): void {
+  /**
+   * What of a batch this person may write (`guardChange`): everything, without shares; else each
+   * change weighed where its record lies, a record made earlier in the batch readable by the next
+   * ones (a line under a note made with it, a block under a sub-page that was itself refused).
+   * What was refused is told once (`onRefusedWrite`).
+   */
+  function allowed(incoming: readonly LocalChange[]): readonly LocalChange[] {
+    const shares = useSharesStore.getState().shares;
+    if (shares.length === 0) return incoming;
+    const purge = purgeDepth > 0;
+    let refused: ShareInfo | null = null;
+    const changes: LocalChange[] = [];
+    const made = new Map<string, Fields>();
+    const read = (type: string, id: string): { fields: Fields } | undefined => {
+      const key = keyOf(type, id);
+      const held = records.get(key);
+      if (held) return held;
+      const fields = made.get(key);
+      return fields ? { fields } : undefined;
+    };
+    for (const change of incoming) {
+      const guarded = guardChange(change, read, shares, purge);
+      refused ??= guarded.refused;
+      // A record made in this batch says where the next ones of it lie, refused or not: what follows
+      // on it, or under it, is weighed where it was to lie, and never written as an orphan.
+      const key = keyOf(change.type, change.id);
+      if (!records.has(key)) made.set(key, { ...made.get(key), ...change.patch });
+      if (!guarded.patch) continue;
+      changes.push(guarded.patch === change.patch ? change : { ...change, patch: guarded.patch as Fields });
+    }
+    if (refused) for (const listener of refusedListeners) listener(refused, purge);
+    return changes;
+  }
+
+  function writeLocal(incoming: readonly LocalChange[], now: number = Date.now()): void {
+    if (incoming.length === 0) return;
+    ready();
+    // What is shared with this person to view is never written here, nor someone else's by a purge.
+    const changes = allowed(incoming);
     if (changes.length === 0) return;
     const stamp = tick(ready(), now + clockOffset);
     const written: SyncRecord[] = [];
@@ -312,7 +392,22 @@ export function createLibrary<S extends LibraryBase>(app: AppId, projection: Lib
     }
     projection.clear();
     const all = [...records.values()];
-    useStore.setState(state => ({ ...projection.decode(projection.empty, all), revision: state.revision + 1 }), true);
+    useStore.setState({ ...projection.decode(projection.empty, all), revision: nextRevision() }, true);
+  }
+
+  function markAllPending(): number {
+    // What other people shared is theirs to send again: here it is dropped and pulled anew, never pushed back whole.
+    const foreign = foreignKeys(records.values(), (type, id) => records.get(keyOf(type, id)), useSharesStore.getState().shares);
+    if (foreign.size > 0) {
+      forget(
+        [...foreign].map(key => {
+          const at = key.indexOf(':');
+          return { type: key.slice(0, at), id: key.slice(at + 1) };
+        }),
+      );
+    }
+    markAllRowsPending();
+    return foreign.size;
   }
 
   function writeImported(incoming: readonly SyncRecord[], now: number = Date.now()): number {
@@ -337,6 +432,7 @@ export function createLibrary<S extends LibraryBase>(app: AppId, projection: Lib
     clockOffset = 0;
     projection.clear();
     clock = null;
+    revision = 0;
     useStore.setState(projection.empty, true);
     setShares([]);
   }
@@ -350,7 +446,7 @@ export function createLibrary<S extends LibraryBase>(app: AppId, projection: Lib
     saveTypedField,
     mergeRemote,
     acknowledge,
-    markAllPending: () => markAllRowsPending(),
+    markAllPending,
     basesFor,
     observeServerTime,
     deviceNode: () => ready().node,

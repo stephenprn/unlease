@@ -14,6 +14,7 @@ import { eraseChanges } from '@unlease/radar/services/erase';
 import { subjectFields } from '@unlease/radar/sync/entities';
 import { BRIEFING_TYPE, SUBJECT_TYPE } from '@unlease/radar/sync/types';
 
+import { purging } from '@shared/app/store/library';
 import { getRecord, useLibraryStore, writeLocal, type LocalChange } from './libraryStore';
 
 export type Undo = () => void;
@@ -100,7 +101,10 @@ export function deleteForGood(id: string, now: number = Date.now()): void {
 
 export function emptyBin(now: number = Date.now()): number {
   const binned = Object.values(useLibraryStore.getState().subjects).filter(subject => subject.deletedAt === null && subject.trashedAt !== null);
-  for (const subject of binned) deleteForGood(subject.id, now);
+  // A bin emptied never reaches what someone else shares (`purging`), should a subject ever be shared.
+  purging(() => {
+    for (const subject of binned) deleteForGood(subject.id, now);
+  });
   return binned.length;
 }
 

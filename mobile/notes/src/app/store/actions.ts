@@ -29,6 +29,7 @@ import { collectionTemplate, kindTemplateId, otherCollectionsOf, presetFields, s
 import { getRecord, mergeRemote, useLibraryStore, writeLocal, type LibraryState, type LocalChange } from './libraryStore';
 import { write } from './writes';
 import { reportCollectionUsed } from '@platform/shortcuts';
+import { purging } from '@shared/app/store/library';
 import { selectCanRead, useSettingsStore } from '@shared/app/store/settingsStore';
 import { nextEmblem } from '@unlease/notes/models/collections';
 
@@ -325,7 +326,8 @@ export function deleteForever(ids: readonly string[], now: number = Date.now()):
     for (const child of attachmentsByNote[id] ?? [])
       changes.push({ type: 'attachment', id: child, patch: { deletedAt: now } });
   }
-  write(changes, now);
+  // Never what someone else shared (`purging`): theirs stays, deleted for good only by them.
+  purging(() => write(changes, now));
 }
 
 export function emptyTrash(now: number = Date.now()): number {

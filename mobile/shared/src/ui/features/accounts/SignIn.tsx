@@ -15,7 +15,7 @@ import { ACCOUNT_WORDS, accountFieldHelp, accountProblem } from '@unlease/core/s
 import { connectFailureField, connectFailureMessage, setupFieldHelp } from '@unlease/core/services/setup';
 import { usernameFrom, type AccountView, type Profile } from '@unlease/core/sync/accounts';
 import { SHAPES } from '@unlease/design/shapes';
-import { changePassword, claimServer, fetchProfiles, signIn } from '@shared/app/accounts';
+import { changePassword, claimServer, fetchProfiles, heldServerKey, signIn } from '@shared/app/accounts';
 import { setServer, useSettingsStore } from '@shared/app/store/settingsStore';
 import { checkServer, SyncError } from '@shared/app/sync/transport';
 
@@ -253,7 +253,8 @@ function Claim({ url, onDone, foot }: { url: string; onDone: (account: AccountVi
   const [username, setUsername] = useState('');
   const [ownUsername, setOwnUsername] = useState(false);
   const [password, setPassword] = useState('');
-  const [key, setKey] = useState(() => useSettingsStore.getState().server?.token ?? '');
+  // Only a key this app held before accounts, for this very server: never a session's token.
+  const [key, setKey] = useState(() => heldServerKey(url));
   const shownUsername = ownUsername ? username : usernameFrom(name);
   const form = useForm(
     {

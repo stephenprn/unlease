@@ -246,7 +246,7 @@ export function FeedsScreen({ navigation, route }: ScreenProps<'Feeds'>) {
           )}
           {!order.includes(HOLIDAYS_FEED_ID) ? (
             <AppText variant="meta" style={styles.note}>
-              {t('Public holidays are chosen in the Administration, under “Public holidays”.')}
+              {t('Public holidays are chosen in Settings, under “Your week”.')}
             </AppText>
           ) : null}
         </EdgeScrollView>

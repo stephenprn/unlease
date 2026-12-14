@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import { useSettingsStore } from '../store/settingsStore';
-import { pauseSync, startSync, stopSync } from '../sync/syncManager';
+import { endSyncLoop, pauseSync, startSync } from '../sync/syncManager';
 
 export function useAppLifecycle(onForeground?: () => void): void {
   // The connection, not the person's name or colour: a sign-in, a sign-out or another server restarts the loop.
@@ -22,7 +22,9 @@ export function useAppLifecycle(onForeground?: () => void): void {
     });
     return () => {
       subscription.remove();
-      stopSync();
+      // The loop alone: the last push of a pause may still be out as the screens go away, and it goes on.
+      // A change of person or of server gives everything up by itself (`app/owner`, `stopSync`).
+      endSyncLoop();
     };
     // Restart when the connection changes.
   }, [url, token, onForeground]);

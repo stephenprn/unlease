@@ -18,6 +18,7 @@ import { mergeContacts } from '@unlease/contacts/services/duplicates';
 import { cleanupWrites, findCleanups, type FixingTool } from '@unlease/contacts/services/cleanup';
 
 import { deviceRegion } from '../reach';
+import { purging } from '@shared/app/store/library';
 import { getRecord, saveTypedField, useLibraryStore, writeLocal, type LocalChange } from './libraryStore';
 
 export type Undo = () => void;
@@ -158,7 +159,8 @@ export function emptyContactsBin(now: number = Date.now()): number {
   const ids = Object.values(useLibraryStore.getState().contacts)
     .filter(contact => contact.deletedAt === null && contact.trashedAt !== null)
     .map(contact => contact.id);
-  deleteContactsForever(ids, now);
+  // A bin emptied never reaches what someone else shares (`purging`), should a contact ever be shared.
+  purging(() => deleteContactsForever(ids, now));
   return ids.length;
 }
 

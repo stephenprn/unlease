@@ -20,6 +20,7 @@ import { fetchDirectory } from '@shared/app/accounts';
 import { isRootOf, leaveShare, saveShare, stopSharing, useShareFor } from '@shared/app/sharing';
 import { selectAccount, selectServer, useSettingsStore } from '@shared/app/store/settingsStore';
 import { showSnack } from '@shared/app/store/uiStore';
+import { flushNow } from '@shared/app/sync/syncManager';
 
 import { AppText, Button, CheckMark, Dialog, EmptyLine, FormFoot, ListRow, PersonTile, Segmented, Sheet, SHEET_INSET, SheetScroll, Tappable, type MenuItem } from '../../components';
 import { corners } from '../../theme/shape';
@@ -141,9 +142,15 @@ function OwnerView({ visible, root, share, personal, onDismiss, onStop }: { visi
   const setRole = (person: Person, role: ShareRole): void => setChosen(new Map(chosen).set(person.id, role));
 
   const save = async (): Promise<void> => {
+    // Who is on the server is not known yet: nobody is taken for gone.
+    if (people === null) return;
     setBusy(true);
     try {
-      await saveShare(root, [...chosen].map(([userId, role]) => ({ userId, role })), share);
+      // What was just made here reaches the server first: it shares what it holds.
+      await flushNow().catch(() => undefined);
+      // Someone no longer on the server (disabled, deleted) is left out, never sent again.
+      const known = new Set(others.map(person => person.id));
+      await saveShare(root, [...chosen].filter(([userId]) => known.has(userId)).map(([userId, role]) => ({ userId, role })), share);
       showSnack(chosen.size === 0 ? t('No longer shared') : t('Shared with {people}', { people: members.map(person => person.name).join(', ') }), undefined, { tone: 'success' });
       onDismiss();
     } catch (failure) {
@@ -198,7 +205,7 @@ function OwnerView({ visible, root, share, personal, onDismiss, onStop }: { visi
       <FormFoot>
         {share ? <Button kind="dangerText" label={t('Stop sharing')} onPress={onStop} style={styles.apart} /> : null}
         <Button kind="text" label={t('Cancel')} onPress={onDismiss} />
-        <Button icon="people" label={share ? t('Save') : t('Share')} busy={busy} disabled={!changed} onPress={() => void save()} />
+        <Button icon="people" label={share ? t('Save') : t('Share')} busy={busy} disabled={!changed || people === null} onPress={() => void save()} />
       </FormFoot>
     </>
   );

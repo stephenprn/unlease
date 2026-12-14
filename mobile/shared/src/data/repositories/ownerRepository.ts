@@ -11,6 +11,15 @@ export function readOwner(): string | null {
 }
 
 /**
+ * Whether this database ever synced with a server (it holds a cursor or a dataset's name): with no
+ * owner named, it is from before accounts, and the first account's.
+ */
+export function readSynced(): boolean {
+  const value = (key: string): string | null => selectOne<{ value: string }>('SELECT value FROM sync_state WHERE key = ?', [key])?.value ?? null;
+  return Number(value('cursor') ?? '0') > 0 || value('epoch') !== null;
+}
+
+/**
  * Names the database's owner; `empty` first drops everything the last one left (their records, the
  * changes and files not sent, the cursor, the epoch, this device's clock node), in one transaction: a
  * crash leaves either the old person's whole or nothing. Returns the paths of the files that were

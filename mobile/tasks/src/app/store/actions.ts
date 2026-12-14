@@ -22,6 +22,7 @@ import { doneOn } from '@unlease/tasks/services/repeat';
 import { DEFAULT_LIST_FIELDS } from '@unlease/tasks/sync/entities';
 import { TASK_LIST_TYPE, TASK_TYPE } from '@unlease/tasks/sync/types';
 
+import { purging } from '@shared/app/store/library';
 import { getRecord, mergeRemote, saveTypedField, useLibraryStore, writeLocal, type LocalChange } from './libraryStore';
 
 export type Undo = () => void;
@@ -166,7 +167,8 @@ export function deleteTaskForGood(id: string, now: number = Date.now()): void {
 export function emptyBin(now: number = Date.now()): number {
   const binned = binnedTasks(allTasks());
   const changes = binned.flatMap(task => deleteForGood(task, allTasks(), now));
-  if (changes.length > 0) writeLocal(changes, now);
+  // Never a task of a list someone else shares (`purging`): its owner empties it.
+  if (changes.length > 0) purging(() => writeLocal(changes, now));
   return binned.length;
 }
 

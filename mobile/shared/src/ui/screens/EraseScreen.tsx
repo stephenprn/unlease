@@ -40,6 +40,7 @@ import { useMinute } from '../../app/hooks/useMinute';
 import { selectServer, useAdminShown, useSettingsStore, type ServerConfig } from '../../app/store/settingsStore';
 import { checkPassword } from '../../app/accounts';
 import { resetsByAccount } from '../../app/lock';
+import { purging } from '../../app/store/library';
 import { showSnack } from '../../app/store/uiStore';
 import { flushNow, pullNow, requestSync } from '../../app/sync/syncManager';
 import { checkServer, fetchAdminStatus, startBackup, SyncError } from '../../app/sync/transport';
@@ -151,7 +152,8 @@ export function EraseScreen({ app, parts, run, onBack, onDone }: EraseScreenProp
         }
       }
       setStage('erasing');
-      const count = run(chosen);
+      // What other people shared with this one is never erased from here (`purging`).
+      const count = purging(() => run(chosen));
       requestSync();
       showSnack(erasedMessage(count), undefined, { tone: 'success' });
       onDone();

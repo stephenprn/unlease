@@ -7,6 +7,10 @@
  * an hour, soon after the app leaves with changes unsent (retried until the server takes them), and
  * soon after a network, a VPN's too, comes up (`@shared/platform/backgroundSync`). Nothing written
  * here is ever dropped: a change stays pending, on the phone, until the server has answered for it.
+ *
+ * What this phone holds is one person's (`app/owner`): no exchange starts between two people
+ * (`ownerSettled`, read at the top of every one), nor without a session, and one given up (`stopSync`:
+ * a hand-over, another server) writes nothing of its answer, wherever it had got to.
  */
 import { t } from '@unlease/core/i18n';
 import { syncOnce, type SyncStore } from '@unlease/core/sync/engine';
@@ -20,6 +24,7 @@ import { onOnline } from '@shared/platform/connectivity';
 import { configureBackgroundSync, noteBackgroundSync, syncSoonInBackground, type BackgroundOutcome } from '@shared/platform/backgroundSync';
 
 import { refreshAccount } from '../accounts';
+import { ownerSettled } from '../ownerGate';
 import { activeLibrary, syncedTypes } from '../store/library';
 import { readSharesTag, writeShares } from '../store/sharesStore';
 import { setSyncState, useSyncStore } from '../store/syncStore';
@@ -66,6 +71,11 @@ function readShared(): Readonly<Record<string, number>> {
   }
 }
 
+function writeShared(cursors: Readonly<Record<string, number>>): void {
+  writeSyncState('shared', JSON.stringify(cursors));
+  writeSyncState('sharedTypes', pulledWith());
+}
+
 const store: SyncStore = {
   pendingRecords: limit => pendingRecords(limit),
   applyRemote: records => {
@@ -85,21 +95,35 @@ const store: SyncStore = {
   readEpoch: () => readSyncState('epoch'),
   writeEpoch: epoch => writeSyncState('epoch', epoch),
   markAllPending: () => {
-    activeLibrary().markAllPending();
+    // What other people share left the phone with it (`foreignKeys`): each share is pulled again from its start.
+    if (activeLibrary().markAllPending() > 0) writeShared({});
     markAllFilesPending();
   },
   observeServerTime: (serverTime, localTime) => activeLibrary().observeServerTime(serverTime, localTime),
   deviceTime: () => activeLibrary().deviceTime(),
   // The shares (`core/sync/sharing.ts`): having them is what makes the server send them (`shared`, even empty).
   readShared,
-  writeShared: cursors => {
-    writeSyncState('shared', JSON.stringify(cursors));
-    writeSyncState('sharedTypes', pulledWith());
-  },
+  writeShared,
   readSharesTag: () => readSharesTag(),
   writeShares: (shares, tag) => writeShares(shares, tag),
   forget: refs => activeLibrary().forget(refs),
 };
+
+/**
+ * The store, for one exchange: once the exchange is given up (`signal`: a stop, a hand-over to
+ * another person), nothing more is read for it and nothing of its answer is written, even when the
+ * answer had already arrived. What it had sent stays pending, and goes again for whoever it belongs to.
+ */
+function storeWhile(signal: AbortSignal): SyncStore {
+  const guarded: Record<string, unknown> = {};
+  for (const [name, work] of Object.entries(store) as [string, (...args: unknown[]) => unknown][]) {
+    guarded[name] = (...args: unknown[]): unknown => {
+      if (signal.aborted) throw new SyncError('aborted', 'aborted');
+      return work(...args);
+    };
+  }
+  return guarded as unknown as SyncStore;
+}
 
 /** The exchange with the server, naming the types this app syncs. */
 const transportFor = (config: ServerConfig) => createTransport(config, syncedTypes());
@@ -167,6 +191,8 @@ let wake: (() => void) | null = null;
 let debounce: ReturnType<typeof setTimeout> | null = null;
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let flushing: Promise<void> | null = null;
+/** The exchange outside the loop that is out now (`flushing`), for a stop to give it up. */
+let flushAbort: AbortController | null = null;
 let unsubscribe: (() => void) | null = null;
 let connectivity: (() => void) | null = null;
 const beforePause = new Set<() => void>();
@@ -218,6 +244,11 @@ async function loop(myGeneration: number): Promise<void> {
       setSyncState({ phase: 'local', message: null });
       return;
     }
+    // Never an exchange between two people (the hand-over starts the loop again once the records are the new person's).
+    if (!ownerSettled()) {
+      running = false;
+      return;
+    }
     // Signed out meanwhile: nothing syncs until someone signs in.
     if (!config.token) {
       setSyncState({ phase: 'unauthorized', pending: pendingCount() });
@@ -226,18 +257,24 @@ async function loop(myGeneration: number): Promise<void> {
     }
     const pending = countPending();
     waitingOnServer = pending === 0;
-    inFlight = new AbortController();
+    const controller = new AbortController();
+    inFlight = controller;
     if (pending > 0) setSyncState({ phase: 'syncing', pending });
     try {
       const waitMs = pending === 0 && backoff === 0 && !first ? LONG_POLL_MS : 0;
       const started = Date.now();
-      const outcome = await syncOnce(store, transportFor(config), { node: activeLibrary().deviceNode(), waitMs, signal: inFlight.signal });
+      const outcome = await syncOnce(storeWhile(controller.signal), transportFor(config), { node: activeLibrary().deviceNode(), waitMs, signal: controller.signal });
       backoff = 0;
       first = false;
       // A wait answered at once with nothing (a server stopping, a proxy that holds nothing) is not news: no tight loop.
       if (waitMs > 0 && outcome.pulled === 0 && outcome.pushed === 0 && Date.now() - started < QUICK_ANSWER_MS) await sleep(QUICK_ANSWER_MS);
-      for (const task of tasks) await task.run(config);
-      markSynced();
+      // Given up meanwhile (a hand-over, another server): the files and the mark are the next loop's.
+      // A pause that let this push end still sends its files, as it always did.
+      for (const task of tasks) {
+        if (controller.signal.aborted) break;
+        await task.run(config);
+      }
+      if (!controller.signal.aborted) markSynced();
     } catch (error) {
       if (error instanceof SyncError && error.kind === 'aborted') continue;
       if (error instanceof SyncError && error.kind === 'unauthorized') {
@@ -253,8 +290,11 @@ async function loop(myGeneration: number): Promise<void> {
       await sleep(backoff);
       if (hinted !== null) backoff = 1_000;
     } finally {
-      inFlight = null;
-      waitingOnServer = false;
+      // A loop started since has its own request out: only this one's is let go.
+      if (inFlight === controller) {
+        inFlight = null;
+        waitingOnServer = false;
+      }
     }
   }
 }
@@ -262,8 +302,10 @@ async function loop(myGeneration: number): Promise<void> {
 /**
  * The server refused this app's token (signed out from another device, a password changed, an
  * account disabled): the sign-in screen shows, and the same person signing in again finds their
- * unsent edits here. A token from before accounts (an older server, which has no sign-in) is kept,
- * as it always was: the Administration puts it right.
+ * unsent edits here. Only a token the server had said whose it is: one from before accounts (an
+ * older server, which has no sign-in, or a key it never named a person for) is kept, as it always
+ * was, to be put right in the Administration. And only the token that was refused: a newer session
+ * (someone signed in meanwhile) is not this answer's to end.
  */
 function sessionEnded(config: ServerConfig): void {
   const server = useSettingsStore.getState().server;
@@ -271,8 +313,15 @@ function sessionEnded(config: ServerConfig): void {
   forgetSession(true);
 }
 
+export function isSyncRunning(): boolean {
+  return running;
+}
+
 export function startSync(): void {
-  stopSync();
+  // The loop alone: an exchange outside it that is still out (the last push of a pause) is waited for, not cut.
+  endSyncLoop();
+  // Between two people (`ownerGate`): the hand-over starts the sync again once the records are the new person's.
+  if (!ownerSettled()) return;
   const server = useSettingsStore.getState().server;
   if (!server) {
     setSyncState({ phase: 'local', pending: pendingCount(), message: null });
@@ -308,7 +357,8 @@ export function refreshReading(): void {
   // Who is signed in, as the server says now (a name, a colour or a role changed; the first account for the server key).
   void refreshAccount();
   fetchServerSettings(config).then(settings => {
-    if (settings) rememberServerSettings(settings);
+    // A late answer for a server that is no longer the one connected is dropped.
+    if (settings && useSettingsStore.getState().server?.url === config.url) rememberServerSettings(settings);
   });
 }
 
@@ -331,8 +381,22 @@ function halt(keepListening: boolean): void {
   wake?.();
 }
 
+/**
+ * Ends the loop alone (the app's screens going away, the loop starting again): the exchange outside
+ * it that is still out, the last push of a pause, goes on to its end.
+ */
+export function endSyncLoop(): void {
+  halt(false);
+}
+
+/**
+ * Ends everything: the loop, and the exchange outside it that is out now (a flush, a background
+ * run). The connection or the person is changing: nothing of an answer still on its way may land
+ * in what the next one holds (`storeWhile`).
+ */
 export function stopSync(): void {
   halt(false);
+  flushAbort?.abort();
 }
 
 /** Editors hand over what is typed but not yet saved, before the last push on the way out. */
@@ -358,17 +422,29 @@ export async function syncInBackground(): Promise<BackgroundOutcome> {
   // One exchange at a time: another may have started while this one waited for the last.
   while (flushing) await flushing.catch(() => undefined);
   const config = selectSignedServer(useSettingsStore.getState());
-  if (!config || running) return 'done';
+  // Never between two people: the next run finds the records theirs.
+  if (!config || running || !ownerSettled()) return 'done';
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), BACKGROUND_TIMEOUT_MS);
+  flushAbort = controller;
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, BACKGROUND_TIMEOUT_MS);
   const work = (async (): Promise<BackgroundOutcome> => {
     try {
-      await syncOnce(store, transportFor(config), { node: activeLibrary().deviceNode(), waitMs: 0, signal: controller.signal });
+      await syncOnce(storeWhile(controller.signal), transportFor(config), { node: activeLibrary().deviceNode(), waitMs: 0, signal: controller.signal });
       clearTimeout(timer);
-      for (const task of tasks) await task.run(config);
+      for (const task of tasks) {
+        if (controller.signal.aborted) return 'done';
+        await task.run(config);
+      }
+      if (controller.signal.aborted) return 'done';
       markSynced();
       return countPending() > 0 ? 'retry' : 'done';
     } catch (error) {
+      // Given up by a stop (a hand-over, another server): what is here now is not this run's to speak of.
+      if (controller.signal.aborted && !timedOut) return 'done';
       if (error instanceof SyncError && error.kind === 'unauthorized') {
         setSyncState({ phase: 'unauthorized', message: error.message, pending: pendingCount() });
         sessionEnded(config);
@@ -379,6 +455,7 @@ export async function syncInBackground(): Promise<BackgroundOutcome> {
       return pendingCount() > 0 ? 'retry' : 'done';
     } finally {
       clearTimeout(timer);
+      if (flushAbort === controller) flushAbort = null;
     }
   })();
   const settled = work.then(() => undefined);
@@ -424,21 +501,33 @@ export function pullNow(): Promise<void> {
 
 function exchangeNow(): Promise<void> {
   const config = selectSignedServer(useSettingsStore.getState());
-  if (!config) return Promise.resolve();
+  // Never between two people, nor without a session.
+  if (!config || !ownerSettled()) return Promise.resolve();
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FLUSH_TIMEOUT_MS);
-  flushing = syncOnce(store, transportFor(config), { node: activeLibrary().deviceNode(), waitMs: 0, signal: controller.signal })
-    .then(() => markSynced())
+  flushAbort = controller;
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, FLUSH_TIMEOUT_MS);
+  const exchange = syncOnce(storeWhile(controller.signal), transportFor(config), { node: activeLibrary().deviceNode(), waitMs: 0, signal: controller.signal })
+    .then(() => {
+      if (!controller.signal.aborted) markSynced();
+    })
     .catch(() => {
+      // Given up by a stop (a hand-over, another server): what waits now is whoever's the phone is then.
+      if (controller.signal.aborted && !timedOut) return;
       setSyncState({ pending: pendingCount() });
       // Still unsent: the background sync takes it from here, once the server can be reached.
       if (pendingCount() > 0) syncSoonInBackground();
     })
     .finally(() => {
       clearTimeout(timer);
-      flushing = null;
+      if (flushAbort === controller) flushAbort = null;
+      if (flushing === exchange) flushing = null;
     });
-  return flushing;
+  flushing = exchange;
+  return exchange;
 }
 
 /**

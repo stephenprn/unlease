@@ -32,7 +32,7 @@ describe('Clock, its actions', () => {
   });
 
   it('syncs its alarms and Agenda’s records', () => {
-    expect(syncedTypes('clock')).toEqual(expect.arrayContaining(['alarm', 'calendarEvent', 'calendarFeed', 'calendarLabel']));
+    expect(syncedTypes('clock')).toEqual(expect.arrayContaining(['alarm', 'calendarEvent', 'calendarFeed', 'calendarLabel', 'calendarShare']));
     expect(syncedTypes('clock')).not.toContain('contact');
   });
 

@@ -16,7 +16,7 @@ import { ACCOUNT_WORDS, accountFieldHelp, accountProblem, deviceWords, ROLE_NAME
 import { plural } from '@unlease/core/services/format';
 import type { SessionView } from '@unlease/core/sync/accounts';
 import { isLineColor } from '@unlease/design/colors';
-import { changePassword, endSession, fetchMe, fetchSessions, refreshAccount, signOut, updateMe } from '@shared/app/accounts';
+import { changePassword, endSession, fetchMe, fetchSessions, refreshAccount, rememberServerKey, signOut, updateMe } from '@shared/app/accounts';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { forgetSession, selectAccount, selectServer, useSettingsStore } from '@shared/app/store/settingsStore';
 import { showSnack } from '@shared/app/store/uiStore';
@@ -267,6 +267,8 @@ function ServerKeySection() {
     try {
       // Whose records this phone holds (the first account's), so signing in as that person keeps them.
       await fetchMe(server).catch(() => null);
+      // The key this phone held, offered if the first account is still to be made (never a session's token).
+      rememberServerKey(server.url, server.token);
       forgetSession(true);
     } finally {
       setBusy(false);

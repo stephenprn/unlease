@@ -44,8 +44,8 @@ export const writeLocal = (changes: readonly LocalChange[], now?: number): void 
 export const mergeRemote = (incoming: readonly SyncRecord[], now?: number): SyncRecord[] => library.mergeRemote(incoming, now);
 /** The server stored these copies: their pending marks go, and with them the bases of the typed text it now holds. */
 export const acknowledge = (sent: readonly SyncRecord[]): void => library.acknowledge(sent);
-/** The server lost or replaced its data: every record goes to it again. */
-export const markAllPending = (): void => library.markAllPending();
+/** The server lost or replaced its data: every record of this person's goes to it again; how many of other people's (shared with them) were dropped instead. */
+export const markAllPending = (): number => library.markAllPending();
 /** For a push: where the unacknowledged typed text of these records started from. */
 export const basesFor = (sent: readonly SyncRecord[]): SyncRecord[] => library.basesFor(sent);
 export const observeServerTime = (serverTime: number, localTime?: number): void => library.observeServerTime(serverTime, localTime);

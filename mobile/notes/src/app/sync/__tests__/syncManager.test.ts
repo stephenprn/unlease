@@ -8,13 +8,14 @@ import { formatHlc } from '@unlease/core/sync/hlc';
 import type { ShareInfo } from '@unlease/core/sync/sharing';
 import { loadAllRecords } from '@shared/data/repositories/recordRepository';
 import { useSharesStore } from '@shared/app/store/sharesStore';
-import { claimLocalData } from '@shared/app/owner';
+import { claimLocalData, followPerson, stopFollowingPerson } from '@shared/app/owner';
+import { ownerSettled, resetOwnerGate } from '@shared/app/ownerGate';
 
 import { createNote, ensureInbox, updateNote } from '../../store/actions';
 import { loadLibrary, resetLibrary, useLibraryStore } from '../../store/libraryStore';
 import { useSettingsStore } from '@shared/app/store/settingsStore';
 import { useSyncStore } from '@shared/app/store/syncStore';
-import { addSyncTask, flushNow, onBeforePause, pauseSync, pendingCount, startBackgroundSync, startSync, stopSync, syncInBackground } from '@shared/app/sync/syncManager';
+import { addSyncTask, flushNow, isSyncRunning, onBeforePause, pauseSync, pendingCount, pullNow, startBackgroundSync, startSync, stopSync, syncInBackground } from '@shared/app/sync/syncManager';
 import { syncSoonInBackground } from '@shared/platform/backgroundSync';
 
 jest.mock('@shared/platform/backgroundSync', () => ({
@@ -33,6 +34,7 @@ beforeEach(() => {
   openDatabase({ name: 'test.sqlite' });
   loadLibrary(1_000);
   ensureInbox();
+  resetOwnerGate();
   requests.length = 0;
   useSettingsStore.setState({ server: { url: 'https://carnet.test', token: 'jeton' }, reading: null });
   (syncSoonInBackground as jest.Mock).mockClear();
@@ -49,6 +51,7 @@ beforeEach(() => {
 
 afterEach(() => {
   stopSync();
+  stopFollowingPerson();
   jest.restoreAllMocks();
 });
 
@@ -120,12 +123,12 @@ describe('the record types this app syncs', () => {
     createNote({ kind: 'text', title: 'types' });
     await flushNow();
     // Carnet's own, Contacts' and Agenda's (the people and the events its notes mention, `APPS.notes.reads`).
-    expect(requests[0]!.types).toEqual(['attachment', 'calendarEvent', 'calendarFeed', 'calendarLabel', 'check', 'contact', 'contactLabel', 'label', 'link', 'linkTemplate', 'lock', 'note']);
+    expect(requests[0]!.types).toEqual(['attachment', 'calendarEvent', 'calendarFeed', 'calendarLabel', 'calendarShare', 'check', 'contact', 'contactLabel', 'label', 'link', 'linkTemplate', 'lock', 'note']);
     // Not one of Pages'.
     expect(requests[0]!.types).not.toContain('block');
     expect(requests[0]!.since).toBe(0);
     // Kept with its list from now on: the next exchange goes on from there.
-    expect(readSyncState('cursorTypes')).toBe('attachment,calendarEvent,calendarFeed,calendarLabel,check,contact,contactLabel,label,link,linkTemplate,lock,note');
+    expect(readSyncState('cursorTypes')).toBe('attachment,calendarEvent,calendarFeed,calendarLabel,calendarShare,check,contact,contactLabel,label,link,linkTemplate,lock,note');
     createNote({ kind: 'text', title: 'encore' });
     await flushNow();
     expect(requests[1]!.since).toBe(50);
@@ -242,7 +245,7 @@ describe('with the app closed (the background sync)', () => {
 });
 
 describe('a session that ends', () => {
-  const LEA = { id: 'u-lea', name: 'Léa', username: 'lea', color: 'peach', role: 'admin', mustChangePassword: false, serverKey: false } as const;
+  const LEA = { id: 'u-lea', name: 'Léa', username: 'lea', color: 'peach', role: 'admin', mustChangePassword: false, serverKey: false, founding: true } as const;
 
   it('forgets the token, keeps the person and their unsent edits, and syncs nothing until they sign in again', async () => {
     useSettingsStore.setState({ server: { url: 'https://carnet.test', token: 'session', account: LEA } });
@@ -267,6 +270,145 @@ describe('a session that ends', () => {
     createNote({ kind: 'text', title: 'jeton refusé' });
     expect(await syncInBackground()).toBe('done');
     expect(useSettingsStore.getState().server).toEqual({ url: 'https://carnet.test', token: 'jeton' });
+    // In front too: the loop stops on the refusal, the token stays to be put right.
+    startSync();
+    await until(() => useSyncStore.getState().phase === 'unauthorized' && !isSyncRunning());
+    expect(useSettingsStore.getState().server).toEqual({ url: 'https://carnet.test', token: 'jeton' });
+    expect(countPending()).toBeGreaterThan(0);
+  });
+
+  it('ends only the session that was refused, not one opened since', async () => {
+    useSettingsStore.setState({ server: { url: 'https://carnet.test', token: 'session', account: LEA } });
+    let refuse: () => void = () => undefined;
+    (global.fetch as jest.Mock).mockImplementation(async (url: string) => {
+      if (!String(url).endsWith('/api/sync')) return json({});
+      await new Promise<void>(resolve => (refuse = resolve));
+      return json({ error: 'unauthorized' }, 401);
+    });
+    createNote({ kind: 'text', title: 'en route' });
+    const run = syncInBackground();
+    await until(() => (global.fetch as jest.Mock).mock.calls.some(call => String(call[0]).endsWith('/api/sync')));
+    // Léa signs in again (her password changed elsewhere) before the refusal of her old session lands.
+    useSettingsStore.setState({ server: { url: 'https://carnet.test', token: 'session-2', account: LEA } });
+    refuse();
+    await run;
+    expect(useSettingsStore.getState().server).toEqual({ url: 'https://carnet.test', token: 'session-2', account: LEA });
+  });
+});
+
+describe('between two people', () => {
+  const account = (id: string, name: string, founding = false) => ({ id, name, username: id, color: 'sky', role: 'member', mustChangePassword: false, serverKey: false, founding }) as const;
+  const LEA = account('u-lea', 'Léa', true);
+  const TOM = account('u-tom', 'Tom');
+  const session = (token: string, who: ReturnType<typeof account>) => ({ url: 'https://carnet.test', token, account: who });
+  /** Every exchange with the token it went under; `hold` keeps an answer back until `release` is called. */
+  const sent: { token: string; request: SyncRequest }[] = [];
+  let release: ((body: Record<string, unknown>) => void) | null = null;
+  function listen(hold = false): void {
+    sent.length = 0;
+    release = null;
+    (global.fetch as jest.Mock).mockImplementation(async (url: string, init?: RequestInit) => {
+      if (!String(url).endsWith('/api/sync')) return json({});
+      const request = JSON.parse(String(init?.body)) as SyncRequest;
+      sent.push({ token: String((init?.headers as Record<string, string>).Authorization).replace('Bearer ', ''), request });
+      const answer = { records: [], cursor: 0, more: false, serverTime: Date.now() };
+      // Held whatever becomes of the request: an answer already on its way when the exchange is given up.
+      if (hold && !release) return new Promise<Response>(resolve => (release = body => resolve(json({ ...answer, ...body }))));
+      if (request.wait) await new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))));
+      return json(answer);
+    });
+  }
+  const carried = (id: string, token?: string): boolean => sent.some(exchange => (token === undefined || exchange.token === token) && exchange.request.records.some(record => record.id === id));
+  const reload = (): void => {
+    loadLibrary(2_000);
+    ensureInbox();
+  };
+
+  it('starts no exchange, in front or with the app closed, until the records are the new person’s', async () => {
+    listen();
+    useSettingsStore.setState({ server: session('lea-session', LEA) });
+    claimLocalData();
+    const id = createNote({ kind: 'text', title: 'À Léa, pas encore envoyée' });
+    // Tom's session is in the settings, and nothing has handed the records over yet.
+    useSettingsStore.setState({ server: session('tom-session', TOM) });
+    expect(ownerSettled()).toBe(false);
+    startSync();
+    expect(isSyncRunning()).toBe(false);
+    await flushNow();
+    await pullNow();
+    expect(await syncInBackground()).toBe('done');
+    await new Promise(resolve => setTimeout(resolve, 30));
+    expect(sent).toEqual([]);
+    // The hand-over: Léa's records leave, the library is read again, and only then does anything go.
+    expect(claimLocalData()).toBe(true);
+    reload();
+    await flushNow();
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent.every(exchange => exchange.token === 'tom-session')).toBe(true);
+    expect(carried(id)).toBe(false);
+  });
+
+  it('hands a running loop over: what the last person had not sent never goes under the next one’s session', async () => {
+    listen();
+    useSettingsStore.setState({ server: session('lea-session', LEA) });
+    claimLocalData();
+    followPerson(reload);
+    startSync();
+    await until(() => useSyncStore.getState().phase === 'synced');
+    // Written a moment before the phone changes hands: still in the push debounce.
+    const id = createNote({ kind: 'text', title: 'À Léa, dans le délai d’envoi' });
+    useSettingsStore.setState({ server: session('tom-session', TOM) });
+    // In the change itself: emptied, read again, and the loop is Tom's.
+    expect(ownerSettled()).toBe(true);
+    expect(useLibraryStore.getState().notes[id]).toBeUndefined();
+    expect(isSyncRunning()).toBe(true);
+    await until(() => sent.some(exchange => exchange.token === 'tom-session'));
+    await until(() => countPending() === 0);
+    await new Promise(resolve => setTimeout(resolve, 800));
+    expect(carried(id)).toBe(false);
+    expect(carried('inbox', 'tom-session')).toBe(true);
+  });
+
+  it('gives up an exchange in flight: nothing of its answer lands in what the next person holds', async () => {
+    listen(true);
+    useSettingsStore.setState({ server: session('lea-session', LEA) });
+    claimLocalData();
+    followPerson(reload);
+    const id = createNote({ kind: 'text', title: 'À Léa, en route' });
+    const flush = flushNow();
+    await until(() => release !== null);
+    // Tom signs in while Léa's push is out; its answer arrives after, with one of her notes and her cursor.
+    useSettingsStore.setState({ server: session('tom-session', TOM) });
+    const hers = { type: 'note', id: 'lea-note', fields: { kind: 'text', title: 'De Léa' }, clocks: { kind: formatHlc(900, 0, 'lea1'), title: formatHlc(900, 0, 'lea1') } };
+    release!({ records: [hers], cursor: 99, epoch: 'epochlea01' });
+    await flush;
+    expect(useLibraryStore.getState().notes['lea-note']).toBeUndefined();
+    expect(loadAllRecords().some(stored => stored.record.id === 'lea-note' || stored.record.id === id)).toBe(false);
+    expect(readSyncState('cursor')).toBeNull();
+    expect(readSyncState('epoch')).toBeNull();
+    expect(readSyncState('lastSyncAt')).toBeNull();
+    // Tom's own first exchange starts from nothing, under his session.
+    await flushNow();
+    const his = sent.filter(exchange => exchange.token === 'tom-session');
+    expect(his.length).toBeGreaterThan(0);
+    expect(his[0]!.request.since).toBe(0);
+    expect(carried(id, 'tom-session')).toBe(false);
+  });
+
+  it('gives up an exchange in flight when the sync is stopped, and keeps what it was sending', async () => {
+    listen(true);
+    const id = createNote({ kind: 'text', title: 'en route' });
+    const flush = flushNow();
+    await until(() => release !== null);
+    stopSync();
+    release!({ records: [], cursor: 99 });
+    await flush;
+    // Not acknowledged, the cursor not moved: it all goes again with the next exchange.
+    expect(readSyncState('cursor')).toBeNull();
+    expect(countPending()).toBeGreaterThan(0);
+    await flushNow();
+    expect(sent.filter(exchange => exchange.request.records.some(record => record.id === id))).toHaveLength(2);
+    expect(countPending()).toBe(0);
   });
 });
 
@@ -324,13 +466,33 @@ describe('what others share with this person', () => {
     expect(useLibraryStore.getState().notes.inbox).toBeDefined();
   });
 
+  it('drops them and pulls them again from the start when the server lost its data, never sending them back', async () => {
+    answers(
+      { epoch: 'epoch0001', records: [sharedNote], sharedCursors: { 'share-1': 7 }, shares: [SHARE], sharesTag: 'tag-1' },
+      // The server was restored from nothing, or replaced: another dataset.
+      { epoch: 'epoch0002', sharedCursors: { 'share-1': 7 } },
+      { epoch: 'epoch0002', records: [sharedNote], sharedCursors: { 'share-1': 3 } },
+    );
+    await pullNowForTest();
+    expect(useLibraryStore.getState().notes['shared-note']).toBeDefined();
+    await pullNowForTest();
+    // The same exchange goes on: this person's records again, Léa's asked from the start, never pushed.
+    expect(requests.length).toBeGreaterThanOrEqual(3);
+    expect(requests[2]!.shared).toEqual({});
+    expect(requests[2]!.records.some(record => record.id === 'inbox')).toBe(true);
+    expect(requests.slice(1).some(request => request.records.some(record => record.id === 'shared-note'))).toBe(false);
+    expect(useLibraryStore.getState().notes['shared-note']?.title).toBe('Courses de Léa');
+    expect(readSyncState('shared')).toBe('{"share-1":3}');
+    expect(countPending()).toBe(0);
+  });
+
   it('lets them go with the records when another person signs in', async () => {
-    useSettingsStore.setState({ server: { url: 'https://carnet.test', token: 'jeton', account: { id: 'u-sam', name: 'Sam', username: 'sam', color: 'sky', role: 'member', mustChangePassword: false, serverKey: false } } });
+    useSettingsStore.setState({ server: { url: 'https://carnet.test', token: 'jeton', account: { id: 'u-sam', name: 'Sam', username: 'sam', color: 'sky', role: 'member', mustChangePassword: false, serverKey: false, founding: false } } });
     claimLocalData();
     answers({ sharedCursors: { 'share-1': 7 }, shares: [SHARE], sharesTag: 'tag-1' });
     await pullNowForTest();
     expect(useSharesStore.getState().shares).toHaveLength(1);
-    useSettingsStore.setState({ server: { url: 'https://carnet.test', token: 'autre', account: { id: 'u-tom', name: 'Tom', username: 'tom', color: 'leaf', role: 'member', mustChangePassword: false, serverKey: false } } });
+    useSettingsStore.setState({ server: { url: 'https://carnet.test', token: 'autre', account: { id: 'u-tom', name: 'Tom', username: 'tom', color: 'leaf', role: 'member', mustChangePassword: false, serverKey: false, founding: false } } });
     expect(claimLocalData()).toBe(true);
     expect(useSharesStore.getState().shares).toEqual([]);
     expect(readSyncState('shares')).toBeNull();

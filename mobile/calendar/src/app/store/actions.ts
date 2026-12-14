@@ -30,6 +30,7 @@ import { forgetImport, importChanges, importedEvents, trashImported, type Import
 import type { Occurrence } from '@unlease/calendar/services/occurrences';
 import { feedFields, labelFields } from '@unlease/calendar/sync/entities';
 
+import { purging } from '@shared/app/store/library';
 import { getRecord, saveTypedField, useLibraryStore, writeLocal, type LocalChange } from './libraryStore';
 
 export type Undo = () => void;
@@ -124,7 +125,8 @@ export function deleteFromBin(id: string, now: number = Date.now()): void {
 export function emptyBin(now: number = Date.now()): number {
   const binned = Object.values(events()).filter(event => event.deletedAt === null && event.trashedAt !== null && !event.recurringId);
   const changes = binned.flatMap(event => deleteForGood(event, events(), now));
-  writeLocal(changes, now);
+  // Never what someone else shared and binned (`purging`).
+  purging(() => writeLocal(changes, now));
   return binned.length;
 }
 

@@ -3,7 +3,7 @@ import type { SyncRecord } from '@unlease/core/sync/record';
 import { writeFields } from '@unlease/core/sync/record';
 
 import { closeDatabase, openDatabase } from '../../db/database';
-import { acknowledge, countPending, loadAllRecords, pendingRecords, saveLocal, saveMerged } from '../recordRepository';
+import { acknowledge, countPending, loadAllRecords, markAllPending, pendingRecords, saveLocal, saveMerged } from '../recordRepository';
 import { readPreferences, readSyncState, writePreference, writeSyncState } from '../stateRepository';
 import { loadLocalFiles, markFileUploaded, saveLocalFile } from '../fileRepository';
 
@@ -38,6 +38,33 @@ describe('records', () => {
     saveMerged([note('n1', 'merged', 2)]);
     const [stored] = loadAllRecords();
     expect(stored).toMatchObject({ pending: true, record: { fields: { title: 'merged' } } });
+  });
+
+  it('sends what waits in the order it was written, what holds something before what it holds', () => {
+    const check = (id: string, ms: number): SyncRecord => ({ type: 'check', id, fields: { noteId: 'n2' }, clocks: { noteId: clock(ms) } });
+    // An older note edited first, then a new note with its lines in one batch: by type and id, the lines would go before their note.
+    saveLocal([note('n9', 'old', 1)]);
+    saveLocal([note('n2', 'new', 2), check('c1', 2), check('a0', 2)]);
+    const order = () => pendingRecords(10).map(record => record.id);
+    expect(order()).toEqual(['n9', 'n2', 'c1', 'a0']);
+    // The same rows first, whatever the limit.
+    expect(pendingRecords(2).map(record => record.id)).toEqual(['n9', 'n2']);
+    // Written again while it waits: it keeps its place.
+    saveLocal([writeFields(note('n9', 'old', 1), { title: 'again' }, clock(3))]);
+    expect(order()).toEqual(['n9', 'n2', 'c1', 'a0']);
+    // Sent and acknowledged, then written again: after everything that still waits.
+    const sent = pendingRecords(1);
+    acknowledge(sent);
+    expect(order()).toEqual(['n2', 'c1', 'a0']);
+    saveLocal([writeFields(sent[0]!, { title: 'later' }, clock(4))]);
+    expect(order()).toEqual(['n2', 'c1', 'a0', 'n9']);
+  });
+
+  it('sends rows marked all at once before those written since, by type then id', () => {
+    saveMerged([note('n2', 'b', 1), note('n1', 'a', 1)]);
+    saveLocal([note('n0', 'mine', 2)]);
+    markAllPending();
+    expect(pendingRecords(10).map(record => record.id)).toEqual(['n1', 'n2', 'n0']);
   });
 
   it('round-trips JSON fields, nested values included', () => {

@@ -98,7 +98,7 @@ describe('Agenda, its root', () => {
   it('syncs its own records and those of the apps it shows', async () => {
     await boot({ onboarded: true });
     const types = syncedTypes();
-    expect(types).toEqual(expect.arrayContaining(['calendarEvent', 'calendarFeed', 'calendarLabel', 'contact', 'note', 'link', 'block']));
+    expect(types).toEqual(expect.arrayContaining(['calendarEvent', 'calendarFeed', 'calendarLabel', 'calendarShare', 'contact', 'note', 'link', 'block']));
   });
 
   it('lists the days ahead in the schedule, with the contacts’ birthdays', async () => {
