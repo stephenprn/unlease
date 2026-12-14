@@ -837,3 +837,9 @@ button.row:disabled:active {
   border-top: 1px solid var(--hairline);
   color: var(--ink-muted);
 }
+
+/* The first thing on its sheet: nothing above it to part from. */
+.groupHead:first-child {
+  margin-top: 0;
+  border-top: 0;
+}

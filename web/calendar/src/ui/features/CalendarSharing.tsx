@@ -45,18 +45,20 @@ function ShareRow({ share, known }: { share: CalendarShare; known: Person | unde
         <span className="t-body">{person.name}</span>
         <span className="t-meta">{shareLine(share)}</span>
       </span>
-      {declined ? (
-        known ? (
-          <Button kind="tonal" small onClick={() => inviteToCalendar(known, share.detail)}>
-            {t('Invite again')}
-          </Button>
-        ) : null
-      ) : (
-        <Segmented label={t('What {name} sees', { name: person.name })} value={share.detail} onChange={(detail: ShareDetail) => setShareDetail(share, detail)} options={SHARE_DETAILS.map(detail => ({ value: detail, label: SHARE_DETAIL_NAMES[detail] }))} />
-      )}
-      <Button kind="text" small onClick={() => showUndo(declined ? t('Invitation removed') : t('No longer shared with {name}', { name: person.name }), stopSharingCalendar(share))}>
-        {declined ? t('Remove') : t('Stop sharing')}
-      </Button>
+      <span className={styles.shareControls}>
+        {declined ? (
+          known ? (
+            <Button kind="tonal" small onClick={() => inviteToCalendar(known, share.detail)}>
+              {t('Invite again')}
+            </Button>
+          ) : null
+        ) : (
+          <Segmented label={t('What {name} sees', { name: person.name })} value={share.detail} onChange={(detail: ShareDetail) => setShareDetail(share, detail)} options={SHARE_DETAILS.map(detail => ({ value: detail, label: SHARE_DETAIL_NAMES[detail] }))} />
+        )}
+        <Button kind="text" small onClick={() => showUndo(declined ? t('Invitation removed') : t('No longer shared with {name}', { name: person.name }), stopSharingCalendar(share))}>
+          {declined ? t('Remove') : t('Stop sharing')}
+        </Button>
+      </span>
     </li>
   );
 }
@@ -102,9 +104,14 @@ export function SharingSection() {
               <ShareRow key={share.id} share={share} known={people?.find(person => person.id === share.personId)} />
             ))}
           </ul>
-          <p className={`${settings.help} t-meta`}>
-            {SHARE_DETAIL_NAMES.details}: {SHARE_DETAIL_HELP.details} {SHARE_DETAIL_NAMES.busy}: {SHARE_DETAIL_HELP.busy}
-          </p>
+          {/* What each level lets the other person see, the level's name leading its line. */}
+          <div className={styles.shareLevels}>
+            {SHARE_DETAILS.map(detail => (
+              <p key={detail} className="t-meta">
+                <span className="t-meta-strong">{SHARE_DETAIL_NAMES[detail]}.</span> {SHARE_DETAIL_HELP[detail]}
+              </p>
+            ))}
+          </div>
         </>
       ) : null}
       {people === null ? (
@@ -150,20 +157,22 @@ function InvitationRow({ feed }: { feed: CalendarFeed }) {
         <span className="t-body">{invitationWords(feed)}</span>
         <span className="t-meta">{t('It shows among your other calendars, and you can take it off whenever you want.')}</span>
       </span>
-      <Button kind="text" small onClick={() => showUndo(t('Invitation declined'), declineCalendar(feed))}>
-        {t('Decline')}
-      </Button>
-      <Button
-        kind="tonal"
-        small
-        icon="check"
-        onClick={() => {
-          acceptCalendar(feed);
-          showSnack(t('Accepted: the events of {name} arrive in a moment.', { name: feed.name }), undefined, { tone: 'success' });
-        }}
-      >
-        {t('Accept')}
-      </Button>
+      <span className={styles.shareControls}>
+        <Button kind="text" small onClick={() => showUndo(t('Invitation declined'), declineCalendar(feed))}>
+          {t('Decline')}
+        </Button>
+        <Button
+          kind="tonal"
+          small
+          icon="check"
+          onClick={() => {
+            acceptCalendar(feed);
+            showSnack(t('Accepted: the events of {name} arrive in a moment.', { name: feed.name }), undefined, { tone: 'success' });
+          }}
+        >
+          {t('Accept')}
+        </Button>
+      </span>
     </li>
   );
 }
