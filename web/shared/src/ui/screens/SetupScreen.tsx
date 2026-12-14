@@ -48,6 +48,7 @@ import {
   type SetupTask,
 } from '@unlease/core/services/setup';
 import { setupImportLead } from '@unlease/core/services/importFlow';
+import type { Holdings } from '@unlease/core/sync/accounts';
 import type { ServerSettings } from '@unlease/core/sync/settings';
 
 import { useMinute } from '../../app/hooks/useMinute';
@@ -55,7 +56,7 @@ import { selectServerSettings, setServerHealth, setServerSettings, useServerSett
 import { normalizeServer, selectAppearance, selectLocale, selectServer, setAppearance, setInterfaceLocale, setOnboarded, setServer, useSettingsStore, type ServerConfig } from '../../app/store/settings';
 import { showError } from '../../app/store/ui';
 import { startSync, stopSync } from '../../app/sync/loop';
-import { checkServer, reachServer, restoreFile, restoreSnapshot, saveServerSettings, servedByServer, SyncError } from '../../app/sync/transport';
+import { checkServer, fetchHoldings, reachServer, restoreFile, restoreSnapshot, saveServerSettings, servedByServer, SyncError } from '../../app/sync/transport';
 import { theApp } from '../../modules';
 import { BrandMark } from '../components/BrandMark';
 import { Button } from '../components/Button';
@@ -96,6 +97,20 @@ function useServerDone(): boolean | null {
   return useServerSettingsStore(s => s.settings?.setup.done ?? s.health?.setup ?? null);
 }
 
+/** What the person signed in holds on the server (`fetchHoldings`): undefined while it is asked, null when the server cannot say. */
+function useHoldings(server: Parameters<typeof fetchHoldings>[0] | null): Holdings | null | undefined {
+  const [held, setHeld] = useState<{ readonly server: Parameters<typeof fetchHoldings>[0]; readonly holdings: Holdings | null } | null>(null);
+  useEffect(() => {
+    if (!server) return;
+    let live = true;
+    fetchHoldings(server).then(holdings => live && setHeld({ server, holdings }));
+    return () => {
+      live = false;
+    };
+  }, [server]);
+  return server && held?.server === server ? held.holdings : undefined;
+}
+
 export function SetupScreen() {
   const server = useSettingsStore(selectServer);
   const appearance = useSettingsStore(selectAppearance);
@@ -113,7 +128,8 @@ export function SetupScreen() {
   // Whether the app's import is offered, decided once its records are counted (none yet: offered), kept for the whole setup.
   const importer = app.importer;
   const [importOffer, setImportOffer] = useState<{ readonly url: string | null; readonly shown: boolean } | null>(null);
-  const offered = setupImportShown(app.id, importer !== undefined, server !== null, status);
+  const ownHoldings = useHoldings(server);
+  const offered = setupImportShown(app.id, importer !== undefined, server !== null, ownHoldings);
   const offerKey = server?.url ?? null;
   if (offered !== null && importOffer?.url !== offerKey) setImportOffer({ url: offerKey, shown: offered });
   // Not counted yet, while the import step is the one asked for: it waits there rather than flashing the next one.

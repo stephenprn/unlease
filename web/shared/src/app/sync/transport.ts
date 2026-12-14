@@ -8,6 +8,7 @@
  */
 import { SUITE_NAME, type AppId } from '@unlease/core/apps';
 import { t } from '@unlease/core/i18n';
+import { parseHoldings, type Holdings } from '@unlease/core/sync/accounts';
 import { parseAdminStatus, parseBackupList, parseDownloadTicket, type AdminStatus, type BackupList, type RestoreMode } from '@unlease/core/sync/admin';
 import { authHeader, parseSyncResponse, type SyncRequest, type SyncResponse } from '@unlease/core/sync/protocol';
 import { parseEnabledApps, parseServerSettings, type ServerSettings, type SettingsPatch } from '@unlease/core/sync/settings';
@@ -344,6 +345,23 @@ export async function getJson<T>(config: ServerConfig, path: string, parse: (val
 
 /** The Administration's refusals: a missing S3, a restore already running, S3 or the drive failing. */
 const ADMIN_REFUSALS = [400, 409, 501, 502];
+
+/**
+ * `GET /api/holdings`: what the signed-in person's own data holds. A server from before it (404) is
+ * asked its Administration's count instead (the whole server's, an admin's only); null when neither
+ * answers, so a first run never waits on it.
+ */
+export async function fetchHoldings(config: ServerConfig): Promise<Holdings | null> {
+  try {
+    const response = await request(`${config.url}/api/holdings`, { method: 'GET', headers: authHeader(config.token) }, undefined, 15_000);
+    if (response.ok) return parseHoldings(await response.json());
+    if (response.status !== 404) return null;
+  } catch {
+    return null;
+  }
+  const status = await fetchAdminStatus(config);
+  return status ? parseHoldings(status.server) : null;
+}
 
 /** `GET /api/admin`: what the server holds, its backups, its drive, the last restore. Null when it does not answer. */
 export async function fetchAdminStatus(config: ServerConfig): Promise<AdminStatus | null> {

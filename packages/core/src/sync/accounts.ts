@@ -20,6 +20,7 @@
  * `POST   /api/users/:id/password`       -> TemporaryPassword (an admin): signs every device of theirs out
  * `DELETE /api/users/:id`                -> 204 (an admin): the account and everything it holds
  * `PUT    /api/users/settings`           -> UsersSettings (an admin)
+ * `GET    /api/holdings`                 -> Holdings: what the signed-in person's own data holds (a first run offers an import on none)
  *
  * The same in a shell on the server (`unlease users …`, `server/src/cli.ts`): whoever runs commands
  * there is trusted, so it creates accounts and resets passwords without signing in.
@@ -222,6 +223,26 @@ export function initialsOf(name: string): string {
 // ---- parsing what the server answers ------------------------------------------------------------
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+/** What one person's own data holds, app by app (`GET /api/holdings`): a first run offers the app's import while its count is 0. */
+export interface Holdings {
+  readonly notes: number;
+  readonly pages: number;
+  readonly contacts: number;
+  readonly events: number;
+}
+
+export function parseHoldings(value: unknown): Holdings | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const raw = value as Record<string, unknown>;
+  const count = (key: string): number | null => (typeof raw[key] === 'number' && Number.isFinite(raw[key]) && (raw[key] as number) >= 0 ? (raw[key] as number) : null);
+  const notes = count('notes');
+  const pages = count('pages');
+  const contacts = count('contacts');
+  const events = count('events');
+  if (notes === null || pages === null || contacts === null || events === null) return null;
+  return { notes, pages, contacts, events };
+}
 
 export function parsePerson(value: unknown): Person | null {
   if (!isObject(value) || typeof value.id !== 'string' || typeof value.name !== 'string') return null;

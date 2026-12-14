@@ -22,6 +22,7 @@
 import { APP_IDS, APPS, SUITE_NAME, SUITE_SLUG, isReadyApp, type AppId } from '../apps';
 import { APP_WORDS } from '../appWords';
 import { localized, t, tx } from '../i18n';
+import type { Holdings } from '../sync/accounts';
 import type { AdminStatus } from '../sync/admin';
 import { BACKUP_RECURRENCE_NAMES, CLAUDE_MODEL_NAMES, DEFAULT_WORK_DAYS, type BackupPatch, type ServerSettings } from '../sync/settings';
 import { restoreSummary, workDaysWords } from './admin';
@@ -197,20 +198,21 @@ export function setupSteps(connected: boolean, serverSetup: boolean, importShown
   return steps;
 }
 
-/** The server's count of an app's records (`AdminStatus.server`), for an app that has one. */
-const APP_COUNTS: Partial<Record<AppId, 'notes' | 'pages' | 'contacts' | 'events'>> = { notes: 'notes', pages: 'pages', contacts: 'contacts', calendar: 'events' };
+/** The count of an app's records in a person's own data (`Holdings`), for an app that has one. */
+const APP_COUNTS: Partial<Record<AppId, keyof Holdings>> = { notes: 'notes', pages: 'pages', contacts: 'contacts', calendar: 'events' };
 
 /**
- * Whether the first run offers the app's import: it has one, and holds nothing yet: on the server, as
- * its status counts (null while unknown: not offered, rather than offered then taken back), or, with
- * no server, on this device, which a first run finds empty.
+ * Whether the first run offers the app's import: it has one, and the person signed in holds nothing
+ * of it yet on the server (`held`, their own data's counts: undefined while asked, not offered rather
+ * than offered then taken back; null when the server could not say, not offered either, never a wait),
+ * or, with no server, on this device, which a first run finds empty.
  */
-export function setupImportShown(app: AppId, hasImport: boolean, connected: boolean, status: AdminStatus | null): boolean | null {
+export function setupImportShown(app: AppId, hasImport: boolean, connected: boolean, held: Holdings | null | undefined): boolean | null {
   if (!hasImport) return false;
   if (!connected) return true;
-  if (status === null) return null;
+  if (held === undefined) return null;
   const key = APP_COUNTS[app];
-  return key ? status.server[key] === 0 : false;
+  return held !== null && key !== undefined && held[key] === 0;
 }
 
 /** The apps that use a task: Claude for those that ask it, Seerr for Carnet; S3, Seafile and a restore for all. */

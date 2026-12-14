@@ -1,6 +1,6 @@
 import type { AdminStatus } from '../../sync/admin';
 import type { ServerSettings } from '../../sync/settings';
-import { appOffWords, connectFailureField, connectFailureMessage, serviceRefusalField, setupAppChoices, setupForward, setupServerShown, setupSteps, setupTaskForward, setupTaskLine, setupTasks, setupTaskWords, toggleSetupApp } from '../setup';
+import { appOffWords, connectFailureField, connectFailureMessage, serviceRefusalField, setupAppChoices, setupForward, setupImportShown, setupServerShown, setupSteps, setupTaskForward, setupTaskLine, setupTasks, setupTaskWords, toggleSetupApp } from '../setup';
 
 const UNSET: ServerSettings = {
   apps: { enabled: ['notes', 'pages'] },
@@ -122,5 +122,22 @@ describe('the first run', () => {
     // Either S3 key may be the wrong one: the form says it.
     expect(serviceRefusalField('Clés refusées par S3')).toBeNull();
     expect(serviceRefusalField('S3 a répondu 500')).toBeNull();
+  });
+});
+
+describe('the import a first run offers', () => {
+  const none = { notes: 0, pages: 0, contacts: 0, events: 0 };
+  it('is offered while the person signed in holds nothing of the app, whatever others hold', () => {
+    expect(setupImportShown('notes', true, true, none)).toBe(true);
+    expect(setupImportShown('notes', true, true, { ...none, notes: 3 })).toBe(false);
+    expect(setupImportShown('calendar', true, true, { ...none, notes: 3 })).toBe(true);
+  });
+  it('waits while asked, and never waits on a server that cannot say', () => {
+    expect(setupImportShown('notes', true, true, undefined)).toBeNull();
+    expect(setupImportShown('notes', true, true, null)).toBe(false);
+  });
+  it('is always offered on a device kept apart from a server, and never for an app without one', () => {
+    expect(setupImportShown('notes', true, false, undefined)).toBe(true);
+    expect(setupImportShown('clock', false, true, none)).toBe(false);
   });
 });

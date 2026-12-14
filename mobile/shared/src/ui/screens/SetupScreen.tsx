@@ -58,13 +58,14 @@ import {
   type SetupTaskLine,
 } from '@unlease/core/services/setup';
 import { setupImportLead } from '@unlease/core/services/importFlow';
+import type { Holdings } from '@unlease/core/sync/accounts';
 import type { AdminStatus } from '@unlease/core/sync/admin';
 import { useAdmin, useBackups } from '@shared/app/hooks/useAdmin';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { selectAppearance, selectLocale, selectServer, setAppearance, setInterfaceLocale, setOnboarded, setReading, setServer, setServerApps, takeLook, useSettingsStore, type ServerConfig } from '@shared/app/store/settingsStore';
 import { showSnack } from '@shared/app/store/uiStore';
 import { connectedSibling, findSiblings, type Sibling } from '@shared/app/suiteLink';
-import { checkServer, fetchAdminStatus, reachServer, saveServerSettings, SyncError, type Health } from '@shared/app/sync/transport';
+import { checkServer, fetchAdminStatus, fetchHoldings, reachServer, saveServerSettings, SyncError, type Health } from '@shared/app/sync/transport';
 import { rememberServerKey, siblingSession } from '@shared/app/accounts';
 import { startSync, stopSync } from '@shared/app/sync/syncManager';
 
@@ -132,6 +133,20 @@ export interface SetupImporter {
   readonly Wizard: React.ComponentType<ImportWizardProps>;
 }
 
+/** What the person signed in holds on the server (`fetchHoldings`): undefined while it is asked, null when the server cannot say. */
+function useHoldings(server: Parameters<typeof fetchHoldings>[0] | null): Holdings | null | undefined {
+  const [held, setHeld] = useState<{ readonly server: Parameters<typeof fetchHoldings>[0]; readonly holdings: Holdings | null } | null>(null);
+  useEffect(() => {
+    if (!server) return;
+    let live = true;
+    fetchHoldings(server).then(holdings => live && setHeld({ server, holdings }));
+    return () => {
+      live = false;
+    };
+  }, [server]);
+  return server && held?.server === server ? held.holdings : undefined;
+}
+
 export function SetupScreen({ app, onDone, claudeExtra, appSections, importer }: SetupScreenProps) {
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
@@ -158,7 +173,8 @@ export function SetupScreen({ app, onDone, claudeExtra, appSections, importer }:
   const serverSetup = settingUp || setupServerShown(server !== null, serverDone);
   // Whether the app's import is offered, decided once its records are counted (none yet: offered), kept for the whole setup.
   const [importOffer, setImportOffer] = useState<{ readonly url: string | null; readonly shown: boolean } | null>(null);
-  const offered = setupImportShown(app, importer !== undefined, server !== null, admin.status);
+  const ownHoldings = useHoldings(server);
+  const offered = setupImportShown(app, importer !== undefined, server !== null, ownHoldings);
   const offerKey = server?.url ?? null;
   useEffect(() => {
     if (offered !== null && importOffer?.url !== offerKey) setImportOffer({ url: offerKey, shown: offered });
@@ -188,10 +204,11 @@ export function SetupScreen({ app, onDone, claudeExtra, appSections, importer }:
     };
   }, [app]);
 
-  // Not while the welcome still asks who you are: signed in, the server is kept before it says whether it is set up.
+  // Not while the welcome still asks who you are (signed in, the server is kept before it says whether it is
+  // set up), nor before the server has said it is not: a setup reopened on a server set up never takes its steps.
   useEffect(() => {
-    if (serverSetup && !settingUp && place.step !== 'server') setSettingUp(true);
-  }, [serverSetup, settingUp, place.step]);
+    if (serverDone === false && !settingUp && place.step !== 'server') setSettingUp(true);
+  }, [serverDone, settingUp, place.step]);
 
   // Resumed: the server's first status says whether it started empty, its settings whether its setup is done.
   useEffect(() => {

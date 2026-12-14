@@ -173,6 +173,20 @@ describe('the people', () => {
     expect(existsSync(join(server.dir, 'users', lea.id, 'records.sqlite'))).toBe(true);
   });
 
+  it('tells each person what their own data holds, for a first run to offer an import', async () => {
+    const admin = await claim();
+    const lea = await person(admin, 'Léa', 'lea');
+    await postSync(server, { node: 'cam001', since: 0, records: [rec('note', 'n-camille', { title: 'Camille’s', kind: 'text', body: 'x', position: 'a0' }, T0 - 5000)] }, { Authorization: `Bearer ${admin.token}` });
+    const mine = await call('GET', '/api/holdings', undefined, admin.token);
+    const hers = await call('GET', '/api/holdings', undefined, lea.token);
+    expect(mine.status).toBe(200);
+    expect(mine.body.notes).toBeGreaterThan(0);
+    // A member reads their own, never the Administration's whole server.
+    expect(hers.status).toBe(200);
+    expect(hers.body).toEqual({ notes: 0, pages: 0, contacts: 0, events: 0 });
+    expect((await call('GET', '/api/admin', undefined, lea.token)).status).toBe(403);
+  });
+
   it('keeps the Administration and the server’s settings to admins', async () => {
     const admin = await claim();
     const lea = await person(admin, 'Léa', 'lea');

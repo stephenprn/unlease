@@ -36,6 +36,7 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ### Fixed
 
+- A person who is not an admin no longer waits forever on « Lecture de vos données… » the first time they sign in: an app's first run now asks the server what that person's own data holds (`GET /api/holdings`) and offers the import while it holds nothing, whatever other people keep; a second admin starting with nothing is offered it too. A first run reopened halfway on a server already set up no longer shows the server's own steps (« Applications », « Serveur ») again.
 - **Security:** a photo or a file is read by its owner and by the people a share puts it in front of; it used to be readable by any person signed in to the server who knew its id. The files from before accounts belong to the server's first account.
 - A day you mark « Jour de congé » is yours alone: it no longer counts as a day off for the people you share your calendar with (whose alarms would have skipped it).
 - When another person signs in on a browser or a phone that someone else used, nothing of the previous person is sent under the new session nor shown, even for an instant; a browser's data from before accounts goes to the server's first account and to no one else.

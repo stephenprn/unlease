@@ -21,6 +21,7 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { APPS } from '@unlease/core/apps';
+import type { Holdings } from '@unlease/core/sync/accounts';
 import { isRestoreMode } from '@unlease/core/sync/admin';
 import { API_VERSION, parseSyncRequest } from '@unlease/core/sync/protocol';
 import { isValidId } from '@unlease/core/sync/schema';
@@ -28,6 +29,7 @@ import pkg from '../package.json' with { type: 'json' };
 import { accountRoutes, LoginBrake, publicAccountRoutes, type Who } from './accounts/routes';
 import type { AccountStore } from './accounts/store';
 import type { Administration } from './admin';
+import { countsOf } from './apps/hooks';
 import type { Env } from './apps/types';
 import { archiveName, SNAPSHOT_NAME } from './backup/archive';
 import { GLACIER_WAIT, isFrozen, s3Problem } from './backup/s3';
@@ -279,6 +281,13 @@ export function createApp(options: AppOptions): Hono<Env> {
     return { own, admin: user.role === 'admin', view: () => (user.role === 'admin' ? own.view() : own.memberView()) };
   };
   app.get('/api/settings', c => c.json(settingsOf(c).view(), 200, noStore));
+
+  // What the person's own data holds: a first run offers an app's import while it holds none (`setupImportShown`).
+  app.get('/api/holdings', c => {
+    const counts = countsOf(worlds.of(c.get('who').user).suite.apps);
+    const holdings: Holdings = { notes: counts.notes, pages: counts.pages, contacts: counts.contacts, events: counts.events };
+    return c.json(holdings, 200, noStore);
+  });
 
   app.put('/api/settings', bodyLimit({ maxSize: JSON_LIMIT, onError: tooLarge }), async c => {
     let body: unknown;
