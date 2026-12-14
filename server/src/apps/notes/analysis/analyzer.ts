@@ -242,8 +242,8 @@ export class LinkAnalyzer {
   private async fromCache(job: Job, cached: CachedAnalysis, signal: AbortSignal): Promise<void> {
     const { blobs, fetcher } = this.options;
     let imageIds = cached.imageIds;
-    if (!imageIds.every(id => blobs.get(id))) {
-      // The first link's images were collected after it was deleted: fetch them again.
+    if (!imageIds.every(id => blobs.owns(id))) {
+      // The first link's images were collected after it was deleted, or are another person's (the reading is shared, the pictures are not): fetch them again.
       const kept = await keepImages({ candidates: cached.imageUrls, first: cached.imageUrls.length > 0 ? 0 : null, referer: job.url, fetcher, blobs, signal });
       if (signal.aborted) return;
       imageIds = kept.ids;

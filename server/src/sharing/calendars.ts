@@ -18,6 +18,7 @@ import { addDays, instantToDay } from '@unlease/calendar/services/time';
 import { FEED_MAX_EVENTS, FEED_PAST_DAYS, feedKey, type FeedDraft } from '@unlease/calendar/services/feeds';
 import { PERSON_FEED_PREFIX, type ShareDetail } from '@unlease/calendar/models/events';
 import { isLineColor } from '@unlease/design/colors';
+import { hlcNode } from '@unlease/core/sync/hlc';
 import type { Fields, SyncRecord } from '@unlease/core/sync/record';
 import type { AccountStore, UserRow } from '../accounts/store';
 import { applyFeedPlan, dropFeedEvents } from '../apps/calendar/feeds';
@@ -26,6 +27,9 @@ import type { StoredRecord } from '../sync/records';
 import type { World } from '../worlds/world';
 import type { Worlds } from '../worlds/worlds';
 import type { ShareStore } from './store';
+
+/** An id minted on a device (UUID). */
+const MINTED = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const SHARE = 'calendarShare';
 const FEED = 'calendarFeed';
@@ -117,6 +121,25 @@ export class CalendarSharing {
   /** Every owner's shares brought in line: at start, and hourly (an edit the server made itself, a person renamed or removed). */
   reconcileAll(): void {
     for (const user of this.options.accounts.all()) this.reconcile(user.id);
+    this.sweep();
+  }
+
+  /** A calendar left by an owner whose account is gone: no one reconciles it any more, so it goes, with what it held. */
+  private sweep(): void {
+    const { accounts, worlds } = this.options;
+    const now = this.now();
+    for (const user of accounts.all()) {
+      try {
+        const world = worlds.of(user);
+        for (const feed of world.records.ofType(FEED)) {
+          if (!live(feed) || feed.fields.kind !== 'person') continue;
+          const owner = text(feed.fields.url).startsWith(PERSON_FEED_PREFIX) ? text(feed.fields.url).slice(PERSON_FEED_PREFIX.length) : '';
+          if (!owner || !accounts.get(owner)) this.remove(world, feed.id, now);
+        }
+      } catch (error) {
+        log.error('sweeping shared calendars failed', { user: user.username, error });
+      }
+    }
   }
 
   /**
@@ -133,7 +156,8 @@ export class CalendarSharing {
       let drafts: Map<ShareDetail, FeedDraft[]> | null = null;
       for (const share of this.sharesOf(world)) {
         const person = accounts.get(text(share.fields.personId));
-        if (!person || person.id === owner.id) {
+        // An invitation's id is minted on a device: never one that could name a calendar the server seeds (the holidays').
+        if (!person || person.id === owner.id || !MINTED.test(share.id)) {
           // Their account is gone: nothing left to share with.
           if (live(share)) this.say(world, share, 'declined');
           continue;
@@ -150,12 +174,24 @@ export class CalendarSharing {
           if (live(feed)) this.remove(theirs, share.id, now);
           continue;
         }
-        const detail: ShareDetail = share.fields.detail === 'busy' ? 'busy' : 'details';
-        if (feed && !live(feed)) {
-          // Deleted by the other person: declined (or no longer wanted).
-          dropFeedEvents(theirs.sync, theirs.records, share.id, now);
-          this.say(world, share, 'declined');
+        if (share.fields.state === 'declined') {
+          // A no is final for this invitation: bringing the calendar back by hand brings nothing; the owner invites again.
+          if (live(feed)) this.remove(theirs, share.id, now);
           continue;
+        }
+        // Anything but every detail, said or not: only when busy.
+        const detail: ShareDetail = share.fields.detail === 'details' ? 'details' : 'busy';
+        if (feed && !live(feed)) {
+          const stamp = (feed as StoredRecord).clocks.deletedAt;
+          const by = typeof stamp === 'string' ? hlcNode(stamp) : null;
+          if (by !== theirs.clock.node) {
+            // Deleted by the other person: declined (or no longer wanted).
+            dropFeedEvents(theirs.sync, theirs.records, share.id, now);
+            this.say(world, share, 'declined');
+            continue;
+          }
+          // Taken away by the server itself (a share stopped then taken back, an account disabled then enabled): laid again as it was.
+          theirs.sync.apply([{ type: FEED, id: share.id, patch: () => ({ deletedAt: null }) }]);
         }
         this.lay(theirs, share.id, owner, detail, now);
         const accepted = theirs.records.get(FEED, share.id)?.fields.accepted === true;
@@ -213,9 +249,13 @@ export class CalendarSharing {
    */
   private drafts(world: World, detail: ShareDetail, now: number): FeedDraft[] {
     const since = addDays(instantToDay(now, 'UTC'), -FEED_PAST_DAYS);
-    const events = world.records.ofType(EVENT).filter(record => live(record) && !record.fields.feedId && (record.fields.trashedAt === null || record.fields.trashedAt === undefined));
+    const events = world.records
+      .ofType(EVENT)
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+      .filter(record => live(record) && !record.fields.feedId && (record.fields.trashedAt === null || record.fields.trashedAt === undefined));
     const byId = new Map(events.map(record => [record.id, record]));
     const drafts: FeedDraft[] = [];
+    const seen = new Set<string>();
     for (const record of events) {
       const f = record.fields;
       const seriesId = text(f.recurringId);
@@ -225,8 +265,12 @@ export class CalendarSharing {
       const uid = seriesId || record.id;
       const recurrenceId = seriesId ? text(f.originalStart) : '';
       const busy = detail === 'busy';
+      // Two changed copies of one occurrence (made on two devices): one is served, always the same.
+      const key = feedKey(uid, recurrenceId);
+      if (seen.has(key)) continue;
+      seen.add(key);
       drafts.push({
-        key: feedKey(uid, recurrenceId),
+        key,
         uid,
         recurrenceId,
         fields: {
@@ -247,7 +291,8 @@ export class CalendarSharing {
           uid,
           url: '',
           color: null,
-          dayOff: f.dayOff === true,
+          // The owner's day off is theirs: it never silences the other person's alarms.
+          dayOff: false,
           trashedAt: null,
         },
       });

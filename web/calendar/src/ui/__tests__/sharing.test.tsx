@@ -107,6 +107,9 @@ describe('a calendar someone shares', () => {
     // Hers to take off, never to read again by hand nor to rename.
     expect(screen.queryByRole('button', { name: 'Relire maintenant' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Retirer l’agenda de Léa' }));
+    // A no to its owner: asked first.
+    expect(getRecord('calendarFeed', 'lea-calendar')!.fields.deletedAt).toBeNull();
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Retirer' }));
     expect(getRecord('calendarFeed', 'lea-calendar')!.fields.deletedAt).not.toBeNull();
   });
 

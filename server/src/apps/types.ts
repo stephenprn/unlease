@@ -47,7 +47,8 @@ export interface ServerApp {
   /** Hourly while it is on, before the file collector: its own tidying (its bin). Returns how many records it changed. */
   chores?(now: number): number;
   /** Every file its records point at, on or off; `keep` says whether a tombstoned record still keeps its files (the server's own purge, lately). */
-  filesInUse?(records: readonly StoredRecord[], keep: (record: StoredRecord) => boolean): Iterable<string>;
+  /** `recordsOnly`: what these very records name, nothing the app keeps beside them (Pages' versions, the whole world's). */
+  filesInUse?(records: readonly StoredRecord[], keep: (record: StoredRecord) => boolean, recordsOnly?: boolean): Iterable<string>;
   /** Where its live records' files go in the drive and in an archive: blob id -> path, under a folder named after the app. */
   files?(records: readonly StoredRecord[], options: FilesOptions): ReadonlyMap<string, string>;
   /** Its readable copy in an archive: Markdown files under its folder, linking to `Fichiers/` as `files` lays them out. */

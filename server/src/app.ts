@@ -214,6 +214,8 @@ export function createApp(options: AppOptions): Hono<Env> {
         app.on(method, path, async c => {
           if (!settings.enabledApps().includes(one.id)) return c.json({ error: 'not found' }, 404);
           for (const world of worlds.all()) {
+            // A disabled account publishes nothing.
+            if (accounts.get(world.userId)?.disabled) continue;
             const answer = await publicOf(world).fetch(c.req.raw.clone(), c.env);
             if (answer.status !== 404) return answer;
           }
@@ -466,6 +468,8 @@ export function worldRoutes(world: World, platform: { readonly blobs: BlobStore;
     const existing = blobs.get(id);
     // Someone else's file is never replaced, whatever its id.
     if (existing && foreign(c, id)) return c.json({ error: 'not found' }, 404);
+    // Nor is the id of a file a record shared to view already names taken before its owner sends it.
+    if (!existing && c.env?.who && sharing && !sharing.mayUpload(c.env.who.user, id)) return c.json({ error: 'not found' }, 404);
     // Already here; one whose original was lost (a power cut, the drive) is taken again.
     if (existing && (await blobs.holdsKept(id))) return c.json(blobJson(existing));
 
@@ -519,6 +523,7 @@ export function worldRoutes(world: World, platform: { readonly blobs: BlobStore;
     if (!isValidId(id)) return c.json({ error: 'invalid blob id' }, 400);
     const existing = blobs.get(id);
     if (existing && foreign(c, id)) return c.json({ error: 'not found' }, 404);
+    if (!existing && c.env?.who && sharing && !sharing.mayUpload(c.env.who.user, id)) return c.json({ error: 'not found' }, 404);
     if (existing && (await blobs.holdsKept(id))) return c.json(blobJson(existing));
     const type = (c.req.header('content-type') ?? '').toLowerCase();
     let data: Buffer;

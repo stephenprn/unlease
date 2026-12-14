@@ -27,9 +27,9 @@ function* stringsIn(value: unknown): Iterable<string> {
  * one, so each of them counts. The collector and the backups then never remove what this server
  * cannot read.
  */
-export function filesInUse(apps: readonly ServerApp[], records: readonly StoredRecord[], keep: (record: StoredRecord) => boolean = () => false): Set<string> {
+export function filesInUse(apps: readonly ServerApp[], records: readonly StoredRecord[], keep: (record: StoredRecord) => boolean = () => false, recordsOnly = false): Set<string> {
   const ids = new Set<string>();
-  for (const app of apps) for (const id of app.filesInUse?.(records, keep) ?? []) ids.add(id);
+  for (const app of apps) for (const id of app.filesInUse?.(records, keep, recordsOnly) ?? []) ids.add(id);
   for (const record of records) {
     if (isRecordType(record.type)) continue;
     const live = record.fields.deletedAt === null || record.fields.deletedAt === undefined;

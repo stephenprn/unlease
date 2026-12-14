@@ -25,6 +25,7 @@ import { useMinute } from '@shared/app/hooks/useMinute';
 import { selectServer, useSettingsStore } from '@shared/app/store/settings';
 import { showSnack, showUndo } from '@shared/app/store/ui';
 import { Button } from '@shared/ui/components/Button';
+import { Confirm } from '@shared/ui/components/Dialog';
 import { SelectField } from '@shared/ui/components/SelectField';
 import { Switch } from '@shared/ui/components/Checkbox';
 import { EmptyState } from '@shared/ui/components/EmptyState';
@@ -119,6 +120,7 @@ function FeedRow({ feed }: { feed: CalendarFeed }) {
   const server = useSettingsStore(selectServer);
   const [busy, setBusy] = useState(false);
   const [relogging, setRelogging] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const caldav = feed.kind === 'caldav';
   const holidays = feed.id === HOLIDAYS_FEED_ID;
   // Another person's calendar: named and kept by the server as its owner shares it; this person's to show, colour or take off.
@@ -149,7 +151,7 @@ function FeedRow({ feed }: { feed: CalendarFeed }) {
           {caldav ? <IconButton icon="key" label={t('Change the login of {name}', { name: feedName(feed) })} disabled={!server} pressed={relogging} onClick={() => setRelogging(on => !on)} /> : null}
           {person ? null : <IconButton icon="refresh" label={t('Read again now')} disabled={busy || !server} onClick={() => void refresh()} />}
           {holidays ? null : person ? (
-            <IconButton icon="trash" label={t('Take off the calendar of {name}', { name: feed.name })} onClick={() => showUndo(t('Calendar taken off'), declineCalendar(feed))} />
+            <IconButton icon="trash" label={t('Take off the calendar of {name}', { name: feed.name })} onClick={() => setRemoving(true)} />
           ) : (
             <IconButton icon="trash" label={t('Unsubscribe from {name}', { name: feed.name })} onClick={() => showUndo(t('Unsubscribed'), deleteFeed(feed.id))} />
           )}
@@ -166,6 +168,20 @@ function FeedRow({ feed }: { feed: CalendarFeed }) {
         )}
       </div>
       {relogging ? <FeedLoginForm feed={feed} onDone={() => setRelogging(false)} /> : null}
+      {/* Taking it off is a no to its owner, who would have to invite again: asked first. */}
+      <Confirm
+        open={removing}
+        title={t('Take off the calendar of {name}?', { name: feed.name })}
+        message={t('Its events leave your Agenda on all your devices. To see it again, {name} will have to invite you again.', { name: feed.name })}
+        confirmLabel={t('Take off')}
+        danger
+        onCancel={() => setRemoving(false)}
+        onConfirm={() => {
+          setRemoving(false);
+          declineCalendar(feed);
+          showSnack(t('Calendar taken off'));
+        }}
+      />
       <ColorPicker label={t('Colour of {name}', { name: feedName(feed) })} value={feed.color} onChange={color => setFeedColor(feed.id, color)} />
     </li>
   );

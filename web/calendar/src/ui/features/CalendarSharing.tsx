@@ -158,7 +158,15 @@ function InvitationRow({ feed }: { feed: CalendarFeed }) {
         <span className="t-meta">{t('It shows among your other calendars, and you can take it off whenever you want.')}</span>
       </span>
       <span className={styles.shareControls}>
-        <Button kind="text" small onClick={() => showUndo(t('Invitation declined'), declineCalendar(feed))}>
+        <Button
+          kind="text"
+          small
+          onClick={() => {
+            // A no is final for this invitation (its owner can invite again): no way back offered.
+            declineCalendar(feed);
+            showSnack(t('Invitation declined'));
+          }}
+        >
           {t('Decline')}
         </Button>
         <Button

@@ -59,8 +59,8 @@ export function minutesBefore(startAt: number, time: string, zone = ''): number 
   return Math.min(ALARM_LIMITS.before, Math.max(0, Math.round((startAt - at) / 60_000)));
 }
 
-/** Whether an event makes a day off: the server's public holidays, or an all-day event the person marked « Jour de congé ». */
-export const isDayOff = (event: CalendarEvent): boolean => event.trashedAt === null && event.deletedAt === null && (event.feedId === HOLIDAYS_FEED_ID || event.dayOff);
+/** Whether an event makes a day off: the server's public holidays, or an all-day event of the person's own they marked « Jour de congé » (never one of a calendar they follow: someone else's day off). */
+export const isDayOff = (event: CalendarEvent): boolean => event.trashedAt === null && event.deletedAt === null && (event.feedId === HOLIDAYS_FEED_ID || (event.dayOff && event.feedId === null));
 
 /** The days off from `from` for `days` days: every day a public holiday or a day off covers (timed ones left aside). */
 export function offDaysFrom(agenda: AgendaRecords, from: Day, days = OFF_DAYS_AHEAD): Set<Day> {

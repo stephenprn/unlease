@@ -355,6 +355,7 @@ export class Sharing {
     const personal = isRoot ? (spec?.personal ?? []) : [];
     if (isRoot && spec && spec.leaveOn.some(field => record.fields[field] !== null && record.fields[field] !== undefined && typeof record.clocks[field] === 'string')) {
       // Put in the bin by a member: they leave it, and their devices forget it; the owner's stays.
+      this.adopt(one.share);
       store.dropMember(one.share.id, user.id);
       for (const key of store.sent(one.share.id, user.id).keys()) routed.forget.push(refOf(key));
       this.changes.notify();
@@ -388,6 +389,11 @@ export class Sharing {
     }
     // Never moved out of the share (into the owner's other records, or another share's): the container stays.
     const kept = this.keepContainer({ type: record.type, id: record.id, fields: theirs, clocks: theirsClocks }, one.world.records.get(record.type, record.id), parent => parent !== null && one.keys.has(parent), () => routed.resend.push({ one, ref }));
+    // Never made into something that could not be shared (an event handed to a subscription, which the server would then delete).
+    if (isRoot && spec?.eligible && !spec.eligible({ ...one.world.records.get(record.type, record.id)?.fields, ...kept.fields })) {
+      routed.resend.push({ one, ref });
+      return;
+    }
     if (Object.keys(kept.clocks).length > 0) send(one, kept);
   }
 
@@ -440,24 +446,59 @@ export class Sharing {
    * owner's world.
    */
   canRead(user: UserRow, blobId: string, ownerId: string): boolean {
-    const { store, accounts, worlds } = this.options;
+    const { store } = this.options;
     for (const share of [...store.owned(user.id), ...store.joined(user.id)]) {
       const people = [share.owner, ...store.members(share.id).map(member => member.userId)];
       if (!people.includes(ownerId) || !people.includes(user.id)) continue;
-      const owner = accounts.get(share.owner);
-      if (!owner) continue;
-      const world = worlds.of(owner);
-      const seq = world.records.maxSeq();
-      let known = this.files.get(share.id);
-      if (!known || known.seq !== seq) {
-        const keys = world.records.subtree(share.root.type, share.root.id);
-        known = { seq, ids: filesInUse(world.suite.apps, world.records.sinceAmong(0, keys, Number.MAX_SAFE_INTEGER)) };
-        this.files.set(share.id, known);
-        if (this.files.size > 500) this.files.delete(this.files.keys().next().value!);
-      }
-      if (known.ids.has(blobId)) return true;
+      if (this.filesOf(share)?.has(blobId)) return true;
     }
     return false;
+  }
+
+  /** The files a share's own records name (never its owner's other files, nor their pages' past versions), read once per change of the owner's world. */
+  private filesOf(share: ShareRow): ReadonlySet<string> | null {
+    const { accounts, worlds } = this.options;
+    const owner = accounts.get(share.owner);
+    if (!owner) return null;
+    const world = worlds.of(owner);
+    const seq = world.records.maxSeq();
+    let known = this.files.get(share.id);
+    if (!known || known.seq !== seq) {
+      const keys = world.records.subtree(share.root.type, share.root.id);
+      known = { seq, ids: filesInUse(world.suite.apps, world.records.sinceAmong(0, keys, Number.MAX_SAFE_INTEGER), undefined, true) };
+      this.files.set(share.id, known);
+      if (this.files.size > 500) this.files.delete(this.files.keys().next().value!);
+    }
+    return known.ids;
+  }
+
+  /**
+   * Whether `user` may send a file under this id: not one a record shared with them to view already
+   * names (its owner's upload still on its way), which they could otherwise fill with their own bytes.
+   */
+  mayUpload(user: UserRow, blobId: string): boolean {
+    const { store } = this.options;
+    for (const share of store.joined(user.id)) {
+      if (store.member(share.id, user.id)?.role === 'viewer' && this.filesOf(share)?.has(blobId)) return false;
+    }
+    return true;
+  }
+
+  /**
+   * A share's files become its owner's: what a member added to the shared note, page or event is
+   * part of it, and stays readable by its owner (and by who it is still shared with) once that
+   * member leaves, is removed, or the share ends.
+   */
+  private adopt(share: ShareRow): void {
+    const { accounts, worlds } = this.options;
+    const owner = accounts.get(share.owner);
+    const files = this.filesOf(share);
+    if (!owner || !files) return;
+    const blobs = worlds.of(owner).blobs;
+    for (const id of files) {
+      const held = blobs.ownerOf(id);
+      if (held !== null && held !== owner.id && blobs.get(id)) blobs.assign(id, owner.id);
+    }
   }
 
   // ---- sharing and unsharing ----
@@ -492,6 +533,8 @@ export class Sharing {
     const share = transaction(store.db, () => {
       const existing = store.byRoot(owner.id, root) ?? store.create(owner.id, root);
       const wanted = new Map(members.map(member => [member.userId, member.role]));
+      // What a member added stays the shared record's, its owner's, whoever goes.
+      this.adopt(existing);
       for (const current of store.members(existing.id)) if (!wanted.has(current.userId)) store.dropMember(existing.id, current.userId);
       for (const [userId, role] of wanted) {
         const isNew = !store.member(existing.id, userId);
@@ -532,12 +575,14 @@ export class Sharing {
   unshare(owner: UserRow, shareId: string): void {
     const share = this.options.store.get(shareId);
     if (!share || share.owner !== owner.id) throw new SharingError('No such share', 404);
+    this.adopt(share);
     this.options.store.remove(shareId);
     this.changes.notify();
   }
 
   /** A deleted person: what they shared ends, they leave the rest. */
   removePerson(userId: string): void {
+    for (const share of this.options.store.joined(userId)) this.adopt(share);
     this.options.store.removePerson(userId);
     this.changes.notify();
   }
@@ -553,7 +598,11 @@ export class Sharing {
       const world = worlds.of(owner);
       for (const share of store.owned(owner.id)) {
         const root = world.records.get(share.root.type, share.root.id);
-        if (root && typeof root.fields.deletedAt !== 'number') continue;
+        if (root && typeof root.fields.deletedAt !== 'number') {
+          // Hourly too: a member's upload is the shared record's owner's well before anyone leaves.
+          this.adopt(share);
+          continue;
+        }
         store.remove(share.id);
         ended += 1;
       }
@@ -567,6 +616,8 @@ export class Sharing {
   leave(user: UserRow, shareId: string): void {
     const { store } = this.options;
     if (!store.member(shareId, user.id)) throw new SharingError('No such share', 404);
+    const share = store.get(shareId);
+    if (share) this.adopt(share);
     store.dropMember(shareId, user.id);
     this.changes.notify();
   }

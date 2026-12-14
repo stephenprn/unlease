@@ -318,4 +318,7 @@ export const FR_SHARED: Dictionary = {
   'Waiting for an answer': 'En attente de réponse',
   'What {name} sees': 'Ce que voit {name}',
   'When you are busy, never with what: each event shows as “Busy”.': 'Quand vous êtes occupé, jamais par quoi : chaque événement s’affiche « Occupé ».',
+  'Take off the calendar of {name}?': 'Retirer l’agenda de {name} ?',
+  'Its events leave your Agenda on all your devices. To see it again, {name} will have to invite you again.': 'Ses événements quittent votre Agenda sur tous vos appareils. Pour le revoir, {name} devra vous inviter à nouveau.',
+  'Take off': 'Retirer',
 };

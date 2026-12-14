@@ -72,6 +72,9 @@ export function leaveServer(): Promise<void> {
         await handOver(opened, null, true);
         await loadLibrary({ db: opened, name: getStorageName() });
         for (const data of appData()) data.boot?.();
+      } else {
+        await loadLibrary({ db: null, name: getStorageName() });
+        for (const data of appData()) data.boot?.();
       }
     } finally {
       restartSetup();
@@ -103,6 +106,10 @@ function followPerson(db: IDBDatabase | null): void {
           // Read again whoever emptied it: another tab may have, and this one still held the last person's records.
           if (theirs) await loadLibrary({ db, name: getStorageName() });
           if (theirs) for (const data of appData()) data.boot?.();
+        } else {
+          // No storage (blocked by the browser): what is in memory was the last person's, and goes all the same.
+          await loadLibrary({ db: null, name: getStorageName() });
+          for (const data of appData()) data.boot?.();
         }
       } catch {
         theirs = false;

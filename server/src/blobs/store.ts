@@ -148,6 +148,12 @@ export class BlobStore {
     return (this.ownerOfOne.get(id) as { owner: string | null } | undefined)?.owner ?? null;
   }
 
+  /** Whether this view's person may use the file as theirs: it is here, and theirs (anyone's, for a store that is no one's view). */
+  owns(id: string): boolean {
+    if (!this.get(id)) return false;
+    return this.owner === null || this.ownerOf(id) === this.owner();
+  }
+
   /** A file given back to its owner (a restore names them). */
   assign(id: string, owner: string): void {
     this.db.prepare('UPDATE blobs SET owner = ? WHERE id = ?').run(owner, id);

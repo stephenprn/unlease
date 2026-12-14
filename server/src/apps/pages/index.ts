@@ -76,7 +76,8 @@ export function createPagesApp(options: PagesAppOptions): PagesApp {
       versions.thin(at);
       return changed;
     },
-    filesInUse: (all, keep) => new Set([...pagesFilesInUse(all, keep), ...versions.fileIds()]),
+    // The versions' files are the whole world's: left out when only these records are asked about (what a share lets someone read).
+    filesInUse: (all, keep, recordsOnly) => (recordsOnly ? pagesFilesInUse(all, keep) : new Set([...pagesFilesInUse(all, keep), ...versions.fileIds()])),
     files: (all, filesOptions) => layoutPages(readBlocks(all), filesOptions).files,
     markdown: (all, filesOptions) => {
       const blocks = readBlocks(all);

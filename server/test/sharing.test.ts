@@ -240,6 +240,53 @@ describe('the files of what is shared', () => {
   });
 });
 
+describe('what the review found, kept fixed', () => {
+  const page = (owner: Person, id: string, title: string) => rec('block', id, { parentId: null, position: 'a0', kind: 'page', text: title, trashedAt: null, deletedAt: null, createdAt: T0 }, T0 - 6000, owner.node);
+  const fileBlock = (who: Person, id: string, parent: string, file: string, wall = T0 - 5000) => rec('block', id, { parentId: parent, position: 'a0', kind: 'file', text: '', fileId: file, fileName: 'plan.pdf', mime: 'application/pdf', bytes: 13, uploaded: true, trashedAt: null, deletedAt: null, createdAt: T0 }, wall, who.node);
+  const put = (person: Person, file: string) => server.app.request(`/api/files/${file}`, { method: 'PUT', headers: { Authorization: `Bearer ${person.token}`, 'Content-Type': 'application/pdf' }, body: Buffer.from('%PDF-1.4 plan') });
+  const get = (person: Person, file: string) => server.app.request(`/api/blobs/${file}?variant=original`, { headers: { Authorization: `Bearer ${person.token}` } });
+  const F1 = '01a00000-0000-7000-8000-0000000000a1';
+  const F2 = '01a00000-0000-7000-8000-0000000000a2';
+
+  it('a member’s upload into a shared page stays its owner’s to read once the share ends', async () => {
+    const { camille, lea } = await household();
+    await sync(camille, [page(camille, TRIP, 'Voyage')]);
+    const share = (await call('POST', '/api/shares', { rootType: 'block', rootId: TRIP, members: [{ userId: lea.id, role: 'editor' }] }, camille.token)).body;
+    await sync(lea);
+    expect((await put(lea, F1)).status).toBe(200);
+    await sync(lea, [fileBlock(lea, '01a00000-0000-7000-8000-0000000000b1', TRIP, F1, T0 + 1000)]);
+    expect((await get(camille, F1)).status).toBe(200);
+    expect((await call('DELETE', `/api/shares/${share.id}`, undefined, camille.token)).status).toBeLessThan(300);
+    // The page still names the file: it is Camille's now, and no longer Léa's to read.
+    expect((await get(camille, F1)).status).toBe(200);
+    expect((await get(lea, F1)).status).toBe(404);
+  });
+
+  it('a share opens its own files only, and a viewer cannot take a file’s id before its owner sends it', async () => {
+    const { camille, lea } = await household();
+    await put(camille, F1);
+    await sync(camille, [page(camille, TRIP, 'Voyage'), page(camille, HOUSE, 'Privé'), fileBlock(camille, '01a00000-0000-7000-8000-0000000000b2', HOUSE, F1), fileBlock(camille, '01a00000-0000-7000-8000-0000000000b3', TRIP, F2)]);
+    await call('POST', '/api/shares', { rootType: 'block', rootId: TRIP, members: [{ userId: lea.id, role: 'viewer' }] }, camille.token);
+    // A private page's file, even one its versions keep, is not opened by sharing another page.
+    expect((await get(lea, F1)).status).toBe(404);
+    // The shared page names F2, not sent yet: Léa cannot fill it; Camille's upload goes through and is what she reads.
+    expect((await put(lea, F2)).status).toBe(404);
+    expect((await put(camille, F2)).status).toBe(200);
+    expect((await get(lea, F2)).status).toBe(200);
+  });
+
+  it('an editor cannot hand a shared event to a subscription, which would delete it', async () => {
+    const { camille, lea } = await household();
+    const EVENT = '01a00000-0000-7000-8000-0000000000e1';
+    await sync(camille, [rec('calendarEvent', EVENT, { title: 'Dîner', start: '2026-11-02T19:00', end: '2026-11-02T21:00', timeZone: 'Europe/Paris', rrule: '', recurringId: null, feedId: null, trashedAt: null, deletedAt: null, createdAt: T0 }, T0 - 6000, camille.node)]);
+    await call('POST', '/api/shares', { rootType: 'calendarEvent', rootId: EVENT, members: [{ userId: lea.id, role: 'editor' }] }, camille.token);
+    await sync(lea);
+    await sync(lea, [rec('calendarEvent', EVENT, { feedId: 'holidays', title: 'Dîner chez nous' }, T0 + 1000, lea.node)]);
+    const kept = server.worlds.of(server.accounts.get(camille.id)!).records.get('calendarEvent', EVENT)!;
+    expect(kept.fields.feedId).toBeNull();
+  });
+});
+
 describe('what Claude cost, per person', () => {
   it('is told to each person for themselves, and person by person to an admin only', async () => {
     const { camille, lea } = await household();
