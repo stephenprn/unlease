@@ -1,6 +1,7 @@
 /* « Partager »: the people it is shared with, each with what they can do; the others to add. */
-.frame {
-  --frame-width: 620px;
+/* Wide enough for a name beside what that person can do: past the list dialog's own narrower width. */
+.frame[data-kind] {
+  --frame-width: min(620px, 100vw - 32px);
 }
 
 .lead {
@@ -22,25 +23,24 @@
 
 .person {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 6px 12px;
   min-height: 56px;
   padding: 4px 12px;
 }
 
+/* The name keeps its line: what the person can do goes under it, at the row's end, when both do not fit. */
 .person > :global(.t-body) {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 120px;
+  min-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-@media (max-width: 560px) {
-  .person {
-    flex-wrap: wrap;
-    row-gap: 6px;
-  }
+.person > :global(.t-body) + * {
+  margin-inline-start: auto;
 }
 
 /* The quiet way out sits at the foot's start, apart from Cancel and the primary. */

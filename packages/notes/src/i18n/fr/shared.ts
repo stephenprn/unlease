@@ -66,7 +66,7 @@ export const FR_SHARED: Dictionary = {
   'Its notes go back among your others, where anyone holding this device sees them.': 'Ses notes reviennent parmi les autres, sous les yeux de qui tient cet appareil.',
   'Protected note': 'Note protégée',
   '{owner} shares this note with you: you can view it.': '{owner} vous partage cette note : vous pouvez la voir.',
-  'Each person keeps their own pin, labels, colour and archive.': 'Chacun garde son épingle, ses libellés, sa couleur et ses archives.',
+  'Each person keeps their own pin, labels, colour and archive.': 'Chacun garde son épingle, ses labels, sa couleur et ses archives.',
   '{owner} shares this collection with you to view: you can’t add to it.': '{owner} vous partage cette collection en lecture seule : vous ne pouvez rien y ajouter.',
   '{owner} shares this collection with you: you can view it.': '{owner} vous partage cette collection : vous pouvez la consulter.',
   'Each person keeps it pinned, coloured and filed as they like.': 'Chacun la garde épinglée, colorée et rangée comme il veut.',
