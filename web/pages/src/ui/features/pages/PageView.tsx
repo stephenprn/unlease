@@ -51,6 +51,7 @@ import { PageContext } from './PageContext';
 import { PageMenu } from './PageMenu';
 import { PageTemplates } from './PageTemplates';
 import { isPrivatePage, lockingPage } from '@unlease/pages/services/pagesAsk';
+import { isLockedPage, trailInSection } from '@unlease/pages/services/protectedPages';
 import { closeLock, useLockOpen } from '@shared/app/lock';
 import { LockedPlace } from '@shared/ui/features/lock/LockedPlace';
 import { closePagesAsk, openPagesAsk, usePagesAskSettings, usePagesAskStore } from '../../../app/pagesAsk';
@@ -64,8 +65,22 @@ import { SharedFaces } from '@shared/ui/features/sharing/ShareDialog';
 
 const SAVE_DELAY_MS = 350;
 
+/** The protected section's crumb, first in the trail of a page in it (`trailInSection`). */
+const SECTION_CRUMB = '#protected';
+
 const Crumb = memo(function Crumb({ id }: { id: string }) {
   const page = useBlocksStore(s => s.blocks[id]);
+  if (id === SECTION_CRUMB) {
+    return (
+      <span className={styles.crumb}>
+        <Link to={paths.protected} className={styles.crumbLink}>
+          <Icon name="lock" size={16} />
+          <span className={styles.crumbTitle}>{t('Protected')}</span>
+        </Link>
+        <Icon name="chevronRight" size={14} />
+      </span>
+    );
+  }
   if (!page) return null;
   return (
     <span className={styles.crumb}>
@@ -83,8 +98,10 @@ function FoldedCrumbs({ ids }: { ids: readonly string[] }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const blocks = useBlocksStore(useShallow(s => ids.map(id => s.blocks[id])));
-  const items: MenuItem[] = blocks.flatMap(page =>
-    page
+  const items: MenuItem[] = blocks.flatMap((page, at): MenuItem[] =>
+    ids[at] === SECTION_CRUMB
+      ? [{ label: t('Protected'), icon: 'lock' as const, onSelect: () => navigate(paths.protected) }]
+      : page
       ? [
           {
             label: page.text.trim() || t(UNTITLED_PAGE),
@@ -116,12 +133,19 @@ const NO_FOLD: Fold = { from: 1, to: 1 };
 
 /**
  * Where the page sits, on one line: the root page, then the pages under it down to this one's
- * parent. When they do not fit, the ones after the root fold into "…", oldest first, so the root
+ * parent (in the protected section, the section, then its pages). When they do not fit, the ones after the root fold into "…", oldest first, so the root
  * and the nearest parents stay in view; on a narrow window the root folds last, and the parent's
  * title, too long even then, is cut short.
  */
 const Breadcrumb = memo(function Breadcrumb({ id }: { id: string }) {
-  const trail = useBlocksStore(useShallow(s => ancestorPages(s.blocks, id).map(page => page.id)));
+  // In the protected section: the section, then its pages from the root down (what sits above the root is outside).
+  const trail = useBlocksStore(
+    useShallow(s => {
+      const above = ancestorPages(s.blocks, id);
+      const shown = trailInSection(s.blocks, id, above).map(page => page.id);
+      return isLockedPage(s.blocks, id) ? [SECTION_CRUMB, ...shown] : shown;
+    }),
+  );
   const nav = useRef<HTMLElement>(null);
   const measure = useRef<HTMLSpanElement>(null);
   const [fold, setFold] = useState<Fold>(NO_FOLD);
@@ -396,26 +420,42 @@ function EmptyHint({ page, titleFocused }: { page: string; titleFocused: boolean
 }
 
 /**
- * A page behind the shut lock: where it sits and its head (read only), then, in place of its blocks,
- * their shapes frosted under the lock. Nothing of what it holds is drawn, copied or offered.
+ * A page of the protected section behind the shut lock: in place of its head and its blocks, their
+ * shapes frosted under the lock, and its menu. Nothing of it is drawn, not even its title or where
+ * it sits (`pages/services/protectedPages`).
  */
 function ShutPage({ page, own, menu, binned }: { page: Block; own: boolean; menu: boolean; binned: boolean }) {
   return (
     <PageContext.Provider value={{ page: page.id, readOnly: true }}>
-      <article className={styles.page} aria-label={page.text.trim() || t(UNTITLED_PAGE)}>
+      <article className={styles.page} aria-label={t('Protected page')}>
         {binned ? <BinBanner id={page.id} /> : null}
-        <PageBar id={page.id} menu={menu && !binned} />
+        <ShutBar id={page.id} menu={menu && !binned} />
         <div className={styles.editor}>
-          <header className={styles.head}>
-            {page.icon ? <EmojiButton value={page.icon} label={t('Change page icon')} disabled onChange={() => undefined} className={styles.pageIcon} /> : null}
-            <PageTitle page={page} readOnly />
-          </header>
           <div className={styles.shut}>
             <LockedPlace ghosts="page" what={own ? t('This page is protected: it opens with the password.') : t('A page above this one is protected: it opens with the password.')} />
           </div>
         </div>
       </article>
     </PageContext.Provider>
+  );
+}
+
+/** Over a shut page: the protected section it is in, then its menu (the phone's top bar holds that under 720px). */
+function ShutBar({ id, menu }: { id: string; menu: boolean }) {
+  const [opened, setOpen] = useState(false);
+  const more = useRef<HTMLButtonElement>(null);
+  return (
+    <div className={styles.pageBar}>
+      <nav className={styles.breadcrumb} aria-label={t('Pages above')}>
+        <Crumb id={SECTION_CRUMB} />
+      </nav>
+      {menu ? (
+        <>
+          <IconButton ref={more} icon="more" label={t('More actions')} className={styles.pageMore} hasPopup="menu" expanded={opened} onClick={() => setOpen(true)} />
+          <PageMenu id={id} open={opened} anchor={more} onDismiss={() => setOpen(false)} />
+        </>
+      ) : null}
+    </div>
   );
 }
 

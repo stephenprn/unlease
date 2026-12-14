@@ -7,6 +7,7 @@ import { t, tx } from '@unlease/core/i18n';
 import { isUploadableImage } from '@unlease/pages/services/media';
 import { PAGES_SETTINGS_PLACES } from '@unlease/pages/services/settingsPlaces';
 import { pagesEraseParts } from '@unlease/pages/services/erase';
+import { isLockedPage } from '@unlease/pages/services/protectedPages';
 
 import { pagesProjection, useBlocksStore } from './app/store/blocks';
 import { resetPageHistory } from './app/store/pageHistory';
@@ -15,6 +16,7 @@ import { loadPagesUi } from './app/store/pagesUi';
 import { navigate } from '@shared/ui/router';
 import { ALT_KEY, MOD_ALT_KEY, MOD_KEY, type AppData, type AppModule, type ShortcutGroup } from '@shared/modules';
 import { PAGES_ADMIN_SECTIONS } from './admin';
+import { PAGES_SETTINGS } from './ui/features/settings/PagesSettings';
 import { PagesImport } from './ui/features/importing/PagesImport';
 import { openNewPage } from './ui/features/pages/PageTree';
 import { PAGES_SPOT_KINDS } from './ui/features/spotlight/kinds';
@@ -99,8 +101,10 @@ export const pagesModule: AppModule = {
   routes: { names: PAGES_ROUTES, parse: parsePagesRoute },
   Screen: PagesShellScreen,
   pathOf: pagesPathOf,
-  isHome: route => route.name === 'pages',
-  backTo: () => HOME,
+  // The protected section is one of its homes, as Carnet's: the search header stays, and searches it.
+  isHome: route => route.name === 'pages' || route.name === 'pagesProtected',
+  // A page of the protected section goes back to it.
+  backTo: route => (route.name === 'page' && isLockedPage(useBlocksStore.getState().blocks, route.id) ? paths.protected : HOME),
   useTitle: page => usePagesTitle(page),
   stillThere: pagesStillThere,
   opened: pagesOpened,
@@ -122,5 +126,6 @@ export const pagesModule: AppModule = {
   importer: { source: () => 'Notion', Wizard: PagesImport },
   erase: { parts: () => pagesEraseParts(useBlocksStore.getState()), run: chosen => erasePages(chosen) },
   adminSections: PAGES_ADMIN_SECTIONS,
+  settingsSections: PAGES_SETTINGS,
   settingsPlaces: PAGES_SETTINGS_PLACES,
 };

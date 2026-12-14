@@ -1,6 +1,6 @@
 /**
- * Pages' settings, in every app's order: Pages' own first, once a password guards pages (« Pages
- * protégées »: the password changed, and on a phone that can, the fingerprint), « Sur tous vos
+ * Pages' settings, in every app's order: Pages' own first (the protected section on or off, its
+ * password changed, and on a phone that can, the fingerprint), « Sur tous vos
  * appareils » (the person's own Immich, kept on the server), « Apparence » (one row
  * opening its own page: the theme, the paper's grain, the colours and the ground), the language,
  * « Données » (the import first, the bin, « Effacer des données » last), and the way to the
@@ -13,14 +13,13 @@ import { StyleSheet, View } from 'react-native';
 import { APP_NAME } from '@unlease/pages/brand';
 import { t } from '@unlease/core/i18n';
 import { SETTINGS_SECTIONS } from '@unlease/core/services/settingsSearch';
+import { PAGES_PROTECTED_INFO, PAGES_SETTINGS_SECTION } from '@unlease/pages/services/settingsPlaces';
 import { plural } from '@unlease/core/services/format';
 import { useTrashedPages } from '@app/hooks/usePages';
 import { emptyPagesBin } from '@app/store/pages';
 import { showSnack } from '@shared/app/store/uiStore';
 
 import { AppText, Dialog, Ground, ListRow, TopBar } from '@shared/ui/components';
-import { useLockState } from '@shared/app/lock';
-import { FingerprintRow, LockPasswordSheet } from '@shared/ui/features/lock';
 import { AdminEntrySection, AppearanceEntrySection, EraseEntryRow, LanguageSection } from '@shared/ui/features/settings/DeviceSections';
 import { BackgroundSyncSection } from '@shared/ui/features/settings/BackgroundSyncRows';
 import { OwnSettingsSection } from '@shared/ui/features/settings/OwnSettingsSection';
@@ -33,14 +32,13 @@ import { useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 import type { ScreenProps } from '../navigation/types';
 import { SECTIONS } from './AdminScreen';
+import { useProtectedSection } from '../features/lock/ProtectedSection';
 
 export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
   const styles = useThemedStyles(makeStyles);
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   const binned = useTrashedPages().length;
-  // Only once a password guards something: the lock is the suite's, set where a page or a note is protected.
-  const { check } = useLockState();
-  const [changing, setChanging] = useState(false);
+  const protectedSection = useProtectedSection();
 
   return (
     <View style={styles.screen}>
@@ -48,12 +46,10 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
       <TopBar title={t('Settings')} onBack={() => navigation.goBack()} />
       {/* Landed on the section a search asked for. */}
       <SettingsScroll section={route.params?.section} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {check ? (
-          <Section title={t('Protected pages')}>
-            <ListRow icon="key" title={t('Change the password')} onPress={() => setChanging(true)} />
-            <FingerprintRow openFirst={t('Open a protected page with the password first.')} />
-          </Section>
-        ) : null}
+        {/* Pages' own, first, as Carnet's: the protected section, its password and the fingerprint. */}
+        <Section title={APP_NAME} info={PAGES_PROTECTED_INFO} anchor={PAGES_SETTINGS_SECTION}>
+          {protectedSection.rows}
+        </Section>
         {/* The person's own, kept on the server: the same on all their devices, theirs alone. */}
         <OwnSettingsSection app="pages" appSections={SECTIONS} onOpen={section => navigation.navigate('OwnSetting', { section })} />
         <BackgroundSyncSection />
@@ -94,7 +90,7 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
           showSnack(t('{deleted} forever', { deleted: plural(pages, 'page deleted', 'pages deleted') }), undefined, { tone: 'success' });
         }}
       />
-      <LockPasswordSheet visible={changing} onDismiss={() => setChanging(false)} />
+      {protectedSection.overlays}
     </View>
   );
 }

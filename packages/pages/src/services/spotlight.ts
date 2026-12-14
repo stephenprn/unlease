@@ -1,7 +1,7 @@
 /**
  * What the spotlight searches of Pages (`searchIndex`): every live page as a document, its blocks
- * (its headings apart, files and what a block points at as meta). Nothing in the bin. Carnet's
- * documents are `@unlease/notes/services/spotlight`.
+ * (its headings apart, files and what a block points at as meta). Nothing in the bin, nothing
+ * protected. Carnet's documents are `@unlease/notes/services/spotlight`.
  */
 import type { BlockKind, BlockTarget } from '../models/blocks';
 import { containingPage, isInBin, type BlockMap, type ChildIndex } from './blocks';
@@ -27,12 +27,12 @@ function blockRole(kind: BlockKind): PartRole {
   return HEADINGS.has(kind) ? 'heading' : POINTERS.has(kind) ? 'meta' : 'body';
 }
 
-/** Every live page as a document; `label` names what a mention or a bookmark points at. A page behind the lock is its title alone while the lock is shut (`lockOpen`). */
-export function pagesSpotlightDocs(library: PagesSpotLibrary, label: (target: BlockTarget) => string, lockOpen = false): SearchDoc<SpotMeta>[] {
+/** Every live page as a document; `label` names what a mention or a bookmark points at. Never a protected one (`services/protectedPages`): those are found from their section alone. */
+export function pagesSpotlightDocs(library: PagesSpotLibrary, label: (target: BlockTarget) => string): SearchDoc<SpotMeta>[] {
   const docs: SearchDoc<SpotMeta>[] = [];
   for (const page of Object.values(library.blocks)) {
-    if (page.kind !== 'page' || page.deletedAt !== null || isInBin(library.blocks, page.id)) continue;
-    const content = lockOpen || !isLockedPage(library.blocks, page.id) ? pageContent(page, library.blocks, library.blocksByParent, label) : { parts: [], editedAt: page.editedAt };
+    if (page.kind !== 'page' || page.deletedAt !== null || isInBin(library.blocks, page.id) || isLockedPage(library.blocks, page.id)) continue;
+    const content = pageContent(page, library.blocks, library.blocksByParent, label);
     const parts = content.parts.map((part): SearchPart => ({ text: part.text, role: blockRole(part.kind), ref: part.blockId }));
     docs.push({
       key: spotKey('page', page.id),

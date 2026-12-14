@@ -3,8 +3,8 @@
  * branch opened shows its sub-pages, each device keeping its own open branches; a page's icon stands
  * in the same column as every row's, its branch's chevron at the row's end, the faces of who else has
  * it when it is shared itself; held down, its actions, as the web tree's « + » and menu), « Nouvelle page »;
- * the bin, the settings and the Administration at the foot; the suite's other apps under them
- * (`NavDrawer`).
+ * the protected section (while it shows: its pages are never in the tree), the bin, the settings and
+ * the Administration at the foot; the suite's other apps under them (`NavDrawer`).
  */
 import React, { memo, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -13,7 +13,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { SHAPES } from '@unlease/design/shapes';
 import { t } from '@unlease/core/i18n';
 import { UNTITLED_PAGE } from '@unlease/pages/models/blocks';
-import { useChildPages } from '@app/hooks/usePages';
+import { useChildPages, usePagesSectionShown } from '@app/hooks/usePages';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { setExpanded, usePagesUiStore } from '@app/store/pagesUi';
 import { useRootShares } from '@shared/app/store/sharesStore';
@@ -26,7 +26,7 @@ import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 
 /** A place the drawer can show as chosen. */
-export type DrawerPlace = 'pages' | 'trash' | 'settings' | 'admin' | `page:${string}` | null;
+export type DrawerPlace = 'pages' | 'protected' | 'trash' | 'settings' | 'admin' | `page:${string}` | null;
 
 /** How far a sub-page sits in from its parent in the tree. */
 const TREE_STEP = 14;
@@ -57,6 +57,8 @@ export interface DrawerProps {
   /** A page's row held down: its actions (a sub-page, a copy, the bin), as the web tree's menu. */
   readonly onPageActions: (id: string) => void;
   readonly onNewPage: () => void;
+  /** The protected section, while it shows (`usePagesSectionShown`). */
+  readonly onProtected: () => void;
   readonly onTrash: () => void;
   readonly onSettings: () => void;
   readonly onAdmin: () => void;
@@ -83,18 +85,12 @@ const PageBranch = memo(function PageBranch({ id, depth, current, onPage, onActi
         // In line with every row at the top of the tree, a sub-page further in; a branch's chevron at the end.
         style={[depth > 0 ? { paddingLeft: 16 + depth * TREE_STEP } : null, children.length > 0 ? styles.withFold : null]}
         trailing={
-          shared || page.locked || children.length > 0 ? (
+          shared || children.length > 0 ? (
             <>
               {/* Shared itself: who else has it, their faces edged in the paper the row lies on. */}
               {shared ? (
-                <View style={page.locked ? styles.faces : children.length > 0 ? styles.lockBeforeFold : styles.lock}>
+                <View style={children.length > 0 ? styles.facesBeforeFold : styles.faces}>
                   <RootFaces type="block" id={id} size={16} ring={selected ? theme.color.actionContainer : theme.ground.base} />
-                </View>
-              ) : null}
-              {/* Behind the lock: its title shows, a small lock after it in the second ink. */}
-              {page.locked ? (
-                <View style={children.length > 0 ? styles.lockBeforeFold : styles.lock} accessibilityLabel={t('Protected by a password')}>
-                  <Icon name="lock" size={16} color={selected ? theme.color.onActionContainer : theme.color.inkMuted} />
                 </View>
               ) : null}
               {children.length > 0 ? (
@@ -112,8 +108,9 @@ const PageBranch = memo(function PageBranch({ id, depth, current, onPage, onActi
   );
 });
 
-function DrawerComponent({ open, current, onClose, onPages, onPage, onPageActions, onNewPage, onTrash, onSettings, onAdmin }: DrawerProps) {
+function DrawerComponent({ open, current, onClose, onPages, onPage, onPageActions, onNewPage, onProtected, onTrash, onSettings, onAdmin }: DrawerProps) {
   const roots = useChildPages(null);
+  const section = usePagesSectionShown();
   return (
     <NavDrawer open={open} app="pages" onClose={onClose}>
       <DrawerItem label={t('All pages')} icon="book" selected={current === 'pages'} onPress={onPages} />
@@ -124,6 +121,7 @@ function DrawerComponent({ open, current, onClose, onPages, onPage, onPageAction
       ))}
       <DrawerItem label={t('New page')} icon="plus" onPress={onNewPage} />
       <DrawerDivider />
+      {section ? <DrawerItem label={t('Protected')} icon="lock" selected={current === 'protected'} onPress={onProtected} /> : null}
       <DrawerItem label={t('Bin')} icon="trash" selected={current === 'trash'} onPress={onTrash} />
       <DrawerItem label={t('Settings')} icon="settings" selected={current === 'settings'} onPress={onSettings} />
       <AdminDrawerItem selected={current === 'admin'} onPress={onAdmin} />
@@ -137,10 +135,9 @@ const makeStyles = () =>
     // The chevron's target reaches the row's end, its glyph where the rows' other ends sit.
     withFold: { paddingRight: 4 },
     pageEmoji: { fontSize: 18, lineHeight: 24 },
-    lock: { marginLeft: 8 },
-    // Before the lock, which keeps the room to the row's end.
     faces: { marginLeft: 8 },
-    lockBeforeFold: { marginLeft: 8, marginRight: -4 },
+    // Before the chevron, whose target keeps the room to the row's end.
+    facesBeforeFold: { marginLeft: 8, marginRight: -4 },
   });
 
 export const Drawer = memo(DrawerComponent);

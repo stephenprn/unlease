@@ -95,7 +95,7 @@ describe('a page', () => {
     expect(screen.queryByRole('button', { name: 'Plus d’actions' })).toBeNull();
   });
 
-  it('behind the lock, shows its title and none of its blocks until the password opens it', async () => {
+  it('behind the lock, shows nothing of it, not even its title or where it sits, until the password opens it', async () => {
     const user = userEvent.setup();
     const { page } = travelPage();
     const under = createPage({ title: 'Billets', parentId: page });
@@ -114,7 +114,10 @@ describe('a page', () => {
     setPageLocked(page, true);
     closeLock();
     const { unmount } = render(<PageView id={under} />);
-    expect(screen.getByRole('textbox', { name: 'Titre de la page' })).toHaveTextContent('Billets');
+    expect(screen.queryByRole('textbox', { name: 'Titre de la page' })).toBeNull();
+    expect(screen.queryByText('Billets')).toBeNull();
+    expect(screen.queryByText('Voyage')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Protégées' })).toBeInTheDocument();
     expect(screen.queryByText('Siège 12A')).toBeNull();
     expect(screen.getByText('Une page au-dessus de celle-ci est protégée : elle s’ouvre avec le mot de passe.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Mot de passe'), 'ouvre-moi');
@@ -125,6 +128,10 @@ describe('a page', () => {
     await user.click(screen.getByRole('button', { name: 'Déverrouiller' }));
     await waitFor(() => expect(screen.getByText('Siège 12A')).toBeInTheDocument());
     expect(isLockOpen()).toBe(true);
+    // Open, its trail starts at the protected section, then the page whose lock holds it.
+    expect(screen.getByRole('textbox', { name: 'Titre de la page' })).toHaveTextContent('Billets');
+    const trail = screen.getByRole('navigation', { name: 'Pages au-dessus' });
+    expect(within(trail).getAllByRole('link').map(link => link.textContent)).toEqual(['Protégées', 'Voyage']);
     unmount();
     closeLock();
   });

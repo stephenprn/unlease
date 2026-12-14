@@ -67,8 +67,9 @@ function PageTopBar({ slot, id, menuAnchor, menuOpen, onMenu }: { slot: HTMLElem
   const shut = locked && !lockOpen;
   return createPortal(
     <>
+      {/* Behind the shut lock, never its title: the protected section's pages show nothing of themselves. */}
       <h1 className={`${shell.topBarTitle} t-title`} aria-hidden={!titleUnder || undefined} style={{ opacity: titleUnder ? 1 : 0, transition: 'opacity var(--duration-short) var(--ease-standard)' }}>
-        {icon ? `${icon} ${title}` : title}
+        {shut ? t('Protected page') : icon ? `${icon} ${title}` : title}
       </h1>
       {binned ? null : (
         // A press on the bar keeps the caret, and so the keyboard, in the page (`display: contents`: the buttons stay the bar's own).

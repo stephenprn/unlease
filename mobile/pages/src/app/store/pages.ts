@@ -20,9 +20,11 @@ import { blockFields, blockFromRecord, type NewBlockFields } from '@unlease/page
 import type { Fields } from '@unlease/core/sync/record';
 import { dateWords } from '@unlease/core/services/dates';
 import { restorePlan, type RestorePlan } from '@unlease/pages/services/versions';
+import { protectedPageIds, shownOutsideLock } from '@unlease/pages/services/protectedPages';
 import type { PageVersion } from '@unlease/pages/sync/versions';
 
 import { saveTypedText, writeWithUndo, type Undo } from './actions';
+import { isLockOpen } from '@shared/app/lock';
 import { purging } from '@shared/app/store/library';
 import { getRecord, useLibraryStore, writeLocal, type LocalChange } from './libraryStore';
 import { commit, recordTyping, type Caret } from './pageHistory';
@@ -173,14 +175,16 @@ export interface NewPage {
   readonly icon?: string | null;
   /** The page whose undo takes it, when it is not its parent. */
   readonly history?: string;
+  /** Made in the protected section: born protected (`pages/services/protectedPages`). */
+  readonly locked?: boolean;
 }
 
 /** A new page; inside another, it is also a block of that page's content (its undo is that page's). */
-export function createPage({ parentId = null, afterId = null, title = '', icon = null, history }: NewPage = {}, now: number = Date.now()): string {
+export function createPage({ parentId = null, afterId = null, title = '', icon = null, history, locked = false }: NewPage = {}, now: number = Date.now()): string {
   const batch = new Batch(now);
   const siblings = batch.children(parentKey(parentId));
   const index = afterId ? siblings.findIndex(block => block.id === afterId) + 1 || siblings.length : siblings.length;
-  const id = batch.create(parentId, index, { kind: 'page', text: title, ...(icon ? { icon } : {}), trashedAt: null });
+  const id = batch.create(parentId, index, { kind: 'page', text: title, ...(icon ? { icon } : {}), ...(locked ? { locked: true } : {}), trashedAt: null });
   write(history ?? parentId, batch);
   return id;
 }
@@ -198,9 +202,17 @@ export function setPagePrivate(id: string, kept: boolean): void {
   writeLocal([{ type: 'block', id, patch: { private: kept } }]);
 }
 
-/** Behind the suite's lock, with what is under it: its title shows, its blocks only once the lock is open (`isLockedPage`). */
+/**
+ * Into Pages' protected section, with what is under it, or back where its `parentId` says
+ * (`pages/services/protectedPages`): shown there alone, and only once the lock is open.
+ */
 export function setPageLocked(id: string, locked: boolean): void {
   writeLocal([{ type: 'block', id, patch: { locked } }]);
+}
+
+/** What « Désactiver la section » writes beside it: every protected page unprotected, back in the tree (`setPagesSection`). */
+export function unprotectAllChanges(): LocalChange[] {
+  return protectedPageIds(state().blocks).map(id => ({ type: 'block', id, patch: { locked: false } }));
 }
 
 /**
@@ -241,10 +253,12 @@ export function deletePageForever(ids: readonly string[], now: number = Date.now
 }
 
 /** The pages in the bin: those put there themselves (what they hold went with them). */
+/** The pages in the bin, as it shows them: the protected ones only while the lock is open. */
 export function trashedPages(): Block[] {
   const { blocks } = state();
+  const open = isLockOpen();
   return Object.values(blocks)
-    .filter(block => block.kind === 'page' && block.deletedAt === null && block.trashedAt !== null)
+    .filter(block => block.kind === 'page' && block.deletedAt === null && block.trashedAt !== null && (open || shownOutsideLock(blocks, block.id)))
     .sort((a, b) => (b.trashedAt ?? 0) - (a.trashedAt ?? 0));
 }
 

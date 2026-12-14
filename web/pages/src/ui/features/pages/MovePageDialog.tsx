@@ -3,13 +3,16 @@
  * to find one among many. While nothing is typed, the pages changed last come first under
  * « Récentes » (the home's own), then every page under « Toutes les pages », by where it sits
  * (`movePlaces`). A pick moves the blocks to the end of that page. A page being moved can also go
- * back to the top level (`onTop`).
+ * back to the top level (`onTop`). The protected section's pages are offered only within it.
  */
 import { useId, useMemo, useState } from 'react';
 
 import { t } from '@unlease/core/i18n';
 import { UNTITLED_PAGE } from '@unlease/pages/models/blocks';
 import { movePlaces, type MovePlace } from '@unlease/pages/services/recentPages';
+import { isLockedPage } from '@unlease/pages/services/protectedPages';
+
+import { useLockOpen } from '@shared/app/lock';
 
 import { useBlocksStore, type BlocksState } from '../../../app/store/blocks';
 import { DialogFrame } from '@shared/ui/components/Dialog';
@@ -44,7 +47,13 @@ export function MovePageDialog({ open, current, exclude, onDismiss, onPick, onTo
   const [kept, setKept] = useState(live);
   if (live && (live.blocks !== kept?.blocks || live.blocksByParent !== kept.blocksByParent)) setKept(live);
   const shown = live ?? kept ?? NONE;
-  const { recent, all } = useMemo(() => movePlaces(shown.blocks, shown.blocksByParent, { query, exclude, current, untitled: t(UNTITLED_PAGE) }), [shown.blocks, shown.blocksByParent, query, exclude, current]);
+  // The protected section's pages are offered only to what is moved within it, the lock open (`pages/services/protectedPages`).
+  const lockOpen = useLockOpen();
+  const within = lockOpen && current !== null && isLockedPage(shown.blocks, current);
+  const { recent, all } = useMemo(
+    () => movePlaces(shown.blocks, shown.blocksByParent, { query, exclude: id => exclude(id) || (!within && isLockedPage(shown.blocks, id)), current, untitled: t(UNTITLED_PAGE) }),
+    [shown.blocks, shown.blocksByParent, query, exclude, current, within],
+  );
   const top = onTop && !query.trim() ? onTop : null;
   const headed = recent.length > 0;
 

@@ -42,7 +42,7 @@ import { settingsFound, SettingsMatches } from '@shared/ui/features/settings/Set
 import { usePageSearch } from '../../app/hooks/usePageSearch';
 import { pageHitPath, PageResults } from '../features/pages/PageResults';
 import { Highlight } from '@shared/ui/components/Highlight';
-import type { PageSearchHit } from '@unlease/pages/services/pageSearch';
+import type { PageSearchHit, PageSearchScope } from '@unlease/pages/services/pageSearch';
 import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { RootFaces } from '@shared/ui/features/sharing/ShareDialog';
 
@@ -127,7 +127,7 @@ const RecentRow = memo(function RecentRow({ id, now, onActions }: { id: string; 
   );
 });
 
-const PageRow = memo(function PageRow({ id, now, narrow, onActions }: { id: string; now: number; narrow: boolean; onActions: (id: string) => void }) {
+export const PageRow = memo(function PageRow({ id, now, narrow, onActions }: { id: string; now: number; narrow: boolean; onActions: (id: string) => void }) {
   const page = useBlocksStore(s => s.blocks[id]);
   const subPages = useBlocksStore(s => childPagesOf(s, id).length);
   const edited = useBlocksStore(s => pageEdited(s, id));
@@ -162,7 +162,7 @@ const held =
   };
 
 /** A page's actions, from its row held down: a sub-page, a copy, the bin (its slip takes it back). */
-function PageActionsSheet({ id, onDismiss }: { id: string | null; onDismiss: () => void }) {
+export function PageActionsSheet({ id, onDismiss }: { id: string | null; onDismiss: () => void }) {
   // Kept while the sheet leaves, so its title does not change on the way out.
   const [shown, setShown] = useState(id);
   if (id && id !== shown) setShown(id);
@@ -205,7 +205,8 @@ const FoundRow = memo(function FoundRow({ hit, query, now }: { hit: PageSearchHi
   if (!page) return null;
   const title = page.text.trim() || t(UNTITLED_PAGE);
   const facts = [glance.path || null, formatEdited(edited, now)].filter(Boolean).join(' · ');
-  const line = hit.snippet || (glance.locked ? t('Protected by a password') : glance.preview);
+  // A protected page is found only in its section, the lock open: its words matched, or none under its title.
+  const line = hit.snippet || (glance.locked ? '' : glance.preview);
   return (
     <li>
       <Link to={pageHitPath(hit)} className={styles.pageRow}>
@@ -226,17 +227,21 @@ const FoundRow = memo(function FoundRow({ hit, query, now }: { hit: PageSearchHi
   );
 });
 
-/** What the header's search found: the pages (on a phone-sized window, every one as the phone's rows). */
-function PagesSearch({ query }: { query: string }) {
-  const hits = usePageSearch(query);
+/**
+ * What the header's search found: the pages (on a phone-sized window, every one as the phone's rows);
+ * in the protected section, its own pages alone, and no settings.
+ */
+export function PagesSearch({ query, scope = 'live' }: { query: string; scope?: PageSearchScope }) {
+  const hits = usePageSearch(query, scope);
   const narrow = useMedia(NARROW);
   const now = useMinute();
   const found = hits.length;
-  const summary = searchSummary(query, found, settingsFound(query));
+  const outside = scope === 'live';
+  const summary = searchSummary(query, found, outside ? settingsFound(query) : 0);
   return (
     <div className={styles.home}>
       {/* As on the phone: the settings the words name, above the pages. */}
-      <SettingsMatches query={query} />
+      {outside ? <SettingsMatches query={query} /> : null}
       {/* The count, a line of meta over the results; nothing found, the empty state says it (and what the
           search looks through, as in every app), and this line stays for a screen reader alone, still
           announcing as words are typed. */}

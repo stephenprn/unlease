@@ -26,7 +26,7 @@ export const FR_SHARED: Dictionary = {
   // Protected pages, and Carnet's protected notes shown here (both clients)
   'A page above this one is protected: it opens with the password.': 'Une page au-dessus de celle-ci est protégée : elle s’ouvre avec le mot de passe.',
   'Choose the password that will protect this page.': 'Choisissez le mot de passe qui protégera cette page.',
-  'Page protected: it opens with the password': 'Page protégée : elle s’ouvre avec le mot de passe',
+  'Page protected: it is now in Protected': 'Page protégée : elle est maintenant dans Protégées',
   'Protect with a password': 'Protéger par mot de passe',
   'Protected by a password': 'Protégée par mot de passe',
   'Protected link': 'Lien protégé',
@@ -34,6 +34,17 @@ export const FR_SHARED: Dictionary = {
   'This note is protected: it opens in {app} with the password.': 'Cette note est protégée : elle s’ouvre dans {app} avec le mot de passe.',
   'This page is protected: it opens with the password.': 'Cette page est protégée : elle s’ouvre avec le mot de passe.',
   'This page no longer asks for the password': 'Cette page ne demande plus le mot de passe',
+  // Pages' protected section (both clients)
+  'Protected page': 'Page protégée',
+  'No protected pages': 'Aucune page protégée',
+  'Protect a page from its menu: it then shows only here, behind the password.': 'Protégez une page depuis son menu : elle n’apparaît alors qu’ici, derrière le mot de passe.',
+  'Your protected pages open with the password.': 'Vos pages protégées s’ouvrent avec le mot de passe.',
+  'Your protected pages open with your fingerprint or the password.': 'Vos pages protégées s’ouvrent avec votre empreinte ou le mot de passe.',
+  'The protected section keeps pages behind a password, out of the tree, search and the other apps.': 'La section protégée garde des pages derrière un mot de passe, hors de l’arborescence, de la recherche et des autres applications.',
+  'Choose the password that keeps your protected pages.': 'Choisissez le mot de passe qui garde vos pages protégées.',
+  'Its pages go back where they were among your others, where anyone holding this device sees them.': 'Ses pages reprennent leur place parmi les autres, là où quiconque tient cet appareil les voit.',
+  'Page back among your pages': 'Page revenue parmi vos pages',
+  'Pages back among your pages': 'Pages revenues parmi vos pages',
   'Each person keeps the page where they like among their own.': 'Chacun range la page où il veut parmi les siennes.',
   '{owner} shares this page with you: you can view it.': '{owner} vous partage cette page : vous pouvez la voir.',
 };

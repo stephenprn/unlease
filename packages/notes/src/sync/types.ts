@@ -200,8 +200,10 @@ export const NOTES_RECORD_TYPES = defineRecordTypes({
       setAt: time,
       /** Carnet's protected section shows in the navigation on every device. */
       section: bool,
+      /** Pages' protected section shows in its navigation on every device (a protected page shows it too). */
+      pagesSection: bool,
     },
-    defaults: { check: '', setAt: 0, section: false },
+    defaults: { check: '', setAt: 0, section: false, pagesSection: false },
   },
   attachment: {
     app: 'notes',

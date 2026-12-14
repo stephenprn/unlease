@@ -10,6 +10,7 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type Cli
 import { t, tx } from '@unlease/core/i18n';
 import { CAPTION_KINDS, canNest, UNTITLED_PAGE, type Block, type BlockKind } from '@unlease/pages/models/blocks';
 import { bulletMark, isWithin, listDepth, numberLabel } from '@unlease/pages/services/blocks';
+import { isLockedPage } from '@unlease/pages/services/protectedPages';
 import { plural } from '@unlease/core/services/format';
 import { markupToPlain } from '@unlease/core/services/richText';
 import { dateWords } from '@unlease/core/services/dates';
@@ -216,9 +217,13 @@ function Callout({ block, depth }: { block: Block; depth: number }) {
   );
 }
 
-/** A sub-page in its parent's content: its icon and title, opening it. */
+/**
+ * A sub-page in its parent's content: its icon and title, opening it. Protected in a page outside the
+ * protected section, it is « Page protégée » under the lock, nothing of it said (`pages/services/protectedPages`).
+ */
 function PageLink({ block }: { block: Block }) {
-  const title = block.text.trim() || t(UNTITLED_PAGE);
+  const hidden = useBlocksStore(s => block.locked === true && !(block.parentId !== null && isLockedPage(s.blocks, block.parentId)));
+  const title = hidden ? t('Protected page') : block.text.trim() || t(UNTITLED_PAGE);
   return (
     <a
       href={browserPath(paths.page(block.id))}
@@ -231,7 +236,7 @@ function PageLink({ block }: { block: Block }) {
         navigate(paths.page(block.id));
       }}
     >
-      <span className={styles.pageLinkIcon}>{block.icon ? <span className={styles.emoji}>{block.icon}</span> : <Icon name="page" size={20} />}</span>
+      <span className={styles.pageLinkIcon}>{hidden ? <Icon name="lock" size={20} /> : block.icon ? <span className={styles.emoji}>{block.icon}</span> : <Icon name="page" size={20} />}</span>
       <span className={styles.pageLinkTitle}>{title}</span>
     </a>
   );

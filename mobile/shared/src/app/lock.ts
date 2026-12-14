@@ -35,7 +35,7 @@ const useLockStore = create<LockStore>(() => ({ state: NO_LOCK, open: false, fin
 export function receiveLock(fields: Readonly<Record<string, unknown>> | undefined): void {
   const state = readLockFields(fields);
   const before = useLockStore.getState().state;
-  if (before.check === state.check && before.setAt === state.setAt && before.section === state.section) return;
+  if (before.check === state.check && before.setAt === state.setAt && before.section === state.section && before.pagesSection === state.pagesSection) return;
   useLockStore.setState({ state });
 }
 
@@ -170,6 +170,11 @@ export async function resetOpens(typed: string): Promise<boolean> {
 /** Carnet's protected section shown on every device, or not; `also` in the same batch (its notes back on the board). */
 export function setLockSection(on: boolean, also: readonly LocalChange[] = []): void {
   activeLibrary().writeLocal([{ type: LOCK_TYPE, id: LOCK_ID, patch: { section: on } }, ...also]);
+}
+
+/** Pages' protected section shown on every device, or not; `also` in the same batch (its pages back in the tree). */
+export function setPagesSection(on: boolean, also: readonly LocalChange[] = []): void {
+  activeLibrary().writeLocal([{ type: LOCK_TYPE, id: LOCK_ID, patch: { pagesSection: on } }, ...also]);
 }
 
 /** No screenshot nor recents thumbnail while `on` (what the lock guards shows). */

@@ -16,9 +16,10 @@ import { memo, useEffect, useRef, useState, type CSSProperties, type KeyboardEve
 import { t } from '@unlease/core/i18n';
 import { UNTITLED_PAGE } from '@unlease/pages/models/blocks';
 import { ancestorPages, containingPage, isWithin } from '@unlease/pages/services/blocks';
+import { isLockedPage } from '@unlease/pages/services/protectedPages';
 import { plural } from '@unlease/core/services/format';
 
-import { childPagesOf, useChildPages } from '../../../app/hooks/usePages';
+import { childPagesOf, useChildPages, useProtectedRoots } from '../../../app/hooks/usePages';
 import { useBlocksStore } from '../../../app/store/blocks';
 import { createPage, duplicateBlocks, movePages, trashPage, trashPages, type PageDrop } from '../../../app/store/pages';
 import { clearTreeSelection, expandAll, requestTitleFocus, selectTreePages, setExpanded, usePagesUiStore } from '../../../app/store/pagesUi';
@@ -36,12 +37,12 @@ import { MovePageDialog } from './MovePageDialog';
 import styles from './tree.module.css';
 import { RootFaces } from '@shared/ui/features/sharing/ShareDialog';
 
-/** Leaves a page that just went to the bin, when it (or a page above it) is the one on screen. */
+/** Leaves a page that just went to the bin, when it (or a page above it) is the one on screen: for the protected section when it was there, else the home. */
 function leaveIfShown(id: string): void {
   const route = parseRoute(getLocation().path);
   if (route.name !== 'page') return;
   const { blocks } = useBlocksStore.getState();
-  if (route.id === id || isWithin(blocks, route.id, id)) navigate(paths.pages, { replace: true });
+  if (route.id === id || isWithin(blocks, route.id, id)) navigate(isLockedPage(blocks, id) ? paths.protected : paths.pages, { replace: true });
 }
 
 export function trashWithUndo(id: string): void {
@@ -82,8 +83,12 @@ function moveChosen(ids: readonly string[], drop: PageDrop, where: string): void
 }
 
 /** A new page (inside `parentId`), opened with its title ready to type. */
-export function openNewPage(parentId: string | null = null): void {
-  const id = createPage({ parentId });
+/**
+ * A new page, opened with its title to type: under `parentId`, or at the top level; there, made from
+ * the protected section (its strip, C, the pebble), it is born protected.
+ */
+export function openNewPage(parentId: string | null = null, { locked = parentId === null && parseRoute(getLocation().path).name === 'pagesProtected' }: { readonly locked?: boolean } = {}): void {
+  const id = createPage({ parentId, locked });
   if (parentId) setExpanded(parentId, true);
   requestTitleFocus(id);
   navigate(paths.page(id));
@@ -473,5 +478,22 @@ export function PagesSection({ route, onNavigate }: { route: Route; onNavigate?:
         <span className={navStyles.itemName}>{t('New page')}</span>
       </button>
     </>
+  );
+}
+
+/**
+ * The protected section's pages in the navigation, under its row while the lock is open: the same
+ * tree, its roots the protected pages nothing above protects (`pages/services/protectedPages`).
+ */
+export function ProtectedTree({ route, onNavigate }: { route: Route; onNavigate?: () => void }) {
+  const roots = useProtectedRoots();
+  const current = route.name === 'page' ? route.id : null;
+  if (roots.length === 0) return null;
+  return (
+    <ul role="tree" aria-label={t('Protected')} aria-multiselectable="true" className={styles.tree}>
+      {roots.map((id, index) => (
+        <TreeRow key={id} id={id} depth={0} current={current} tabStop={current ? id === current : index === 0} onNavigate={onNavigate} />
+      ))}
+    </ul>
   );
 }

@@ -13,6 +13,7 @@ import { CAPTION_KINDS, RICH_KINDS, UNTITLED_PAGE, type Block, type BlockKind, t
 import { isLineColor, LINE_COLORS, LINE_COLOR_NAMES, type LineColor } from '@unlease/design/colors';
 import { pebbleTurn } from '@unlease/design/pebbles';
 import { containingPage, isWithin, shownTarget, type TargetDisplay } from '@unlease/pages/services/blocks';
+import { isLockedPage } from '@unlease/pages/services/protectedPages';
 import { CODE_LANGUAGES } from '@unlease/pages/services/code';
 import { movePlaces, type MovePlace } from '@unlease/pages/services/recentPages';
 import { dateOf } from '@unlease/core/services/dates';
@@ -24,6 +25,7 @@ import { mentionLabel } from '@app/hooks/usePages';
 import { useLibraryStore, type LibraryState } from '@app/store/libraryStore';
 import { createPage, deleteBlocks, duplicateBlocks, insertAfter, insertColumns, insertTable, moveBlocks, movePage, placeBlock, setPageIcon, setShowDone, showTargetAs, targetBlock, trashPage, TURNABLE, turnInto, updateBlock } from '@app/store/pages';
 import { requestTitleFocus } from '@app/store/pagesUi';
+import { useLockOpen } from '@shared/app/lock';
 import { shareFor, useShareFor } from '@shared/app/sharing';
 import { selectShares, useSharesStore } from '@shared/app/store/sharesStore';
 import { askLeave, showSnack } from '@shared/app/store/uiStore';
@@ -508,12 +510,16 @@ function MoveHost({ page, openPage }: { page: string; openPage: (id: string) => 
   const current = pageSheet.visible && pageSheet.sheet ? containingPage(shown.blocks, pageSheet.sheet.page) : page;
   const movingKey = moving.join(',');
   const shares = useSharesStore(selectShares);
+  const lockOpen = useLockOpen();
   const { recent, all } = useMemo(() => {
     const subjects = movingKey ? movingKey.split(',') : [];
     // A page shared to view (itself, or under one) takes nothing: never a destination.
     const viewed = (id: string): boolean => shares.length > 0 && shareFor({ type: 'block', id }, shares)?.role === 'viewer';
-    return movePlaces(shown.blocks, shown.blocksByParent, { query, exclude: id => subjects.some(subject => isWithin(shown.blocks, id, subject)) || viewed(id), current, untitled: t(UNTITLED_PAGE) });
-  }, [shown.blocks, shown.blocksByParent, query, movingKey, current, shares]);
+    // The protected section's pages are offered only to what is moved within it, the lock open (`pages/services/protectedPages`).
+    const within = lockOpen && current !== null && isLockedPage(shown.blocks, current);
+    const shut = (id: string): boolean => !within && isLockedPage(shown.blocks, id);
+    return movePlaces(shown.blocks, shown.blocksByParent, { query, exclude: id => subjects.some(subject => isWithin(shown.blocks, id, subject)) || viewed(id) || shut(id), current, untitled: t(UNTITLED_PAGE) });
+  }, [shown.blocks, shown.blocksByParent, query, movingKey, current, shares, lockOpen]);
   const headed = recent.length > 0;
   const choice = ({ page: target, path }: MovePlace, key: string) => (
     <PageChoice key={key} title={target.text.trim() || t(UNTITLED_PAGE)} icon={target.icon} path={path} here={target.id === current} onPress={() => pick(target.id)} />

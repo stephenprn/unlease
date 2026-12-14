@@ -21,25 +21,26 @@ import { isLockedPage } from '@unlease/pages/services/pagesAsk';
 import { formatEdited, plural } from '@unlease/core/services/format';
 import { matchRanges } from '@unlease/core/services/search';
 import { searchSummary } from '@unlease/core/services/searchWords';
-import { buildPageDocuments, searchPageDocuments } from '@unlease/pages/services/pageSearch';
+import { buildPageDocuments, searchPageDocuments, type PageSearchScope } from '@unlease/pages/services/pageSearch';
 import { PAGES_SETTINGS_PLACES } from '@unlease/pages/services/settingsPlaces';
 import { markupToPlain } from '@unlease/core/services/richText';
 import { dateWords } from '@unlease/core/services/dates';
 import { useMinute } from '@shared/app/hooks/useMinute';
-import { childPagesOf, livePageIds, mentionLabel, pageEdited, useChildPages, useRecentPages, useTrashedPages } from '@app/hooks/usePages';
+import { childPagesOf, livePageIds, mentionLabel, pageEdited, useChildPages, usePagesSectionShown, useProtectedRoots, useRecentPages, useTrashedPages } from '@app/hooks/usePages';
 import { useLibraryStore, type LibraryState } from '@app/store/libraryStore';
 import { createPage, duplicateBlocks, trashPage } from '@app/store/pages';
 import { requestTitleFocus, setExpanded } from '@app/store/pagesUi';
-import { useLockOpen } from '@shared/app/lock';
+import { lockByHand, useFingerprintOn, useLockOpen, useSecureWhile } from '@shared/app/lock';
 import { useShareFor } from '@shared/app/sharing';
 import { useRootShares } from '@shared/app/store/sharesStore';
 import { askLeave, selectDrawerOpen, setDrawerOpen, showSnack, useUiStore } from '@shared/app/store/uiStore';
 
-import { AppText, EdgeScrollView, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Icon, ListRow, SearchHeader, Sheet, SHEET_INSET, SyncLine, Tappable, useArrivals, usePaced, usePullToSync } from '@shared/ui/components';
+import { AppText, Button, EdgeScrollView, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Icon, ListRow, SearchHeader, Sheet, SHEET_INSET, SyncLine, Tappable, useArrivals, usePaced, usePullToSync } from '@shared/ui/components';
 import { settingsFound, SettingsMatches, settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { RootFaces } from '@shared/ui/features/sharing/ShareSheet';
+import { LockPanel } from '@shared/ui/features/lock';
 import { Drawer } from '../navigation/Drawer';
-import type { ScreenProps } from '../navigation/types';
+import type { PagesView, ScreenProps } from '../navigation/types';
 import { listIn, listMove, listOut, listPressDelay } from '@shared/ui/theme/motion';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
@@ -51,6 +52,7 @@ const RECENT = 4;
 /** A long list of pages opens with a screenful of rows and draws the rest right after (`usePaced`). */
 const FIRST_ROWS = Math.ceil(Dimensions.get('window').height / 64) + 2;
 const NO_GLANCE = { preview: '', path: '' } as const;
+const NO_ROOTS: string[] = [];
 
 /** A page's first words (its own content's, a sub-page's are its own) and the pages above it. */
 function pageGlance(s: LibraryState, id: string): { readonly preview: string; readonly path: string } {
@@ -65,7 +67,8 @@ function pageGlance(s: LibraryState, id: string): { readonly preview: string; re
       if (!preview) walk(childId, depth + 1);
     }
   };
-  if (locked) preview = t('Protected by a password');
+  // A protected page is listed only in its section, the lock open: its words stay out of a glance all the same.
+  if (locked) preview = '';
   else walk(id, 0);
   const path = ancestorPages(s.blocks, id)
     .map(page => page.text.trim() || t(UNTITLED_PAGE))
@@ -188,19 +191,18 @@ function PageActionsSheet({ id, onDismiss, onOpen, onNewPage }: { id: string | n
   );
 }
 
-/** The pages a query finds, the best first, with the words that matched. */
-function usePageResults(query: string) {
+/** The pages a query finds, the best first, with the words that matched: outside the protected section, or in it (`protected`), the lock open. */
+function usePageResults(query: string, scope: PageSearchScope) {
   const revision = useLibraryStore(s => s.revision);
-  // A protected page's words count only while the lock is open; shut, its title alone.
   const lockOpen = useLockOpen();
   return useMemo(() => {
     const wanted = query.trim();
-    if (!wanted) return [];
+    if (!wanted || (scope === 'protected' && !lockOpen)) return [];
     const { blocks, blocksByParent } = useLibraryStore.getState();
-    return searchPageDocuments(buildPageDocuments(blocks, blocksByParent, mentionLabel, lockOpen), wanted);
+    return searchPageDocuments(buildPageDocuments(blocks, blocksByParent, mentionLabel, scope), wanted);
     // The revision stands for every change of the library.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, revision, lockOpen]);
+  }, [query, revision, scope, lockOpen]);
 }
 
 export function PagesScreen({ navigation, route }: ScreenProps<'Pages'>) {
@@ -215,8 +217,19 @@ export function PagesScreen({ navigation, route }: ScreenProps<'Pages'>) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const searching = query.trim().length > 0;
-  const results = usePageResults(query);
-  const roots = useChildPages(null);
+  // The pages, or the protected section's (`pages/services/protectedPages`), as Carnet's board shows its own: its pages only
+  // once the lock is open, nothing captured of the screen meanwhile, a page made there born protected.
+  const [view, setView] = useState<PagesView>(route.params?.view ?? 'pages');
+  const inSection = view === 'protected';
+  const lockOpen = useLockOpen();
+  const fingerprint = useFingerprintOn();
+  const sectionShown = usePagesSectionShown();
+  const shut = inSection && !lockOpen;
+  useSecureWhile(inSection && lockOpen);
+  const results = usePageResults(query, inSection ? 'protected' : 'live');
+  const protectedRoots = useProtectedRoots();
+  const pageRoots = useChildPages(null);
+  const roots = inSection ? (lockOpen ? protectedRoots : NO_ROOTS) : pageRoots;
   const { count: shownRoots } = usePaced(roots.length, FIRST_ROWS);
   const { count: shownResults } = usePaced(results.length, FIRST_ROWS, 40, query);
   const count = useLibraryStore(s => livePageIds(s).length);
@@ -229,23 +242,43 @@ export function PagesScreen({ navigation, route }: ScreenProps<'Pages'>) {
   const now = useMinute();
   const pullToSync = usePullToSync();
 
-  // Back ends a search before it leaves the app.
+  const showView = (next: PagesView): void => {
+    setQuery('');
+    setView(next);
+  };
+  // Asked from elsewhere (a page's « Protégées » crumb): that view, then the param is cleared.
+  const askedView = route.params?.view;
+  useEffect(() => {
+    if (!askedView) return;
+    navigation.setParams({ view: undefined });
+    showView(askedView);
+    // Only the param should trigger this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askedView]);
+  // The section turned off from another device while shown: back to the pages.
+  useEffect(() => {
+    if (inSection && !sectionShown) showView('pages');
+  }, [inSection, sectionShown]);
+
+  // Back ends a search, then leaves the protected section, before it leaves the app.
   useFocusEffect(
     useCallback(() => {
-      if (!searching) return undefined;
+      if (!searching && !inSection) return undefined;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        setQuery('');
+        if (searching) setQuery('');
+        else setView('pages');
         return true;
       });
       return () => subscription.remove();
-    }, [searching]),
+    }, [searching, inSection]),
   );
 
   const openPage = useCallback((id: string) => navigation.navigate('Page', { id }), [navigation]);
   // A page found opens at the block that matched, as on the web.
   const openFound = (id: string, block: string | null): void => navigation.navigate('Page', block ? { id, block } : { id });
   const newPage = (parentId: string | null = null): void => {
-    const id = createPage({ parentId });
+    // Made at the top of the protected section: born protected.
+    const id = createPage({ parentId, locked: parentId === null && inSection });
     if (parentId) setExpanded(parentId, true);
     requestTitleFocus(id);
     openPage(id);
@@ -273,7 +306,7 @@ export function PagesScreen({ navigation, route }: ScreenProps<'Pages'>) {
         query={query}
         onQuery={setQuery}
         onMenu={() => setDrawerOpen(true)}
-        placeholder={APP_WORDS.pages.search}
+        placeholder={inSection ? t('Search in “{view}”', { view: t('Protected') }) : APP_WORDS.pages.search}
         focusKey={searchFocus}
         onServer={() => navigation.navigate('Admin', { section: 'server' })}
         localText={t('No server: pages stay on this phone.')}
@@ -284,17 +317,41 @@ export function PagesScreen({ navigation, route }: ScreenProps<'Pages'>) {
         refreshControl={pullToSync}
       >
         <SyncLine />
-        {searching ? (
+        {inSection && !searching ? (
+          <View style={styles.viewTitle}>
+            <AppText variant="title" accessibilityRole="header" style={styles.viewTitleText}>
+              {t('Protected')}
+            </AppText>
+            {lockOpen ? (
+              <Button
+                kind="text"
+                small
+                icon="lock"
+                label={t('Lock')}
+                onPress={() => {
+                  setQuery('');
+                  lockByHand();
+                }}
+              />
+            ) : null}
+          </View>
+        ) : null}
+        {shut ? (
+          // Shut: the lock over the shapes of what it keeps, in place of the pages.
+          <LockPanel ghosts="page" what={fingerprint ? t('Your protected pages open with your fingerprint or the password.') : t('Your protected pages open with the password.')} />
+        ) : searching ? (
           <View>
-            {/* The settings the words name, above the pages. */}
-            <SettingsMatches
-              query={query}
-              own={PAGES_SETTINGS_PLACES}
-              onOpen={place => openSettingsPlace(place)}
-            />
+            {/* The settings the words name, above the pages (the protected section's search looks through its pages alone). */}
+            {inSection ? null : (
+              <SettingsMatches
+                query={query}
+                own={PAGES_SETTINGS_PLACES}
+                onOpen={place => openSettingsPlace(place)}
+              />
+            )}
             {/* The count over the results; as in every app, nothing found is the search's empty state: what it looks through under the count. */}
             {results.length === 0 ? (
-              <EmptyState scene="search" title={searchSummary(query, 0, settingsFound(query, PAGES_SETTINGS_PLACES))} text={APP_WORDS.pages.searchHint} />
+              <EmptyState scene="search" title={searchSummary(query, 0, inSection ? 0 : settingsFound(query, PAGES_SETTINGS_PLACES))} text={APP_WORDS.pages.searchHint} />
             ) : (
               <AppText variant="meta" style={styles.notice}>
                 {searchSummary(query, results.length)}
@@ -304,6 +361,20 @@ export function PagesScreen({ navigation, route }: ScreenProps<'Pages'>) {
               <PageRow key={hit.pageId} id={hit.pageId} now={now} recent onOpen={id => openFound(id, hit.blockId)} onActions={setActing} snippet={hit.snippet || undefined} query={query} />
             ))}
           </View>
+        ) : inSection ? (
+          roots.length === 0 ? (
+            <EmptyState scene="archive" title={t('No protected pages')} text={t('Protect a page from its menu: it then shows only here, behind the password.')} />
+          ) : (
+            <LayoutAnimationConfig skipEntering skipExiting>
+              <View style={styles.section}>
+                {roots.slice(0, shownRoots).map(id => (
+                  <Animated.View key={id} layout={listMove} entering={arrivedRoots.has(id) ? listIn : undefined} exiting={listOut}>
+                    <PageRow id={id} now={now} recent={false} onOpen={openPage} onActions={setActing} />
+                  </Animated.View>
+                ))}
+              </View>
+            </LayoutAnimationConfig>
+          )
         ) : roots.length === 0 ? (
           <EmptyState scene="notes" title={t('No pages yet')} text={t('The + button, at the bottom, makes one.')} />
         ) : (
@@ -337,22 +408,23 @@ export function PagesScreen({ navigation, route }: ScreenProps<'Pages'>) {
             </LayoutAnimationConfig>
           </>
         )}
-        {binned > 0 && !searching ? (
+        {binned > 0 && !searching && !inSection ? (
           <Tappable onPress={() => navigation.navigate('Trash')} style={styles.binLink} accessibilityRole="link">
             <Icon name="trash" size={18} color={theme.color.inkMuted} />
             <AppText variant="meta">{t('{pages} in the bin', { pages: plural(binned, 'page') })}</AppText>
           </Tappable>
         ) : null}
       </EdgeScrollView>
-      <FabMenu actions={[{ icon: 'plus', label: t('New page'), onPress: () => newPage(null) }]} />
+      {shut ? null : <FabMenu actions={[{ icon: 'plus', label: t('New page'), onPress: () => newPage(null) }]} />}
       <Drawer
         open={drawerOpen}
-        current="pages"
+        current={inSection ? 'protected' : 'pages'}
         onClose={() => setDrawerOpen(false)}
-        onPages={() => setQuery('')}
+        onPages={() => showView('pages')}
         onPage={openPage}
         onPageActions={setActing}
         onNewPage={() => newPage(null)}
+        onProtected={() => showView('protected')}
         onTrash={() => navigation.navigate('Trash')}
         onSettings={() => navigation.navigate('Settings')}
         onAdmin={() => navigation.navigate('Admin')}
@@ -368,6 +440,9 @@ const makeStyles = (theme: Theme) =>
     section: { paddingTop: 8 },
     head: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 6 },
     notice: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
+    // The protected section's name over its pages, its « Verrouiller » small beside it, as Carnet's views.
+    viewTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48, paddingLeft: 16, paddingRight: 8, paddingTop: 12 },
+    viewTitleText: { flexShrink: 1 },
     // A list row's geometry (inset 6, padded 10): the mark on the section heads' 16, the words at 56.
     row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, marginHorizontal: 6, paddingHorizontal: 10, paddingVertical: 8, marginVertical: GEOMETRY.rowGap / 2, ...corners(SHAPES.tab) },
     rowText: { flex: 1, gap: 1 },

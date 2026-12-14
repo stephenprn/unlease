@@ -16,6 +16,7 @@ import { SHAPES } from '@unlease/design/shapes';
 import { t, tx } from '@unlease/core/i18n';
 import { CAPTION_KINDS, RICH_KINDS, UNTITLED_PAGE, type Block, type BlockKind } from '@unlease/pages/models/blocks';
 import { bulletMark, listDepth, numberLabel } from '@unlease/pages/services/blocks';
+import { isLockedPage } from '@unlease/pages/services/protectedPages';
 import { useLibraryStore, type LibraryState } from '@app/store/libraryStore';
 import { insertBlock, updateBlock } from '@app/store/pages';
 import { setToggleOpen, usePagesUiStore } from '@app/store/pagesUi';
@@ -291,16 +292,20 @@ function Callout({ block, depth }: { block: Block; depth: number }) {
   );
 }
 
-/** A sub-page in its parent's content: its icon and title, opening it. */
+/**
+ * A sub-page in its parent's content: its icon and title, opening it. Protected in a page outside the
+ * protected section, it is « Page protégée » under the lock, nothing of it said (`pages/services/protectedPages`).
+ */
 function PageLink({ block }: { block: Block }) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const { openTarget } = usePageContext();
   const hold = useBlockHold();
-  const title = block.text.trim() || t(UNTITLED_PAGE);
+  const hidden = useLibraryStore(s => block.locked === true && !(block.parentId !== null && isLockedPage(s.blocks, block.parentId)));
+  const title = hidden ? t('Protected page') : block.text.trim() || t(UNTITLED_PAGE);
   return (
     <Tappable accessibilityRole="link" {...hold} onPress={() => openTarget({ type: 'page', id: block.id })} style={styles.pageLink}>
-      <View style={styles.pageLinkIcon}>{block.icon ? <AppText style={styles.pageEmoji}>{block.icon}</AppText> : <Icon name="page" size={22} color={theme.color.ink} />}</View>
+      <View style={styles.pageLinkIcon}>{hidden ? <Icon name="lock" size={22} color={theme.color.inkMuted} /> : block.icon ? <AppText style={styles.pageEmoji}>{block.icon}</AppText> : <Icon name="page" size={22} color={theme.color.ink} />}</View>
       <AppText variant="bodyStrong" numberOfLines={2} style={styles.pageLinkTitle}>
         {title}
       </AppText>

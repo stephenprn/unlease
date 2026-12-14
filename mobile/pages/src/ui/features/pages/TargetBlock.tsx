@@ -16,7 +16,6 @@ import { collectionEmblem } from '@unlease/notes/models/collections';
 import type { GlyphName } from '@unlease/design/glyphs';
 import { APPS } from '@unlease/core/apps';
 import { t } from '@unlease/core/i18n';
-import { isLockedPage } from '@unlease/pages/services/pagesAsk';
 import { RICH_KINDS, UNTITLED_PAGE, type Block, type BlockTarget, type CollectionView } from '@unlease/pages/models/blocks';
 import { asLineColor, isRuledPattern } from '@unlease/design/colors';
 import { shownHint, shownTitle } from '@unlease/notes/models/entities';
@@ -69,8 +68,8 @@ interface Glimpse {
 /** The first words of what a note, a collection, a link or a page holds. */
 function glimpse(s: LibraryState, target: BlockTarget): Glimpse {
   const none: Glimpse = { text: '', meta: '', picture: null, pictureUrl: null };
-  // Carnet's protected section: its name only, never a word of it.
-  if (inProtectedSection(s, target)) return { ...none, meta: target.type === 'link' ? t('Link') : t('Note') };
+  // A protected section (Carnet's, Pages'): its name only, never a word of it.
+  if (inProtectedSection(s, target)) return { ...none, meta: target.type === 'link' ? t('Link') : target.type === 'page' ? t('Page') : t('Note') };
   switch (target.type) {
     case 'note': {
       const note = s.notes[target.id];
@@ -93,8 +92,6 @@ function glimpse(s: LibraryState, target: BlockTarget): Glimpse {
       return { text: link.summary || prettyUrl(link.url), meta: [source, link.price !== null ? formatPrice(link.price, link.currency) : null].filter(Boolean).join(' · ') || t('Link'), picture: link.imageIds[0] ?? null, pictureUrl: link.imageUrl };
     }
     case 'page': {
-      // Behind the lock: its title alone.
-      if (isLockedPage(s.blocks, target.id)) return { ...none, meta: t('Page') };
       let text = '';
       for (const id of s.blocksByParent[target.id] ?? []) {
         const block = s.blocks[id];
@@ -128,15 +125,15 @@ function GoneCard({ target }: { target: BlockTarget }) {
   );
 }
 
-/** A note or a link of Carnet's protected section, embedded before it went there: it says so, and shows nothing of it. */
-function ProtectedCard() {
+/** A note or a link of Carnet's protected section, or a page of Pages', embedded before it went there: it says so, and shows nothing of it. */
+function ProtectedCard({ target }: { target: BlockTarget }) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const hold = useBlockHold();
   return (
     <Organic outline="frame" style={styles.gone} accessible {...hold}>
       <Icon name="lock" size={20} color={theme.color.inkMuted} />
-      <AppText variant="meta">{t('This note is protected: it opens in {app} with the password.', { app: APPS.notes.name })}</AppText>
+      <AppText variant="meta">{target.type === 'page' ? t('This page is protected: it opens with the password.') : t('This note is protected: it opens in {app} with the password.', { app: APPS.notes.name })}</AppText>
     </Organic>
   );
 }
@@ -419,14 +416,13 @@ function LinkEmbed({ id }: { id: string }) {
   );
 }
 
-/** A page is better opened: its first lines, to go to it. */
+/** A page is better opened: its first lines, to go to it (a protected one is a `ProtectedCard`, `inProtectedSection`). */
 function PageEmbed({ id }: { id: string }) {
   const styles = useThemedStyles(makeStyles);
   const { openTarget } = usePageContext();
   const hold = useBlockHold();
   const page = useLibraryStore(s => s.blocks[id]);
   const seen = useLibraryStore(useShallow(s => glimpse(s, { type: 'page', id })));
-  const locked = useLibraryStore(s => isLockedPage(s.blocks, id));
   if (!page) return null;
   const title = page.text.trim() || t(UNTITLED_PAGE);
   return (
@@ -435,7 +431,7 @@ function PageEmbed({ id }: { id: string }) {
       <Tappable unstable_pressDelay={listPressDelay} {...hold} onPress={() => openTarget({ type: 'page', id })} accessibilityRole="link" accessibilityLabel={t('Open page {title}', { title })} style={styles.pageEmbed}>
         <AppText variant="title">{page.icon ? `${page.icon} ${title}` : title}</AppText>
         <AppText variant="body" numberOfLines={6}>
-          {locked ? t('Protected by a password') : seen.text || t('Empty page')}
+          {seen.text || t('Empty page')}
         </AppText>
       </Tappable>
     </Organic>
@@ -450,7 +446,7 @@ function Embed({ block, target }: { block: Block; target: BlockTarget }) {
     case 'gone':
       return <GoneCard target={target} />;
     case 'protected':
-      return <ProtectedCard />;
+      return <ProtectedCard target={target} />;
     case 'collection':
       return <CollectionEmbed block={block} id={target.id} />;
     case 'note':

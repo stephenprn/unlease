@@ -6,7 +6,7 @@ import { blockFields, blockFromRecord } from '../../sync/entities';
 import { isValidField } from '@unlease/core/sync/schema';
 import { ancestorPages, bulletMark, containingPage, descendants, isInBin, isWithin, listDepth, listNumber, numberLabel, pageHeadings, ROOT, shownTarget, subPages, togglesAbove, type ChildIndex } from '../blocks';
 import { codeLanguage, languageFromFence } from '../code';
-import { buildPageDocuments, searchPageDocuments } from '../pageSearch';
+import { buildPageDocuments, searchPageDocuments, type PageSearchScope } from '../pageSearch';
 import { mediaKindFor, videoEmbedUrl } from '../media';
 import { cellFits, cellHref, cellText, convertCell, distinctTexts, isEmail, isPhone, isWebAddress, optionsFor, parseDay, parseNumber, readCellInput } from '../table';
 import { formatBytes } from '@unlease/core/services/format';
@@ -313,7 +313,7 @@ describe('media and code', () => {
 describe('page search', () => {
   const column: TableColumn = { id: 'c1', name: 'Poste', type: 'text' };
 
-  function library(locked = false, lockOpen = false) {
+  function library(locked = false, scope: PageSearchScope = 'live') {
     const list = [
       block('lisbonne', 'page', null, { text: 'Voyage à Lisbonne', editedAt: 5, locked }),
       block('intro', 'text', 'lisbonne', { text: 'Hôtel près du quartier de l’Alfama.', editedAt: 9 }),
@@ -329,15 +329,19 @@ describe('page search', () => {
     const blocks = Object.fromEntries(list.map(entry => [entry.id, entry]));
     const children: Record<string, string[]> = {};
     for (const entry of list) (children[entry.parentId ?? ROOT] ??= []).push(entry.id);
-    return buildPageDocuments(blocks, children as ChildIndex, () => '', lockOpen);
+    return buildPageDocuments(blocks, children as ChildIndex, () => '', scope);
   }
 
-  it('finds a protected page and its sub-pages by their titles alone while the lock is shut', () => {
-    const shut = library(true);
-    expect(searchPageDocuments(shut, 'alfama')).toEqual([]);
-    expect(searchPageDocuments(shut, 'restaurants').map(hit => hit.pageId)).toEqual(['sub']);
-    expect(searchPageDocuments(shut, 'lisbonne')[0]).toMatchObject({ pageId: 'lisbonne', blockId: null, snippet: '' });
-    expect(searchPageDocuments(library(true, true), 'alfama').map(hit => hit.pageId)).toEqual(['lisbonne', 'sub']);
+  it('finds a protected page and its sub-pages from the protected section alone', () => {
+    const outside = library(true);
+    expect(searchPageDocuments(outside, 'alfama')).toEqual([]);
+    expect(searchPageDocuments(outside, 'restaurants')).toEqual([]);
+    expect(searchPageDocuments(outside, 'lisbonne')).toEqual([]);
+    const section = library(true, 'protected');
+    expect(searchPageDocuments(section, 'alfama').map(hit => hit.pageId)).toEqual(['lisbonne', 'sub']);
+    expect(searchPageDocuments(section, 'tram')[0]).toMatchObject({ pageId: 'lisbonne', blockId: 'tram' });
+    // The section's search finds nothing outside it.
+    expect(searchPageDocuments(library(false, 'protected'), 'alfama')).toEqual([]);
   });
 
   it('finds a page by the words of its blocks, tables and toggles included, accents folded', () => {

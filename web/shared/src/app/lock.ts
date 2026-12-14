@@ -89,6 +89,11 @@ export function setLockSection(on: boolean, also: readonly { readonly type: stri
   writeLocal([{ type: LOCK_TYPE, id: LOCK_ID, patch: { section: on } }, ...also]);
 }
 
+/** Pages' protected section shown on every device, or not; `also` in the same batch (its pages back in the tree). */
+export function setPagesSection(on: boolean, also: readonly { readonly type: string; readonly id: string; readonly patch: Record<string, unknown> }[] = []): void {
+  writeLocal([{ type: LOCK_TYPE, id: LOCK_ID, patch: { pagesSection: on } }, ...also]);
+}
+
 // ── shutting again by itself ──────────────────────────────────────────────
 
 /** Five minutes without a key, a click or a touch. */

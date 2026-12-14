@@ -97,7 +97,7 @@ export function PageMenu({ id, open, anchor, onDismiss }: { id: string; open: bo
   const protect = (): void => {
     flushAll();
     setPageLocked(id, true);
-    showSnack(t('Page protected: it opens with the password'), undefined, { tone: 'success' });
+    showSnack(t('Page protected: it is now in Protected'), undefined, { tone: 'success' });
   };
   const lockItems: MenuItem[] =
     locker === null

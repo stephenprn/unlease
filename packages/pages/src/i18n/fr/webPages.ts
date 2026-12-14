@@ -2,6 +2,8 @@
 import type { Dictionary } from '@unlease/core/i18n';
 
 export const FR_WEB_PAGES: Dictionary = {
+  // The protected section's create strip
+  'Create a protected page…': 'Créer une page protégée…',
   // Blocks and the slash menu
   'Text': 'Texte',
   'Heading 1': 'Titre 1',

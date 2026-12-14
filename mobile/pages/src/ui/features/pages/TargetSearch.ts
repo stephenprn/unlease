@@ -7,6 +7,7 @@
 import { t, tx } from '@unlease/core/i18n';
 import { UNTITLED_PAGE, type BlockTarget } from '@unlease/pages/models/blocks';
 import { ancestorPages, isInBin } from '@unlease/pages/services/blocks';
+import { isLockedPage } from '@unlease/pages/services/protectedPages';
 import { plural } from '@unlease/core/services/format';
 import { mentionList, type MentionEntry, type MentionSection } from '@unlease/core/services/mentionSearch';
 import { foldText } from '@unlease/core/services/search';
@@ -43,7 +44,8 @@ export function searchTargets(s: LibraryState, query: string, options: { readonl
   const found: TargetHit[] = [];
   if (sections.includes('Pages')) {
     for (const block of Object.values(s.blocks)) {
-      if (block.kind !== 'page' || isInBin(s.blocks, block.id)) continue;
+      // A page in the protected section is never offered, as a protected note is not.
+      if (block.kind !== 'page' || isInBin(s.blocks, block.id) || isLockedPage(s.blocks, block.id)) continue;
       const path = ancestorPages(s.blocks, block.id).map(page => page.text.trim() || t(UNTITLED_PAGE));
       found.push({ target: { type: 'page', id: block.id }, title: `${block.icon ? `${block.icon} ` : ''}${block.text.trim() || t(UNTITLED_PAGE)}`, detail: path.join(' / '), section: 'Pages', edited: block.editedAt });
     }

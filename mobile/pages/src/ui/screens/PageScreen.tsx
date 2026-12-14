@@ -20,6 +20,7 @@ import { t } from '@unlease/core/i18n';
 import { UNTITLED_PAGE, type BlockTarget } from '@unlease/pages/models/blocks';
 import { ancestorPages, isInBin } from '@unlease/pages/services/blocks';
 import { isPrivatePage, lockingPage } from '@unlease/pages/services/pagesAsk';
+import { isLockedPage, trailInSection } from '@unlease/pages/services/protectedPages';
 import { formatEdited, plural } from '@unlease/core/services/format';
 import { PAGES_TEXT_LIMITS } from '@unlease/pages/sync/types';
 import { pageEdited } from '@app/hooks/usePages';
@@ -60,25 +61,39 @@ import { fontFamily } from '@shared/ui/theme/typography';
 
 const SAVE_AFTER_MS = 350;
 
+/** The protected section's crumb, first in the trail of a page in it. */
+const SECTION_CRUMB = '#protected';
+
 /**
  * The pages above this one, on one line: the first, then the parent; what does not fit folds into
- * « … », which opens a menu of those pages (`onFold`), as the web's does.
+ * « … », which opens a menu of those pages (`onFold`), as the web's does. In the protected section,
+ * the section leads (`onSection`), then its pages from its root down.
  */
-function Breadcrumb({ id, onOpen, onFold }: { id: string; onOpen: (id: string) => void; onFold: () => void }) {
+function Breadcrumb({ id, shut, onOpen, onFold, onSection }: { id: string; shut: boolean; onOpen: (id: string) => void; onFold: () => void; onSection: () => void }) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
-  const joined = useLibraryStore(s => ancestorPages(s.blocks, id).map(page => page.id).join(','));
+  // In the protected section: the section first, then its pages from the root down (what sits above the root is outside); shut, the section alone.
+  const inSection = useLibraryStore(s => isLockedPage(s.blocks, id));
+  const joined = useLibraryStore(s => (shut ? '' : trailInSection(s.blocks, id, ancestorPages(s.blocks, id)).map(page => page.id).join(',')));
   const ids = joined ? joined.split(',') : [];
   const blocks = useLibraryStore(s => s.blocks);
-  if (ids.length === 0) return null;
+  if (ids.length === 0 && !inSection) return null;
   const folded = ids.length - 2;
-  const shown = folded > 0 ? [ids[0]!, null, ids[ids.length - 1]!] : ids;
+  const pages = folded > 0 ? [ids[0]!, null, ids[ids.length - 1]!] : ids;
+  const shown = inSection ? [SECTION_CRUMB, ...pages] : pages;
   return (
     <View style={styles.crumbs} accessibilityRole="toolbar" accessibilityLabel={t('Pages above')}>
       {shown.map((crumb, index) => (
         <React.Fragment key={crumb ?? 'fold'}>
           {index > 0 ? <Icon name="chevronRight" size={14} color={theme.color.inkMuted} /> : null}
-          {crumb ? (
+          {crumb === SECTION_CRUMB ? (
+            <Tappable onPress={onSection} hitSlop={{ top: 6, bottom: 6 }} style={styles.crumb} accessibilityRole="link">
+              <Icon name="lock" size={14} color={theme.color.inkMuted} />
+              <AppText variant="metaStrong" numberOfLines={1} style={styles.crumbText}>
+                {t('Protected')}
+              </AppText>
+            </Tappable>
+          ) : crumb ? (
             <Tappable onPress={() => onOpen(crumb)} hitSlop={{ top: 6, bottom: 6 }} style={styles.crumb} accessibilityRole="link">
               {blocks[crumb]?.icon ? <AppText variant="meta">{blocks[crumb]!.icon}</AppText> : null}
               <AppText variant="metaStrong" numberOfLines={1} style={styles.crumbText}>
@@ -467,12 +482,12 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
 
   const ownKept = useLibraryStore.getState().blocks[id]?.private === true;
   // The breadcrumb's folded pages: those between the first and the parent, nearest the first at the top.
-  const above = ancestorPages(useLibraryStore.getState().blocks, id);
+  const above = trailInSection(useLibraryStore.getState().blocks, id, ancestorPages(useLibraryStore.getState().blocks, id));
   const foldedItems = above.slice(1, -1).map(page => ({ label: page.icon ? `${page.icon} ${page.text.trim() || t(UNTITLED_PAGE)}` : page.text.trim() || t(UNTITLED_PAGE), icon: 'page' as const, onPress: () => openPage(page.id) }));
   const protect = (): void => {
     flushAll();
     setPageLocked(id, true);
-    showSnack(t('Page protected: it opens with the password'), undefined, { tone: 'success' });
+    showSnack(t('Page protected: it is now in Protected'), undefined, { tone: 'success' });
   };
   const lockItems =
     locker === null
@@ -592,8 +607,9 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
         <View style={{ paddingTop: insets.top }}>
           <View style={styles.bar}>
             <IconButton icon="back" label={t('Back')} onPress={() => navigation.goBack()} />
+            {/* Behind the shut lock, never its title: the protected section's pages show nothing of themselves. */}
             <AppText variant="title" numberOfLines={1} style={[styles.barTitle, { opacity: titleUnder ? 1 : 0 }]} accessibilityElementsHidden={!titleUnder}>
-              {icon ? `${icon} ${title}` : title}
+              {shut ? t('Protected page') : icon ? `${icon} ${title}` : title}
             </AppText>
             {binned ? null : shut || viewing ? (
               // Shut inside a share viewed, nothing is left to offer: no menu.
@@ -634,12 +650,12 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
         >
           <EdgeScrollView ref={scroll} keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
             <View style={styles.pageBar}>
-              <Breadcrumb id={id} onOpen={openPage} onFold={() => setFolding(true)} />
+              <Breadcrumb id={id} shut={shut} onOpen={openPage} onFold={() => setFolding(true)} onSection={() => navigation.navigate('Pages', { view: 'protected' })} />
               <Edited id={id} />
               {/* Who else has this page (shared itself, or within a shared page): their faces by its date, opening « Partager » when it is the one shared. */}
               {sharing.item ? <SharedFacesButton share={sharing.share} onPress={sharing.open} ring={theme.color.wall} /> : <SharedFaces share={sharing.share} ring={theme.color.wall} />}
             </View>
-            {icon ? (
+            {shut ? null : icon ? (
               <Tappable accessibilityLabel={t('Change the icon')} disabled={readOnly || shut} ownDisabled onPress={() => openPageSheet({ kind: 'emoji', block: id, allowNone: true })} pebble={1} style={styles.icon}>
                 <AppText style={styles.iconGlyph}>{icon}</AppText>
               </Tappable>
@@ -656,7 +672,7 @@ export function PageScreen({ navigation, route }: ScreenProps<'Page'>) {
                 titleBottom.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height - 8;
               }}
             >
-              <TitleField id={id} readOnly={readOnly || shut} onFocusChange={setTitleFocused} />
+              {shut ? null : <TitleField id={id} readOnly={readOnly} onFocusChange={setTitleFocused} />}
             </View>
             {shut ? (
               <View style={styles.shut}>

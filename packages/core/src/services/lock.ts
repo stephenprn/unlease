@@ -1,9 +1,9 @@
 /**
  * The suite's lock: one password, set once, that opens what the person keeps out of sight (Carnet's
- * protected notes, Pages' protected pages). It hides; it does not encrypt: what it guards syncs, is
- * backed up and read by the server as anything else, and the apps show it only once the password is
- * typed (or, on a phone where it was typed once, the fingerprint). It guards against someone holding
- * an open phone or browser, not against someone reading the server.
+ * protected notes, Pages' protected pages, each in its app's protected section). It hides; it does not
+ * encrypt: what it guards syncs, is backed up and read by the server as anything else, and the apps
+ * show it only once the password is typed (or, on a phone where it was typed once, the fingerprint). It
+ * guards against someone holding an open phone or browser, not against someone reading the server.
  *
  * The password itself never travels: a check of it does (`LockCheck`, PBKDF2-HMAC-SHA256 over a salt),
  * kept in a synced record so every device asks the same one, offline too. Each program hands the
@@ -27,15 +27,22 @@ export interface LockState {
   readonly setAt: number;
   /** Carnet's protected section shows. */
   readonly section: boolean;
+  /** Pages' protected section shows (`pages/services/protectedPages`). */
+  readonly pagesSection: boolean;
 }
 
-export const NO_LOCK: LockState = { check: null, setAt: 0, section: false };
+export const NO_LOCK: LockState = { check: null, setAt: 0, section: false, pagesSection: false };
 
 /** The record's fields read, whatever is missing or not understood (a check this build cannot read counts as none). */
 export function readLockFields(fields: Readonly<Record<string, unknown>> | undefined): LockState {
   if (!fields) return NO_LOCK;
   const check = readLockCheck(fields.check) ? (fields.check as string) : null;
-  return { check, setAt: typeof fields.setAt === 'number' && Number.isFinite(fields.setAt) ? fields.setAt : 0, section: fields.section === true };
+  return {
+    check,
+    setAt: typeof fields.setAt === 'number' && Number.isFinite(fields.setAt) ? fields.setAt : 0,
+    section: fields.section === true,
+    pagesSection: fields.pagesSection === true,
+  };
 }
 
 /** What derives a password's check: PBKDF2-HMAC-SHA256, 32 bytes, over `secret` (ASCII) and `salt` (base64url); the bytes in base64url. */

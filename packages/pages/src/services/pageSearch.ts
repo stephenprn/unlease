@@ -97,12 +97,19 @@ export function pageContent(page: Block, blocks: BlockMap, children: ChildIndex,
   return { parts, editedAt };
 }
 
-/** Every live page as a search document, in no particular order. A page behind the lock is found by its title alone while the lock is shut (`lockOpen`). */
-export function buildPageDocuments(blocks: BlockMap, children: ChildIndex, label: (target: BlockTarget) => string, lockOpen = false): PageSearchDocument[] {
+/**
+ * Where a search looks: the pages outside the protected section, or the section's own (searched only
+ * with the lock open: the caller asks for them then, `services/protectedPages`).
+ */
+export type PageSearchScope = 'live' | 'protected';
+
+/** Every live page of `scope` as a search document, in no particular order: a protected page is found from the section alone. */
+export function buildPageDocuments(blocks: BlockMap, children: ChildIndex, label: (target: BlockTarget) => string, scope: PageSearchScope = 'live'): PageSearchDocument[] {
   const documents: PageSearchDocument[] = [];
   for (const page of Object.values(blocks)) {
     if (page.kind !== 'page' || page.deletedAt !== null || isInBin(blocks, page.id)) continue;
-    const content = lockOpen || !isLockedPage(blocks, page.id) ? pageContent(page, blocks, children, label) : { parts: [], editedAt: page.editedAt };
+    if (isLockedPage(blocks, page.id) !== (scope === 'protected')) continue;
+    const content = pageContent(page, blocks, children, label);
     const parts: PagePart[] = content.parts.map(part => ({ blockId: part.blockId, text: part.text, folded: foldText(part.text) }));
     documents.push({ pageId: page.id, title: foldText(page.text), rest: parts.map(part => part.folded).join('\n'), parts, editedAt: content.editedAt });
   }
