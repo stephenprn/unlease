@@ -3,14 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { freshLibrary } from '@test/library';
-import { addLink, createLabel, createLine, saveCollectionFacts, setLinkDone, updateLink } from '../../app/store/actions';
+import { addLink, createLabel, createLine, saveCollectionFacts, setLinkDone, trashNotes, updateLink } from '../../app/store/actions';
 import { useLineViewsStore } from '../../app/store/lineViews';
 import { NotesNav } from '../navigation/NotesNav';
-import { getRecord } from '@shared/app/store/records';
+import { getRecord, onLeaveAsked, writeShares } from '@shared/app/store/records';
 import { useLibraryStore } from '../../app/store/library';
 import { setServer } from '@shared/app/store/settings';
 import { setReading } from '../../app/store/prefs';
-import { useUiStore } from '@shared/app/store/ui';
+import { askLeave, useUiStore } from '@shared/app/store/ui';
 import { NewLineDialog } from '../features/lines/LineDialogs';
 import { LinkPanel } from '../features/links/LinkPanel';
 import { LineScreen } from '../screens/LineScreen';
@@ -62,6 +62,32 @@ describe('a collection page', () => {
     expect(rows).toHaveLength(5);
     expect(within(rows[3]!).getByRole('heading', { name: 'Déjà faits · 1' })).toBeInTheDocument();
     expect(within(rows[4]!).getByRole('img', { name: /^Acheté le 10\soct\./ })).toBeInTheDocument();
+  });
+
+  it('shared with this person to view: nothing to add or edit, and leaving in place of deleting', async () => {
+    const user = userEvent.setup();
+    const me = { id: 'u1', username: 'camille', name: 'Camille', color: 'green', role: 'member' as const, mustChangePassword: false, serverKey: false, founding: false };
+    setServer({ url: 'https://carnet.test', token: 'session', account: me });
+    writeShares([{ id: 's1', root: { type: 'note', id: line }, owner: { id: 'u2', name: 'Léa', color: 'violet' }, members: [{ person: me, role: 'viewer' }], role: 'viewer' }], 't1');
+    render(<LineScreen id={line} />);
+    expect(screen.getByText('Léa vous partage cette collection : vous pouvez la consulter.')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /^Ajouter un lien/ })).toBeNull();
+    expect(screen.getByRole('img', { name: 'Partagé par Léa' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Plus d’actions' }));
+    expect(screen.queryByRole('menuitem', { name: 'Modifier la collection' })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Supprimer la collection' })).toBeNull();
+    await user.click(screen.getByRole('menuitem', { name: 'Quitter la collection' }));
+    expect(useUiStore.getState().leaveAsk?.map(share => share.id)).toEqual(['s1']);
+    // Whatever else would put it in the bin asks the same (as the app's start wires it), and writes nothing.
+    act(() => useUiStore.setState({ leaveAsk: null }));
+    const stop = onLeaveAsked(askLeave);
+    act(() => void trashNotes([line]));
+    stop();
+    expect(useUiStore.getState().leaveAsk?.map(share => share.id)).toEqual(['s1']);
+    expect(getRecord('note', line)!.fields.trashedAt ?? null).toBeNull();
+    // Nor is a link of it changed from here.
+    act(() => void setLinkDone(ready, true));
+    expect(getRecord('link', ready)!.fields.doneAt ?? null).toBeNull();
   });
 
   it('retries a failed reading and stamps a link done, with "Annuler"', async () => {
