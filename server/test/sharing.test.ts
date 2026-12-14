@@ -240,6 +240,26 @@ describe('the files of what is shared', () => {
   });
 });
 
+describe('what Claude cost, per person', () => {
+  it('is told to each person for themselves, and person by person to an admin only', async () => {
+    const { camille, lea } = await household();
+    const usage = { model: 'claude-haiku-5-5', inputTokens: 1000, outputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0 };
+    // Each person's world records its own calls; the budget and the totals stay the server's.
+    server.worlds.of(server.accounts.get(lea.id)!).suite.usage.record('read', { ok: true, cached: false, error: null, durationMs: 10, usage: { ...usage, costUsd: 0.5 } });
+    server.worlds.of(server.accounts.get(camille.id)!).suite.usage.record('read', { ok: true, cached: false, error: null, durationMs: 10, usage: { ...usage, costUsd: 0.25 } });
+    const hers = (await call('GET', '/api/usage', undefined, lea.token)).body;
+    expect(hers.monthToDate.costUsd).toBe(0.75);
+    expect(hers.mine).toEqual({ userId: lea.id, calls: 1, costUsd: 0.5 });
+    expect(hers.people).toBeUndefined();
+    const admin = (await call('GET', '/api/usage', undefined, camille.token)).body;
+    expect(admin.mine).toEqual({ userId: camille.id, calls: 1, costUsd: 0.25 });
+    expect(admin.people).toEqual([
+      { userId: lea.id, calls: 1, costUsd: 0.5 },
+      { userId: camille.id, calls: 1, costUsd: 0.25 },
+    ]);
+  });
+});
+
 describe('what a share never touches', () => {
   it('leaves each person’s fixed records their own, and refuses to share one', async () => {
     const { camille, lea } = await household();

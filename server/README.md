@@ -130,6 +130,8 @@ The places matching what is typed in an event's place or a contact's address (`c
 }
 ```
 
+On a server with accounts the answer also carries `mine` (`{ userId, calls, costUsd }`: what the calls of the person asking cost this month) and, for an admin, `people` (the same for each person, the highest first). Each call is recorded under the person whose link, question or subject it served; the key and the monthly budget stay one for the server.
+
 `analyses` counts links read by Claude (cache hits are free and not counted); `costUsd` and the tokens also include the sorting calls of `POST /api/sort`, the link modules and Pages' questions; `inputTokens` includes cached input. Served whatever apps are on (it is the suite's spending).
 
 ### Administration: `GET /api/admin` and the routes under it

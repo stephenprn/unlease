@@ -274,6 +274,11 @@ const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE blobs ADD COLUMN owner TEXT;
   `,
+  // Whose call to Claude each one was (the person whose link, question or subject it served), so
+  // each sees what theirs cost and an admin who spent what. Null: from before accounts.
+  `
+  ALTER TABLE analyses ADD COLUMN user TEXT;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

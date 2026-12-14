@@ -182,7 +182,8 @@ describe('a link analysed end to end', () => {
     const usage = await (await server.app.request('/api/usage', { headers: AUTH })).json();
     // 3000 input at $4, 500 output at $20, 1500 cache reads at $0.20, per million.
     const cost = (3000 * 4 + 500 * 20 + 1500 * 0.2) / 1e6;
-    expect(usage).toEqual({
+    // Who spent it is told beside (`mine`, `people`): `sharing.test.ts`.
+    expect(usage).toMatchObject({
       monthToDate: { analyses: 1, inputTokens: 4500, outputTokens: 500, costUsd: Number(cost.toFixed(4)) },
       total: { analyses: 1, inputTokens: 4500, outputTokens: 500, costUsd: Number(cost.toFixed(4)) },
       model: 'claude-opus-5-5',

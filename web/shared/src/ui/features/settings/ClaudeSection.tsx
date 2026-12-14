@@ -19,13 +19,18 @@ import { selectServerApps, useSettingsStore } from '../../../app/store/settings'
 import { selectServerSettings, setServerSettings, useServerSettingsStore } from '../../../app/store/serverSettings';
 import type { ServerConfig } from '../../../app/store/settings';
 import { showError, showSnack } from '../../../app/store/ui';
-import { fetchServerSettings, fetchUsage, saveServerSettings, type Usage } from '../../../app/sync/transport';
+import type { Person } from '@unlease/core/sync/accounts';
+
+import { fetchDirectory } from '../../../app/accounts';
+import { fetchServerSettings, fetchUsage, saveServerSettings, type PersonUsage, type Usage } from '../../../app/sync/transport';
 import { Button } from '../../components/Button';
 import { Confirm } from '../../components/Dialog';
+import { PersonTile } from '../../components/PersonTile';
 import { Segmented } from '../../components/Segmented';
 import { TextField } from '../../components/TextField';
 import { useForm } from '../../components/useForm';
 import { formatUsd as usd } from '../../money';
+import { GroupHead } from './GroupHead';
 import { theApp } from '../../../modules';
 import controls from '../../components/controls.module.css';
 import styles from './settings.module.css';
@@ -57,6 +62,40 @@ function UsagePanel({ usage, budgetUsd }: { usage: Usage | null; budgetUsd: numb
       </div>
       <p className="t-meta tabular">{t('Out of a budget of {budget} · since the start {total}', { budget: usd(budgetUsd), total: usd(usage.total.costUsd) })}</p>
     </div>
+  );
+}
+
+/** Who spent what this month, the highest first: shown to an admin once more than one person used Claude or the server has several people. */
+function PeopleUsage({ server, people }: { server: ServerConfig; people: readonly PersonUsage[] }) {
+  const [directory, setDirectory] = useState<readonly Person[]>([]);
+  useEffect(() => {
+    let live = true;
+    void fetchDirectory(server).then(
+      list => live && setDirectory(list),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [server]);
+  // One person alone on the server: the month's total says it all.
+  if (people.length === 0 || directory.length < 2) return null;
+  return (
+    <>
+      <GroupHead title={t('This month, by person')} />
+      <ul className={styles.usagePeople}>
+        {people.map(each => {
+          const person = directory.find(one => one.id === each.userId);
+          return (
+            <li key={each.userId} className={styles.usagePerson}>
+              {person ? <PersonTile person={person} size={28} bare /> : null}
+              <span className={`${styles.rowText} t-body`}>{person?.name ?? t('Someone no longer here')}</span>
+              <span className="t-body tabular">{usd(each.costUsd)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 
@@ -232,6 +271,7 @@ function ServerClaude({ server }: { server: ServerConfig }) {
       </form>
 
       <UsagePanel usage={usage} budgetUsd={analysis.budgetUsd} />
+      {usage?.people ? <PeopleUsage server={server} people={usage.people} /> : null}
 
       {Extras ? <Extras server={server} settings={settings} usage={usage} /> : null}
 

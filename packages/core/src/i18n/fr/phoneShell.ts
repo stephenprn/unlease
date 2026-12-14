@@ -26,4 +26,5 @@ export const FR_PHONE_SHELL: Dictionary = {
   'Copy refused by the phone': 'Copie refusée par le téléphone',
   'Your password': 'Votre mot de passe',
   'The one you sign in with.': 'Celui avec lequel vous vous connectez.',
+  'This setting is kept on a server, for all your devices: this phone has none.': 'Ce réglage est gardé sur un serveur, pour tous vos appareils : ce téléphone n’en a pas.',
 };

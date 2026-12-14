@@ -36,6 +36,9 @@ import { Section } from '../features/settings/Section';
 import styles from '../features/settings/settings.module.css';
 import { PageHead } from '../navigation/PageHead';
 import { adminPath, navigate } from '../router';
+import { useServerFeature } from '../../app/store/serverSettings';
+import { fetchUsage } from '../../app/sync/transport';
+import { formatUsd } from '../money';
 
 const failureOf = (failure: unknown): string => (failure instanceof Error ? failure.message : t('Server unreachable'));
 
@@ -85,6 +88,17 @@ function Identity() {
   const account = useSettingsStore(selectAccount)!;
   const [name, setName] = useState(account.name);
   const form = useForm({ name: accountProblem('name', name) });
+  // Said only where Claude has a key: nothing to count otherwise.
+  const claude = useServerFeature('claude');
+  const [spent, setSpent] = useState<number | null>(null);
+  useEffect(() => {
+    if (!claude) return;
+    let live = true;
+    void fetchUsage(server).then(usage => live && setSpent(usage?.mine?.costUsd ?? null));
+    return () => {
+      live = false;
+    };
+  }, [server, claude]);
   const saveName = async (): Promise<boolean> => {
     if (name.trim() === account.name) return true;
     try {
@@ -105,6 +119,8 @@ function Identity() {
           <span className="t-meta">
             @{account.username} · {ROLE_NAMES[account.role]}
           </span>
+          {/* What this person's own links, questions and subjects cost of the server's Claude this month. */}
+          {spent !== null ? <span className="t-meta tabular">{t('Claude this month: {cost}', { cost: formatUsd(spent) })}</span> : null}
         </div>
       </div>
       <form className={styles.block} onSubmit={form.onSubmit(saveName)} noValidate>

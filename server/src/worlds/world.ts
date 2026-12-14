@@ -84,7 +84,7 @@ export class World {
     this.sync = new SyncService({ db: this.db, records: this.records, clock: this.clock, notifier: this.notifier, rules: PUSH_RULES, repairs: PUSH_REPAIRS, ...(now ? { now } : {}) });
     this.settings = parts.settings.forPerson(this.db);
     this.blobs = parts.blobs.forOwner(() => this.userId);
-    this.suite = createApps({ ...parts.apps, db: this.db, sync: this.sync, records: this.records, blobs: this.blobs, settings: this.settings, usage: parts.usage });
+    this.suite = createApps({ ...parts.apps, db: this.db, sync: this.sync, records: this.records, blobs: this.blobs, settings: this.settings, usage: parts.usage.forUser(() => this.userId) });
     this.runner = new AppRunner(this.suite.apps, this.settings, this.sync);
     this.housekeeping = new Housekeeping({
       db: this.db,

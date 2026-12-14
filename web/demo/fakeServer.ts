@@ -54,7 +54,7 @@ import { APPS, isReadyApp, type AppId } from '@unlease/core/apps';
 import { createId } from '@unlease/core/services/ids';
 import { keysBetween } from '@unlease/core/services/fractionalIndex';
 import { parseEnabledApps, PAGES_ASK_DEFAULTS, PAGES_REACH_CHARS, BACKUP_KEEP_MAX, DRIVE_FOLDER_DEFAULT, isBackupRecurrence, isClaudeModel, isColdStorage, isPagesReach, isStorageClass, type BackupSettings, type DriveSettings, type PagesAskSettings, type SeerrSettings, type ImmichSettings, type ServerSettings, type CalendarSettings, parseCalendarPatch } from '@unlease/core/sync/settings';
-import { accountRoute, demoPeopleCount, demoShares, shareRoute } from './fakeAccounts';
+import { accountRoute, DEMO_HUGO_ID, DEMO_LEA_ID, demoAccount, demoPeopleCount, demoShares, shareRoute } from './fakeAccounts';
 import { immichRoute } from './fakeImmich';
 import { refreshAsked } from '@unlease/radar/services/schedule';
 import { briefingFields, subjectFromRecord } from '@unlease/radar/sync/entities';
@@ -1273,6 +1273,13 @@ export class FakeServer {
         total: { analyses: 212, inputTokens: 0, outputTokens: 0, costUsd: 8.37 },
         model: this.settings.model,
         budgetUsd: this.settings.budgetUsd,
+        // Who spent what, as the real server tells an admin (the demo's person is one).
+        mine: { userId: demoAccount().id, calls: 24, costUsd: 0.92 },
+        people: [
+          { userId: demoAccount().id, calls: 24, costUsd: 0.92 },
+          { userId: DEMO_LEA_ID, calls: 11, costUsd: 0.38 },
+          { userId: DEMO_HUGO_ID, calls: 2, costUsd: 0.12 },
+        ],
       });
     }
     if (url.pathname === '/api/sync' && method === 'POST') {

@@ -105,6 +105,16 @@ export class BudgetHold {
   }
 }
 
+/** What one person's calls to Claude cost. */
+export interface PersonUsage {
+  readonly userId: string;
+  /** Calls that reached Claude (cache hits and refusals cost nothing and are not counted). */
+  readonly calls: number;
+  readonly costUsd: number;
+}
+
+const round = (usd: number): number => Math.round(usd * 10_000) / 10_000;
+
 export interface UsageStoreOptions {
   /** The tasks `analyses` counts in `/api/usage` (Carnet's links read); every call counts in the costs. */
   readonly counted?: readonly string[];
@@ -118,6 +128,10 @@ export class UsageStore {
   private readonly succeeded: StatementSync;
   private readonly counted: string;
   private readonly holds = new Set<BudgetHold>();
+  private readonly byUser: StatementSync;
+  private readonly ofUser: StatementSync;
+  /** Whose calls this view records (`forUser`); null: no one's in particular (a server from before accounts, a test). */
+  private user: (() => string) | null = null;
 
   constructor(
     db: Database,
@@ -127,9 +141,14 @@ export class UsageStore {
     this.counted = JSON.stringify(options.counted ?? []);
     this.insert = db.prepare(
       `INSERT INTO analyses (task, link_id, url, model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens,
-         cost_usd, ok, cached, error, duration_ms, created_at, result)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         cost_usd, ok, cached, error, duration_ms, created_at, result, user)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
+    this.byUser = db.prepare(
+      `SELECT user, coalesce(sum(cost_usd), 0) AS costUsd, count(model) AS calls FROM analyses
+       WHERE created_at >= ? AND user IS NOT NULL GROUP BY user HAVING count(model) > 0 ORDER BY costUsd DESC`,
+    );
+    this.ofUser = db.prepare('SELECT coalesce(sum(cost_usd), 0) AS costUsd, count(model) AS calls FROM analyses WHERE created_at >= ? AND user = ?');
     // Cache hits and refusals before any call cost nothing and are not counted.
     this.sum = db.prepare(
       `SELECT count(CASE WHEN task IN (SELECT value FROM json_each(?)) THEN model END) AS analyses,
@@ -164,7 +183,31 @@ export class UsageStore {
       Math.max(0, Math.round(entry.durationMs)),
       this.now(),
       entry.result ? JSON.stringify(entry.result) : null,
+      this.user?.() ?? null,
     );
+  }
+
+  /**
+   * The same store, recording its calls as `user`'s: each person's world takes one, so what Claude
+   * cost is known per person. The budget, the holds and what was found for an address stay the server's.
+   */
+  forUser(user: () => string): UsageStore {
+    const view = Object.create(this) as UsageStore;
+    view.user = user;
+    return view;
+  }
+
+  /** What this view's person's calls cost since `since`; null for a view that is no one's. */
+  mine(since: number): PersonUsage | null {
+    const user = this.user?.();
+    if (!user) return null;
+    const row = this.ofUser.get(since, user) as { costUsd: number; calls: number };
+    return { userId: user, calls: Number(row.calls), costUsd: round(Number(row.costUsd)) };
+  }
+
+  /** What each person's calls cost since `since`, the highest first (those from before accounts left out). */
+  people(since: number): PersonUsage[] {
+    return (this.byUser.all(since) as unknown as { user: string; costUsd: number; calls: number }[]).map(row => ({ userId: row.user, calls: Number(row.calls), costUsd: round(Number(row.costUsd)) }));
   }
 
   costSince(since: number): number {

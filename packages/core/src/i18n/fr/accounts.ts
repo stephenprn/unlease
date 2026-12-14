@@ -182,4 +182,7 @@ export const FR_ACCOUNTS: Dictionary = {
   'Leave this event': 'Quitter cet événement',
   'This browser could not be made ready for you': 'Ce navigateur n’a pas pu être préparé pour vous',
   'Its storage refused. Nothing was sent or shown. Load the page again; if it stays so, free some space or leave private browsing.': 'Son stockage a refusé. Rien n’a été envoyé ni affiché. Rechargez la page ; si cela persiste, libérez de l’espace ou quittez la navigation privée.',
+  'This month, by person': 'Ce mois-ci, par personne',
+  'Someone no longer here': 'Quelqu’un qui n’est plus là',
+  'Claude this month: {cost}': 'Claude ce mois-ci : {cost}',
 };
