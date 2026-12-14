@@ -22,7 +22,6 @@ import { formatEdited, plural } from '@unlease/core/services/format';
 import { matchRanges } from '@unlease/core/services/search';
 import { searchSummary } from '@unlease/core/services/searchWords';
 import { buildPageDocuments, searchPageDocuments, type PageSearchScope } from '@unlease/pages/services/pageSearch';
-import { PAGES_SETTINGS_PLACES } from '@unlease/pages/services/settingsPlaces';
 import { markupToPlain } from '@unlease/core/services/richText';
 import { dateWords } from '@unlease/core/services/dates';
 import { useMinute } from '@shared/app/hooks/useMinute';
@@ -36,7 +35,6 @@ import { useRootShares } from '@shared/app/store/sharesStore';
 import { askLeave, selectDrawerOpen, setDrawerOpen, showSnack, useUiStore } from '@shared/app/store/uiStore';
 
 import { AppText, Button, EdgeScrollView, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Icon, ListRow, SearchHeader, Sheet, SHEET_INSET, SyncLine, Tappable, useArrivals, usePaced, usePullToSync } from '@shared/ui/components';
-import { settingsFound, SettingsMatches, settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { RootFaces } from '@shared/ui/features/sharing/ShareSheet';
 import { LockPanel } from '@shared/ui/features/lock';
 import { Drawer } from '../navigation/Drawer';
@@ -206,12 +204,6 @@ function usePageResults(query: string, scope: PageSearchScope) {
 }
 
 export function PagesScreen({ navigation, route }: ScreenProps<'Pages'>) {
-  // A setting a search found: its screen, with its section where that screen takes one (the import's and the erase's take none).
-  const openSettingsPlace = (place: PhoneSettingsPlace): void => {
-    const screen = settingsScreenOf(place);
-    if (screen === 'Import' || screen === 'Erase') navigation.navigate(screen);
-    else navigation.navigate(screen, place.section ? { section: place.section } : undefined);
-  };
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -341,17 +333,9 @@ export function PagesScreen({ navigation, route }: ScreenProps<'Pages'>) {
           <LockPanel ghosts="page" what={fingerprint ? t('Your protected pages open with your fingerprint or the password.') : t('Your protected pages open with the password.')} />
         ) : searching ? (
           <View>
-            {/* The settings the words name, above the pages (the protected section's search looks through its pages alone). */}
-            {inSection ? null : (
-              <SettingsMatches
-                query={query}
-                own={PAGES_SETTINGS_PLACES}
-                onOpen={place => openSettingsPlace(place)}
-              />
-            )}
             {/* The count over the results; as in every app, nothing found is the search's empty state: what it looks through under the count. */}
             {results.length === 0 ? (
-              <EmptyState scene="search" title={searchSummary(query, 0, inSection ? 0 : settingsFound(query, PAGES_SETTINGS_PLACES))} text={APP_WORDS.pages.searchHint} />
+              <EmptyState scene="search" title={searchSummary(query, 0)} text={APP_WORDS.pages.searchHint} />
             ) : (
               <AppText variant="meta" style={styles.notice}>
                 {searchSummary(query, results.length)}

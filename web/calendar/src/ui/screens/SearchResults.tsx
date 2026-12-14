@@ -14,7 +14,6 @@ import { searchEvents } from '@unlease/calendar/services/search';
 import { EmptyState } from '@shared/ui/components/EmptyState';
 import { OutlinedBox } from '@shared/ui/components/Outline';
 import { Link } from '@shared/ui/router';
-import { settingsFound, SettingsMatches } from '@shared/ui/features/settings/SettingsMatches';
 import screens from '@shared/ui/screens/screens.module.css';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { useColorOf } from '../../app/hooks/useItems';
@@ -34,11 +33,9 @@ export function SearchResults({ query }: { query: string; today: string }) {
     const next = event.rrule ? upcoming([event], now, 800, 1)[0] : undefined;
     return next ?? findOccurrence(events, event.id, null);
   });
-  const summary = searchSummary(query, rows.length, settingsFound(query));
+  const summary = searchSummary(query, rows.length);
   return (
     <div className={`${styles.screen} ${styles.narrowScreen}`}>
-      {/* As on the phone: the settings the words name, above the events. */}
-      <SettingsMatches query={query} />
       {/* As in every app: the count, a line of meta over the results; nothing found, the empty state
           says it, and this line stays for a screen reader alone, still announcing as words are typed. */}
       <h1 className={rows.length === 0 ? 'sr-only' : `${screens.resultCount} t-meta`} aria-live="polite">

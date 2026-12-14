@@ -20,7 +20,6 @@ import type { Subject } from '@unlease/radar/models/subject';
 import { briefingWhen } from '@unlease/radar/services/days';
 import { isOver, nextSearchAt, refreshPending, ringHour } from '@unlease/radar/services/schedule';
 import { searchRadar } from '@unlease/radar/services/search';
-import { RADAR_SETTINGS_PLACES } from '@unlease/radar/services/settingsPlaces';
 import { subjectStates, type SubjectState } from '@unlease/radar/services/subjects';
 import { followWords, searchError } from '@unlease/radar/services/words';
 import { markRead, refreshSubject, setNotify, setPaused, setSubjectEmoji, trashSubject } from '@app/store/actions';
@@ -30,7 +29,6 @@ import { useServerFeature } from '@shared/app/hooks/useServerFeature';
 import { selectDrawerOpen, setDrawerOpen, showSnack, useUiStore } from '@shared/app/store/uiStore';
 import { AppText, Button, EdgeScrollView, EmptyLine, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Icon, IconButton, ListRow, Menu, Organic, ReadingTrack, SearchHeader, SyncLine, Tappable, usePullToSync } from '@shared/ui/components';
 import { EmojiSheet } from '@shared/ui/components/EmojiSheet';
-import { SettingsMatches, settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
@@ -293,17 +291,11 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
     else if (place === 'settings') navigation.navigate('Settings');
     else navigation.navigate('Admin');
   };
-  const openSettingsPlace = (place: PhoneSettingsPlace): void => {
-    const screen = settingsScreenOf(place);
-    if (screen === 'Erase') navigation.navigate('Erase');
-    else if (screen !== 'Import') navigation.navigate(screen, place.section ? { section: place.section } : undefined);
-  };
 
   let body: React.ReactNode;
   if (searching)
     body = (
       <>
-        <SettingsMatches query={query} own={RADAR_SETTINGS_PLACES} style={styles.list} onOpen={openSettingsPlace} />
         {found.length > 0 ? (
           <>
             <AppText variant="meta" style={styles.summary} accessibilityLiveRegion="polite">

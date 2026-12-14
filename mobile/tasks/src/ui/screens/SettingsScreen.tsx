@@ -16,7 +16,7 @@ import { SHAPES } from '@unlease/design/shapes';
 import { APP_NAME } from '@unlease/tasks/brand';
 import { DAY_CAP_RANGE, LEFTOVER_RULES, type LeftoverRule } from '@unlease/tasks/models/settings';
 import { HALF_HOURS } from '@unlease/tasks/services/days';
-import { DAY_SETTINGS_INFO, TASKS_SETTINGS_SECTION } from '@unlease/tasks/services/settingsPlaces';
+import { DAY_SETTINGS_INFO, TASKS_SETTINGS_PLACES, TASKS_SETTINGS_SECTION } from '@unlease/tasks/services/settingsPlaces';
 import { setSettings } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { ringHere } from '@app/notices';
@@ -26,6 +26,7 @@ import { AdminEntrySection, AppearanceEntrySection, EraseEntryRow, LanguageSecti
 import { BackgroundSyncSection } from '@shared/ui/features/settings/BackgroundSyncRows';
 import { SwitchRow } from '@shared/ui/features/appearance/SwitchRow';
 import { Section } from '@shared/ui/features/settings/Section';
+import { settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { SettingsScroll } from '@shared/ui/features/settings/SettingsScroll';
 import { AppearanceScreen } from '@shared/ui/screens/AppearanceScreen';
 import { AccountScreen } from '@shared/ui/screens/AccountScreen';
@@ -83,6 +84,12 @@ const stepHour = (hour: string, by: number): string => {
 };
 
 export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
+  // A place Réglages' search found on another screen: that screen, with its section where it takes one (the import's and the erase's take none).
+  const openPlace = (place: PhoneSettingsPlace): void => {
+    const screen = settingsScreenOf(place);
+    if (screen === 'Import' || screen === 'Erase') navigation.navigate(screen);
+    else if (screen !== 'Settings') navigation.navigate(screen, place.section ? { section: place.section } : undefined);
+  };
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const settings = useLibraryStore(s => s.settings);
@@ -92,7 +99,7 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
     <View style={styles.screen}>
       <Ground />
       <TopBar title={t('Settings')} onBack={() => navigation.goBack()} />
-      <SettingsScroll section={route.params?.section} contentContainerStyle={styles.content}>
+      <SettingsScroll section={route.params?.section} search={{ own: TASKS_SETTINGS_PLACES, onOpen: openPlace }} contentContainerStyle={styles.content}>
         <Section title={t('Your day')} anchor={TASKS_SETTINGS_SECTION} info={DAY_SETTINGS_INFO}>
           <SwitchRow icon="sun" title={t('Plan my day')} value={settings.planOn} onChange={planOn => setSettings({ planOn })} />
           {settings.planOn ? (

@@ -6,14 +6,9 @@
 import { t } from '../i18n';
 import { plural } from './format';
 
-/**
- * The line over a search's results (or in their place when there are none). Under settings the
- * words found (`settings`), an empty search of the app's own things says « Rien d'autre pour
- * « q » », never « Aucun résultat » under results.
- */
-export function searchSummary(query: string, found: number, settings = 0): string {
-  if (found > 0) return plural(found, 'result');
-  return settings > 0 ? t('Nothing else for “{query}”', { query: query.trim() }) : noResults(query);
+/** The line over a search's results, or in their place when there are none. (Settings are searched from Réglages, never among an app's things.) */
+export function searchSummary(query: string, found: number): string {
+  return found > 0 ? plural(found, 'result') : noResults(query);
 }
 
 /** « Aucun résultat pour « q » »: the title of an empty search. */

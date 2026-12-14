@@ -18,7 +18,6 @@ import { t } from '@unlease/core/i18n';
 import { plural } from '@unlease/core/services/format';
 import { searchSummary } from '@unlease/core/services/searchWords';
 import { groupLetter } from '@unlease/contacts/services/names';
-import { CONTACTS_SETTINGS_PLACES } from '@unlease/contacts/services/settingsPlaces';
 import { useContactIds, type ContactsFilter } from '@app/hooks/useContacts';
 import { selectSortOrder, useContactsUiStore } from '@app/store/contactsUi';
 import { useLibraryStore } from '@app/store/libraryStore';
@@ -28,7 +27,6 @@ import { AppText, Button, EmptyState, FAB_CLEARANCE, FabMenu, Ground, LabelTag, 
 import { decelerate, duration, listIn, listMove, standard } from '@shared/ui/theme/motion';
 import { useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
-import { settingsFound, SettingsMatches, settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { LetterBands, SheetPaper } from '../features/contacts/AddressBook';
 import { ContactRow } from '../features/contacts/ContactRow';
 import { BirthdayLine, FavoritesStrip } from '../features/contacts/HomeExtras';
@@ -43,12 +41,6 @@ const SHEET_GAP = 12;
 const HEAD_IN = FadeIn.duration(duration.medium).easing(decelerate);
 
 export function ContactsScreen({ navigation, route }: ScreenProps<'Contacts'>) {
-  // A setting a search found: its screen, with its section where that screen takes one (the import's and the erase's take none).
-  const openSettingsPlace = (place: PhoneSettingsPlace): void => {
-    const screen = settingsScreenOf(place);
-    if (screen === 'Import' || screen === 'Erase') navigation.navigate(screen);
-    else navigation.navigate(screen, place.section ? { section: place.section } : undefined);
-  };
   const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
@@ -187,19 +179,10 @@ export function ContactsScreen({ navigation, route }: ScreenProps<'Contacts'>) {
           <BirthdayLine onOpen={() => navigation.navigate('Birthdays')} />
         </>
       ) : null}
-      {/* The settings the words name, above the contacts, in the search of everyone (a narrowed list's searches its own); on the faces' column. */}
-      {searching && filter === 'all' ? (
-        <SettingsMatches
-          query={query}
-          own={CONTACTS_SETTINGS_PLACES}
-          style={styles.settings}
-          onOpen={place => openSettingsPlace(place)}
-        />
-      ) : null}
       {/* Nothing found says it in the empty place under it. */}
       {searching && ids.length > 0 ? (
         <AppText variant="meta" style={styles.notice}>
-          {searchSummary(query, ids.length, settingsFound(query, CONTACTS_SETTINGS_PLACES))}
+          {searchSummary(query, ids.length)}
         </AppText>
       ) : null}
     </View>
@@ -209,7 +192,7 @@ export function ContactsScreen({ navigation, route }: ScreenProps<'Contacts'>) {
   const empty = labelGone ? (
     <EmptyState scene="label" title={t('This label no longer exists')} text={t('It was deleted, on this device or another.')} />
   ) : searching ? (
-    <EmptyState scene="search" title={searchSummary(query, 0, settingsFound(query, CONTACTS_SETTINGS_PLACES))} text={APP_WORDS.contacts.searchHint} />
+    <EmptyState scene="search" title={searchSummary(query, 0)} text={APP_WORDS.contacts.searchHint} />
   ) : total === 0 ? (
     <EmptyState scene="welcome" title={t('No contacts yet')} text={t('Create one with the + button below.')}>
       <Button label={t('Import contacts')} icon="download" kind="tonal" onPress={() => navigation.navigate('Import')} />
@@ -301,6 +284,4 @@ const makeStyles = (theme: Theme) =>
     notice: { paddingHorizontal: 20, paddingTop: 12 },
     // The ground between what stands above the list and its sheet.
     header: { paddingBottom: SHEET_GAP },
-    // The rows' glyphs and the group's name on the faces' column (20), the rows' 16 and 4 more.
-    settings: { paddingHorizontal: 4 },
   });

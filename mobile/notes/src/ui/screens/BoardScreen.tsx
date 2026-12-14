@@ -14,7 +14,6 @@ import { searchSummary } from '@unlease/core/services/searchWords';
 import { collectionsWithLinks } from '@unlease/notes/services/sorting';
 import { INBOX_ID, INBOX_SHOWN_TITLE, TRASH_RETENTION_DAYS } from '@unlease/notes/models/entities';
 import { isLockedNote } from '@unlease/notes/services/lock';
-import { NOTES_SETTINGS_PLACES } from '@unlease/notes/services/settingsPlaces';
 import { useBoardSections, useSearch, type BoardView } from '@app/hooks/useBoard';
 import type { BoardFilter } from '@unlease/notes/services/boardFilter';
 import { useMinute } from '@shared/app/hooks/useMinute';
@@ -44,7 +43,6 @@ import { othersShare } from '@app/sharedNotes';
 import { MoveSheet } from '../features/lines/MoveSheet';
 import { NewLineSheet } from '../features/lines/NewLineSheet';
 import { sortDeletedLinksOnSlip } from '../features/lines/sortingSlips';
-import { settingsFound, SettingsMatches, settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { Drawer } from '../navigation/Drawer';
 import type { ScreenProps } from '../navigation/types';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
@@ -64,12 +62,6 @@ function viewTitle(view: BoardView, labelName: string | undefined): string | nul
 }
 
 export function BoardScreen({ navigation, route }: ScreenProps<'Board'>) {
-  // A setting a search found: its screen, with its section where that screen takes one (the import's and the erase's take none).
-  const openSettingsPlace = (place: PhoneSettingsPlace): void => {
-    const screen = settingsScreenOf(place);
-    if (screen === 'Import' || screen === 'Erase') navigation.navigate(screen);
-    else navigation.navigate(screen, place.section ? { section: place.section } : undefined);
-  };
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -325,17 +317,9 @@ export function BoardScreen({ navigation, route }: ScreenProps<'Board'>) {
           {t('Notes in the bin are deleted after {days} days.', { days: TRASH_RETENTION_DAYS })}
         </AppText>
       ) : null}
-      {/* The settings the words name, above the notes, in the search of every note (a view's searches its own). */}
-      {searching && view === 'notes' ? (
-        <SettingsMatches
-          query={query}
-          own={NOTES_SETTINGS_PLACES}
-          onOpen={place => openSettingsPlace(place)}
-        />
-      ) : null}
       {/* The count over the results; as in every app, nothing found is the search's empty state: what it looks through under the count. */}
       {searching && results.length === 0 ? (
-        <EmptyState scene="search" title={searchSummary(query, 0, view === 'notes' ? settingsFound(query, NOTES_SETTINGS_PLACES) : 0)} text={APP_WORDS.notes.searchHint} />
+        <EmptyState scene="search" title={searchSummary(query, 0)} text={APP_WORDS.notes.searchHint} />
       ) : searching ? (
         <AppText variant="meta" style={styles.notice}>
           {searchSummary(query, results.length)}

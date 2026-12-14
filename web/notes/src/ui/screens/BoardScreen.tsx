@@ -37,7 +37,6 @@ import { Composer } from '../features/board/Composer';
 import { EmptyBoard } from '../features/board/EmptyBoard';
 import { Wall } from '../features/board/Wall';
 import { SyncNotice } from '@shared/ui/navigation/Header';
-import { settingsFound, SettingsMatches } from '@shared/ui/features/settings/SettingsMatches';
 import { DOCKED, NARROW, useMedia } from '@shared/ui/useMedia';
 import screens from '@shared/ui/screens/screens.module.css';
 
@@ -76,7 +75,7 @@ export function BoardScreen({ view }: { view: BoardView }) {
   const shown = useMemo(() => (searching ? [{ key: 'results', title: null, ids: results }] : sections), [searching, results, sections]);
   const title = viewTitle(view, label?.name);
   const showComposer = !searching && (view === 'notes' || view.startsWith('label:') || (view === 'protected' && lockOpen));
-  const summary = searching ? searchSummary(query, found, view === 'notes' ? settingsFound(query) : 0) : '';
+  const summary = searching ? searchSummary(query, found) : '';
 
   const onSelect = useCallback((id: string, event: MouseEvent, order: readonly string[]) => {
     // Shift extends from the last picked card, in reading order.
@@ -129,8 +128,6 @@ export function BoardScreen({ view }: { view: BoardView }) {
       {/* How long things stay, while it holds something (empty, its empty state says it). */}
       {view === 'trash' && !searching && inBin > 0 ? <p className={`${styles.notice} t-meta`}>{t('Notes in the bin are deleted after {days} days.', { days: TRASH_RETENTION_DAYS })}</p> : null}
       {showComposer ? <Composer onNote={newNote} onChecklist={newChecklist} onDrawing={newDrawing} onPhotos={files => void newPhotoNote(files)} /> : null}
-      {/* As on the phone: the settings the words name, above the notes, in the search of every note (a view's searches its own). */}
-      {searching && view === 'notes' ? <SettingsMatches query={query} /> : null}
       {searching ? (
         // As on the phone: the count, a line of meta over the results; nothing found, the empty state
         // says it, and this line stays for a screen reader alone, still announcing as words are typed.

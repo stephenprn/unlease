@@ -14,7 +14,7 @@ import { StyleSheet, View } from 'react-native';
 import { APP_NAME } from '@unlease/calendar/brand';
 import { t, tx } from '@unlease/core/i18n';
 import { SETTINGS_SECTIONS } from '@unlease/core/services/settingsSearch';
-import { CALENDAR_SETTINGS_SECTION } from '@unlease/calendar/services/settingsPlaces';
+import { CALENDAR_SETTINGS_PLACES, CALENDAR_SETTINGS_SECTION } from '@unlease/calendar/services/settingsPlaces';
 import { plural } from '@unlease/core/services/format';
 import { EVENT_LENGTHS } from '@unlease/calendar/models/prefs';
 import { LINE_COLOR_NAMES } from '@unlease/design/colors';
@@ -42,6 +42,7 @@ import { PhoneMirrorRows } from '@shared/ui/features/settings/PhoneMirrorRows';
 import { ReminderHealthSection } from '@shared/ui/features/settings/ReminderHealthSection';
 import { OwnSettingsSection } from '@shared/ui/features/settings/OwnSettingsSection';
 import { Section } from '@shared/ui/features/settings/Section';
+import { settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { SettingsScroll } from '@shared/ui/features/settings/SettingsScroll';
 import { AppearanceScreen } from '@shared/ui/screens/AppearanceScreen';
 import { AccountScreen } from '@shared/ui/screens/AccountScreen';
@@ -71,6 +72,12 @@ function utf8(text: string): Uint8Array {
 const MIRROR_INFO = tx('Your events show in the phone’s own calendar, read-only, under an account of their own: the Clock, Maps and your other apps see them. Your other accounts are never touched, and reminders still ring from here only.');
 
 export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
+  // A place Réglages' search found on another screen: that screen, with its section where it takes one (the import's and the erase's take none).
+  const openPlace = (place: PhoneSettingsPlace): void => {
+    const screen = settingsScreenOf(place);
+    if (screen === 'Import' || screen === 'Erase') navigation.navigate(screen);
+    else if (screen !== 'Settings') navigation.navigate(screen, place.section ? { section: place.section } : undefined);
+  };
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const prefs = useCalendarUiStore(selectPrefs);
@@ -104,7 +111,7 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
       <Ground />
       <TopBar title={t('Settings')} onBack={() => navigation.goBack()} />
       {/* Landed on the section a search asked for. */}
-      <SettingsScroll section={route.params?.section} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <SettingsScroll section={route.params?.section} search={{ own: CALENDAR_SETTINGS_PLACES, onOpen: openPlace }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {/* The calendar's own first. */}
         <Section title={t('Calendar')} anchor={CALENDAR_SETTINGS_SECTION}>
           <View style={styles.fields}>

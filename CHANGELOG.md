@@ -18,6 +18,7 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ### Changed
 
+- Settings are now searched from Réglages, on Android and on the web: a field at its top finds any setting of Réglages or of the Administration (« grain », « budget », « S3 ») and opens it in one press. An app's own search (your notes, pages, contacts, events, alarms, subjects, tasks) shows only your things, no longer a group of settings above them. On the web, the spotlight (Ctrl+K) still finds settings too.
 - **Breaking for a household that already shared one setting:** the days worked, the public holidays, the published calendar and Immich were the server's; they are now each person's. The server's first account keeps what was set; everyone else starts with none and sets their own in Réglages, « Sur tous vos appareils ». A calendar published before the update keeps its address, as the first account's.
 - What someone shares with you is never deleted from your side: « Supprimer » on it asks « Quitter ? » and only takes it off your own apps; emptying your bin or « Effacer des données » leaves it alone. Shared to view only, it offers nothing that would change it, and says so once if you try. A repeating event that is shared is changed as one event or as a whole, never cut in two (« cet événement et les suivants » would leave its second half shared with no one).
 

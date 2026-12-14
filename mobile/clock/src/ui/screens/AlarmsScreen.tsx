@@ -8,7 +8,7 @@
  *
  * Its head is the suite's search strip (`SearchHeader`: the drawer, « Rechercher dans vos alarmes »,
  * the sync dot). Words typed narrow the alarms by label or time (`alarmAnswers`, as the web's home):
- * the week steps aside, the settings the words name come first (`SettingsMatches`), then the count
+ * the week steps aside, then come the count
  * and the cards with their matches marked, or the search's empty place; Back ends the search.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -25,7 +25,6 @@ import { instantToDay } from '@unlease/calendar/services/time';
 import { blankDraft } from '@unlease/clock/services/editing';
 import { eventAlarmDraft } from '@unlease/clock/services/eventAlarm';
 import { byTime } from '@unlease/clock/services/schedule';
-import { CLOCK_SETTINGS_PLACES } from '@unlease/clock/services/settingsPlaces';
 import { alarmAnswers } from '@unlease/clock/services/spotlight';
 import { chosenMorning, weekAhead, weekOfMornings } from '@unlease/clock/services/week';
 import { selectPrefs, useClockUiStore } from '@app/store/clockUi';
@@ -38,7 +37,6 @@ import { accelerate, decelerate, duration } from '@shared/ui/theme/motion';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { selectDrawerOpen, setDrawerOpen, setSnackClearance, useUiStore } from '@shared/app/store/uiStore';
 import { AppText, EdgeScrollView, EmptyState, FAB_CLEARANCE, FabMenu, Ground, SearchHeader, SyncLine } from '@shared/ui/components';
-import { settingsFound, SettingsMatches, settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 
@@ -103,12 +101,6 @@ function AlarmsTab({ navigation, bottom, active }: { readonly navigation: HomeNa
     },
     [events, prefs, navigation],
   );
-  // A setting a search found: its screen, at its section (Clock imports nothing: no import's screen).
-  const openSettingsPlace = (place: PhoneSettingsPlace): void => {
-    const screen = settingsScreenOf(place);
-    if (screen === 'Erase') navigation.navigate('Erase');
-    else if (screen !== 'Import') navigation.navigate(screen, place.section ? { section: place.section } : undefined);
-  };
   // Back ends a search before it leaves the app (only while the alarms are the place shown).
   useFocusEffect(
     useCallback(() => {
@@ -121,7 +113,6 @@ function AlarmsTab({ navigation, bottom, active }: { readonly navigation: HomeNa
     }, [searching, active]),
   );
   const found = useMemo(() => (searching ? live.filter(alarm => alarmAnswers(alarm, query)) : live), [live, query, searching]);
-  const settingsCount = searching ? settingsFound(query, CLOCK_SETTINGS_PLACES) : 0;
   const cards = (
     <View style={styles.list}>
       {found.map(alarm => (
@@ -145,17 +136,16 @@ function AlarmsTab({ navigation, bottom, active }: { readonly navigation: HomeNa
         <HomeStatus twelveHours={prefs.twelveHours} onFix={() => navigation.navigate('Settings')} />
         {searching ? (
           <>
-            {/* The settings the words name, then the alarms they find, or what the search looks through. */}
-            <SettingsMatches query={query} own={CLOCK_SETTINGS_PLACES} style={styles.settings} onOpen={openSettingsPlace} />
+            {/* The alarms the words find, or what the search looks through. */}
             {found.length > 0 ? (
               <>
                 <AppText variant="meta" style={styles.summary} accessibilityLiveRegion="polite">
-                  {searchSummary(query, found.length, settingsCount)}
+                  {searchSummary(query, found.length)}
                 </AppText>
                 {cards}
               </>
             ) : (
-              <EmptyState scene="search" title={searchSummary(query, 0, settingsCount)} text={APP_WORDS.clock.searchHint} style={styles.empty} />
+              <EmptyState scene="search" title={searchSummary(query, 0)} text={APP_WORDS.clock.searchHint} style={styles.empty} />
             )}
           </>
         ) : (
@@ -321,5 +311,4 @@ const makeStyles = (theme: Theme) =>
     empty: { marginTop: 24 },
     // What a search found: the count on the section heads' column, the settings on the cards' rows.
     summary: { marginHorizontal: 28, marginTop: 12, marginBottom: 8 },
-    settings: { paddingHorizontal: 12 },
   });

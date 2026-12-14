@@ -1,4 +1,4 @@
-/** French for the settings a search finds (`services/settingsSearch`) and their rows on both clients' searches. Keys are the English exactly as written in `t()` / `tx()`. */
+/** French for the settings a search finds (`services/settingsSearch`) and Réglages' own search on both clients. Keys are the English exactly as written in `t()` / `tx()`. */
 import type { Dictionary } from '..';
 
 export const FR_SETTINGS_SEARCH: Dictionary = {
@@ -7,6 +7,8 @@ export const FR_SETTINGS_SEARCH: Dictionary = {
   'Restore a backup': 'Restaurer une sauvegarde',
   // The design system's too: the shell's search names it without counting on that dictionary.
   'Style your other services': 'Habiller vos autres services',
-  'See all': 'Tout voir',
-  'Every setting found': 'Tous les réglages trouvés',
+  // Réglages' own search, on both clients.
+  'Search settings': 'Rechercher dans les réglages',
+  'Settings found': 'Réglages trouvés',
+  'No setting for “{query}”': 'Aucun réglage pour « {query} »',
 };

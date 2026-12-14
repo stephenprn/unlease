@@ -24,6 +24,8 @@ import { AdminEntrySection, AppearanceEntrySection, EraseEntryRow, LanguageSecti
 import { BackgroundSyncSection } from '@shared/ui/features/settings/BackgroundSyncRows';
 import { OwnSettingsSection } from '@shared/ui/features/settings/OwnSettingsSection';
 import { Section } from '@shared/ui/features/settings/Section';
+import { PAGES_SETTINGS_PLACES } from '@unlease/pages/services/settingsPlaces';
+import { settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { SettingsScroll } from '@shared/ui/features/settings/SettingsScroll';
 import { AppearanceScreen } from '@shared/ui/screens/AppearanceScreen';
 import { AccountScreen } from '@shared/ui/screens/AccountScreen';
@@ -35,6 +37,12 @@ import { SECTIONS } from './AdminScreen';
 import { useProtectedSection } from '../features/lock/ProtectedSection';
 
 export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
+  // A place Réglages' search found on another screen: that screen, with its section where it takes one (the import's and the erase's take none).
+  const openPlace = (place: PhoneSettingsPlace): void => {
+    const screen = settingsScreenOf(place);
+    if (screen === 'Import' || screen === 'Erase') navigation.navigate(screen);
+    else if (screen !== 'Settings') navigation.navigate(screen, place.section ? { section: place.section } : undefined);
+  };
   const styles = useThemedStyles(makeStyles);
   const [confirmEmpty, setConfirmEmpty] = useState(false);
   const binned = useTrashedPages().length;
@@ -45,7 +53,7 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
       <Ground />
       <TopBar title={t('Settings')} onBack={() => navigation.goBack()} />
       {/* Landed on the section a search asked for. */}
-      <SettingsScroll section={route.params?.section} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <SettingsScroll section={route.params?.section} search={{ own: PAGES_SETTINGS_PLACES, onOpen: openPlace }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {/* Pages' own, first, as Carnet's: the protected section, its password and the fingerprint. */}
         <Section title={APP_NAME} info={PAGES_PROTECTED_INFO} anchor={PAGES_SETTINGS_SECTION}>
           {protectedSection.rows}

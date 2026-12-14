@@ -11,7 +11,7 @@ import { StyleSheet, View } from 'react-native';
 import { APP_NAME } from '@unlease/notes/brand';
 import { t, tx } from '@unlease/core/i18n';
 import { SETTINGS_SECTIONS } from '@unlease/core/services/settingsSearch';
-import { NOTES_SETTINGS_SECTION } from '@unlease/notes/services/settingsPlaces';
+import { NOTES_SETTINGS_PLACES, NOTES_SETTINGS_SECTION } from '@unlease/notes/services/settingsPlaces';
 import { KEEP_WIZARD_WORDS } from '@unlease/notes/services/keepImport';
 import { plural } from '@unlease/core/services/format';
 import { cleanSavedLinks, emptyTrash, trackedLinkIds } from '@app/store/actions';
@@ -26,6 +26,7 @@ import { AdminEntrySection, AppearanceEntrySection, EraseEntryRow, LanguageSecti
 import { BackgroundSyncSection } from '@shared/ui/features/settings/BackgroundSyncRows';
 import { ReminderHealthSection } from '@shared/ui/features/settings/ReminderHealthSection';
 import { Section } from '@shared/ui/features/settings/Section';
+import { settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { SettingsScroll } from '@shared/ui/features/settings/SettingsScroll';
 import { AppearanceScreen } from '@shared/ui/screens/AppearanceScreen';
 import { AccountScreen } from '@shared/ui/screens/AccountScreen';
@@ -39,6 +40,12 @@ import type { Theme } from '@shared/ui/theme/theme';
 const PROTECTED_INFO = tx('The protected section keeps notes behind a password, out of the board, search and widgets.');
 
 export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
+  // A place Réglages' search found on another screen: that screen, with its section where it takes one (the import's and the erase's take none).
+  const openPlace = (place: PhoneSettingsPlace): void => {
+    const screen = settingsScreenOf(place);
+    if (screen === 'Import' || screen === 'Erase') navigation.navigate(screen);
+    else if (screen !== 'Settings') navigation.navigate(screen, place.section ? { section: place.section } : undefined);
+  };
   const styles = useThemedStyles(makeStyles);
   const layout = useLayoutStore(selectLayout);
   const [rowOpen, setRowOpen] = useState(false);
@@ -55,7 +62,7 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
       <Ground />
       <TopBar title={t('Settings')} onBack={() => navigation.goBack()} />
       {/* Landed on the section a search asked for. */}
-      <SettingsScroll section={route.params?.section} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <SettingsScroll section={route.params?.section} search={{ own: NOTES_SETTINGS_PLACES, onOpen: openPlace }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {/* Carnet's own first, under its name, as Agenda's and Contacts' are under theirs. */}
         <Section title={APP_NAME} info={PROTECTED_INFO} anchor={NOTES_SETTINGS_SECTION}>
           <View style={styles.fields}>

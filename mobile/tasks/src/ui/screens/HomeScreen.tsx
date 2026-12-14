@@ -24,7 +24,6 @@ import { todayOf, weekdayOf } from '@unlease/tasks/services/days';
 import { listsInOrder, listTitle, listView, openCount, starredTasks } from '@unlease/tasks/services/lists';
 import { doneOn } from '@unlease/tasks/services/repeat';
 import { searchTasks } from '@unlease/tasks/services/search';
-import { TASKS_SETTINGS_PLACES } from '@unlease/tasks/services/settingsPlaces';
 import { todayView } from '@unlease/tasks/services/today';
 import { dayProgress } from '@unlease/tasks/services/words';
 import { addList, clearDone, dayOf, giveTaskDay, quickAdd, removeList, renameTaskList, sortTaskList } from '@app/store/actions';
@@ -33,7 +32,6 @@ import { useViewedLists } from '@app/viewing';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { selectDrawerOpen, setDrawerOpen, useUiStore } from '@shared/app/store/uiStore';
 import { AppText, Button, Dialog, EdgeScrollView, EmptyLine, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Icon, IconButton, ListRow, Menu, NewItemField, Organic, SearchHeader, Sheet, SheetScroll, SyncLine, Tappable, usePullToSync } from '@shared/ui/components';
-import { SettingsMatches, settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
@@ -364,17 +362,11 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
     else if (place === 'settings') navigation.navigate('Settings');
     else navigation.navigate('Admin');
   };
-  const openSettingsPlace = (place: PhoneSettingsPlace): void => {
-    const screen = settingsScreenOf(place);
-    if (screen === 'Erase') navigation.navigate('Erase');
-    else if (screen !== 'Import') navigation.navigate(screen, place.section ? { section: place.section } : undefined);
-  };
 
   let body: React.ReactNode;
   if (searching)
     body = (
       <>
-        <SettingsMatches query={query} own={TASKS_SETTINGS_PLACES} style={styles.list} onOpen={openSettingsPlace} />
         {found.length > 0 ? (
           <>
             <AppText variant="meta" style={styles.summary} accessibilityLiveRegion="polite">

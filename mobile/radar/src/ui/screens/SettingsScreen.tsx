@@ -12,7 +12,7 @@ import { SETTINGS_SECTIONS } from '@unlease/core/services/settingsSearch';
 import { SHAPES } from '@unlease/design/shapes';
 import { APP_NAME } from '@unlease/radar/brand';
 import { HALF_HOURS } from '@unlease/radar/services/days';
-import { RADAR_SETTINGS_SECTION } from '@unlease/radar/services/settingsPlaces';
+import { RADAR_SETTINGS_PLACES, RADAR_SETTINGS_SECTION } from '@unlease/radar/services/settingsPlaces';
 import { setDefaultHour } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { ringHere } from '@app/notices';
@@ -22,6 +22,7 @@ import { AdminEntrySection, AppearanceEntrySection, EraseEntryRow, LanguageSecti
 import { BackgroundSyncSection } from '@shared/ui/features/settings/BackgroundSyncRows';
 import { SwitchRow } from '@shared/ui/features/appearance/SwitchRow';
 import { Section } from '@shared/ui/features/settings/Section';
+import { settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { SettingsScroll } from '@shared/ui/features/settings/SettingsScroll';
 import { AppearanceScreen } from '@shared/ui/screens/AppearanceScreen';
 import { AccountScreen } from '@shared/ui/screens/AccountScreen';
@@ -70,6 +71,12 @@ function HourStepper({ hour, onChange }: { hour: string; onChange: (hour: string
 const NEWS_INFO = tx('When a subject’s news rings, unless it has its own hour. Claude searches a little before; a quiet day rings nothing. Each subject can still be kept quiet from its menu.');
 
 export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
+  // A place Réglages' search found on another screen: that screen, at its section (no import here).
+  const openPlace = (place: PhoneSettingsPlace): void => {
+    const screen = settingsScreenOf(place);
+    if (screen === 'Erase') navigation.navigate('Erase');
+    else if (screen !== 'Import' && screen !== 'Settings') navigation.navigate(screen, place.section ? { section: place.section } : undefined);
+  };
   const styles = useThemedStyles(makeStyles);
   const hour = useLibraryStore(s => s.settings.notifyAt);
   const ringsHere = usePrefsStore(s => s.ringsHere);
@@ -77,7 +84,7 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
     <View style={styles.screen}>
       <Ground />
       <TopBar title={t('Settings')} onBack={() => navigation.goBack()} />
-      <SettingsScroll section={route.params?.section} contentContainerStyle={styles.content}>
+      <SettingsScroll section={route.params?.section} search={{ own: RADAR_SETTINGS_PLACES, onOpen: openPlace }} contentContainerStyle={styles.content}>
         <Section title={t('News')} info={NEWS_INFO} anchor={RADAR_SETTINGS_SECTION}>
           <View style={styles.block}>
             <AppText variant="metaStrong">{t('Notification hour')}</AppText>

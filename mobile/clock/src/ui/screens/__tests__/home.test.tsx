@@ -258,7 +258,7 @@ describe('Clock, the home', () => {
     expect(textOf(tree)).not.toContain('ignorée ce matin');
   });
 
-  it('searches the alarms by label or time, with the settings the words name, and says when nothing answers', async () => {
+  it('searches the alarms by label or time, never the settings, and says when nothing answers', async () => {
     const tree = await boot({
       onboarded: true,
       prepare: () => {
@@ -282,12 +282,12 @@ describe('Clock, the home', () => {
     text = textOf(tree);
     expect(text).toContain('Travail');
     expect(text).not.toContain('Piscine');
-    // A setting the words name comes first; Réglages opens on its section.
+    // Settings are Réglages' own search: none here.
     await act(async () => search.props.onChangeText('météo'));
     await settle();
     text = textOf(tree);
-    expect(text).toContain('Réglages › Au réveil');
-    expect(text).toContain('Rien d’autre pour « météo »');
+    expect(text).not.toContain('Réglages › Au réveil');
+    expect(text).toContain('Aucun résultat pour « météo »');
     await act(async () => search.props.onChangeText('zzz'));
     await settle();
     text = textOf(tree);

@@ -295,7 +295,6 @@ export const FR_SHELL: Dictionary = {
   'result': 'résultat',
   'results': 'résultats',
   'No results for “{query}”': 'Aucun résultat pour « {query} »',
-  'Nothing else for “{query}”': 'Rien d’autre pour « {query} »',
   'Remove the filter {name}': 'Retirer le filtre {name}',
   'Any time': 'N’importe quand',
   'Relevance': 'Pertinence',

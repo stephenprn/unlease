@@ -16,7 +16,7 @@ import { SETTINGS_SECTIONS } from '@unlease/core/services/settingsSearch';
 import { spanWords } from '@unlease/calendar/services/today';
 import { APP_NAME } from '@unlease/clock/brand';
 import { MARGIN_CHOICES, RAMP_CHOICES, SILENCE_CHOICES, SNOOZE_CHOICES, UPCOMING_CHOICES, VOLUME_KEYS, type VolumeKeys } from '@unlease/clock/models/prefs';
-import { CLOCK_SETTINGS_SECTION, EVENING_SETTINGS_SECTION, RINGING_SETTINGS_SECTION } from '@unlease/clock/services/settingsPlaces';
+import { CLOCK_SETTINGS_PLACES, CLOCK_SETTINGS_SECTION, EVENING_SETTINGS_SECTION, RINGING_SETTINGS_SECTION } from '@unlease/clock/services/settingsPlaces';
 import { soundName } from '@unlease/clock/services/sounds';
 import { minutesWords, rampWords, upcomingWords, VOLUME_KEYS_WORDS } from '@unlease/clock/services/words';
 import { selectPrefs, setPrefs, useClockUiStore } from '@app/store/clockUi';
@@ -28,6 +28,7 @@ import { SwitchRow } from '@shared/ui/features/appearance/SwitchRow';
 import { AdminEntrySection, AppearanceEntrySection, EraseEntryRow, LanguageSection } from '@shared/ui/features/settings/DeviceSections';
 import { BackgroundSyncSection } from '@shared/ui/features/settings/BackgroundSyncRows';
 import { Section } from '@shared/ui/features/settings/Section';
+import { settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { SettingsScroll } from '@shared/ui/features/settings/SettingsScroll';
 import { AppearanceScreen } from '@shared/ui/screens/AppearanceScreen';
 import { AccountScreen } from '@shared/ui/screens/AccountScreen';
@@ -52,6 +53,12 @@ const RINGING_INFO = tx('What a new alarm shows as it rings: the weather, and th
 const EVENING_INFO = tx('A word the evening before when tomorrow’s first event comes too soon after your alarm, with a way to ring earlier.');
 
 export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
+  // A place Réglages' search found on another screen: that screen, at its section (no import here).
+  const openPlace = (place: PhoneSettingsPlace): void => {
+    const screen = settingsScreenOf(place);
+    if (screen === 'Erase') navigation.navigate('Erase');
+    else if (screen !== 'Import' && screen !== 'Settings') navigation.navigate(screen, place.section ? { section: place.section } : undefined);
+  };
   const styles = useThemedStyles(makeStyles);
   const prefs = useClockUiStore(selectPrefs);
   const [choosing, setChoosing] = useState<Choosing>(null);
@@ -67,7 +74,7 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
       <Ground />
       <TopBar title={t('Settings')} onBack={() => navigation.goBack()} />
       {/* Landed on the section a search asked for. */}
-      <SettingsScroll section={route.params?.section} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <SettingsScroll section={route.params?.section} search={{ own: CLOCK_SETTINGS_PLACES, onOpen: openPlace }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {/* What keeps the alarms from ringing first: on an alarm clock nothing matters more, and it shows only while something does. */}
         <AlarmHealthSection wanted={prefs.ringsHere} />
 

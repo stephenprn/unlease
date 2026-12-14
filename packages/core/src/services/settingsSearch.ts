@@ -1,7 +1,8 @@
 /**
  * The settings a search finds, in every app and on both clients: typing « grain », « budget »,
- * « S3 », « clé », « couleur » or « fond » in an app's search offers the place of Réglages (the
- * device's) or of the Administration (the server's) that holds it, opened in one press.
+ * « S3 », « clé », « couleur » or « fond » in Réglages' own search (or the web's spotlight) offers
+ * the place of Réglages (the device's) or of the Administration (the server's) that holds it, opened
+ * in one press. An app's own search looks through its things only.
  *
  * The places every app shares are here (`SHARED_SETTINGS_PLACES`: the device's sections, the
  * Administration's shared ones and what they hold); each app's package brings its own, as it brings
@@ -83,9 +84,6 @@ export interface SettingsPlace<G extends string = string> {
   /** Only on one client (the keyboard's shortcuts on the web, the maps app on the phone). */
   readonly only?: SettingsClient;
 }
-
-/** How many a phone's search shows before « Tout voir ». */
-export const SETTINGS_SHOWN = 3;
 
 const shared = (place: Omit<SettingsPlace, 'app'>): SettingsPlace => ({ ...place, app: null });
 

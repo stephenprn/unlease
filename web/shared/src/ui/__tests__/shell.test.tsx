@@ -61,7 +61,9 @@ describe('the shell', () => {
       const user = userEvent.setup();
       open('/notes/settings');
       render(<App />);
-      expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+      // No header search: Réglages' own field is the one there.
+      expect(screen.queryByRole('searchbox', { name: 'Rechercher' })).not.toBeInTheDocument();
+      expect(screen.getByRole('searchbox', { name: 'Rechercher dans les réglages' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 1, name: 'Réglages' })).toBeInTheDocument();
       expect(bottomBar()).not.toBeInTheDocument();
       // Opened first in the tab, Back leads to the board rather than out of the app.

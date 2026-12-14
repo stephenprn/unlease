@@ -1,11 +1,12 @@
 /**
- * The board's search finds the settings too: a small group « Réglages » above the notes, three at
- * most until « Tout voir », each row opening Réglages at its section (scrolled to it), « Apparence »'s
- * page for the look's, or the Administration's section. Réglages itself: Carnet's own first, the look
- * one row opening its page, the Administration last.
+ * Settings are searched from Réglages, never from the board: Réglages' own field, its sections giving
+ * way to the places the words name while they are typed, each row opening Réglages at its section
+ * (scrolled to it), « Apparence »'s page for the look's, or the Administration's section; Back lets go
+ * of the words first. Réglages itself: Carnet's own first, the look one row opening its page, the
+ * Administration last.
  */
 import React from 'react';
-import { ScrollView } from 'react-native';
+import { BackHandler, ScrollView } from 'react-native';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
 
 import { APP_WORDS } from '@unlease/core/appWords';
@@ -95,88 +96,134 @@ afterAll(async () => {
   if (previous) await act(async () => previous.unmount());
 });
 
+/** Words typed in Réglages' own field. */
+async function searchSettings(tree: ReactTestRenderer, query: string): Promise<void> {
+  const field = outermost(tree, props => props.accessibilityLabel === 'Rechercher dans les réglages' && typeof props.onChangeText === 'function')[0]!;
+  await act(async () => {
+    (field.props.onChangeText as (text: string) => void)(query);
+    jest.advanceTimersByTime(300);
+  });
+}
+
+/** Android's Back, to the listeners registered last first, as the platform does. */
+let backs: Parameters<typeof BackHandler.addEventListener>[1][] = [];
+async function pressBack(): Promise<boolean> {
+  let handled = false;
+  await act(async () => {
+    handled = [...backs].reverse().some(handler => handler(undefined as never) === true);
+    jest.advanceTimersByTime(400);
+  });
+  return handled;
+}
+
+beforeEach(() => {
+  backs = [];
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+    backs.push(handler);
+    return { remove: () => (backs = backs.filter(each => each !== handler)) };
+  });
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 describe('the board’s search', () => {
-  it('shows the settings the words name above the notes, and opens « Apparence » at the section', async () => {
+  it('finds notes only, never a setting', async () => {
     const tree = await boot(() => {
       createNote({ kind: 'text', title: 'Café en grains' });
     });
     await search(tree, 'grain');
+    expect(settingRows(tree)).toEqual([]);
+    expect(textOf(tree)).toMatch(/1\srésultat/);
+    await search(tree, 'budget');
+    expect(settingRows(tree)).toEqual([]);
+    expect(textOf(tree)).toContain('Aucun résultat pour « budget »');
+  });
+});
+
+describe('Réglages’ search', () => {
+  it('puts the places the words name in place of the sections, and opens « Apparence » at the section', async () => {
+    const tree = await boot();
+    await go('Settings');
+    await searchSettings(tree, 'grain');
     expect(settingRows(tree)).toEqual(['Grain du papier', 'Grain sur le fond']);
-    const text = textOf(tree);
-    // The group first, then the count over the notes.
-    expect(text.indexOf('Réglages')).toBeLessThan(text.search(/1\srésultat/));
-    expect(text.search(/1\srésultat/)).toBeGreaterThan(0);
-    // The note's words marked, split around the match.
-    expect(text).toMatch(/Café en\s+grain/);
+    // The sections give way.
+    const scroll = tree.root.findByType(SettingsScroll);
+    expect(textIn(scroll)).not.toContain('Langue');
     await press(outermost(tree, props => props.title === 'Grain sur le fond' && typeof props.onPress === 'function')[0]!);
     expect(navigationRef.getCurrentRoute()).toMatchObject({ name: 'Appearance', params: { section: 'ground' } });
     expect(textOf(tree)).toContain('Couleurs unies');
 
     // « Apparence » lands on « Fond » once it is laid out (12 over it, the list's own room), until the person scrolls.
-    const landing = tree.root.findByType(SettingsScroll);
-    const scroll = landing.findByType(ScrollView).instance as { scrollTo: jest.Mock };
-    scroll.scrollTo = jest.fn();
+    const landing = tree.root.findAllByType(SettingsScroll).at(-1)!;
+    const scrolled = landing.findByType(ScrollView).instance as { scrollTo: jest.Mock };
+    scrolled.scrollTo = jest.fn();
     const ground = tree.root.find(node => node.props.anchor === 'ground').find(node => typeof node.props.onLayout === 'function');
     const layout = (y: number) => ({ nativeEvent: { layout: { x: 0, y, width: 360, height: 400 } } });
     await act(async () => {
       (ground.props.onLayout as (event: unknown) => void)(layout(900));
       jest.advanceTimersByTime(50);
     });
-    expect(scroll.scrollTo).toHaveBeenLastCalledWith({ y: 888, animated: false });
+    expect(scrolled.scrollTo).toHaveBeenLastCalledWith({ y: 888, animated: false });
     // A section above it settled taller: it follows.
     await act(async () => {
       (ground.props.onLayout as (event: unknown) => void)(layout(960));
       jest.advanceTimersByTime(50);
     });
-    expect(scroll.scrollTo).toHaveBeenLastCalledWith({ y: 948, animated: false });
+    expect(scrolled.scrollTo).toHaveBeenLastCalledWith({ y: 948, animated: false });
     // Moved by hand: it stays where the person put it.
     await act(async () => {
       (landing.findByType(ScrollView).props.onScrollBeginDrag as (event: unknown) => void)({ nativeEvent: {} });
       (ground.props.onLayout as (event: unknown) => void)(layout(1000));
       jest.advanceTimersByTime(50);
     });
-    expect(scroll.scrollTo).toHaveBeenCalledTimes(2);
+    expect(scrolled.scrollTo).toHaveBeenCalledTimes(2);
   });
 
-  it('opens the Administration at its section, keeps three until « Tout voir », and says nothing when no setting answers', async () => {
+  it('opens the Administration at its section, shows every place found, and says when none answers', async () => {
     const tree = await boot();
-    await search(tree, 'budget');
+    await go('Settings');
+    await searchSettings(tree, 'budget');
     expect(settingRows(tree)).toEqual(['Budget mensuel']);
     await press(outermost(tree, props => props.title === 'Budget mensuel' && typeof props.onPress === 'function')[0]!);
     expect(navigationRef.getCurrentRoute()).toMatchObject({ name: 'Admin', params: { section: 'reading' } });
-    await go('Board', { view: 'notes' });
 
-    await search(tree, 'données');
-    expect(settingRows(tree)).toHaveLength(3);
-    const all = outermost(tree, props => props.accessibilityLabel === 'Tous les réglages trouvés' && typeof props.onPress === 'function')[0]!;
-    await press(all);
+    await go('Settings');
+    await searchSettings(tree, 'données');
     expect(settingRows(tree).length).toBeGreaterThan(3);
-    expect(outermost(tree, props => props.accessibilityLabel === 'Tous les réglages trouvés')).toHaveLength(0);
 
-    await search(tree, 'lisbonne');
+    await searchSettings(tree, 'lisbonne');
     expect(settingRows(tree)).toEqual([]);
+    expect(textOf(tree)).toContain('Aucun réglage pour « lisbonne »');
   });
 
-  it('opens « Fond » on « Apparence »’s page, and the board’s layout on Réglages’ own', async () => {
+  it('lands on a section of Réglages itself, and Back lets go of the words before leaving', async () => {
     const tree = await boot();
-    await search(tree, 'fond');
-    expect(settingRows(tree)[0]).toBe('Fond');
-    await press(outermost(tree, props => props.title === 'Fond' && typeof props.onPress === 'function')[0]!);
-    expect(navigationRef.getCurrentRoute()).toMatchObject({ name: 'Appearance', params: { section: 'ground' } });
-    for (const words of ['Thème', 'Grain du papier', 'Palettes', 'Couleurs unies', 'Grain sur le fond']) expect(textOf(tree)).toContain(words);
-    await go('Board', { view: 'notes' });
-
-    await search(tree, 'tableau');
+    await go('Settings');
+    await searchSettings(tree, 'tableau');
     expect(settingRows(tree)).toEqual(['Disposition du tableau']);
+    const scroll = tree.root.findByType(SettingsScroll);
+    const scrolled = scroll.findByType(ScrollView).instance as { scrollTo: jest.Mock };
+    scrolled.scrollTo = jest.fn();
     await press(outermost(tree, props => props.title === 'Disposition du tableau' && typeof props.onPress === 'function')[0]!);
-    expect(navigationRef.getCurrentRoute()).toMatchObject({ name: 'Settings', params: { section: 'notes' } });
-  });
+    // Still Réglages, its sections back, the words gone.
+    expect(navigationRef.getCurrentRoute()?.name).toBe('Settings');
+    expect(textIn(tree.root.findByType(SettingsScroll))).toContain('Langue');
+    // Carnet's section, laid out again, is landed on.
+    const notes = tree.root.find(node => node.props.anchor === 'notes').find(node => typeof node.props.onLayout === 'function');
+    await act(async () => {
+      (notes.props.onLayout as (event: unknown) => void)({ nativeEvent: { layout: { x: 0, y: 80, width: 360, height: 400 } } });
+      jest.advanceTimersByTime(50);
+    });
+    expect(scrolled.scrollTo).toHaveBeenLastCalledWith({ y: 68, animated: false });
 
-  it('keeps a view’s search to its own notes', async () => {
-    const tree = await boot();
-    await go('Board', { view: 'archive' });
-    await search(tree, 'grain');
+    await searchSettings(tree, 'fond');
+    expect(settingRows(tree).length).toBeGreaterThan(0);
+    expect(await pressBack()).toBe(true);
+    expect(navigationRef.getCurrentRoute()?.name).toBe('Settings');
     expect(settingRows(tree)).toEqual([]);
+    expect(textIn(tree.root.findByType(SettingsScroll))).toContain('Langue');
   });
 });
 

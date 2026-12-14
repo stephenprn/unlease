@@ -38,7 +38,6 @@ import { Link } from '@shared/ui/router';
 import { paths } from '../routes';
 import { useQuery } from '@shared/app/store/search';
 import screens from '@shared/ui/screens/screens.module.css';
-import { settingsFound, SettingsMatches } from '@shared/ui/features/settings/SettingsMatches';
 import { usePageSearch } from '../../app/hooks/usePageSearch';
 import { pageHitPath, PageResults } from '../features/pages/PageResults';
 import { Highlight } from '@shared/ui/components/Highlight';
@@ -236,12 +235,9 @@ export function PagesSearch({ query, scope = 'live' }: { query: string; scope?: 
   const narrow = useMedia(NARROW);
   const now = useMinute();
   const found = hits.length;
-  const outside = scope === 'live';
-  const summary = searchSummary(query, found, outside ? settingsFound(query) : 0);
+  const summary = searchSummary(query, found);
   return (
     <div className={styles.home}>
-      {/* As on the phone: the settings the words name, above the pages. */}
-      {outside ? <SettingsMatches query={query} /> : null}
       {/* The count, a line of meta over the results; nothing found, the empty state says it (and what the
           search looks through, as in every app), and this line stays for a screen reader alone, still
           announcing as words are typed. */}

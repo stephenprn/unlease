@@ -1,6 +1,6 @@
 /**
  * The search: one's events and the calendars shown, by their title, place, description and labels; a
- * series is one result, opened at its next occurrence. Above them, the settings the words name.
+ * series is one result, opened at its next occurrence.
  */
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -11,24 +11,16 @@ import { searchSummary } from '@unlease/core/services/searchWords';
 import { searchEvents } from '@unlease/calendar/services/search';
 import { upcoming } from '@unlease/calendar/services/occurrences';
 import { weekdayDay } from '@unlease/calendar/services/eventText';
-import { CALENDAR_SETTINGS_PLACES } from '@unlease/calendar/services/settingsPlaces';
 import { nameOf } from '@app/mentionNames';
 import { useEventsShown } from '@app/shownEvents';
 import { useLibraryStore } from '@app/store/libraryStore';
 
 import { AppText, EdgeFlatList, EmptyLine, EmptyState, Ground, ListRow, SearchHeader } from '@shared/ui/components';
-import { settingsFound, SettingsMatches, settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 import type { ScreenProps } from '../navigation/types';
 
 export function SearchScreen({ navigation }: ScreenProps<'Search'>) {
-  // A setting a search found: its screen, with its section where that screen takes one (the import's and the erase's take none).
-  const openSettingsPlace = (place: PhoneSettingsPlace): void => {
-    const screen = settingsScreenOf(place);
-    if (screen === 'Import' || screen === 'Erase') navigation.navigate(screen);
-    else navigation.navigate(screen, place.section ? { section: place.section } : undefined);
-  };
   const styles = useThemedStyles(makeStyles);
   // As the views name them: an event known only as busy is found, and listed, as « Occupé ».
   const events = useEventsShown();
@@ -39,7 +31,7 @@ export function SearchScreen({ navigation }: ScreenProps<'Search'>) {
     return searchEvents(Object.values(events), feeds, query, target => nameOf(state, target) ?? '').slice(0, 100);
   }, [events, feeds, query]);
   const now = Date.now();
-  const summary = searchSummary(query, found.length, settingsFound(query, CALENDAR_SETTINGS_PLACES));
+  const summary = searchSummary(query, found.length);
   return (
     <View style={styles.screen}>
       <Ground />
@@ -48,20 +40,11 @@ export function SearchScreen({ navigation }: ScreenProps<'Search'>) {
       <EdgeFlatList
         data={found}
         keyboardShouldPersistTaps="handled"
-        // Scrolling with the events: the settings the words name, then the count.
+        // Scrolling with the events: the count.
         ListHeaderComponent={
-          query.trim() ? (
-            <View>
-              <SettingsMatches
-                query={query}
-                own={CALENDAR_SETTINGS_PLACES}
-                onOpen={place => openSettingsPlace(place)}
-              />
-              {found.length > 0 ? (
-                <View style={styles.search}>
-                  <AppText variant="meta">{summary}</AppText>
-                </View>
-              ) : null}
+          query.trim() && found.length > 0 ? (
+            <View style={styles.search}>
+              <AppText variant="meta">{summary}</AppText>
             </View>
           ) : undefined
         }

@@ -1,39 +1,37 @@
 /**
- * The settings an app's search finds (`core/services/settingsSearch`): typing « grain », « budget »
- * or « S3 » offers the place of Réglages or of the Administration that holds it. Above the search's
- * own results, a small group « Réglages », three at most until « Tout voir » (its words at the
- * group's end, as the drawer's groups say it), each row the place's glyph, its name with the words
- * that found it marked, and where it is (« Réglages › Fond »), opening the screen at its section in
- * one press. Nothing while no setting answers. The web's home searches show the same.
+ * Réglages' own search (`core/services/settingsSearch`): typing « grain », « budget » or « S3 » in the
+ * field at the top of Réglages offers the place of Réglages or of the Administration that holds it.
+ * While words are typed, the places found stand in for the sections (`SettingsScroll`), on one sheet:
+ * each row the place's glyph, its name with the words that found it marked, and where it is
+ * (« Réglages › Fond »), opening the screen at its section in one press. An app's own search looks
+ * through its things only. The web's Réglages search the same.
  */
-import React, { useMemo, useState } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import React, { memo, useMemo } from 'react';
+import { StyleSheet, TextInput, View } from 'react-native';
 
 import { t } from '@unlease/core/i18n';
 import { matchRanges } from '@unlease/core/services/search';
-import { findSettings, placesFor, settingsPageOf, settingsWhere, SETTINGS_SHOWN, type SettingsPlace } from '@unlease/core/services/settingsSearch';
+import { findSettings, placesFor, settingsPageOf, settingsWhere, type SettingsPlace } from '@unlease/core/services/settingsSearch';
 import type { GlyphName } from '@unlease/design/glyphs';
 import { SHAPES } from '@unlease/design/shapes';
 import { ownApp } from '@shared/app/store/library';
-import { selectAdminShown, useAdminShown, useSettingsStore } from '@shared/app/store/settingsStore';
+import { useAdminShown } from '@shared/app/store/settingsStore';
 
-import { AppText, Icon, ListRow, Tappable } from '../../components';
+import { EmptyLine, Icon, IconButton, ListRow, Organic } from '../../components';
 import { corners } from '../../theme/shape';
-import { useTheme } from '../../theme/ThemeProvider';
+import { useTheme, useThemedStyles } from '../../theme/ThemeProvider';
+import type { Theme } from '../../theme/theme';
+import { variantStyle } from '../../theme/typography';
+import { Section } from './Section';
 
 export type PhoneSettingsPlace = SettingsPlace<GlyphName>;
 
-/** A 40 high heading action reaches 48: the gap above it is empty, the row under it keeps its own touch. */
-const HEADING_SLOP = 8;
-
-export interface SettingsMatchesProps {
-  readonly query: string;
-  /** The app's own places, from its package (Carnet's board layout, Seerr), after every app's. */
+/** What Réglages' search needs from its app: the app's own places (Carnet's board layout, Seerr), and how to open one on another screen. */
+export interface SettingsSearchProps {
+  /** The app's own places, from its package, after every app's. */
   readonly own: readonly PhoneSettingsPlace[];
-  /** Opens the place: the screen `settingsScreenOf` names, with its `section`. */
+  /** Opens a place on another screen than Réglages' own: the screen `settingsScreenOf` names, with its `section`. */
   readonly onOpen: (place: PhoneSettingsPlace) => void;
-  /** Where the screen's own list sits off the 16 every row takes (Contacts' faces, 4 further in). */
-  readonly style?: StyleProp<ViewStyle>;
 }
 
 /**
@@ -61,41 +59,51 @@ export function settingsScreenOf(place: PhoneSettingsPlace): 'Admin' | 'Appearan
   }
 }
 
-/** The places this app's search finds: every app's, then its own; the Administration is its admins', and no one else is offered a place of it. */
+/** The places this app's Réglages finds: every app's, then its own; the Administration is its admins', and no one else is offered a place of it. */
 function placesShown(own: readonly PhoneSettingsPlace[], adminShown: boolean): readonly PhoneSettingsPlace[] {
   const places = placesFor(ownApp(), 'phone', own);
   return adminShown ? places : places.filter(place => place.area !== 'admin');
 }
 
-/** How many settings the words name (the search's summary says « Rien d'autre » under them). */
-export function settingsFound(query: string, own: readonly PhoneSettingsPlace[]): number {
-  return findSettings(placesShown(own, selectAdminShown(useSettingsStore.getState())), query).length;
+/** The field at the top of Réglages: the search glyph, the words, a × once something is typed. Frosted: no grain behind what is typed. */
+function SettingsSearchFieldComponent({ query, onQuery }: { readonly query: string; readonly onQuery: (query: string) => void }) {
+  const styles = useThemedStyles(makeStyles);
+  const theme = useTheme();
+  return (
+    <Organic frost style={styles.field}>
+      <View style={styles.glyph}>
+        <Icon name="search" size={22} color={theme.color.inkMuted} />
+      </View>
+      <TextInput
+        value={query}
+        onChangeText={onQuery}
+        placeholder={t('Search settings')}
+        placeholderTextColor={theme.color.inkFaint}
+        selectionColor={theme.color.highlight}
+        selectionHandleColor={theme.color.focus}
+        cursorColor={theme.color.focus}
+        returnKeyType="search"
+        accessibilityLabel={t('Search settings')}
+        style={[variantStyle(theme, 'body'), styles.input]}
+      />
+      {query ? <IconButton icon="close" label={t('Clear search')} onPress={() => onQuery('')} /> : null}
+    </Organic>
+  );
 }
 
-export function SettingsMatches({ query, own, onOpen, style }: SettingsMatchesProps) {
+export const SettingsSearchField = memo(SettingsSearchFieldComponent);
+
+/** What Réglages' search finds, in place of the sections: one sheet of rows, best first, or one line saying nothing answers. */
+export function SettingsMatches({ query, own, onOpen }: { readonly query: string; readonly own: readonly PhoneSettingsPlace[]; readonly onOpen: (place: PhoneSettingsPlace) => void }) {
+  const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const adminShown = useAdminShown();
   const places = useMemo(() => placesShown(own, adminShown), [own, adminShown]);
   const found = useMemo(() => findSettings(places, query), [places, query]);
-  // « Tout voir » opens the group whole for what is typed now; typing on, it is short again.
-  const [whole, setWhole] = useState<string | null>(null);
-  if (found.length === 0) return null;
-  const shown = whole === query ? found : found.slice(0, SETTINGS_SHOWN);
+  if (found.length === 0) return <EmptyLine text={t('No setting for “{query}”', { query: query.trim() })} glyph="search" size="body" replayKey="none" style={styles.none} />;
   return (
-    <View style={style}>
-      <View style={styles.heading}>
-        <AppText variant="metaStrong" accessibilityRole="header">
-          {t('Settings')}
-        </AppText>
-        {found.length > shown.length ? (
-          <Tappable accessibilityRole="button" accessibilityLabel={t('Every setting found')} onPress={() => setWhole(query)} hitSlop={HEADING_SLOP} style={styles.headingAction}>
-            <AppText variant="metaStrong" color={theme.color.link}>
-              {t('See all')}
-            </AppText>
-          </Tappable>
-        ) : null}
-      </View>
-      {shown.map(place => {
+    <Section>
+      {found.map(place => {
         const title = t(place.title);
         return (
           <ListRow
@@ -109,12 +117,25 @@ export function SettingsMatches({ query, own, onOpen, style }: SettingsMatchesPr
           />
         );
       })}
-    </View>
+    </Section>
   );
 }
 
-const styles = StyleSheet.create({
-  // The group's name on the rows' glyphs (16 in), its action's words ending where the rows' chevrons do.
-  heading: { height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 16, marginTop: 4 },
-  headingAction: { minHeight: 40, minWidth: 48, paddingHorizontal: 16, justifyContent: 'center', alignItems: 'flex-end', ...corners(SHAPES.chip) },
-});
+const makeStyles = (theme: Theme) =>
+  StyleSheet.create({
+    // As the search strips (field veil, the bar's cut, an outline edge), a little lower: Réglages' head is its top bar.
+    field: {
+      height: 52,
+      ...corners(SHAPES.search),
+      backgroundColor: theme.color.fieldVeil,
+      borderWidth: 1,
+      borderColor: theme.color.outline,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 4,
+    },
+    glyph: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    input: { flex: 1, color: theme.color.ink, paddingVertical: 0, height: 50 },
+    // Where the sheet's rows would begin.
+    none: { paddingHorizontal: 16, paddingTop: 4 },
+  });

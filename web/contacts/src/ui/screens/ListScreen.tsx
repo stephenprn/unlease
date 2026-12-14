@@ -24,7 +24,6 @@ import { useQuery } from '@shared/app/store/search';
 import { Button } from '@shared/ui/components/Button';
 import { EmptyState } from '@shared/ui/components/EmptyState';
 import { SyncNotice } from '@shared/ui/navigation/Header';
-import { settingsFound, SettingsMatches } from '@shared/ui/features/settings/SettingsMatches';
 import { PageHead } from '@shared/ui/navigation/PageHead';
 import { navigate, paths as shellPaths, type Route } from '@shared/ui/router';
 import { NARROW, useMedia } from '@shared/ui/useMedia';
@@ -63,14 +62,12 @@ function AllContacts() {
     const found = visibleContacts({ name: 'contacts' }, all, labels, query);
     return (
       <div className={styles.screen}>
-        {/* As on the phone: the settings the words name, above the contacts. */}
-        <SettingsMatches query={query} />
         <div aria-live="polite">
           {found.length > 0 ? (
-            <h1 className={`${screens.resultCount} t-meta`}>{searchSummary(query, found.length, settingsFound(query))}</h1>
+            <h1 className={`${screens.resultCount} t-meta`}>{searchSummary(query, found.length)}</h1>
           ) : (
             // As in every app: nothing found is an empty place, saying what the search looks through.
-            <EmptyState scene="search" as="h1" title={searchSummary(query, 0, settingsFound(query))} text={APP_WORDS.contacts.searchHint} />
+            <EmptyState scene="search" as="h1" title={searchSummary(query, 0)} text={APP_WORDS.contacts.searchHint} />
           )}
         </div>
         {found.length > 0 ? <ContactList sections={[{ id: 'found', contacts: found }]} /> : null}
@@ -114,9 +111,9 @@ function NarrowList({ id, title, color, contacts, empty }: { id: string; title: 
       {searching ? (
         <div aria-live="polite">
           {shown.length > 0 ? (
-            <h1 className={`${screens.resultCount} t-meta`}>{searchSummary(query, shown.length, 0)}</h1>
+            <h1 className={`${screens.resultCount} t-meta`}>{searchSummary(query, shown.length)}</h1>
           ) : (
-            <EmptyState scene="search" as="h1" title={searchSummary(query, 0, 0)} text={APP_WORDS.contacts.searchHint} />
+            <EmptyState scene="search" as="h1" title={searchSummary(query, 0)} text={APP_WORDS.contacts.searchHint} />
           )}
         </div>
       ) : (

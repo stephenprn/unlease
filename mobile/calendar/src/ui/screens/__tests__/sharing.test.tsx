@@ -16,7 +16,7 @@ import { addDays, today } from '@unlease/calendar/services/time';
 import { CALENDAR_SETTINGS_PLACES } from '@unlease/calendar/services/settingsPlaces';
 import { setShares } from '@shared/app/store/sharesStore';
 import { useUiStore } from '@shared/app/store/uiStore';
-import { settingsFound, settingsScreenOf } from '@shared/ui/features/settings/SettingsMatches';
+import { settingsScreenOf } from '@shared/ui/features/settings/SettingsMatches';
 import { agendaIn } from '@app/agenda';
 import { acceptCalendar, declineCalendar, inviteToCalendar, setShareDetail, stopSharingCalendar } from '@app/store/actions';
 import { useCalendarUiStore } from '@app/store/calendarUi';
@@ -64,6 +64,15 @@ const go = async (...args: unknown[]): Promise<void> => {
   });
   await settle();
 };
+/** Words typed in Réglages' own search (its sections give way to the places they name). */
+const searchSettings = async (tree: ReturnType<typeof current>, query: string): Promise<void> => {
+  const field = tree.root.find(node => node.props.accessibilityLabel === 'Rechercher dans les réglages' && typeof node.props.onChangeText === 'function');
+  await act(async () => {
+    field.props.onChangeText(query);
+  });
+  await settle();
+};
+
 const press = async (node: ReactTestInstance | undefined): Promise<void> => {
   expect(node).toBeDefined();
   await act(async () => {
@@ -287,8 +296,12 @@ describe('the person’s own settings kept on the server', () => {
     expect(pressables(tree, 'Partager mon agenda')[0]!.props.accessibilityValue).toEqual({ text: 'Partagé avec personne' });
     // A member is offered no Administration, here or in a search.
     expect(pressables(tree, 'Administration')).toHaveLength(0);
-    expect(settingsFound('sauvegarde', CALENDAR_SETTINGS_PLACES)).toBe(0);
-    expect(settingsFound('semaine', CALENDAR_SETTINGS_PLACES)).toBeGreaterThan(0);
+    await searchSettings(tree, 'sauvegarde');
+    expect(textOf(tree)).toContain('Aucun réglage pour « sauvegarde »');
+    await searchSettings(tree, 'semaine');
+    expect(textOf(tree)).not.toContain('Aucun réglage');
+    expect(textOf(tree)).not.toContain('Sur tous vos appareils');
+    await searchSettings(tree, '');
 
     await press(pressables(tree, 'Votre semaine')[0]);
     expect(navigationRef.getCurrentRoute()).toMatchObject({ name: 'OwnSetting', params: { section: 'calendar-holidays' } });
@@ -325,7 +338,9 @@ describe('the person’s own settings kept on the server', () => {
     await go('Settings');
     expect(pressables(tree, 'Votre semaine')).toHaveLength(1);
     expect(pressables(tree, 'Administration')).toHaveLength(1);
-    expect(settingsFound('sauvegarde', CALENDAR_SETTINGS_PLACES)).toBeGreaterThan(0);
+    await searchSettings(tree, 'sauvegarde');
+    expect(textOf(tree)).toContain('Administration › Sauvegarde sur S3');
+    await searchSettings(tree, '');
     // An old address of one of them opens its page in Réglages for an admin too.
     await go('Admin', { section: 'immich' });
     expect(navigationRef.getCurrentRoute()).toMatchObject({ name: 'OwnSetting', params: { section: 'immich' } });

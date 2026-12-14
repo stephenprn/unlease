@@ -92,35 +92,55 @@ describe('the settings a search finds', () => {
     await waitFor(() => expect(location.pathname).toBe('/notes/admin/reading'));
   });
 
-  it('on the home, above the results: three at most until « Tout voir », in the interface’s language, opening the place', async () => {
+  it('never on an app’s home: its search looks through its own things only', async () => {
     const user = userEvent.setup();
+    createNote({ kind: 'text', title: 'Grain de café' });
     open('/notes');
     render(<App />);
-    await user.type(screen.getByRole('searchbox', { name: 'Rechercher' }), 'fond');
-    const group = screen.getByRole('region', { name: 'Réglages' });
-    expect(within(group).getAllByRole('link').map(link => link.textContent)).toEqual(['FondRéglages › Apparence', 'Grain sur le fondRéglages › Apparence › Fond', 'Habiller vos autres servicesRéglages › Apparence › Fond']);
-    expect(within(group).getAllByRole('link')[0]).toHaveAttribute('href', '/notes/settings/appearance#ground');
-    // The words that found it, marked.
-    expect(within(group).getAllByText('Fond', { selector: 'mark' }).length).toBeGreaterThan(0);
-    await user.clear(screen.getByRole('searchbox', { name: 'Rechercher' }));
-    await user.type(screen.getByRole('searchbox', { name: 'Rechercher' }), 'données');
-    const data = screen.getByRole('region', { name: 'Réglages' });
-    expect(within(data).getAllByRole('link')).toHaveLength(3);
-    await user.click(within(data).getByRole('button', { name: 'Tous les réglages trouvés' }));
-    expect(within(data).getAllByRole('link').length).toBeGreaterThan(3);
-    expect(within(data).queryByRole('button', { name: 'Tous les réglages trouvés' })).not.toBeInTheDocument();
-    await user.click(within(data).getByRole('link', { name: /Nettoyer les liens enregistrés/ }));
-    await waitFor(() => expect(`${location.pathname}${location.hash}`).toBe('/notes/settings#data'));
+    await user.type(screen.getByRole('searchbox', { name: 'Rechercher' }), 'grain');
+    expect((await screen.findAllByText(/de café/)).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('region', { name: 'Réglages' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Grain du papier/ })).not.toBeInTheDocument();
   });
 
-  it('on the home, says nothing when no setting answers, and reads the English too', async () => {
+  it('in Réglages: the places found stand in for the sections, in the interface’s language, opening the place', async () => {
     const user = userEvent.setup();
-    open('/notes');
+    open('/notes/settings');
     render(<App />);
-    await user.type(screen.getByRole('searchbox', { name: 'Rechercher' }), 'lisbonne');
-    expect(screen.queryByRole('region', { name: 'Réglages' })).not.toBeInTheDocument();
-    await user.clear(screen.getByRole('searchbox', { name: 'Rechercher' }));
-    await user.type(screen.getByRole('searchbox', { name: 'Rechercher' }), 'background');
-    expect(within(screen.getByRole('region', { name: 'Réglages' })).getAllByRole('link')[0]).toHaveTextContent('Fond');
+    const field = screen.getByRole('searchbox', { name: 'Rechercher dans les réglages' });
+    await user.type(field, 'fond');
+    const found = screen.getByRole('region', { name: 'Réglages trouvés' });
+    expect(within(found).getAllByRole('link').map(link => link.textContent)).toEqual(['FondRéglages › Apparence', 'Grain sur le fondRéglages › Apparence › Fond', 'Habiller vos autres servicesRéglages › Apparence › Fond']);
+    expect(within(found).getAllByRole('link')[0]).toHaveAttribute('href', '/notes/settings/appearance#ground');
+    // The words that found it, marked.
+    expect(within(found).getAllByText('Fond', { selector: 'mark' }).length).toBeGreaterThan(0);
+    // The sections give way while words are typed.
+    expect(screen.queryByRole('heading', { name: 'Langue' })).not.toBeInTheDocument();
+    // Every place found, none held back.
+    await user.clear(field);
+    await user.type(field, 'données');
+    expect(within(screen.getByRole('region', { name: 'Réglages trouvés' })).getAllByRole('link').length).toBeGreaterThan(3);
+    // One of Réglages itself: the words go, the sections come back, and the page lands on it.
+    await user.click(within(screen.getByRole('region', { name: 'Réglages trouvés' })).getByRole('link', { name: /Nettoyer les liens enregistrés/ }));
+    await waitFor(() => expect(`${location.pathname}${location.hash}`).toBe('/notes/settings#data'));
+    expect(screen.getByRole('searchbox', { name: 'Rechercher dans les réglages' })).toHaveValue('');
+    expect(screen.getByRole('heading', { name: 'Langue' })).toBeInTheDocument();
+    await waitFor(() => expect(scrolled.mock.contexts.at(-1)).toBe(document.getElementById('data')));
+  });
+
+  it('in Réglages: says when no setting answers, reads the English too, and Escape lets go of the words', async () => {
+    const user = userEvent.setup();
+    open('/notes/settings');
+    render(<App />);
+    const field = screen.getByRole('searchbox', { name: 'Rechercher dans les réglages' });
+    await user.type(field, 'lisbonne');
+    expect(screen.queryByRole('region', { name: 'Réglages trouvés' })).not.toBeInTheDocument();
+    expect(screen.getByText('Aucun réglage pour « lisbonne »')).toBeInTheDocument();
+    await user.clear(field);
+    await user.type(field, 'background');
+    expect(within(screen.getByRole('region', { name: 'Réglages trouvés' })).getAllByRole('link')[0]).toHaveTextContent('Fond');
+    await user.keyboard('{Escape}');
+    expect(field).toHaveValue('');
+    expect(screen.getByRole('heading', { name: 'Langue' })).toBeInTheDocument();
   });
 });
