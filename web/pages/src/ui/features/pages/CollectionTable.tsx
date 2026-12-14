@@ -17,6 +17,7 @@ import { arrangeColumns, collectionColumns, linkCell, placeColumn, showColumn, t
 import { linkRowText } from '@unlease/notes/services/linkRow';
 import { addedMessage } from '@unlease/notes/services/savedLinks';
 import { extractUrls } from '@unlease/core/services/url';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { useBlobUrl } from '@shared/app/media/images';
@@ -85,7 +86,7 @@ function ColumnHead({ block, columns, column, index, count }: { block: Block; co
 const LinkTableRow = memo(function LinkTableRow({ id, index, columns, now }: { id: string; index: number; columns: readonly CollectionColumn[]; now: number }) {
   const { readOnly } = usePageContext();
   const link = usePagesLibrary(s => s.links[id]);
-  const kept = useBlobUrl(link?.imageIds[0]);
+  const kept = useBlobUrl(mainPicture(link));
   const reading = useCanRead();
   if (!link) return null;
   const { title } = linkRowText(link);

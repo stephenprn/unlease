@@ -15,6 +15,7 @@ import { pebbleTurn } from '@unlease/design/pebbles';
 import { formatPrice, plural, totalPrice } from '@unlease/core/services/format';
 import { shownHint, shownTitle } from '@unlease/notes/models/entities';
 import { t } from '@unlease/core/i18n';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 import { useLines } from '@app/hooks/useLines';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { useBlobSource } from '@shared/app/hooks/useImageSource';
@@ -81,7 +82,7 @@ function CollectionTile({ id, onPress }: { id: string; onPress: () => void }) {
       const all = s.linksByNote[id] ?? [];
       const open = all.map(lid => s.links[lid]).filter(link => !!link && !link.done);
       const sum = totalPrice(open.map(link => ({ price: link!.price, currency: link!.currency })));
-      const kept = open.map(link => link!.imageIds[0]).filter((blobId): blobId is string => !!blobId);
+      const kept = open.map(link => mainPicture(link)).filter((blobId): blobId is string => !!blobId);
       return { count: open.length, done: all.filter(lid => s.links[lid]?.done).length, total: sum ? formatPrice(sum.amount, sum.currency) : '', images: kept.slice(0, GLIMPSE).join(',') };
     }),
   );

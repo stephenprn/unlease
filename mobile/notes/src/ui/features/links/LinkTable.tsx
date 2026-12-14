@@ -19,6 +19,7 @@ import { columnValue, lineColumns, type LineColumn } from '@unlease/notes/servic
 import { linkRowText, noteLine } from '@unlease/notes/services/linkRow';
 import type { LineSort } from '@unlease/notes/services/lineView';
 import { SHAPES } from '@unlease/design/shapes';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 import { useBlobSource } from '@shared/app/hooks/useImageSource';
 import { selectCanRead, useSettingsStore } from '@shared/app/store/settingsStore';
 import { showSnack } from '@shared/app/store/uiStore';
@@ -58,7 +59,7 @@ const LeadCell = memo(function LeadCell({ id, pressed, onPressed, onOpen, onLong
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   const link = useLibraryStore(s => s.links[id]);
-  const source = useBlobSource(link?.imageIds[0]);
+  const source = useBlobSource(mainPicture(link));
   const [unloaded, setUnloaded] = useState<readonly string[]>([]);
   const reading = useSettingsStore(selectCanRead);
   if (!link) return <View style={styles.line} />;

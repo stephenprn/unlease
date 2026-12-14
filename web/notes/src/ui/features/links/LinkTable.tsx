@@ -19,6 +19,7 @@ import { linkRowText, noteLine } from '@unlease/notes/services/linkRow';
 import type { LineSort } from '@unlease/notes/services/lineView';
 import { priceChangeText } from '@unlease/notes/services/priceWatch';
 import type { LinkItem } from '@unlease/notes/models/entities';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 import { useShallow } from 'zustand/react/shallow';
 
 import { useBlobUrl } from '@shared/app/media/images';
@@ -57,7 +58,7 @@ const LinkLine = memo(function LinkLine({ id, now, columns, onOpen }: { id: stri
   const claude = useServerFeature('claude');
   // Its picture fetched as the line comes near the screen.
   const thumb = useRef<HTMLSpanElement>(null);
-  const kept = useBlobUrl(link?.imageIds[0], 'display', true, thumb);
+  const kept = useBlobUrl(mainPicture(link), 'display', true, thumb);
   const [lost, setLost] = useState<string | null>(null);
   if (!link) return null;
 

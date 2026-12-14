@@ -87,7 +87,8 @@ interface Made {
 
 let mounted: ReactTestRenderer | null = null;
 
-async function open(role: ShareInfo['role']): Promise<Made> {
+/** `pictures`: the link's kept pictures, written before the share comes (a viewer's own writes into it are refused). */
+async function open(role: ShareInfo['role'], pictures: readonly string[] = []): Promise<Made> {
   closeDatabase();
   resetLibrary();
   resetBootstrap();
@@ -109,7 +110,7 @@ async function open(role: ShareInfo['role']): Promise<Made> {
     line = createLine({ title: 'Voyage' });
     mine = createLine({ title: 'Mode' });
     link = addLink('https://example.org/lisbonne', { noteId: line });
-    updateLink(link, { status: 'ready', title: 'Lisbonne en trois jours', kind: 'article', comment: 'À lire avant de partir.' });
+    updateLink(link, { status: 'ready', title: 'Lisbonne en trois jours', kind: 'article', comment: 'À lire avant de partir.', ...(pictures.length > 0 ? { imageIds: [...pictures] } : {}) });
     jest.advanceTimersByTime(400);
   });
   await act(async () => {
@@ -186,6 +187,13 @@ describe('a collection shared to view', () => {
     expect(menuItem(tree, 'Copier l’adresse')).toBeDefined();
   });
 
+  it('shows which picture is its main one, and offers no other', async () => {
+    const { tree, link } = await open('viewer', ['image-a', 'image-b']);
+    await go('Link', link);
+    expect(tree.root.findAll(node => node.props.accessibilityLabel === 'Photo principale').length).toBeGreaterThan(0);
+    expect(pressable(tree, 'En faire la photo principale')).toHaveLength(0);
+  });
+
   it('is never offered as a place to file a link, from the app or the share sheet', async () => {
     const { line, mine } = await open('viewer');
     const library = useLibraryStore.getState();
@@ -231,6 +239,26 @@ describe('a collection shared to edit', () => {
     expect(pressable(tree, 'Remettre à faire').length).toBeGreaterThan(0);
     const note = tree.root.findAll(node => node.type === TextInput && node.props.accessibilityLabel === 'Votre note sur ce lien')[0];
     expect(note?.props.editable).not.toBe(false);
+  });
+
+  it('makes another of a link’s pictures the main one from its page, with « Annuler »', async () => {
+    const { tree, link } = await open('editor');
+    await act(async () => {
+      updateLink(link, { imageIds: ['image-a', 'image-b', 'image-c'] });
+      jest.advanceTimersByTime(400);
+    });
+    await go('Link', link);
+    const make = pressable(tree, 'En faire la photo principale');
+    expect(make).toHaveLength(2);
+    await press(make[1]);
+    expect(useLibraryStore.getState().links[link]?.cover).toBe('image-c');
+    const snack = useUiStore.getState().snack;
+    expect(snack).toMatchObject({ message: 'Photo principale choisie', action: { label: 'Annuler' } });
+    await act(async () => {
+      snack!.action!.run();
+      jest.advanceTimersByTime(400);
+    });
+    expect(useLibraryStore.getState().links[link]?.cover).toBeNull();
   });
 });
 

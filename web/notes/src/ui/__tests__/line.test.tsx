@@ -134,6 +134,29 @@ describe('a collection page', () => {
     expect(screen.getByRole('button', { name: 'Remettre à faire' })).toBeInTheDocument();
   });
 
+  it('makes another picture the main one from the link’s page, with "Annuler"; a viewer only sees which', async () => {
+    const user = userEvent.setup();
+    updateLink(done, { imageIds: ['image-a', 'image-b', 'image-c'] });
+    const { unmount } = render(<LinkPanel id={done} onClose={() => {}} />);
+    // The first kept is the main one until another is chosen: its star, and a button on each other.
+    expect(screen.getByRole('img', { name: 'Photo principale' })).toBeInTheDocument();
+    const make = screen.getAllByRole('button', { name: 'En faire la photo principale' });
+    expect(make).toHaveLength(2);
+    await user.click(make[1]!);
+    expect(useLibraryStore.getState().links[done]!.cover).toBe('image-c');
+    expect(useUiStore.getState().snack).toMatchObject({ message: 'Photo principale choisie', action: { label: 'Annuler' } });
+    act(() => useUiStore.getState().snack!.action!.run());
+    expect(useLibraryStore.getState().links[done]!.cover).toBeNull();
+    unmount();
+
+    const me = { id: 'u1', username: 'camille', name: 'Camille', color: 'green', role: 'member' as const, mustChangePassword: false, serverKey: false, founding: false };
+    setServer({ url: 'https://carnet.test', token: 'session', account: me });
+    writeShares([{ id: 's1', root: { type: 'note', id: line }, owner: { id: 'u2', name: 'Léa', color: 'violet' }, members: [{ person: me, role: 'viewer' }], role: 'viewer' }], 't1');
+    render(<LinkPanel id={done} onClose={() => {}} />);
+    expect(screen.getByRole('img', { name: 'Photo principale' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'En faire la photo principale' })).toBeNull();
+  });
+
   it('names a link nobody could read as its row does, and says its reading was tried, not done', () => {
     updateLink(failed, { analyzedAt: Date.UTC(2026, 9, 12, 9) });
     render(<LinkPanel id={failed} onClose={() => {}} />);

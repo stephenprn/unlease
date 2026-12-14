@@ -26,6 +26,7 @@ import { priceChangeText } from '@unlease/notes/services/priceWatch';
 import { peopleNames } from '@unlease/notes/services/noteMentions';
 import { useBlobSource } from '@shared/app/hooks/useImageSource';
 import type { LinkItem } from '@unlease/notes/models/entities';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 import { selectCanRead, useSettingsStore } from '@shared/app/store/settingsStore';
 import { useServerFeature } from '@shared/app/hooks/useServerFeature';
 import { showSnack } from '@shared/app/store/uiStore';
@@ -76,7 +77,7 @@ function LinkRowViewComponent({ id, link, onOpen, onLongPress, onSetDone, onRetr
   const reading = useSettingsStore(selectCanRead);
   // « Réessayer », « Lire la page »: once the server said Claude has a key, on a link this person may change.
   const claude = useServerFeature('claude') && !readOnly;
-  const source = useBlobSource(link?.imageIds[0]);
+  const source = useBlobSource(mainPicture(link));
   const done = !!link?.done;
   const pending = !!link && link.status === 'pending' && reading;
   const threshold = screen * SWIPE_SHARE;

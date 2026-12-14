@@ -592,6 +592,7 @@
  */
 .galleryItem {
   --frame-height: min(320px, 38vh);
+  position: relative;
   flex: none;
   display: flex;
   width: min(100%, calc(var(--frame-height) * var(--ratio, 0.8)));
@@ -619,6 +620,60 @@
 
 .gallery:focus-visible {
   outline-offset: -2px;
+}
+
+/*
+ * The main picture's star, in a frame's top corner, on the slip so it reads over any picture: solid
+ * on the main one, always; on the others a button that comes with the pointer or the focus (always
+ * there under a finger), as a note photo's ×.
+ */
+.mainStar,
+.makeMain {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  z-index: 1;
+}
+
+.mainStar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--slip);
+  color: var(--slip-action);
+  --icon-solid: 1;
+  filter: var(--drop-raised);
+}
+
+.makeMain {
+  --pebble-fill: var(--slip);
+  filter: var(--drop-raised);
+  opacity: 0;
+  transition: opacity var(--duration-short) var(--ease-standard);
+}
+
+.galleryItem:focus-within .makeMain {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .galleryItem:hover .makeMain {
+    opacity: 1;
+  }
+  .makeMain:not(:disabled):hover {
+    --pebble-fill: var(--slip-high);
+  }
+}
+
+.makeMain:not(:disabled):active {
+  --pebble-fill: var(--slip-high);
+}
+
+@media (pointer: coarse) {
+  .makeMain {
+    opacity: 1;
+  }
 }
 
 /* Several pictures: which one is in view, in the phone's dots. */

@@ -11,6 +11,7 @@ import { asLineColor } from '@unlease/design/colors';
 import { pebbleTurn } from '@unlease/design/pebbles';
 import { formatPrice, plural, totalPrice } from '@unlease/core/services/format';
 import { INBOX_ID, shownHint, shownTitle } from '@unlease/notes/models/entities';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 
 import { useLines } from '../../app/hooks/useLines';
 import { useBlobUrl } from '@shared/app/media/images';
@@ -45,7 +46,7 @@ const Tile = memo(function Tile({ id }: { id: string }) {
       const links = (s.linksByNote[id] ?? []).map(lid => s.links[lid]).filter(link => !!link);
       const open = links.filter(link => !link!.done);
       const sum = totalPrice(open.map(link => ({ price: link!.price, currency: link!.currency })));
-      const kept = open.map(link => link!.imageIds[0]).filter((blobId): blobId is string => !!blobId);
+      const kept = open.map(link => mainPicture(link)).filter((blobId): blobId is string => !!blobId);
       return { count: open.length, done: links.length - open.length, total: sum ? formatPrice(sum.amount, sum.currency) : '', images: kept.slice(0, GLIMPSE).join(',') };
     }),
   );

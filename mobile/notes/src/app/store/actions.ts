@@ -685,6 +685,11 @@ export function updateLink(id: string, patch: Fields): void {
   write([{ type: 'link', id, patch }]);
 }
 
+/** Makes one of a link's kept pictures its main one (`notes/services/linkPictures`): the one its collection, its cards and its widgets show. */
+export function setLinkCover(id: string, blobId: string): Undo {
+  return writeWithUndo([{ type: 'link', id, patch: { cover: blobId } }]);
+}
+
 /** Done is a stamp: the link stays, at the foot of its line. */
 export function setLinkDone(id: string, done: boolean, now: number = Date.now()): Undo {
   return writeWithUndo([{ type: 'link', id, patch: { done, doneAt: done ? now : null } }]);

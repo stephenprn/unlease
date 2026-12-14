@@ -13,6 +13,7 @@ import { formatPrice, plural } from '@unlease/core/services/format';
 import { linkRowText } from '@unlease/notes/services/linkRow';
 import { shownOutsideLock } from '@unlease/notes/services/lock';
 import { bodyText } from '@unlease/notes/services/noteBody';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 
 import { sectionsFor } from './hooks/useBoard';
 import type { LibraryState } from './store/libraryStore';
@@ -181,7 +182,7 @@ export function collectionPayload(state: LibraryState, id: string): CollectionPa
         title: text.title,
         source: [text.source, price].filter(Boolean).join(' · '),
         kind: link.kind,
-        image: link.imageIds[0] ?? null,
+        image: mainPicture(link),
         reading: link.status === 'pending',
       };
     }),

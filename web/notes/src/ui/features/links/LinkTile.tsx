@@ -21,6 +21,7 @@ import { formatDay } from '@unlease/core/services/format';
 import { linkRowText } from '@unlease/notes/services/linkRow';
 import { priceChangeText } from '@unlease/notes/services/priceWatch';
 import { peopleNames } from '@unlease/notes/services/noteMentions';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 
 import { useBlobUrl } from '@shared/app/media/images';
 import { reanalyzeLink } from '../../../app/store/actions';
@@ -53,7 +54,7 @@ function LinkTileComponent({ id, now, shape, onOpen }: { id: string; now: number
   const claude = useServerFeature('claude');
   // A gallery's pictures fetched as they come near the screen; a mosaic's all at once, since each one's height lays out the columns.
   const picture = useRef<HTMLDivElement>(null);
-  const kept = useBlobUrl(link?.imageIds[0], 'display', true, shape === 'gallery' ? picture : undefined);
+  const kept = useBlobUrl(mainPicture(link), 'display', true, shape === 'gallery' ? picture : undefined);
   const [lost, setLost] = useState<string | null>(null);
   // A picture's proportions, once known (here or on an earlier visit): the mosaic's piece takes them.
   const [ratio, setRatio] = useState<number | null>(null);

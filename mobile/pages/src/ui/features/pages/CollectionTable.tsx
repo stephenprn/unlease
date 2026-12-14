@@ -19,6 +19,7 @@ import { t } from '@unlease/core/i18n';
 import type { Block } from '@unlease/pages/models/blocks';
 import { arrangeColumns, collectionColumns, linkCell, type CollectionColumn } from '@unlease/pages/services/collectionTable';
 import { linkRowText } from '@unlease/notes/services/linkRow';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 import { useBlobSource } from '@shared/app/hooks/useImageSource';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { setLinkDone } from '@app/store/actions';
@@ -60,7 +61,7 @@ const LinkTableRow = memo(function LinkTableRow({ id, index, columns, spare, now
   const theme = useTheme();
   const { readOnly } = usePageContext();
   const link = useLibraryStore(s => s.links[id]);
-  const kept = useBlobSource(link?.imageIds[0] ?? null);
+  const kept = useBlobSource(mainPicture(link));
   if (!link) return null;
   const { title } = linkRowText(link);
   const picture = kept ?? (link.imageUrl ? { uri: link.imageUrl } : null);

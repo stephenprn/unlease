@@ -175,6 +175,7 @@ export function linkFromRecord(record: SyncRecord): LinkItem {
     priceCheckedAt: asNullableTime(f.priceCheckedAt),
     attributes: asAttributes(f.attributes),
     imageIds: asStrings(f.imageIds),
+    cover: typeof f.cover === 'string' && f.cover ? f.cover : null,
     imageUrl: typeof f.imageUrl === 'string' && f.imageUrl ? f.imageUrl : null,
     done: asBool(f.done),
     doneAt: asNullableTime(f.doneAt),
@@ -192,7 +193,7 @@ export function linkFromRecord(record: SyncRecord): LinkItem {
 }
 
 /**
- * `contactIds` is written only when it names someone: most links never do. The price watch's fields
+ * `contactIds` and `cover` are written only when they name something: most links never do. The price watch's fields
  * are the server's: a client never writes them. So is `readWith`, but for a reading copied whole
  * from another link at the same address (`savedLinks`), which carries the version it was read with.
  */
@@ -213,6 +214,7 @@ export function linkFields(
     currency: link.currency,
     attributes: link.attributes.map(a => ({ label: a.label, value: a.value })),
     imageIds: [...link.imageIds],
+    ...(link.cover ? { cover: link.cover } : {}),
     imageUrl: link.imageUrl,
     done: link.done,
     doneAt: link.doneAt,

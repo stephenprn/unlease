@@ -140,6 +140,8 @@ export const NOTES_RECORD_TYPES = defineRecordTypes({
       priceCheckedAt: nullableTime,
       attributes,
       imageIds: ids(12),
+      /** The picture the person made the main one (`services/linkPictures`): one of `imageIds`, shown first in the lists; null: the first kept. */
+      cover: nullableId,
       imageUrl: nullableStr(4000),
       done: bool,
       doneAt: nullableTime,
@@ -158,7 +160,7 @@ export const NOTES_RECORD_TYPES = defineRecordTypes({
       deletedAt: nullableTime,
     },
     merged: { comment: typed(TEXT_LIMITS.link.comment) },
-    defaults: { filedBy: null, done: false, doneAt: null, comment: '', copy: null, contactIds: [], priceBefore: null, priceChangedAt: null, priceCheckedAt: null, readWith: null },
+    defaults: { filedBy: null, done: false, doneAt: null, comment: '', copy: null, cover: null, contactIds: [], priceBefore: null, priceChangedAt: null, priceCheckedAt: null, readWith: null },
   },
   label: {
     app: 'notes',

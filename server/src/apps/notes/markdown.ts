@@ -7,6 +7,7 @@ import { LINK_KIND_NAMES, type LinkItem, type Note } from '@unlease/notes/models
 import { comparePositions } from '@unlease/core/services/fractionalIndex';
 import { formatPrice } from '@unlease/core/services/format';
 import { drawingSvg, isDrawingEmpty } from '@unlease/notes/services/drawing';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 import { bodyMarkdown } from '@unlease/notes/services/noteBody';
 import { mentionName } from '@unlease/notes/services/noteMentions';
 import { DAY_INKS, escapeLabel, FILES_DIR, frontMatter, localTime, relativeLink, type MarkdownFile } from '../../backup/markdown';
@@ -85,7 +86,8 @@ function collectionBody(note: Note, links: readonly LinkItem[], path: string, fi
     if (link.attributes.length > 0) lines.push(`  ${link.attributes.map(fact => `${fact.label} : ${fact.value}`).join(' ; ')}`);
     if (link.contactIds.length > 0) lines.push(`  Pour : ${peopleNames(link.contactIds).join(', ')}`);
     if (link.comment.trim()) lines.push(`  Note : ${link.comment.trim().replace(/\n/g, ' ')}`);
-    const picture = link.imageIds[0] ? fileLink(path, link.imageIds[0]) : null;
+    const main = mainPicture(link);
+    const picture = main ? fileLink(path, main) : null;
     if (picture) lines.push(`  ![](${picture})`);
     return lines.join('\n');
   });

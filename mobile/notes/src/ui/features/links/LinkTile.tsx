@@ -33,6 +33,7 @@ import { ReadingTrack } from '@shared/ui/components/ReadingTrack';
 import { decelerate, duration, listPressDelay, standard } from '@shared/ui/theme/motion';
 import { corners } from '@shared/ui/theme/shape';
 import { SHAPES } from '@unlease/design/shapes';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 import { KIND_ICONS } from './kindIcon';
@@ -67,7 +68,7 @@ function LinkTileComponent({ id, shape, width, onOpen, onLongPress, onHeight }: 
   // A link of a collection someone shares to view: read, opened, never stamped, moved or read again from here.
   const readOnly = useViewedRoots('note').has(link?.noteId ?? '');
   const claude = useServerFeature('claude') && !readOnly;
-  const source = useBlobSource(link?.imageIds[0]);
+  const source = useBlobSource(mainPicture(link));
   const [unloaded, setUnloaded] = useState<readonly string[]>([]);
   const [ratio, setRatio] = useState<number | null>(null);
   const [pressedHere, setPressedHere] = useState(false);

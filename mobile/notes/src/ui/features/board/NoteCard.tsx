@@ -36,6 +36,7 @@ import { sharedRoot, useSharesStore } from '@shared/app/store/sharesStore';
 import { SharedFaces } from '@shared/ui/features/sharing/ShareSheet';
 import { CardFaces } from '../people/PeopleChips';
 import { peopleNames } from '@unlease/notes/services/noteMentions';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 
 /** Picked: the ring is laid on and the tick pebble is pinned over the corner; let go, both lift off. */
 const RING_IN = FadeIn.duration(duration.short).easing(standard);
@@ -275,7 +276,7 @@ const LineSummary = memo(function LineSummaryView({ noteId, metrics }: { noteId:
     useShallow(s => {
       const ids = s.linksByNote[noteId] ?? [];
       const open = ids.map(lid => s.links[lid]).filter(link => !!link && !link.done);
-      const images = open.filter(link => link!.imageIds.length > 0).slice(0, THUMBS_PER_STRIP).map(link => link!.imageIds[0]!);
+      const images = open.filter(link => link!.imageIds.length > 0).slice(0, THUMBS_PER_STRIP).map(link => mainPicture(link)!);
       const sum = totalPrice(open.map(link => ({ price: link!.price, currency: link!.currency })));
       return { thumbs: images.join(','), count: open.length, done: ids.filter(lid => s.links[lid]?.done).length, total: sum ? formatPrice(sum.amount, sum.currency) : '' };
     }),

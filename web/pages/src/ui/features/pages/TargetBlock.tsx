@@ -54,6 +54,7 @@ import { RichBody } from '@notes/ui/features/note/RichBody';
 import { useAutoGrow } from '@notes/ui/features/note/useAutoGrow';
 import { resolveContact } from '@unlease/contacts/services/duplicates';
 import { workLine } from '@unlease/contacts/services/names';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 import { CollectionTable, ColumnsButton } from './CollectionTable';
 import { targetPath } from './mentions';
 import { eventWhen } from '@notes/app/events/find';
@@ -105,7 +106,7 @@ function glimpse(s: PagesLibrary, target: BlockTarget): Glimpse {
       const link = s.links[target.id];
       if (!link) return none;
       const { source } = linkRowText(link);
-      return { text: link.summary || prettyUrl(link.url), meta: [source, link.price !== null ? formatPrice(link.price, link.currency) : null].filter(Boolean).join(' · ') || t('Link'), picture: link.imageIds[0] ?? null, pictureUrl: link.imageUrl };
+      return { text: link.summary || prettyUrl(link.url), meta: [source, link.price !== null ? formatPrice(link.price, link.currency) : null].filter(Boolean).join(' · ') || t('Link'), picture: mainPicture(link), pictureUrl: link.imageUrl };
     }
     case 'page': {
       let text = '';
@@ -353,7 +354,7 @@ function CollectionEmbed({ block, id }: { block: Block; id: string }) {
 
 function LinkEmbed({ id }: { id: string }) {
   const link = usePagesLibrary(s => s.links[id]);
-  const picture = useBlobUrl(link?.imageIds[0]);
+  const picture = useBlobUrl(mainPicture(link));
   const now = useMinute();
   if (!link) return null;
   const { source, title, facts } = linkRowText(link);

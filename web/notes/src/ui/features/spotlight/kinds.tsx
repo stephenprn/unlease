@@ -19,6 +19,7 @@ import { noteDrawingRatio } from '@unlease/notes/services/drawing';
 import { bodyText, lineStarts, linesText, noteLines, type NoteLine } from '@unlease/notes/services/noteBody';
 import { richToPlain } from '@unlease/core/services/richText';
 import { siteDomain } from '@unlease/core/services/url';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 
 import { useBlobUrl } from '@shared/app/media/images';
 import { Emblem } from '@shared/ui/components/Emblem';
@@ -50,7 +51,7 @@ const ofType = (type: string) => (): readonly SearchDoc<SpotMeta>[] => docs().fi
 /** A link's own picture, small, in its 4:5 frame; its kind's glyph until there is one. */
 const LinkThumb = memo(function LinkThumb({ id, large }: { id: string; large?: boolean }) {
   const link = useLibraryStore(s => s.links[id]);
-  const kept = useBlobUrl(link?.imageIds[0]);
+  const kept = useBlobUrl(mainPicture(link));
   const image = kept ?? link?.imageUrl ?? null;
   if (!link) return <Icon name="link" size={20} />;
   return (

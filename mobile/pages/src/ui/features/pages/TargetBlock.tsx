@@ -27,6 +27,7 @@ import { markupToPlain } from '@unlease/core/services/richText';
 import { prettyUrl } from '@unlease/core/services/url';
 import { MAX_DRAWING_RATIO } from '@unlease/notes/services/wall';
 import { dateWords } from '@unlease/core/services/dates';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 import { useBlobSource, type ImageSource } from '@shared/app/hooks/useImageSource';
 import { eventWhen } from '@carnet/ui/features/events/findEvents';
 import { inProtectedSection, mentionLabel, targetTitle } from '@app/hooks/usePages';
@@ -89,7 +90,7 @@ function glimpse(s: LibraryState, target: BlockTarget): Glimpse {
       const link = s.links[target.id];
       if (!link) return none;
       const { source } = linkRowText(link);
-      return { text: link.summary || prettyUrl(link.url), meta: [source, link.price !== null ? formatPrice(link.price, link.currency) : null].filter(Boolean).join(' · ') || t('Link'), picture: link.imageIds[0] ?? null, pictureUrl: link.imageUrl };
+      return { text: link.summary || prettyUrl(link.url), meta: [source, link.price !== null ? formatPrice(link.price, link.currency) : null].filter(Boolean).join(' · ') || t('Link'), picture: mainPicture(link), pictureUrl: link.imageUrl };
     }
     case 'page': {
       let text = '';
@@ -372,7 +373,7 @@ function LinkEmbed({ id }: { id: string }) {
   const { openTarget } = usePageContext();
   const hold = useBlockHold();
   const link = useLibraryStore(s => s.links[id]);
-  const blob = useBlobSource(link?.imageIds[0] ?? null);
+  const blob = useBlobSource(mainPicture(link));
   if (!link) return null;
   const { source, title, facts } = linkRowText(link);
   const picture = blob ?? (link.imageUrl ? { uri: link.imageUrl } : null);

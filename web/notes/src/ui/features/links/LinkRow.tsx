@@ -16,6 +16,7 @@ import { formatDay } from '@unlease/core/services/format';
 import { linkRowText } from '@unlease/notes/services/linkRow';
 import { priceChangeText } from '@unlease/notes/services/priceWatch';
 import { peopleNames } from '@unlease/notes/services/noteMentions';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 
 import { useBlobUrl } from '@shared/app/media/images';
 import { reanalyzeLink, setLinkDone } from '../../../app/store/actions';
@@ -54,7 +55,7 @@ function LinkRowComponent({ id, now, onOpen }: { id: string; now: number; onOpen
   const claude = useServerFeature('claude');
   // Its picture fetched as the row comes near the screen: a long collection's far rows cost nothing.
   const picture = useRef<HTMLDivElement>(null);
-  const kept = useBlobUrl(link?.imageIds[0], 'display', true, picture);
+  const kept = useBlobUrl(mainPicture(link), 'display', true, picture);
   // A picture that would not load (a site refusing to be shown elsewhere): the kind's glyph instead, never an empty frame.
   const [lost, setLost] = useState<string | null>(null);
   // A stamp pressed while the row is on screen lands; one already there on arrival does not.

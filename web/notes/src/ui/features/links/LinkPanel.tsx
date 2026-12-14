@@ -4,15 +4,17 @@
  * (a page of its own on a phone-sized window); its foot holds the two things done here (stamp it,
  * open the page), and the collection in its head is where the link is moved. A link nothing can
  * read says why, with the way on. Under the title, the modules its collection picked (promo codes,
- * the way there...).
+ * the way there...). With two pictures or more, the main one (the one its collection shows) leads
+ * the gallery under a small star, and a star on another makes it the main one.
  */
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { APP_NAME } from '@unlease/notes/brand';
 import { collectionEmblem } from '@unlease/notes/models/collections';
 import { t, tc } from '@unlease/core/i18n';
 import { asLineColor } from '@unlease/design/colors';
 import { linkRowText } from '@unlease/notes/services/linkRow';
+import { chosenCover, linkPictures } from '@unlease/notes/services/linkPictures';
 import { formatDay, formatPrice } from '@unlease/core/services/format';
 import { INBOX_ID, LINK_KIND_NAMES, shownTitle } from '@unlease/notes/models/entities';
 import { linkTemplateSource, readingSignature } from '@unlease/notes/services/templates';
@@ -20,7 +22,7 @@ import { TEXT_LIMITS } from '@unlease/notes/sync/types';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { useBlobUrl } from '@shared/app/media/images';
-import { deleteLink, moveLink, reanalyzeLink, saveTypedText } from '../../../app/store/actions';
+import { deleteLink, moveLink, reanalyzeLink, saveTypedText, setLinkCover } from '../../../app/store/actions';
 import { onBeforePause } from '@shared/app/sync/loop';
 import { useLibraryStore } from '../../../app/store/library';
 import templateStyles from '../templates/templates.module.css';
@@ -28,6 +30,7 @@ import { paths } from '../../routes';
 import { selectServer, useSettingsStore } from '@shared/app/store/settings';
 import { useCanRead } from '../../../app/store/prefs';
 import { useServerFeature } from '@shared/app/store/serverSettings';
+import { useShareFor } from '@shared/app/store/shares';
 import { showError, showSnack, showUndo } from '@shared/app/store/ui';
 import { Button } from '@shared/ui/components/Button';
 import { Emblem } from '@shared/ui/components/Emblem';
@@ -57,7 +60,7 @@ const SAVE_DELAY_MS = 400;
  * A kept picture in its frame, the frame cut to the picture's own proportion once it loads (4:5
  * until then), so a picture always fills it: no well showing beside a portrait or above a landscape.
  */
-function GalleryFrame({ src, remote = false, onError }: { src: string | null; remote?: boolean; onError?: () => void }) {
+function GalleryFrame({ src, remote = false, onError, corner }: { src: string | null; remote?: boolean; onError?: () => void; corner?: ReactNode }) {
   const [ratio, setRatio] = useState<number | null>(null);
   // Its own outline for life, at whatever proportion the picture gives it.
   const { ref, vars } = useOutline<HTMLDivElement>('frame');
@@ -76,18 +79,37 @@ function GalleryFrame({ src, remote = false, onError }: { src: string | null; re
           }}
         />
       ) : null}
+      {corner}
     </div>
   );
 }
 
-function GalleryImage({ blobId, fallback, onLost }: { blobId: string; fallback: string | null; onLost?: () => void }) {
-  const url = useBlobUrl(blobId, 'display');
-  // Until the kept copy is here, or if it cannot come (offline): the first frame shows the page's own picture, as the row does; that one failing too, the picture is lost.
-  return <GalleryFrame src={url ?? fallback} remote={!url} onError={url ? undefined : onLost} />;
+/**
+ * The main picture's star, in its frame's corner: solid on the one the collection shows, a button on
+ * the others (`onMain`; none for someone who only views the link), seen as the pointer comes over it.
+ */
+function MainStar({ main, onMain }: { main: boolean; onMain?: () => void }) {
+  if (main) {
+    return (
+      <span className={styles.mainStar} data-pebble={1} role="img" aria-label={t('Main photo')} title={t('Main photo')}>
+        <Icon name="star" size={18} />
+      </span>
+    );
+  }
+  return onMain ? <IconButton icon="star" label={t('Make it the main photo')} onSlip compact size={18} shape={1} className={styles.makeMain} onClick={onMain} /> : null;
 }
 
-/** The kept pictures, side by side; with more than one, dots under them say which is in view (the phone's gallery). */
-function Gallery({ blobIds, fallback, onLost }: { blobIds: readonly string[]; fallback: string | null; onLost: () => void }) {
+function GalleryImage({ blobId, fallback, onLost, corner }: { blobId: string; fallback: string | null; onLost?: () => void; corner?: ReactNode }) {
+  const url = useBlobUrl(blobId, 'display');
+  // Until the kept copy is here, or if it cannot come (offline): the first frame shows the page's own picture, as the row does; that one failing too, the picture is lost.
+  return <GalleryFrame src={url ?? fallback} remote={!url} onError={url ? undefined : onLost} corner={corner} />;
+}
+
+/**
+ * The kept pictures, side by side, the main one first; with more than one, dots under them say which
+ * is in view (the phone's gallery), and each wears the main picture's star (`MainStar`).
+ */
+function Gallery({ blobIds, fallback, onLost, onMain }: { blobIds: readonly string[]; fallback: string | null; onLost: () => void; onMain?: (blobId: string) => void }) {
   const strip = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(0);
   const many = blobIds.length > 1;
@@ -114,7 +136,28 @@ function Gallery({ blobIds, fallback, onLost }: { blobIds: readonly string[]; fa
       {/* Focusable, so the arrow keys scroll it too. */}
       <div ref={strip} className={styles.gallery} data-many={many || undefined} role="group" aria-label={t('Pictures from the page')} tabIndex={many ? 0 : undefined} onScroll={many ? follow : undefined}>
         {blobIds.map((blobId, index) => (
-          <GalleryImage key={blobId} blobId={blobId} fallback={index === 0 ? fallback : null} onLost={blobIds.length === 1 ? onLost : undefined} />
+          <GalleryImage
+            key={blobId}
+            blobId={blobId}
+            fallback={index === 0 ? fallback : null}
+            onLost={blobIds.length === 1 ? onLost : undefined}
+            corner={
+              many ? (
+                <MainStar
+                  main={index === 0}
+                  onMain={
+                    onMain
+                      ? () => {
+                          onMain(blobId);
+                          // It leads now: back to the strip's start, where it went.
+                          strip.current?.scrollTo?.({ left: 0, behavior: 'smooth' });
+                        }
+                      : undefined
+                  }
+                />
+              ) : null
+            }
+          />
         ))}
       </div>
       {many ? (
@@ -157,6 +200,8 @@ export function LinkPanel({ id, closing = false, onClose }: { id: string; closin
   // The facts' well, in its own outline.
   const { ref: factsRef, vars: factsVars } = useOutline<HTMLDListElement>('panel');
   const server = useSettingsStore(selectServer);
+  // Its collection shared by someone else to view: its main picture is not this person's to choose.
+  const viewing = useShareFor({ type: 'link', id })?.role === 'viewer';
   const now = useMinute();
   const titleId = useId();
   // Its head and its foot meet what it says with a hairline once it runs on past them.
@@ -210,7 +255,9 @@ export function LinkPanel({ id, closing = false, onClose }: { id: string; closin
   // Under the title: what it is and where from; a plain link nobody read says only where ("Lien" would tell nothing).
   const meta = [link.title || link.kind !== 'other' ? LINK_KIND_NAMES[link.kind] : null, source].filter(Boolean).join(' · ');
   // The kept pictures are the server's copies: without a server the page's own picture stands in, as on the row.
-  const kept = server ? link.imageIds : [];
+  const kept = server ? linkPictures(link) : [];
+  // The page's own picture stands in for the first kept only: a picture chosen as the main one is another.
+  const firstFallback = chosenCover(link) ? null : link.imageUrl;
   // A lone picture that would not load at all (its copy nor the page's own) leaves no empty frame: the panel goes without.
   const pictures = `${kept.join(',')}|${link.imageUrl ?? ''}`;
   const pictureLost = lostPicture === pictures;
@@ -270,7 +317,12 @@ export function LinkPanel({ id, closing = false, onClose }: { id: string; closin
       </div>
       <div ref={scrollEdges} className={styles.panelScroll}>
         {pictureLost ? null : kept.length > 0 ? (
-          <Gallery blobIds={kept} fallback={link.imageUrl} onLost={() => setLostPicture(pictures)} />
+          <Gallery
+            blobIds={kept}
+            fallback={firstFallback}
+            onLost={() => setLostPicture(pictures)}
+            onMain={viewing ? undefined : blobId => showUndo(t('Main photo chosen'), setLinkCover(id, blobId))}
+          />
         ) : link.imageUrl ? (
           <div className={styles.gallery}>
             <GalleryFrame src={link.imageUrl} remote onError={() => setLostPicture(pictures)} />

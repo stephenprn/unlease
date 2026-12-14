@@ -5,6 +5,7 @@
  * Names come from titles (`blobs/names`), oldest first, so a name never moves to another item.
  */
 import { INBOX_ID, INBOX_TITLE, type Attachment, type CheckItem, type Label, type LinkItem, type Note } from '@unlease/notes/models/entities';
+import { linkPictures } from '@unlease/notes/services/linkPictures';
 import { bodyText } from '@unlease/notes/services/noteBody';
 import { attachmentFromRecord, checkFromRecord, labelFromRecord, linkFromRecord, noteFromRecord } from '@unlease/notes/sync/entities';
 import { isNotesType } from '@unlease/notes/sync/types';
@@ -91,7 +92,8 @@ export function layoutLibrary(library: Library, options: FilesOptions): Layout {
       const folder = notes.get(link.noteId);
       if (!folder) continue;
       const name = safeName(link.title || link.siteName || link.url.replace(/^https?:\/\//, ''), 'Lien');
-      link.imageIds.forEach((id, index) => place(folder, index === 0 ? name : `${name} ${index + 1}`, extensionFor(options.mimeOf?.(id) ?? 'image/webp'), id));
+      // The main picture (the person's choice, else the first kept) takes the link's own name.
+      linkPictures(link).forEach((id, index) => place(folder, index === 0 ? name : `${name} ${index + 1}`, extensionFor(options.mimeOf?.(id) ?? 'image/webp'), id));
     }
   }
 

@@ -141,6 +141,11 @@ export interface LinkItem {
   readonly attributes: readonly LinkAttribute[];
   /** Blob ids of the images the server kept, best first. */
   readonly imageIds: readonly string[];
+  /**
+   * The picture the person made the main one, one of `imageIds`; null or absent: the first kept. Read
+   * through `linkPictures`/`mainPicture` (`services/linkPictures`): a reading again may drop it.
+   */
+  readonly cover?: string | null;
   /** The page's own image URL, shown only until a kept copy exists. */
   readonly imageUrl: string | null;
   /** Bought, watched, visited: done is a stamp, and the link stays. */

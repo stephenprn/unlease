@@ -27,6 +27,7 @@ import { noteDrawingRatio } from '@unlease/notes/services/drawing';
 import { bodyText, linesText, noteCardLines } from '@unlease/notes/services/noteBody';
 import { matchRanges } from '@unlease/core/services/search';
 import { formatPrice, plural, totalPrice } from '@unlease/core/services/format';
+import { mainPicture } from '@unlease/notes/services/linkPictures';
 
 import { useBlobUrl } from '@shared/app/media/images';
 import { useLibraryStore, type LibraryState } from '../../../app/store/library';
@@ -279,7 +280,7 @@ const LineSummary = memo(function LineSummary({ noteId, metrics }: { noteId: str
       const images = open
         .filter(link => link!.imageIds.length > 0)
         .slice(0, THUMBS_PER_STRIP)
-        .map(link => link!.imageIds[0]!);
+        .map(link => mainPicture(link)!);
       const sum = totalPrice(open.map(link => ({ price: link!.price, currency: link!.currency })));
       return { thumbs: images.join(','), count: open.length, done: links.length - open.length, total: sum ? formatPrice(sum.amount, sum.currency) : '' };
     }),

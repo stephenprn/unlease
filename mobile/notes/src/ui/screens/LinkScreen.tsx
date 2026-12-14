@@ -15,13 +15,14 @@ import { collectionEmblem } from '@unlease/notes/models/collections';
 import { asLineColor } from '@unlease/design/colors';
 import { SHAPES } from '@unlease/design/shapes';
 import { linkRowText } from '@unlease/notes/services/linkRow';
+import { chosenCover, linkPictures } from '@unlease/notes/services/linkPictures';
 import { formatDay, formatPrice } from '@unlease/core/services/format';
 import { INBOX_ID, LINK_KIND_NAMES, shownTitle, type LinkItem } from '@unlease/notes/models/entities';
 import { TEXT_LIMITS } from '@unlease/notes/sync/types';
 import { linkTemplateSource, readingSignature } from '@unlease/notes/services/templates';
 import { t, tc } from '@unlease/core/i18n';
 import { useBlobSource } from '@shared/app/hooks/useImageSource';
-import { deleteLink, moveLink, reanalyzeLink, saveTypedText, setLinkDone } from '@app/store/actions';
+import { deleteLink, moveLink, reanalyzeLink, saveTypedText, setLinkCover, setLinkDone } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { useLockOpen, useSecureWhile } from '@shared/app/lock';
 import { useShareFor } from '@shared/app/sharing';
@@ -150,7 +151,9 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
   // Under the title: what it is and where from; a plain link nobody read says only where ("Lien" would tell nothing).
   const meta = [link.title || link.kind !== 'other' ? LINK_KIND_NAMES[link.kind] : null, source].filter(Boolean).join(' · ');
   // The kept pictures are the server's copies: without a server the page's own picture stands in, as on the row.
-  const kept = server ? link.imageIds : [];
+  const kept = server ? linkPictures(link) : [];
+  // The page's own picture stands in for the first kept only: a picture chosen as the main one is another.
+  const firstFallback = chosenCover(link) ? null : link.imageUrl;
   // A lone picture that would not load at all (its copy nor the page's own) leaves no empty frame: the page goes without.
   const pictures = `${kept.join(',')}|${link.imageUrl ?? ''}`;
   const pictureLost = lostPicture === pictures;
@@ -268,7 +271,14 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
         <EdgeScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
           {pictureLost ? null : kept.length > 0 ? (
-            <Gallery blobIds={kept} fallback={link.imageUrl} width={width} height={pictureHeight} onLost={() => setLostPicture(pictures)} />
+            <Gallery
+              blobIds={kept}
+              fallback={firstFallback}
+              width={width}
+              height={pictureHeight}
+              onLost={() => setLostPicture(pictures)}
+              onMain={viewing ? undefined : blobId => showSnack(t('Main photo chosen'), { label: t('Undo'), run: setLinkCover(id, blobId) }, { tone: 'success' })}
+            />
           ) : link.imageUrl ? (
             <PictureFrame source={{ uri: link.imageUrl }} width={width} height={pictureHeight} onError={() => setLostPicture(pictures)} />
           ) : null}
@@ -429,23 +439,67 @@ export function LinkScreen({ navigation, route }: ScreenProps<'Link'>) {
   );
 }
 
-/** The kept pictures, one screen wide each; with more than one, dots say which is shown. */
-function Gallery({ blobIds, fallback, width, height, onLost }: { blobIds: readonly string[]; fallback: string | null; width: number; height: number; onLost: () => void }) {
+/**
+ * The kept pictures, one screen wide each, the main one first; with more than one, dots say which is
+ * shown, and each wears the main picture's star in its corner (`MainStar`).
+ */
+function Gallery({
+  blobIds,
+  fallback,
+  width,
+  height,
+  onLost,
+  onMain,
+}: {
+  blobIds: readonly string[];
+  fallback: string | null;
+  width: number;
+  height: number;
+  onLost: () => void;
+  onMain?: (blobId: string) => void;
+}) {
   const styles = useThemedStyles(makeStyles);
   const [page, setPage] = useState(0);
+  const strip = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const many = blobIds.length > 1;
   return (
     <View>
       <ScrollView
+        ref={strip}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={event => setPage(Math.round(event.nativeEvent.contentOffset.x / width))}
       >
         {blobIds.map((blobId, index) => (
-          <LinkImage key={blobId} blobId={blobId} fallback={index === 0 ? fallback : null} width={width} height={height} onLost={blobIds.length === 1 ? onLost : undefined} />
+          <LinkImage
+            key={blobId}
+            blobId={blobId}
+            fallback={index === 0 ? fallback : null}
+            width={width}
+            height={height}
+            onLost={blobIds.length === 1 ? onLost : undefined}
+            corner={
+              many ? (
+                <MainStar
+                  main={index === 0}
+                  onMain={
+                    onMain
+                      ? () => {
+                          onMain(blobId);
+                          // It leads now: back to the first page, where it went.
+                          strip.current?.scrollTo({ x: 0, animated: true });
+                          setPage(0);
+                        }
+                      : undefined
+                  }
+                />
+              ) : null
+            }
+          />
         ))}
       </ScrollView>
-      {blobIds.length > 1 ? (
+      {many ? (
         <View style={styles.dots} accessibilityLabel={t('Picture {index} of {count}', { index: page + 1, count: blobIds.length })}>
           {blobIds.map((blobId, index) => (
             <View key={blobId} style={[styles.dot, DOT, index === page ? styles.dotOn : null]} />
@@ -456,7 +510,39 @@ function Gallery({ blobIds, fallback, width, height, onLost }: { blobIds: readon
   );
 }
 
-function LinkImage({ blobId, fallback, width, height, onLost }: { blobId: string; fallback: string | null; width: number; height: number; onLost?: () => void }) {
+/**
+ * The main picture's star, in its frame's top corner, on the slip so it reads over any picture: solid
+ * on the one the collection shows; on the others a button that makes it the main one (`onMain`; none
+ * for someone who only views the link).
+ */
+function MainStar({ main, onMain }: { main: boolean; onMain?: () => void }) {
+  const styles = useThemedStyles(makeStyles);
+  const theme = useTheme();
+  if (main) {
+    return (
+      <Organic pebble={1} style={[styles.corner, styles.mainStar]} accessible accessibilityRole="image" accessibilityLabel={t('Main photo')}>
+        <Icon name="star" size={18} color={theme.color.slipAction} solid />
+      </Organic>
+    );
+  }
+  return onMain ? <IconButton icon="star" label={t('Make it the main photo')} onDark size={18} shape={1} style={[styles.corner, { backgroundColor: theme.color.slip }]} onPress={onMain} /> : null;
+}
+
+function LinkImage({
+  blobId,
+  fallback,
+  width,
+  height,
+  onLost,
+  corner,
+}: {
+  blobId: string;
+  fallback: string | null;
+  width: number;
+  height: number;
+  onLost?: () => void;
+  corner?: React.ReactNode;
+}) {
   const source = useBlobSource(blobId, 'display');
   // A kept copy out of reach (offline and not cached yet): the first frame shows the page's own picture, as the row does; that one failing too, the picture is lost.
   const [failed, setFailed] = useState(false);
@@ -466,6 +552,7 @@ function LinkImage({ blobId, fallback, width, height, onLost }: { blobId: string
       source={shown}
       width={width}
       height={height}
+      corner={corner}
       onError={() => {
         if (!failed && fallback) setFailed(true);
         else onLost?.();
@@ -489,7 +576,7 @@ const FACTS = 'panel';
  * page: it always fills its frame, so no well shows beside a portrait or above a landscape. On
  * cream paper, as in a collection's row: by day a product shot's white becomes the paper.
  */
-function PictureFrame({ source, width, height, onError }: { source: ImageSourcePropType | null; width: number; height: number; onError?: () => void }) {
+function PictureFrame({ source, width, height, onError, corner }: { source: ImageSourcePropType | null; width: number; height: number; onError?: () => void; corner?: React.ReactNode }) {
   const styles = useThemedStyles(makeStyles);
   const theme = useTheme();
   // The picture's own proportion, once it has loaded.
@@ -513,6 +600,7 @@ function PictureFrame({ source, width, height, onError }: { source: ImageSourceP
             onError={onError}
           />
         ) : null}
+        {corner}
       </Organic>
     </View>
   );
@@ -526,6 +614,9 @@ const makeStyles = (theme: Theme) =>
     scroll: { paddingBottom: 32 },
     picturePage: { alignItems: 'center', justifyContent: 'center' },
     picture: { backgroundColor: theme.color.paperHigh, overflow: 'hidden', isolation: 'isolate' },
+    // The main picture's star: 8 in from the frame's top corner, on the slip.
+    corner: { position: 'absolute', top: 4, right: 4 },
+    mainStar: { width: 40, height: 40, margin: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.slip },
     pictureLoaded: { backgroundColor: theme.color.paper },
     photoDay: { mixBlendMode: 'multiply' },
     photoNight: { opacity: 0.86 },
