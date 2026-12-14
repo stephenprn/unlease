@@ -18,7 +18,7 @@
 import { MAX_PULL, type SyncRequest, type SyncResponse } from '@unlease/core/sync/protocol';
 import { mergeRecord, type Fields, type SyncRecord } from '@unlease/core/sync/record';
 import { parentField, parentOf, shareSpec, type RecordRef } from '@unlease/core/sync/schema';
-import { sharesTag, type ShareInfo, type ShareRole } from '@unlease/core/sync/sharing';
+import { isShareableId, sharesTag, type ShareInfo, type ShareRole } from '@unlease/core/sync/sharing';
 import type { Hlc } from '@unlease/core/sync/hlc';
 import { personOf, type AccountStore, type UserRow } from '../accounts/store';
 import { filesInUse } from '../apps/hooks';
@@ -31,8 +31,6 @@ import type { Worlds } from '../worlds/worlds';
 import type { ShareRow, ShareStore } from './store';
 
 const keyOf = (ref: RecordRef): string => `${ref.type}:${ref.id}`;
-/** An id a device minted (`createId`, a UUID): never one of the fixed ids every person's data holds. */
-const MINTED_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const refOf = (key: string): RecordRef => {
   const at = key.indexOf(':');
   return { type: key.slice(0, at), id: key.slice(at + 1) };
@@ -518,7 +516,7 @@ export class Sharing {
     if (typeof record.fields.deletedAt === 'number') throw new SharingError('Nothing to share here', 404);
     // Only what a device minted (a UUID): an id every person's data holds (« Non classé », the default
     // list, a starter collection) would name the member's own record as well as the owner's.
-    if (!MINTED_ID.test(root.id)) throw new SharingError('This cannot be shared', 400);
+    if (!isShareableId(root.id)) throw new SharingError('This cannot be shared', 400);
     // Shares never nest: what lies inside a share is shared with it, and nothing shared sits inside another.
     const under = world.records.subtree(root.type, root.id);
     for (const other of store.owned(owner.id)) {

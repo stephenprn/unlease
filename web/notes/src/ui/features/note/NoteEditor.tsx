@@ -97,7 +97,7 @@ import { PhotoGrid } from './PhotoGrid';
 import { RichBody, type RichBodyHandle } from './RichBody';
 import { useAutoGrow } from './useAutoGrow';
 import { useKeptCaret } from './useKeptCaret';
-import { INBOX_ID } from '@unlease/notes/models/entities';
+import { isShareableId } from '@unlease/core/sync/sharing';
 import { useShareFor } from '@shared/app/store/shares';
 import { selectAccount, useSettingsStore } from '@shared/app/store/settings';
 import { ShareDialog, SharedFaces } from '@shared/ui/features/sharing/ShareDialog';
@@ -498,7 +498,7 @@ export function NoteEditor({ id, closing = false, onClose }: { id: string; closi
   const remove: MenuItem = { label: member ? t('Leave') : t('Delete'), icon: 'trash', danger: true, shortcut: '#', separatorBefore: true, onSelect: trash };
   const shareWith: MenuItem = { label: share ? t('Shared with…') : t('Share with people'), icon: 'people', onSelect: () => setSharing(true) };
   // Shared only from an account (the server's other people), never the seeded « Non classé ».
-  const shareable = account !== null && !account.serverKey && id !== INBOX_ID;
+  const shareable = account !== null && !account.serverKey && isShareableId(id);
   // Into the protected section while it is on, or back among the others from it: the note leaves the place it was opened on.
   const locked = isLockedNote(note);
   const protect: MenuItem = {

@@ -10,7 +10,7 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { t, tx } from '@unlease/core/i18n';
 import type { Person } from '@unlease/core/sync/accounts';
 import type { RecordRef } from '@unlease/core/sync/schema';
-import type { ShareInfo, ShareRole } from '@unlease/core/sync/sharing';
+import { isShareableId, type ShareInfo, type ShareRole } from '@unlease/core/sync/sharing';
 
 import { fetchDirectory } from '../../../app/accounts';
 import { leaveShare, saveShare, stopSharing } from '../../../app/sharing';
@@ -301,7 +301,7 @@ export function useShareAction(root: RecordRef | null, title: string, personal: 
   const share = useShareFor(root);
   // Inside something shared, the share is its holder's: a sub-page of a shared page is shared with it.
   const own = share && root && share.root.type === root.type && share.root.id === root.id ? share : null;
-  const can = root !== null && account !== null && !account.serverKey && (share === null || own !== null);
+  const can = root !== null && isShareableId(root.id) && account !== null && !account.serverKey && (share === null || own !== null);
   const item: MenuItem | null = can ? { label: own ? t('Shared with…') : t('Share with people'), icon: 'people', onSelect: () => setOpen(true) } : null;
   const dialog = root && can ? <ShareDialog open={open} root={root} title={title} personal={personal} onClose={() => setOpen(false)} /> : null;
   return { item, dialog, share };

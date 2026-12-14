@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defineRecordTypes, parentIn } from '../schema';
-import { foreignKeys, guardChange, leftShares, type ShareInfo } from '../sharing';
+import { foreignKeys, guardChange, isShareableId, leftShares, type ShareInfo } from '../sharing';
 
 defineRecordTypes({
   guardNote: { app: 'notes', fields: {}, share: { personal: ['pinned', 'color'], leaveOn: ['trashedAt'] } },
@@ -44,5 +44,12 @@ describe('what a person may write of what is shared with them', () => {
     expect(leftShares([{ type: 'guardNote', id: 'n1', patch: { pinned: true } }, { type: 'guardLine', id: 'l1', patch: { trashedAt: 5 } }], [editor])).toEqual([]);
     // One's own goes to one's own bin.
     expect(leftShares([{ type: 'guardNote', id: 'n1', patch: { trashedAt: 5 } }], [share('owner')])).toEqual([]);
+  });
+});
+
+describe('what can be shared', () => {
+  it('is only what a device minted, never a fixed id every person holds', () => {
+    expect(isShareableId('01a2761d-146b-723f-bd69-cc7bed6806a6')).toBe(true);
+    for (const fixed of ['inbox', 'line-films', 'line-restos', 'default', 'demo-note-1']) expect(isShareableId(fixed)).toBe(false);
   });
 });

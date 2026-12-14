@@ -96,6 +96,15 @@ export function parseForget(value: unknown): RecordRef[] {
   return value.flatMap((raw): RecordRef[] => (isObject(raw) && typeof raw.type === 'string' && typeof raw.id === 'string' ? [{ type: raw.type, id: raw.id }] : []));
 }
 
+/**
+ * Only what a device minted (a UUID) is shared: an id every person's data holds (« Non classé », the
+ * default list, a one-tap starter collection) would name the member's own record as well as the owner's.
+ */
+const MINTED_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Whether a record with this id may be shared: the server refuses any other, so the clients never offer it. */
+export const isShareableId = (id: string): boolean => MINTED_ID.test(id);
+
 /** Whether a record can be shared as it stands. */
 export function isShareable(type: string, fields: Readonly<Record<string, unknown>>): boolean {
   const spec = shareSpec(type);

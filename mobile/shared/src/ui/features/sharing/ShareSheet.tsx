@@ -14,7 +14,7 @@ import { StyleSheet, View } from 'react-native';
 import { t, tx } from '@unlease/core/i18n';
 import type { Person } from '@unlease/core/sync/accounts';
 import type { RecordRef } from '@unlease/core/sync/schema';
-import type { ShareInfo, ShareRole } from '@unlease/core/sync/sharing';
+import { isShareableId, type ShareInfo, type ShareRole } from '@unlease/core/sync/sharing';
 import { SHAPES } from '@unlease/design/shapes';
 import { fetchDirectory } from '@shared/app/accounts';
 import { isRootOf, leaveShare, saveShare, stopSharing, useShareFor } from '@shared/app/sharing';
@@ -318,7 +318,7 @@ export function useShareAction(root: RecordRef | null, title: string, personal: 
   const account = useSettingsStore(selectAccount);
   const share = useShareFor(root);
   const own = isRootOf(share, root) ? share : null;
-  const can = root !== null && account !== null && !account.serverKey && (share === null || own !== null);
+  const can = root !== null && isShareableId(root.id) && account !== null && !account.serverKey && (share === null || own !== null);
   const member = own !== null && own.role !== 'owner';
   const item: MenuItem | null = can ? { label: own ? t('Shared with…') : t('Share with people'), icon: 'people', onPress: () => setOpen(true) } : null;
   const leave: MenuItem | null = member ? { label: options.leaveLabel ?? t('Leave'), icon: 'trash', danger: true, separatorBefore: true, onPress: () => setLeaving(true) } : null;
