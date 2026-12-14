@@ -33,6 +33,7 @@ import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { DirectionsButton } from '../features/PlaceAndLink';
 import styles from '../calendar.module.css';
 import { paths } from '../routes';
+import { RootFaces } from '@shared/ui/features/sharing/ShareDialog';
 
 /** Days a page of the planning reaches; « Afficher plus » adds as many. */
 const SPAN = 30;
@@ -101,6 +102,7 @@ const ScheduleRow = memo(
             {item.event.title.trim() || t('Untitled')}
             {place && !narrow ? <span className={styles.muted}>{` · ${place}`}</span> : null}
           </span>
+          <RootFaces type="calendarEvent" id={item.seriesId} />
         </button>
         {directions ? <DirectionsButton place={directions} compact className={styles.rowEnd} /> : null}
       </li>
@@ -224,7 +226,9 @@ const PhoneRow = memo(
             {kind === 'event' ? <span className={styles.phoneStone} data-pebble={pebbleTurnOf(item.event.feedId ?? 'own')} /> : <Icon name={LAYER_GLYPHS[kind]} size={20} />}
           </span>
           <span className={styles.phoneWords}>
-            <span className={`${styles.phoneTitle} ${underWay ? 't-body-strong' : 't-body'}`}>{item.event.title.trim() || t('Untitled')}</span>
+            <span className={`${styles.phoneTitle} ${underWay ? 't-body-strong' : 't-body'}`}>
+              {item.event.title.trim() || t('Untitled')} <RootFaces type="calendarEvent" id={item.seriesId} size={16} />
+            </span>
             <span className={`${styles.phoneMeta} t-meta tabular`}>{place ? `${time} · ${place}` : time}</span>
           </span>
         </button>

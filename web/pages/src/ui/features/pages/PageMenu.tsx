@@ -16,7 +16,7 @@ import { duplicateBlocks, movePage, setPageLocked, setPagePrivate } from '../../
 import { openPagesAsk, usePagesAskSettings } from '../../../app/pagesAsk';
 import { expandAll } from '../../../app/store/pagesUi';
 import { lockState, useLockOpen } from '@shared/app/lock';
-import { showError, showSnack } from '@shared/app/store/ui';
+import { askLeave, showError, showSnack } from '@shared/app/store/ui';
 import { LockPasswordDialog } from '@shared/ui/features/lock/LockPasswordDialog';
 import { Menu, type MenuItem } from '@shared/ui/components/Menu';
 import { browserPath, navigate } from '@shared/ui/router';
@@ -88,6 +88,12 @@ export function PageMenu({ id, open, anchor, onDismiss }: { id: string; open: bo
   const title = useBlocksStore(s => s.blocks[id]?.text ?? '');
   const sharing = useShareAction({ type: 'block', id }, title.trim() || t('Untitled'), t('Each person keeps the page where they like among their own.'));
   const member = sharing.share !== null && sharing.share.role !== 'owner' && sharing.share.root.id === id;
+  // Shared to view (itself, or a page above it): read, exported and linked, never changed; where the shared page sits is still this person's.
+  const viewing = sharing.share?.role === 'viewer';
+  const inside = viewing && !member;
+  const leave = (): void => {
+    if (sharing.share) askLeave([sharing.share]);
+  };
   const protect = (): void => {
     flushAll();
     setPageLocked(id, true);
@@ -113,20 +119,24 @@ export function PageMenu({ id, open, anchor, onDismiss }: { id: string; open: bo
         { label: t('Move to…'), icon: 'transfer', onSelect: () => setMoving(true) },
         { label: t('Copy link'), icon: 'link', onSelect: () => copyLink(id) },
         ...lockItems,
-        { label: t('Move to bin'), icon: 'trash', danger: true, separatorBefore: true, onSelect: () => trashWithUndo(id) },
+        member ? { label: t('Leave'), icon: 'trash', danger: true, separatorBefore: true, onSelect: leave } : { label: t('Move to bin'), icon: 'trash', danger: true, separatorBefore: true, onSelect: () => trashWithUndo(id) },
       ]
     : [
     ...(ask && !kept ? [{ label: t('Ask Claude'), icon: 'sparkle' as const, onSelect: () => openPagesAsk(id) }] : []),
-    {
-      label: t('Add a sub-page'),
-      separatorBefore: ask && !kept,
-      icon: 'pagePlus',
-      onSelect: () => {
-        flushAll();
-        openNewPage(id);
-      },
-    },
-    { label: t('Move to…'), icon: 'transfer', onSelect: () => setMoving(true) },
+    ...(viewing
+      ? []
+      : [
+          {
+            label: t('Add a sub-page'),
+            separatorBefore: ask && !kept,
+            icon: 'pagePlus' as const,
+            onSelect: () => {
+              flushAll();
+              openNewPage(id);
+            },
+          },
+        ]),
+    ...(inside ? [] : [{ label: t('Move to…'), icon: 'transfer' as const, onSelect: () => setMoving(true) }]),
     {
       label: t('Duplicate'),
       icon: 'copy',
@@ -138,16 +148,20 @@ export function PageMenu({ id, open, anchor, onDismiss }: { id: string; open: bo
     },
     { label: t('Copy link'), icon: 'link', onSelect: () => copyLink(id) },
     { label: t('Export as Markdown'), icon: 'upload', onSelect: () => exportMarkdown(id) },
-    {
-      label: t('Version history'),
-      icon: 'clock',
-      onSelect: () => {
-        flushAll();
-        setHistoryKey(key => key + 1);
-        setHistory(true);
-      },
-    },
-    ...(ask && (own || !kept)
+    ...(viewing
+      ? []
+      : [
+          {
+            label: t('Version history'),
+            icon: 'clock' as const,
+            onSelect: () => {
+              flushAll();
+              setHistoryKey(key => key + 1);
+              setHistory(true);
+            },
+          },
+        ]),
+    ...(ask && !viewing && (own || !kept)
       ? [
           own
             ? { label: t('Show to Claude'), icon: 'eye' as const, onSelect: () => setPagePrivate(id, false) }
@@ -161,19 +175,25 @@ export function PageMenu({ id, open, anchor, onDismiss }: { id: string; open: bo
               },
         ]
       : []),
-    ...lockItems,
+    ...(inside ? [] : lockItems),
     ...(sharing.item ? [sharing.item] : []),
-    {
-      // A member's « Corbeille » takes a shared page out of their pages: they leave the share.
-      label: member ? t('Leave') : t('Move to bin'),
-      icon: 'trash',
-      danger: true,
-      separatorBefore: true,
-      onSelect: () => {
-        flushAll();
-        trashWithUndo(id);
-      },
-    },
+    // A member never bins a shared page: they leave it (asked first), and its owner keeps it whole.
+    ...(member
+      ? [{ label: t('Leave'), icon: 'trash' as const, danger: true, separatorBefore: true, onSelect: leave }]
+      : inside
+        ? []
+        : [
+            {
+              label: t('Move to bin'),
+              icon: 'trash' as const,
+              danger: true,
+              separatorBefore: true,
+              onSelect: () => {
+                flushAll();
+                trashWithUndo(id);
+              },
+            },
+          ]),
   ];
   return (
     <>

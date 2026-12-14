@@ -35,7 +35,7 @@ import { createClock, hlcNode, observe, randomNodeId, tick, type ClockState } fr
 import { adoptReplacedClocks, mergeRecord, writeFields, type Fields, type SyncRecord } from '@unlease/core/sync/record';
 import type { ServerMark } from '@unlease/core/sync/protocol';
 import { fitField, isRecordType, schemaFingerprint, type RecordRef } from '@unlease/core/sync/schema';
-import { foreignKeys, guardChange, parseSharedCursors, parseShares, type ShareInfo } from '@unlease/core/sync/sharing';
+import { foreignKeys, guardChange, leftShares, parseSharedCursors, parseShares, shareOf, type ShareInfo } from '@unlease/core/sync/sharing';
 
 import { baseOf, Persister, readEverything, recordOf, rowFor, type StoredRow } from '../db/database';
 import { setShares, useSharesStore } from './shares';
@@ -362,6 +362,13 @@ export function onRefusedWrite(listener: (share: ShareInfo, purging: boolean) =>
 }
 
 const refusedListeners = new Set<(share: ShareInfo, purging: boolean) => void>();
+const leaveListeners = new Set<(shares: readonly ShareInfo[]) => void>();
+
+/** Told when a write would have put away what someone else shares with this person: the shell asks « Quitter ? » and leaves through the server. */
+export function onLeaveAsked(listener: (shares: readonly ShareInfo[]) => void): () => void {
+  leaveListeners.add(listener);
+  return () => leaveListeners.delete(listener);
+}
 let purgeDepth = 0;
 
 /**
@@ -389,7 +396,11 @@ export function writeLocal(incoming: readonly LocalChange[], now: number = Date.
   else {
     const made = new Map<string, Fields>();
     const read = (type: string, id: string): { fields: Fields } | undefined => records.get(keyOf(type, id)) ?? (made.has(keyOf(type, id)) ? { fields: made.get(keyOf(type, id))! } : undefined);
+    // Putting away what someone else shares means leaving it: asked first (`onLeaveAsked`), never written from here.
+    const leaving = purgeDepth > 0 ? [] : leftShares(incoming, shares);
+    if (leaving.length > 0) for (const listener of leaveListeners) listener(leaving);
     for (const change of incoming) {
+      if (leaving.length > 0 && shareOf(change, (type, id) => (type === change.type && id === change.id ? { fields: { ...read(type, id)?.fields, ...change.patch } } : read(type, id)), leaving)) continue;
       const guarded = guardChange(change, read, shares, purgeDepth > 0);
       refused ??= guarded.refused;
       if (!guarded.patch) continue;

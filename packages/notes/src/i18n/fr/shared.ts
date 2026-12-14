@@ -67,4 +67,8 @@ export const FR_SHARED: Dictionary = {
   'Protected note': 'Note protégée',
   '{owner} shares this note with you: you can view it.': '{owner} vous partage cette note : vous pouvez la voir.',
   'Each person keeps their own pin, labels, colour and archive.': 'Chacun garde son épingle, ses libellés, sa couleur et ses archives.',
+  '{owner} shares this collection with you to view: you can’t add to it.': '{owner} vous partage cette collection en lecture seule : vous ne pouvez rien y ajouter.',
+  '{owner} shares this collection with you: you can view it.': '{owner} vous partage cette collection : vous pouvez la consulter.',
+  'Each person keeps it pinned, coloured and filed as they like.': 'Chacun la garde épinglée, colorée et rangée comme il veut.',
+  'Leave the collection': 'Quitter la collection',
 };

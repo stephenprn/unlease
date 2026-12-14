@@ -180,3 +180,19 @@ export function foreignKeys(records: Iterable<SyncRecord>, read: (type: string, 
   for (const record of records) if (shareOf(record, read, foreign)) out.add(`${record.type}:${record.id}`);
   return out;
 }
+
+/**
+ * The shares a batch of local writes would leave: those of other people whose shared record itself
+ * the batch puts away (its type's `leaveOn`: the bin, a deletion). Both clients ask before leaving
+ * rather than write it: the person confirms « Quitter », and nothing of the batch touches the share.
+ */
+export function leftShares(changes: readonly GuardedChange[], shares: readonly ShareInfo[]): ShareInfo[] {
+  const out: ShareInfo[] = [];
+  for (const share of shares) {
+    if (share.role === 'owner') continue;
+    const fields = shareSpec(share.root.type)?.leaveOn ?? [];
+    const leaves = changes.some(change => change.type === share.root.type && change.id === share.root.id && fields.some(field => change.patch[field] !== null && change.patch[field] !== undefined));
+    if (leaves) out.push(share);
+  }
+  return out;
+}

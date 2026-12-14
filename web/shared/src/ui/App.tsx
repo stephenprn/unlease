@@ -25,6 +25,7 @@ import { Tooltip } from './components/Tooltip';
 import { LookShareDialog } from './features/appearance/LookShareDialog';
 import { ServicesCssDialog } from './features/appearance/ServicesCssDialog';
 import { ShortcutsDialog } from './features/ShortcutsDialog';
+import { LeaveDialog } from './features/sharing/LeaveDialog';
 import { Spotlight } from './features/spotlight/Spotlight';
 import { APP_HEADER_ID, Header } from './navigation/Header';
 import { NavDrawer, NavList } from './navigation/NavDrawer';
@@ -258,6 +259,7 @@ export function App() {
       <NavDrawer route={page} />
       {Overlays && !off ? <Overlays route={route} pagePath={pagePath} /> : null}
       <ShortcutsDialog />
+      <LeaveDialog />
       <ServicesCssDialog />
       <LookShareDialog />
       <Spotlight />

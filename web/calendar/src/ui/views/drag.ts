@@ -5,6 +5,8 @@
  */
 import { t } from '@unlease/core/i18n';
 import { isOwn } from '@unlease/calendar/models/events';
+
+import { shareFor } from '@shared/app/store/shares';
 import { asksScope } from '@unlease/calendar/services/editing';
 import type { Occurrence } from '@unlease/calendar/services/occurrences';
 import { addDays, addMinutes, instantToWall, isDay, wallToInstant } from '@unlease/calendar/services/time';
@@ -15,7 +17,8 @@ import { moveEvent } from '../../app/store/actions';
 import { askScope, splits } from '../../app/store/calendarUi';
 
 /** Whether an occurrence can be moved by hand: one's own event's (not a layer's, not a subscription's). */
-export const movable = (item: Occurrence): boolean => kindOf(item.key) === 'event' && isOwn(item.event);
+/** One's own event, or one shared with this person to edit: never a subscription's, nor one shared to view. */
+export const movable = (item: Occurrence): boolean => kindOf(item.key) === 'event' && isOwn(item.event) && shareFor({ type: 'calendarEvent', id: item.seriesId })?.role !== 'viewer';
 
 /** A time of day on this device moved into the event's own zone. */
 const intoZone = (localWall: string, zone: string): string => (zone ? instantToWall(wallToInstant(localWall, ''), zone) : localWall);

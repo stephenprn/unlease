@@ -15,13 +15,13 @@ import { setOwnerSettled } from './ownerGate';
 import { getStorageName } from './env';
 import { appData } from '../modules';
 import { setFilesDatabase } from './media/files';
-import { flushLibrary, loadLibrary, onPendingChange, onRefusedWrite, onStorageError } from './store/records';
+import { flushLibrary, loadLibrary, onLeaveAsked, onPendingChange, onRefusedWrite, onStorageError } from './store/records';
 import { loadNavUi } from './store/navUi';
 import { loadSpotlightMemory } from './store/spotlight';
 import { followSettingsElsewhere, loadSettings, restartSetup, useSettingsStore } from './store/settings';
 import { setSyncState } from './store/syncStatus';
 import { startSync, stopSync } from './sync/loop';
-import { showError, showWarning } from './store/ui';
+import { askLeave, showError, showRefusal } from './store/ui';
 
 export interface BootResult {
   /** False when nothing will survive a reload. */
@@ -129,9 +129,11 @@ export async function boot(): Promise<BootResult> {
   onPendingChange(pending => setSyncState({ pending }));
   // A write kept off what someone shares (to view only, or by a purge): said once, never silently dropped.
   onRefusedWrite((share, purged) => {
-    if (purged) showWarning(t('What {owner} shares with you was left as it is.', { owner: share.owner.name }));
-    else showWarning(t('{owner} shares this with you to view: it was not changed.', { owner: share.owner.name }));
+    if (purged) showRefusal(t('What {owner} shares with you was left as it is.', { owner: share.owner.name }));
+    else showRefusal(t('{owner} shares this with you to view: it was not changed.', { owner: share.owner.name }));
   });
+  // Something of someone else's put away here: asked first, never written (`LeaveDialog`).
+  onLeaveAsked(askLeave);
   onStorageError(() => {
     // Once a minute at most: a full disk fails every write.
     if (Date.now() - lastStorageWarning < 60_000) return;

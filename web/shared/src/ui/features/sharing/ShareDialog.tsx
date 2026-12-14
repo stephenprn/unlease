@@ -15,7 +15,7 @@ import type { ShareInfo, ShareRole } from '@unlease/core/sync/sharing';
 import { fetchDirectory } from '../../../app/accounts';
 import { leaveShare, saveShare, stopSharing } from '../../../app/sharing';
 import { selectAccount, selectServer, useSettingsStore } from '../../../app/store/settings';
-import { useShareFor } from '../../../app/store/shares';
+import { useRootShares, useShareFor } from '../../../app/store/shares';
 import { showError, showSnack } from '../../../app/store/ui';
 import { flushNow } from '../../../app/sync/loop';
 import { Button } from '../../components/Button';
@@ -282,6 +282,12 @@ export function SharedFaces({ share, size = 22, max = 4 }: { share: ShareInfo | 
       {people.length > max ? <span className={`${styles.more} t-label-small`}>+{people.length - max}</span> : null}
     </span>
   );
+}
+
+/** The faces of a shared page, list, note or event on its row in a list or a tree; nothing when it is not shared itself. */
+export function RootFaces({ type, id, size = 18, max = 2 }: { type: string; id: string; size?: number; max?: number }) {
+  const share = useRootShares(type).get(id) ?? null;
+  return share ? <SharedFaces share={share} size={size} max={max} /> : null;
 }
 
 /**

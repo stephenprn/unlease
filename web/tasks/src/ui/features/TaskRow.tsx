@@ -15,6 +15,7 @@ import { dueness, duenessStep } from '@unlease/tasks/services/repeat';
 
 import { showUndo } from '@shared/app/store/ui';
 import { Button } from '@shared/ui/components/Button';
+import { useViewedRoots } from '@shared/app/store/shares';
 import { Checkbox } from '@shared/ui/components/Checkbox';
 import { Icon } from '@shared/ui/components/Icon';
 import { IconButton } from '@shared/ui/components/IconButton';
@@ -76,6 +77,8 @@ function TaskRowComponent({ task, today, now, done, listName, subtasks, stale = 
   const [dating, setDating] = useState(false);
   const dateAnchor = useRef<HTMLSpanElement>(null);
   const title = task.title || t('Untitled task');
+  // A task of a list someone shares to view: read, never ticked, starred or put off from here.
+  const viewing = useViewedRoots('taskList').has(task.listId);
 
   const tick = (): void => {
     const wasDone = done;
@@ -128,7 +131,7 @@ function TaskRowComponent({ task, today, now, done, listName, subtasks, stale = 
   return (
     <li className={styles.rowItem} data-sub={sub || undefined} data-done={done || undefined}>
       <div className={styles.row}>
-        <Checkbox checked={done} recede onToggle={tick} label={done ? t('Mark “{task}” as not done', { task: title }) : t('Mark “{task}” as done', { task: title })} />
+        <Checkbox checked={done} recede disabled={viewing} onToggle={tick} label={done ? t('Mark “{task}” as not done', { task: title }) : t('Mark “{task}” as done', { task: title })} />
         <Link to={paths.task(task.id)} background={pageHere()} className={styles.rowMain}>
           <span className={`${styles.rowTitle} t-body`}>{title}</span>
           {narrow ? (
@@ -144,7 +147,7 @@ function TaskRowComponent({ task, today, now, done, listName, subtasks, stale = 
             </span>
           ) : null}
         </Link>
-        {!sub ? (
+        {!sub && !viewing ? (
           <IconButton
             icon="star"
             label={task.starred ? t('Remove the star') : t('Star it')}
@@ -154,7 +157,7 @@ function TaskRowComponent({ task, today, now, done, listName, subtasks, stale = 
           />
         ) : null}
       </div>
-      {stale ? (
+      {stale && !viewing ? (
         <div className={styles.stale} role="group" aria-label={t('Put off {times}', { times: task.deferrals })}>
           <div className={styles.staleActions}>
             <Button kind="text" small icon="indent" onClick={() => openTask(task.id)}>

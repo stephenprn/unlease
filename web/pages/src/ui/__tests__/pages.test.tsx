@@ -81,7 +81,8 @@ describe('a page', () => {
     const { container } = render(<PageView id={page} />);
     const drawn = (): number => container.querySelectorAll('[data-rich-block]').length;
     expect(drawn()).toBe(40);
-    await waitFor(() => expect(drawn()).toBe(300));
+    // Drawn in paced batches: a loaded machine takes more than the default second.
+    await waitFor(() => expect(drawn()).toBe(300), { timeout: 10_000 });
   });
 
   it('reads as it is from the bin, with a way to restore it', () => {

@@ -44,6 +44,7 @@ import { pageHitPath, PageResults } from '../features/pages/PageResults';
 import { Highlight } from '@shared/ui/components/Highlight';
 import type { PageSearchHit } from '@unlease/pages/services/pageSearch';
 import { NARROW, useMedia } from '@shared/ui/useMedia';
+import { RootFaces } from '@shared/ui/features/sharing/ShareDialog';
 
 /** Under this many pages "Toutes les pages" already shows them at a glance: no "Récentes" to repeat them. */
 const RECENT_FROM = 5;
@@ -88,7 +89,9 @@ const RecentTile = memo(function RecentTile({ id, now }: { id: string; now: numb
           <span className={`${lineStyles.tileMark} ${styles.tileIcon} ${styles.tileEmoji}`}>
             <PageMark icon={page.icon} size={36} />
           </span>
-          <span className={`${lineStyles.tileName} t-body-strong`}>{title}</span>
+          <span className={`${lineStyles.tileName} t-body-strong`}>
+            {title} <RootFaces type="block" id={id} size={16} />
+          </span>
           <span className={`${lineStyles.tileHint} t-meta`}>{shown.locked ? t('Protected by a password') : shown.preview || t('Empty page')}</span>
           {/* Where it sits and when it changed, one line. */}
           <span className={`${styles.tileFoot} t-meta`}>{[shown.path || null, formatEdited(edited, now)].filter(Boolean).join(' · ')}</span>
@@ -114,7 +117,9 @@ const RecentRow = memo(function RecentRow({ id, now, onActions }: { id: string; 
         <span className={styles.pageRowIcon}>
           <PageMark icon={page.icon} size={24} />
         </span>
-        <span className={`${styles.pageRowTitle} t-body-strong`}>{title}</span>
+        <span className={`${styles.pageRowTitle} t-body-strong`}>
+          {title} <RootFaces type="block" id={id} size={16} />
+        </span>
         {line ? <span className={`${styles.pageRowFacts} t-meta`}>{line}</span> : null}
         <span className={`${styles.pageRowFacts} t-meta`}>{facts}</span>
       </Link>
@@ -135,7 +140,9 @@ const PageRow = memo(function PageRow({ id, now, narrow, onActions }: { id: stri
         <span className={styles.pageRowIcon}>
           <PageMark icon={page.icon} size={narrow ? 24 : 22} />
         </span>
-        <span className={`${styles.pageRowTitle} t-body-strong`}>{title}</span>
+        <span className={`${styles.pageRowTitle} t-body-strong`}>
+          {title} <RootFaces type="block" id={id} size={16} />
+        </span>
         <span className={`${styles.pageRowFacts} t-meta`}>{facts}</span>
       </Link>
     </li>

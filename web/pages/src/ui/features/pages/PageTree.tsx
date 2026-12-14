@@ -34,6 +34,7 @@ import { consumeDragClick, pressToDrag } from './dragDrop';
 import { applyDrop } from './drops';
 import { MovePageDialog } from './MovePageDialog';
 import styles from './tree.module.css';
+import { RootFaces } from '@shared/ui/features/sharing/ShareDialog';
 
 /** Leaves a page that just went to the bin, when it (or a page above it) is the one on screen. */
 function leaveIfShown(id: string): void {
@@ -368,6 +369,7 @@ const TreeRow = memo(function TreeRow({ id, depth, current, tabStop, onNavigate 
             <PageIcon icon={page.icon} />
           </span>
           <span className={styles.title}>{title}</span>
+          <RootFaces type="block" id={id} size={16} />
           {page.locked ? (
             <span className={styles.locked}>
               <Icon name="lock" size={16} />

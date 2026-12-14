@@ -176,4 +176,8 @@ export const FR_ACCOUNTS: Dictionary = {
   'On all your devices': 'Sur tous vos appareils',
   'Yours alone, kept on the server: the same on all your devices, and no one else’s.': 'Les vôtres seulement, gardés sur le serveur : les mêmes sur tous vos appareils, et ceux de personne d’autre.',
   'This setting is kept on a server, for all your devices: this browser has none.': 'Ce réglage est gardé sur un serveur, pour tous vos appareils : ce navigateur n’en a pas.',
+  'It is not yours to delete. Leaving takes it off your apps and devices; {owner} and the others keep it as it is.': 'Ce n’est pas à vous de le supprimer. En le quittant, il disparaît de vos applications et de vos appareils ; {owner} et les autres le gardent tel quel.',
+  'Leave what {owner} shares with you?': 'Quitter ce que {owner} vous partage ?',
+  'You left what {owner} shares': 'Vous avez quitté ce que partage {owner}',
+  'Leave this event': 'Quitter cet événement',
 };

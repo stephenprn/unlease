@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defineRecordTypes, parentIn } from '../schema';
-import { foreignKeys, guardChange, type ShareInfo } from '../sharing';
+import { foreignKeys, guardChange, leftShares, type ShareInfo } from '../sharing';
 
 defineRecordTypes({
   guardNote: { app: 'notes', fields: {}, share: { personal: ['pinned', 'color'], leaveOn: ['trashedAt'] } },
@@ -34,5 +34,15 @@ describe('what a person may write of what is shared with them', () => {
     const records = Object.entries(held).map(([key, fields]) => ({ type: key.split(':')[0]!, id: key.split(':')[1]!, fields, clocks: {} }));
     expect([...foreignKeys(records, read, [share('editor')])].sort()).toEqual(['guardLine:l1', 'guardNote:n1']);
     expect(foreignKeys(records, read, [share('owner')]).size).toBe(0);
+  });
+
+  it('names the shares a batch would leave: someone else’s, put away by this person', () => {
+    const editor = share('editor');
+    expect(leftShares([{ type: 'guardNote', id: 'n1', patch: { trashedAt: 5 } }], [editor])).toEqual([editor]);
+    // Taken back out of the bin, pinned, or a line under it: not leaving.
+    expect(leftShares([{ type: 'guardNote', id: 'n1', patch: { trashedAt: null } }], [editor])).toEqual([]);
+    expect(leftShares([{ type: 'guardNote', id: 'n1', patch: { pinned: true } }, { type: 'guardLine', id: 'l1', patch: { trashedAt: 5 } }], [editor])).toEqual([]);
+    // One's own goes to one's own bin.
+    expect(leftShares([{ type: 'guardNote', id: 'n1', patch: { trashedAt: 5 } }], [share('owner')])).toEqual([]);
   });
 });

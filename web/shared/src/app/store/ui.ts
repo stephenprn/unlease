@@ -7,6 +7,7 @@
 import { create } from 'zustand';
 
 import { t } from '@unlease/core/i18n';
+import type { ShareInfo } from '@unlease/core/sync/sharing';
 
 /** What a slip says, by its leading glyph: news, a change made, something to look at, a refusal. */
 export type SnackTone = 'info' | 'success' | 'warning' | 'error';
@@ -23,6 +24,8 @@ export interface Snack {
 }
 
 export interface UiState {
+  /** The shares this person is asked whether to leave (something of someone else's put away here). */
+  readonly leaveAsk: readonly ShareInfo[] | null;
   readonly snack: Snack | null;
   /** The modal drawer on narrow screens; the wide layout keeps it docked. */
   readonly drawerOpen: boolean;
@@ -38,6 +41,7 @@ export interface UiState {
 const INITIAL: UiState = {
   snack: null,
   drawerOpen: false,
+  leaveAsk: null,
   shortcutsOpen: false,
   servicesCssOpen: false,
   lookShareOpen: false,
@@ -47,12 +51,16 @@ const INITIAL: UiState = {
 export const useUiStore = create<UiState>(() => INITIAL);
 
 let snackId = 0;
+/** A write was just refused (`showRefusal`): what the same action says of itself next is not true. */
+let refused = false;
 
 export function showSnack(
   message: string,
   action?: Snack['action'],
   options: { readonly sticky?: boolean; readonly tone?: SnackTone; readonly also?: Snack['also'] } = {},
 ): number {
+  // « Tâche terminée · Annuler » right after its write was refused: the refusal stays, said once.
+  if (refused && (options.tone === undefined || options.tone === 'info' || options.tone === 'success')) return snackId;
   snackId += 1;
   useUiStore.setState({
     snack: { id: snackId, message, tone: options.tone ?? 'info', ...(action ? { action } : {}), ...(options.also ? { also: options.also } : {}), ...(options.sticky ? { sticky: true } : {}) },
@@ -63,6 +71,18 @@ export function showSnack(
 /** Something refused or failed: what went wrong, and how to put it right when there is a way. */
 export function showError(message: string, action?: Snack['action']): number {
   return showSnack(message, action, { tone: 'error' });
+}
+
+/**
+ * A write the library refused (something shared to view, someone else's kept off a purge): said on
+ * a slip that the action's own « done » slip, shown in the same turn, never replaces.
+ */
+export function showRefusal(message: string): void {
+  showSnack(message, undefined, { tone: 'warning' });
+  refused = true;
+  setTimeout(() => {
+    refused = false;
+  }, 0);
 }
 
 /** Done, but not quite as asked (part of it, or with a caveat). */
@@ -109,4 +129,15 @@ export const selectSpotlightOpen = (s: UiState): boolean => s.spotlightOpen;
 /** Test seam. */
 export function resetUi(): void {
   useUiStore.setState(INITIAL, true);
+}
+
+/** Asks whether to leave these shares; the slip an app showed for what it thinks it just deleted goes (nothing was). */
+export function askLeave(shares: readonly ShareInfo[] | null): void {
+  useUiStore.setState({ leaveAsk: shares });
+  if (!shares) return;
+  // What the action says of itself next (« Mis à la corbeille · Annuler ») is not true: never shown.
+  refused = true;
+  setTimeout(() => {
+    refused = false;
+  }, 0);
 }

@@ -29,7 +29,7 @@ import { addLinks, readLinks, restoreNotes, setPinned, trashLines, trashNotes } 
 import { useLibraryStore, type LibraryState } from '../../app/store/library';
 import { setLineView, useLineView } from '../../app/store/lineViews';
 import { selectServerSettings, useServerFeature, useServerSettingsStore } from '@shared/app/store/serverSettings';
-import { showError, showSnack, showUndo } from '@shared/app/store/ui';
+import { askLeave, showError, showSnack, showUndo, showWarning } from '@shared/app/store/ui';
 import { useForm } from '@shared/ui/components/useForm';
 import { BoundInput, FieldProblem } from '../features/BoundInput';
 import { selectSorting, useNotesUiStore } from '../../app/store/notesUi';
@@ -38,6 +38,7 @@ import { Button } from '@shared/ui/components/Button';
 import { settleIn } from '@shared/ui/components/EmptyLine';
 import { Icon } from '@shared/ui/components/Icon';
 import { IconButton } from '@shared/ui/components/IconButton';
+import { SharedFaces, useShareAction } from '@shared/ui/features/sharing/ShareDialog';
 import { Menu } from '@shared/ui/components/Menu';
 import { CollectionHeader } from '../features/lines/CollectionHeader';
 import { FilteredEmpty, LAYOUT_GLYPHS, LineRefine, LineViewSheets, ReadAllBanner, type LineViewSheet } from '../features/lines/LineRefine';
@@ -72,6 +73,10 @@ const orderOf = (s: LibraryState, id: string, view: LineView): string => {
 
 export function LineScreen({ id }: { id: string }) {
   const line = useLibraryStore(s => s.notes[id]);
+  // A collection shared with people of the server: who sees it, and whether this person may add to it.
+  const sharing = useShareAction(line && id !== INBOX_ID && line.trashedAt === null ? { type: 'note', id } : null, line ? shownTitle(line) : '', t('Each person keeps it pinned, coloured and filed as they like.'));
+  const member = sharing.share !== null && sharing.share.role !== 'owner' ? sharing.share : null;
+  const viewing = member?.role === 'viewer';
   const now = useMinute();
   const view = useLineView(id);
   const { open, done, total, toDo, all, unread, failed, priceDrop, priced, skipped } = useLibraryStore(
@@ -140,6 +145,11 @@ export function LineScreen({ id }: { id: string }) {
   // Opened from the bin, it reads as it is and takes nothing until it is restored (the note editor's way).
   const trashed = line.trashedAt !== null;
   const add = (text: string): void => {
+    // Shared to view: nothing is added from here (a paste anywhere on the page too).
+    if (member && viewing) {
+      showWarning(t('{owner} shares this collection with you to view: you can’t add to it.', { owner: member.owner.name }));
+      return;
+    }
     const found = extractUrls(text);
     if (found.length === 0) {
       // Pasted words with no link: shown in the strip with the problem under it.
@@ -263,8 +273,9 @@ export function LineScreen({ id }: { id: string }) {
         actions={
           trashed ? null : (
             <>
+              <SharedFaces share={sharing.share} />
               {/* The phone's head: the layout's glyph (while there are links to lay out) and the menu, which holds « Modifier la collection ». */}
-              {!narrow ? (
+              {!narrow && !viewing ? (
                 <IconButton icon="edit" label={t('Edit the collection')} onClick={() => setEditing(true)} />
               ) : all > 0 ? (
                 <IconButton icon={LAYOUT_GLYPHS[view.layout]} label={t('Layout: {layout}', { layout: LINE_LAYOUT_NAMES[view.layout] })} hasPopup="dialog" onClick={() => setRefining('layout')} />
@@ -282,6 +293,8 @@ export function LineScreen({ id }: { id: string }) {
               {t('Restore')}
             </Button>
           </OutlinedBox>
+        ) : viewing && member ? (
+          <p className={`${styles.addProblem} t-meta`}>{t('{owner} shares this collection with you: you can view it.', { owner: member.owner.name })}</p>
         ) : (
         <>
         <form
@@ -368,11 +381,12 @@ export function LineScreen({ id }: { id: string }) {
         onDismiss={() => setMenu(false)}
         label={t('More actions')}
         items={[
-          { label: t('Edit the collection'), icon: 'edit', onSelect: () => setEditing(true) },
-          { label: t('Modules'), icon: 'puzzle', onSelect: () => setModules(true) },
+          // Its words, modules and links are its owner's when it is shared to view; where this person keeps it stays theirs.
+          ...(viewing ? [] : [{ label: t('Edit the collection'), icon: 'edit' as const, onSelect: () => setEditing(true) }, { label: t('Modules'), icon: 'puzzle' as const, onSelect: () => setModules(true) }]),
           // What Claude notes on its links: « Non classé » reads each link by its kind.
-          ...(inbox || !reading ? [] : [{ label: t('Facts Claude notes'), icon: 'list' as const, onSelect: () => navigate(paths.template(id)) }]),
-          ...(canReview ? [{ label: t('Check links'), icon: 'sparkle' as const, onSelect: () => setReviewing(true) }] : []),
+          ...(inbox || !reading || member ? [] : [{ label: t('Facts Claude notes'), icon: 'list' as const, onSelect: () => navigate(paths.template(id)) }]),
+          ...(canReview && !viewing ? [{ label: t('Check links'), icon: 'sparkle' as const, onSelect: () => setReviewing(true) }] : []),
+          ...(sharing.item ? [sharing.item] : []),
           ...(inbox && reading && sortableCount > 0 && otherLines && !sorting ? [{ label: t('Sort Unsorted'), icon: 'sparkle' as const, onSelect: sortInboxOnSlip }] : []),
           {
             label: line.pinned ? t('Remove from the board') : t('Pin to the board'),
@@ -384,7 +398,9 @@ export function LineScreen({ id }: { id: string }) {
           },
           ...(inbox
             ? []
-            : [
+            : member
+              ? [{ label: t('Leave the collection'), icon: 'trash' as const, danger: true, separatorBefore: true, onSelect: () => askLeave([member]) }]
+              : [
                 {
                   label: t('Delete the collection'),
                   icon: 'trash' as const,
@@ -403,6 +419,7 @@ export function LineScreen({ id }: { id: string }) {
               ]),
         ]}
       />
+      {sharing.dialog}
       <EditLineDialog
         id={id}
         open={editing}

@@ -7,7 +7,7 @@ import type { ShareInfo } from '@unlease/core/sync/sharing';
 import { freshLibrary } from '@test/library';
 import { ownerDecision } from '../accounts';
 import { setOwnerSettled } from '../ownerGate';
-import { getRecord, pendingRecords, markAllPending, mergeRemote, onRefusedWrite, purging, readShared, writeLocal, writeShared, writeShares } from '../store/records';
+import { getRecord, pendingRecords, markAllPending, mergeRemote, onLeaveAsked, onRefusedWrite, purging, readShared, writeLocal, writeShared, writeShares } from '../store/records';
 import { resetSettings, setServer, type ServerConfig } from '../store/settings';
 import { configureSync, startSync, stopSync } from '../sync/loop';
 
@@ -81,6 +81,23 @@ describe('what someone shares with this person', () => {
     expect(getRecord('check', 'new')).toBeUndefined();
     expect(getRecord('note', 'shared')?.fields).toMatchObject({ pinned: true, title: 'Courses' });
     expect(told).toEqual(['Léa', 'Léa', 'Léa']);
+  });
+
+  it('is never put in this person’s bin: they are asked whether to leave, and nothing is written', () => {
+    writeShares([shared('editor')], 't1');
+    const asked: string[][] = [];
+    const stop = onLeaveAsked(shares => asked.push(shares.map(share => share.id)));
+    writeLocal([
+      { type: 'note', id: 'shared', patch: { trashedAt: 9 } },
+      { type: 'check', id: 'line', patch: { checked: true } },
+      { type: 'note', id: 'mine', patch: { title: 'À moi' } },
+    ]);
+    stop();
+    expect(asked).toEqual([['s1']]);
+    expect(getRecord('note', 'shared')?.fields.trashedAt).toBeUndefined();
+    expect(getRecord('check', 'line')?.fields.checked).toBe(false);
+    // The rest of the batch, this person's own, is written.
+    expect(getRecord('note', 'mine')?.fields.title).toBe('À moi');
   });
 
   it('is never erased by a purge, nor sent back whole when the server lost its data', () => {

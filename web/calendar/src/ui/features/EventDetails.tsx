@@ -24,7 +24,7 @@ import type { GlyphName } from '@unlease/design/glyphs';
 import { useServerRuns } from '@shared/app/apps';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { selectServer, selectServerApps, useSettingsStore } from '@shared/app/store/settings';
-import { showError, showUndo } from '@shared/app/store/ui';
+import { askLeave, showError, showUndo } from '@shared/app/store/ui';
 import { alarmForEventPlace, suitePlace } from '@shared/app/suitePlaces';
 import { Button } from '@shared/ui/components/Button';
 import { Icon } from '@shared/ui/components/Icon';
@@ -245,7 +245,10 @@ function useMoreItems(item: Occurrence): MenuItem[] {
  */
 export function EventActions({ item }: { item: Occurrence }) {
   // A shared event this person only views is not theirs to change.
-  const viewing = useShareFor({ type: 'calendarEvent', id: item.seriesId })?.role === 'viewer';
+  const share = useShareFor({ type: 'calendarEvent', id: item.seriesId });
+  const viewing = share?.role === 'viewer';
+  // Someone else's, shared with this person: left, never deleted.
+  const member = share && share.role !== 'owner' ? share : null;
   const own = isOwn(item.event) && !viewing;
   const server = useSettingsStore(selectServer);
   const apps = useSettingsStore(selectServerApps);
@@ -257,7 +260,8 @@ export function EventActions({ item }: { item: Occurrence }) {
   const items = useMoreItems(item);
   // An event of one's own, shared: the people invited see it in their Agenda, its reminders and colour their own.
   const sharing = useShareAction(own ? { type: 'calendarEvent', id: item.seriesId } : null, item.event.title.trim() || t('Untitled'), t('Each person keeps their own reminders, labels and colour.'));
-  const remove = (): void => void removeOccurrence(item).then(gone => (gone ? navigate(paths.home) : undefined));
+  const remove = (): void => (member ? askLeave([member]) : void removeOccurrence(item).then(gone => (gone ? navigate(paths.home) : undefined)));
+  const removeLabel = member ? t('Leave this event') : t('Delete');
   if (narrow) {
     // The phone's top bar: « Modifier » and the menu (« Dupliquer » or « Copier dans mon agenda », « Supprimer »); the rest under the details (`EventExtras`).
     return (
@@ -273,7 +277,7 @@ export function EventActions({ item }: { item: Occurrence }) {
           anchor={more}
           onDismiss={() => setMenu(false)}
           label={t('More actions')}
-          items={[items[0]!, ...(sharing.item ? [sharing.item] : []), ...(own ? [{ label: t('Delete'), icon: 'trash' as const, danger: true, separatorBefore: true, onSelect: remove }] : [])]}
+          items={[items[0]!, ...(sharing.item ? [sharing.item] : []), ...(own || member ? [{ label: removeLabel, icon: 'trash' as const, danger: true, separatorBefore: true, onSelect: remove }] : [])]}
         />
         {sharing.dialog}
       </>
@@ -305,13 +309,13 @@ export function EventActions({ item }: { item: Occurrence }) {
             {sharing.share ? t('Shared with…') : t('Share with people')}
           </Button>
         ) : null}
-        <SharedFaces share={sharing.share} />
+        <SharedFaces share={share} />
         {sharing.dialog}
       </div>
-      {own ? (
+      {own || member ? (
         <span className={styles.eventActionsEnd}>
           <Button kind="dangerText" icon="trash" onClick={remove}>
-            {t('Delete')}
+            {removeLabel}
           </Button>
         </span>
       ) : null}
@@ -344,7 +348,10 @@ export function EventExtras({ item }: { item: Occurrence }) {
 
 /** The popover's tools: change, delete, the rest in a menu, open the page, close. */
 export function PeekTools({ item, onClose, onOpen }: { item: Occurrence; onClose: () => void; onOpen: () => void }) {
-  const own = isOwn(item.event);
+  // Shared with this person: to view, nothing of it is theirs to change; either way it is left, never deleted.
+  const share = useShareFor({ type: 'calendarEvent', id: item.seriesId });
+  const member = share && share.role !== 'owner' ? share : null;
+  const own = isOwn(item.event) && share?.role !== 'viewer';
   const more = useRef<HTMLButtonElement>(null);
   const tools = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState(false);
@@ -370,8 +377,20 @@ export function PeekTools({ item, onClose, onOpen }: { item: Occurrence; onClose
   }, [own]);
   return (
     <div ref={tools} className={styles.peekTools}>
+      <SharedFaces share={share} size={20} max={3} />
       {own ? <IconButton icon="edit" label={t('Edit')} compact shortcut="E" onClick={edit} /> : null}
-      {own ? (
+      {member ? (
+        <IconButton
+          icon="trash"
+          label={t('Leave this event')}
+          compact
+          shape={1}
+          onClick={() => {
+            onClose();
+            askLeave([member]);
+          }}
+        />
+      ) : own ? (
         <IconButton
           icon="trash"
           label={t('Delete')}
