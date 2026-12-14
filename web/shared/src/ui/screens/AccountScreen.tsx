@@ -16,6 +16,7 @@ import type { SessionView } from '@unlease/core/sync/accounts';
 
 import { changePassword, endSession, fetchMe, fetchSessions, refreshAccount, rememberServerKey, signOut, updateMe } from '../../app/accounts';
 import { useMinute } from '../../app/hooks/useMinute';
+import { storedFileIds } from '../../app/media/files';
 import { countPending } from '../../app/store/records';
 import { forgetSession, selectAccount, selectServer, useSettingsStore } from '../../app/store/settings';
 import { showError, showSnack } from '../../app/store/ui';
@@ -247,7 +248,9 @@ function SignOutSection() {
   const ask = async (): Promise<void> => {
     // What waits is sent first when the server answers; what is left is counted in the question.
     await flushNow().catch(() => undefined);
-    setPending(countPending());
+    // A photo or a file not sent yet is lost with the rest: counted too.
+    const files = await storedFileIds().then(ids => ids.length, () => 0);
+    setPending(countPending() + files);
     setAsking(true);
   };
   return (
