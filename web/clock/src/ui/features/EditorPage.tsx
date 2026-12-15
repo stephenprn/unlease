@@ -2,7 +2,7 @@
  * A form as a whole page on a phone-sized window, as Clock for Android opens an alarm's or a timer's
  * (Material's full-screen dialog): the top bar on the ground, × at its start, the title, its one action
  * at its end (« Enregistrer »); the form scrolling under it, a hairline once it has gone under; and, for
- * a form whose actions are its foot (a timer's « Enregistrer » and « Démarrer »), the phone's
+ * a form whose actions are its foot (a timer's « Enregistrer » and its start), the phone's
  * `FormFoot`. It lies in a `Layer` that is `full` there; from 720px the form keeps its dialog.
  */
 import type { FormEvent, ReactNode } from 'react';

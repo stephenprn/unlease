@@ -166,10 +166,10 @@ export function StopwatchTab({ bottom, active }: Props) {
         <View style={styles.buttons} onLayout={event => setRow(event.nativeEvent.layout.width)}>
           {/* The lap running, reset paused: still there (fading) as it leaves. */}
           <Animated.View style={[styles.second, second]} pointerEvents={two ? 'auto' : 'none'} accessibilityElementsHidden={!two} importantForAccessibility={two ? 'auto' : 'no-hide-descendants'}>
-            {secondKind === 'lap' ? <Button kind="tonal" iconOnly iconSize={28} icon="flag" label={t('Lap')} onPress={() => lapStopwatch()} style={styles.button} /> : <Button kind="tonal" iconOnly iconSize={28} icon="restore" label={t('Reset')} onPress={resetStopwatch} style={styles.button} />}
+            {secondKind === 'lap' ? <Button kind="tonal" iconOnly iconSize={32} icon="flag" label={t('Lap')} onPress={() => lapStopwatch()} style={styles.button} /> : <Button kind="tonal" iconOnly iconSize={32} icon="restore" label={t('Reset')} onPress={resetStopwatch} style={styles.button} />}
           </Animated.View>
           <Animated.View style={[styles.first, row > 0 ? first : null]}>
-            {running ? <Button iconOnly iconSize={28} icon="pause" label={t('Pause')} onPress={() => pauseStopwatch()} style={styles.button} /> : <Button iconOnly iconSize={28} icon="go" label={reset ? tc('timer', 'Start') : t('Resume')} onPress={() => startStopwatch()} style={styles.button} />}
+            {running ? <Button iconOnly iconSize={32} icon="pause" label={t('Pause')} onPress={() => pauseStopwatch()} style={styles.button} /> : <Button iconOnly iconSize={32} icon="go" label={reset ? tc('timer', 'Start') : t('Resume')} onPress={() => startStopwatch()} style={styles.button} />}
           </Animated.View>
         </View>
       </View>

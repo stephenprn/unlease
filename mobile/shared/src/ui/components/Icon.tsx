@@ -2,7 +2,7 @@
  * A glyph from `design/glyphs`: Onde, Carnet's own set, one even line in one ink with its
  * small filled parts, nothing behind it, so it sits cleanly on any paper, wash or gradient. `solid`
  * draws the glyph filled where it has a filled form: a selected control's glyph (a drawer
- * destination, a toggle that is on).
+ * destination, a toggle that is on), or one that is a button's whole face (play, pause, stop).
  */
 import React, { memo } from 'react';
 import Svg, { Path } from 'react-native-svg';

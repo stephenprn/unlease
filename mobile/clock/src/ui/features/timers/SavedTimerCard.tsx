@@ -1,7 +1,7 @@
 /**
  * A saved timer, as an alarm's card: its length as a figure (`LengthFigure`), its label (« En cours »
  * under it in link ink while one of it runs), and at its end the start button, the primary's
- * pebble holding the start glyph: one tap starts it, the card itself opens its form.
+ * pebble holding the start glyph (solid, as on every start button): one tap starts it, the card itself opens its form.
  */
 import React, { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -45,7 +45,7 @@ function SavedTimerCardComponent({ timer, running, onOpen, onStart }: Props) {
           ) : null}
         </View>
         <Tappable pebble={2} onFill onPress={() => onStart(timer)} accessibilityRole="button" accessibilityLabel={t('Start {name}', { name })} style={styles.start}>
-          <Icon name="go" size={24} color={theme.color.onActionContainer} />
+          <Icon name="go" size={24} color={theme.color.onActionContainer} solid />
         </Tappable>
       </Tappable>
     </Organic>

@@ -3,7 +3,7 @@
  * dialog; under 720 a whole page as the phone's `TimerScreen` (`EditorPage`, its actions at its foot). Its length typed on the keypad as
  * on a microwave, or from the keyboard (the digits, Backspace; Delete clears), with the lengths
  * started lately (or the usual ones) one click away above it for a new timer; a label (« Pâtes »);
- * what it rings with. At its foot, « Démarrer » starts it now (Enter too) and a new one is gone once
+ * what it rings with. At its foot, play (its glyph alone, the widest) starts it now (Enter too) and a new one is gone once
  * it has rung (an instant timer, nothing kept); « Enregistrer » keeps it among the saved timers, on
  * every device. A saved timer's form saves its changes, starts it as changed, and « Supprimer »
  * takes it away. Started from over another page, the timers come forward, where it runs.

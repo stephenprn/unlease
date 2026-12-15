@@ -320,6 +320,10 @@ const HOURGLASS_SAND = 'M9.4 19C10 17.4 10.9 16.6 12 16.4C13.1 16.6 14 17.4 14.6
 const STOPWATCH_FACE = breathe(12, 13.6, 7.4, 0.14);
 const STOPWATCH_KNOBS = [line(12, 3.6, 12, 6.2), line(9.8, 3.2, 14.2, 3.2), line(17.6, 6.6, 19.2, 5)];
 const STOPWATCH_HAND = 'M12 13.6L15 10.4';
+// A timer's and the stopwatch's start, pause and stop: each one shape, outlined in its line form, filled in its solid one.
+const GO = soft([[7.6, 4.4], [19.6, 12], [7.6, 19.6]], { r: 1.8, swell: 0.3 });
+const PAUSE = [pillow(6.2, 4.8, 4, 14.4, 2, 0.2), pillow(13.8, 4.8, 4, 14.4, 2, 0.2)];
+const STOP = pillow(5.4, 5.4, 13.2, 13.2, 3.2, 0.45);
 // A padlock.
 const LOCK_BODY = pillow(4.6, 10.4, 14.8, 10.4, 3, 0.4);
 const LOCK_KEYHOLE = [12, 15.6, 1.45];
@@ -676,9 +680,12 @@ export const ICONS = {
     solid: form(STOPWATCH_KNOBS, [STOPWATCH_FACE, outline(S(STOPWATCH_HAND), 1.8)]),
   },
   // A timer's and the stopwatch's controls: start, pause, stop, and the stopwatch's lap (a flag on its pole).
-  go: { line: form(soft([[7.6, 4.4], [19.6, 12], [7.6, 19.6]], { r: 1.8, swell: 0.3 })) },
-  pause: { line: form([pillow(6.2, 4.8, 4, 14.4, 2, 0.2), pillow(13.8, 4.8, 4, 14.4, 2, 0.2)]) },
-  stop: { line: form(pillow(5.4, 5.4, 13.2, 13.2, 3.2, 0.45)) },
+  // Alone on a button (no word beside them) the first three are drawn solid, as every player draws them:
+  // an outlined pause reads as two zeros, an outlined stop as an empty box. The solid keeps the line's
+  // own edge (the same shape, stroked and filled), so the two forms are one size.
+  go: { line: form(GO), solid: form(GO, GO) },
+  pause: { line: form(PAUSE), solid: form(PAUSE, PAUSE) },
+  stop: { line: form(STOP), solid: form(STOP, STOP) },
   flag: {
     line: form([wave(5.8, 3.4, 5.8, 21, 0.3), 'M5.8 4.6C8.4 3.4 10.4 3.8 12.4 4.8C14.4 5.8 16.6 6.2 19.2 5.2V13C16.6 14 14.4 13.6 12.4 12.6C10.4 11.6 8.4 11.2 5.8 12.4']),
   },
@@ -699,5 +706,5 @@ export const ICONS = {
   },
 };
 
-/** The glyphs a selected control shows filled (a favourite's star among them; Clock's four places). */
-export const SOLID = ['note', 'bell', 'tag', 'archive', 'trash', 'settings', 'pin', 'undo', 'info', 'sparkle', 'page', 'star', 'alarm', 'timer', 'stopwatch', 'globe', 'lock'];
+/** The glyphs a selected control shows filled (a favourite's star among them; Clock's four places), and those a button shows alone (start, pause, stop). */
+export const SOLID = ['note', 'bell', 'tag', 'archive', 'trash', 'settings', 'pin', 'undo', 'info', 'sparkle', 'page', 'star', 'alarm', 'timer', 'stopwatch', 'globe', 'lock', 'go', 'pause', 'stop'];

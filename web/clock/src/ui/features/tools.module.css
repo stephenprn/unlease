@@ -211,6 +211,8 @@
   color: var(--on-action-container);
   cursor: pointer;
   --pebble-fill: var(--action-container);
+  /* The glyph is the whole button: solid. */
+  --icon-solid: 1;
 }
 
 @media (hover: hover) {
@@ -230,6 +232,11 @@
 }
 
 /* ── the timer's form ───────────────────────────────────────────────────── */
+
+/* Its start, the glyph alone: wider than « Enregistrer » beside it, so it still reads first. */
+.startButton {
+  min-width: 112px;
+}
 
 /* Opened, the length takes the focus (the digits typed go to it), drawn without a ring. */
 .lengthBlock {
@@ -453,7 +460,7 @@
   }
 }
 
-/* « Démarrer » alone; started, it narrows to its half as the second button settles in beside it (300, standard). */
+/* Play alone; started, it narrows to its half as the second button settles in beside it (300, standard). */
 .watchActions {
   display: flex;
 }
@@ -1305,7 +1312,9 @@
     border-top: 1px solid color-mix(in srgb, var(--hairline) calc(var(--edge-below-k, 0) * 100%), transparent);
   }
 
-  .watchActions button {
+  /* 64 as on the phone: named through their halves, so the shell's 48 for a phone-sized window's buttons does not outrank it. */
+  .watchActions .watchFirst > button,
+  .watchActions .watchSecond > button {
     min-height: 64px;
   }
 
@@ -1337,9 +1346,4 @@
   .cityRow .cityTime {
     min-width: 92px;
   }
-}
-
-/* The timer's start, its glyph alone: wider than « Enregistrer » beside it, so it still reads first. */
-.startButton {
-  min-width: 112px;
 }

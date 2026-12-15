@@ -4,7 +4,8 @@
  * filled or as text in the danger ink (a tertiary action that destroys).
  * Disabled, it sinks to a well with its label in the second ink, never a faded pigment; busy keeps
  * its colours and spins. A control everyone reads from its glyph alone (play, pause, reset, a lap,
- * stop) drops its words (`iconOnly`): the glyph larger, its label kept for TalkBack.
+ * stop) drops its words (`iconOnly`): the glyph larger and in its solid form where it has one (an
+ * outlined pause reads as two zeros), its label kept for TalkBack.
  */
 import React, { memo } from 'react';
 import { ActivityIndicator, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
@@ -29,7 +30,7 @@ export interface ButtonProps {
   readonly small?: boolean;
   /** The glyph alone, its label only spoken: for what the world reads at a glance (play, pause, reset). */
   readonly iconOnly?: boolean;
-  /** The glyph's size alone (24 by default; 28 on a 64-high button). */
+  /** The glyph's size alone (24 by default; 32 on a 64-high button). */
   readonly iconSize?: number;
   /** What a screen reader says when the label alone is short of it (« Suivante »: « Étape suivante »). */
   readonly accessibilityLabel?: string;
@@ -61,7 +62,7 @@ function ButtonComponent({ label, onPress, kind = 'filled', icon, disabled, busy
       style={[styles.button, SHAPE, { backgroundColor: fill }, text ? styles.text : null, small ? styles.small : null, bare ? styles.bare : null, style]}
     >
       {/* A filled button's glyph stands on its own colour: no paper behind it. */}
-      {busy ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={bare ? iconSize : 18} color={ink} /> : null}
+      {busy ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={bare ? iconSize : 18} color={ink} solid={bare} /> : null}
       {bare ? null : (
         <AppText variant="label" color={ink}>
           {label}

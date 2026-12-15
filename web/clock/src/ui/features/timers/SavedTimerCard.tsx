@@ -1,8 +1,8 @@
 /**
  * A saved timer, as an alarm's card (the phone's `SavedTimerCard`): its length large, its label over
  * what it rings with (« En cours » in link ink while one of it runs here), and at its end the start
- * button, the primary's pebble holding the start glyph: one click starts it, the card itself opens
- * its form.
+ * button, the primary's pebble holding the start glyph (solid, as on every start button): one click
+ * starts it, the card itself opens its form.
  */
 import { memo } from 'react';
 

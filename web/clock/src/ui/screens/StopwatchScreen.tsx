@@ -1,8 +1,8 @@
 /**
  * « Chronomètre » on the web (the phone's `StopwatchTab`): the time large (minutes and seconds, the
  * hundredths at half that in the second ink, all in tabular figures so nothing shifts as they turn),
- * the lap under way under it; two large buttons, « Tour » (running) or « Réinitialiser » (paused),
- * and « Démarrer », « Pause » or « Reprendre »; then the laps, newest first, each its own time and the
+ * the lap under way under it; two large buttons drawn by their glyphs alone, as on the phone (the
+ * lap's flag running or reset paused, and play or pause, each named under the pointer); then the laps, newest first, each its own time and the
  * whole time at its end, the fastest and the slowest named once there are three. Space starts and
  * pauses it, L takes a lap (`stopwatchKey`). This browser keeps it: it counts on across a reload.
  */
@@ -73,8 +73,8 @@ export function StopwatchScreen() {
   const longest = useMemo(() => rows.reduce((most, row) => Math.max(most, row.lap), 0), [rows]);
   // The laps there as the page opened stay still; one taken here slides in.
   const [seen] = useState(watch.laps.length);
-  // « Démarrer » alone at zero; started, it narrows to its half as « Tour » settles in beside it. The
-  // second button's word (« Tour » running, « Réinitialiser » paused) is kept as it fades away.
+  // Play alone at zero; started, it narrows to its half as the lap's flag settles in beside it. The
+  // second button's glyph (the lap running, reset paused) is kept as it fades away.
   const two = running || !reset;
   const [secondKind, setSecondKind] = useState<'lap' | 'reset'>(running || reset ? 'lap' : 'reset');
   const wanted = running ? 'lap' : 'reset';
@@ -115,22 +115,22 @@ export function StopwatchScreen() {
       <div ref={narrow ? footEdge : undefined} className={tools.watchActions} data-two={two || undefined}>
         <div className={tools.watchSecond} inert={!two || undefined} aria-hidden={!two || undefined}>
           {secondKind === 'lap' ? (
-            <Button kind="tonal" icon="flag" iconOnly iconSize={28} stretch onClick={() => lapStopwatch()}>
+            <Button kind="tonal" icon="flag" iconOnly iconSize={32} stretch onClick={() => lapStopwatch()}>
               {t('Lap')}
             </Button>
           ) : (
-            <Button kind="tonal" icon="restore" iconOnly iconSize={28} stretch onClick={resetStopwatch}>
+            <Button kind="tonal" icon="restore" iconOnly iconSize={32} stretch onClick={resetStopwatch}>
               {t('Reset')}
             </Button>
           )}
         </div>
         <div className={tools.watchFirst}>
           {running ? (
-            <Button icon="pause" iconOnly iconSize={28} stretch onClick={() => pauseStopwatch()}>
+            <Button icon="pause" iconOnly iconSize={32} stretch onClick={() => pauseStopwatch()}>
               {t('Pause')}
             </Button>
           ) : (
-            <Button icon="go" iconOnly iconSize={28} stretch onClick={() => startStopwatch()}>
+            <Button icon="go" iconOnly iconSize={32} stretch onClick={() => startStopwatch()}>
               {reset ? tc('timer', 'Start') : t('Resume')}
             </Button>
           )}

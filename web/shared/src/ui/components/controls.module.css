@@ -159,10 +159,11 @@
   width: 100%;
 }
 
-/* The glyph alone: never narrower than its own height's target. */
+/* The glyph alone: never narrower than its own height's target, and solid where it has that form (play, pause, stop). */
 .bare {
   min-width: 56px;
   padding: 0 16px;
+  --icon-solid: 1;
 }
 
 /*

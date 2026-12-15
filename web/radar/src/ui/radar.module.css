@@ -986,6 +986,8 @@
   align-items: center;
   gap: 8px;
   color: var(--ink-muted);
+  /* A state's mark stays a line on the chosen row too (pause has a solid form, for Clock's buttons). */
+  --icon-solid: 0;
 }
 
 /* ── a phone-sized window: the Android app's measures ───────────────────── */
