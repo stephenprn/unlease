@@ -55,6 +55,8 @@ export interface AppDeps {
   readonly analysisConcurrency: number;
   /** Photon's address for the places offered as they are typed (`UNLEASE_PLACES_URL`); null or absent: off. */
   readonly placesUrl?: string | null;
+  /** France's address registry, asked with Photon for a French search (`UNLEASE_PLACES_FR_URL`); null or absent: not asked. */
+  readonly placesFrUrl?: string | null;
   /** What tests stand in for: how pages are fetched, how Claude is reached, how Seerr is called. */
   readonly fetcher?: Fetcher;
   readonly claude?: ClaudeProvider;
@@ -117,7 +119,7 @@ export function createApps(deps: AppDeps): Suite {
   const radar = createRadarApp({ sync, records, usage, claude: () => claude.current(), now, ...(deps.radarTickMs ? { tickMs: deps.radarTickMs } : {}) });
   const tasks = createTasksApp({ sync, records, now });
   const seerrFetch = deps.seerrFetch;
-  const places = new PlaceFinder(deps.placesUrl ?? null, now, deps.placesFetch ?? fetch);
+  const places = new PlaceFinder({ photon: deps.placesUrl ?? null, registry: deps.placesUrl ? (deps.placesFrUrl ?? null) : null }, now, deps.placesFetch ?? fetch);
   return {
     apps: [notes, pages, calendar, contacts, clock, radar, tasks],
     notes,

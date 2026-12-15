@@ -22,11 +22,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 
 import { t } from '@unlease/core/i18n';
-import { knownPlaces, PLACE_QUERY_MIN, type Place } from '@unlease/core/sync/places';
+import { knownPlaces, PLACE_QUERY_MIN, placesCredit, type Place } from '@unlease/core/sync/places';
 import { foldText } from '@unlease/core/services/search';
 import { SHAPES } from '@unlease/design/shapes';
 
-import { findPlaces, placesFound } from '@shared/app/places';
+import { findPlaces, placesFound, rememberPicked } from '@shared/app/places';
 import { selectServer, useSettingsStore } from '@shared/app/store/settingsStore';
 import { accelerate, decelerate, duration } from '../theme/motion';
 import { corners } from '../theme/shape';
@@ -126,6 +126,7 @@ function PlaceSearchLayer({ request }: { request: PlaceSearchRequest }) {
   const typed = text.replace(/\s+/g, ' ').trim();
 
   const done = (words: string, place: Place | null): void => {
+    if (place) rememberPicked(place);
     closePlaceSearch();
     request.onDone(words, place);
   };
@@ -163,6 +164,7 @@ function PlaceSearchLayer({ request }: { request: PlaceSearchRequest }) {
       .slice(0, PEOPLE_SHOWN);
   }, [request.people, request.known.length, typed]);
 
+  const credit = placesCredit(theirs);
   const typedEnough = typed.length >= PLACE_QUERY_MIN;
   const status = !typedEnough
     ? null
@@ -237,9 +239,9 @@ function PlaceSearchLayer({ request }: { request: PlaceSearchRequest }) {
           <ListRow key={`f:${place.name}|${place.detail}`} icon="mapPin" title={place.name} supporting={place.detail || undefined} onPress={() => done(place.label, place)} />
         ))}
         {status ? <EmptyLine text={status} glyph="info" slot={24} gap={16} style={styles.status} /> : null}
-        {theirs.length > 0 ? (
+        {credit ? (
           <AppText variant="labelSmall" color={theme.color.inkMuted} style={styles.credit}>
-            {t('Places: © OpenStreetMap contributors')}
+            {credit}
           </AppText>
         ) : null}
       </EdgeScrollView>

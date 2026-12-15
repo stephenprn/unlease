@@ -36,6 +36,7 @@ Everything except `sharp` is bundled by esbuild into `dist/server.mjs`, which is
 | `UNLEASE_CLAUDE_EFFORT` | `low` | `low`, `medium`, `high`, `xhigh`, `max`. |
 | `UNLEASE_ANALYSIS_CONCURRENCY` | `2` | Links analysed at once. |
 | `UNLEASE_PLACES_URL` | `https://photon.komoot.io` | The Photon server `GET /api/places` asks (komoot's, or one's own, LAN included); `off` turns it off (the route answers no place). |
+| `UNLEASE_PLACES_FR_URL` | `https://data.geopf.fr/geocodage` | France's address registry (the Base Adresse Nationale's geocoding API), asked beside Photon for a French search; `off` leaves it out. |
 | `ANTHROPIC_API_KEY` | none | Optional fallback for the key set in the apps. |
 | `UNLEASE_CLAUDE_MODEL` | `claude-opus-5-5` | Fallback for the model set in the apps: `claude-opus-5-5`, `claude-sonnet-5-5` or `claude-haiku-5-5`. |
 | `UNLEASE_MONTHLY_BUDGET_USD` | `15` | Fallback for the budget set in the apps. |
@@ -114,10 +115,10 @@ A page's video, PDF or other file (web), kept as sent: the bytes with their `Con
 
 ### `GET /api/places?q=…&lang=fr`
 
-The places matching what is typed in an event's place or a contact's address (`core/sync/places.ts`, `src/places/`), whatever app asks: Photon at `UNLEASE_PLACES_URL` (komoot's by default), asked with `q` (3 to 200 characters; shorter answers no place without asking), `lang` (`fr` or `en`) and, when given, `lat` and `lon` to look near first. Up to six places, twins once, each answer kept a day; `502` when Photon does not answer, `{ "places": [] }` when the search is off.
+The places matching what is typed in an event's place or a contact's address (`core/sync/places.ts`, `src/places/`), whatever app asks, with `q` (3 to 200 characters; shorter answers no place without asking), `lang` (`fr` or `en`) and, when given, `lat` and `lon` to look near first (the apps send the middle of the places last picked on the device, to two decimals). The server asks Photon at `UNLEASE_PLACES_URL` (komoot's by default) near that point; when `q` ends on a French postcode or département (`La Croix Blanche 33`), Photon again without it, near that département; and for a French search (from around France, or in French without a point) the address registry at `UNLEASE_PLACES_FR_URL`. The candidates are ranked together (`src/places/rank.ts`: every word typed, the house number and postcode, nearness, a venue before a stop, each geocoder's own order); a house number typed on a street Photon knows without it is offered on that street. Up to six places, twins once, each with its `source` (`osm` or `ban`, for the credit the apps show), each answer kept a day; `502` when no geocoder answers, `{ "places": [] }` when the search is off.
 
 ```json
-{ "places": [{ "label": "12 Rue des Lilas, 69003 Lyon", "name": "12 Rue des Lilas", "detail": "69003 Lyon, France", "street": "12 Rue des Lilas", "postalCode": "69003", "city": "Lyon", "region": "Auvergne-Rhône-Alpes", "country": "France", "lat": 45.757, "lon": 4.861 }] }
+{ "places": [{ "label": "12 Rue des Lilas, 69003 Lyon", "name": "12 Rue des Lilas", "detail": "69003 Lyon, France", "street": "12 Rue des Lilas", "postalCode": "69003", "city": "Lyon", "region": "Auvergne-Rhône-Alpes", "country": "France", "lat": 45.757, "lon": 4.861, "source": "osm" }] }
 ```
 
 ### `GET /api/usage`

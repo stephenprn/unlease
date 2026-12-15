@@ -224,6 +224,7 @@ describe('configuration', () => {
       monthlyBudgetUsd: 15,
       analysisConcurrency: 2,
       placesUrl: 'https://photon.komoot.io',
+      placesFrUrl: 'https://data.geopf.fr/geocodage',
       trustedProxyHeader: null,
     });
   });

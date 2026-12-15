@@ -4,7 +4,7 @@
  * `UNLEASE_PLACES_URL`) so no device talks to it, and keeps each answer a while. The apps put the
  * places they already know first (`knownPlaces`): a contact's address, an event's place used before.
  */
-import { isLocale, type Locale } from '../i18n';
+import { isLocale, t, type Locale } from '../i18n';
 import { foldText } from '../services/search';
 
 export const PLACES_PATH = '/api/places';
@@ -13,6 +13,9 @@ export const PLACES_PATH = '/api/places';
 export const PLACE_QUERY_MIN = 3;
 /** And at most this many. */
 export const PLACE_QUERY_MAX = 200;
+
+/** Where a found place comes from, for the credit under the list: OpenStreetMap, or France's Base Adresse Nationale. */
+export type PlaceSource = 'osm' | 'ban';
 
 export interface Place {
   /** One line, as a person writes it: « 12 rue des Lilas, 69003 Lyon, France », « Arkose Montreuil, Montreuil ». */
@@ -29,6 +32,8 @@ export interface Place {
   /** Where it is, when the geocoder said (never for a place only typed or kept on the device). */
   readonly lat: number | null;
   readonly lon: number | null;
+  /** The geocoder's data it comes from (a place found), for the credit. */
+  readonly source?: PlaceSource;
 }
 
 export interface PlacesRequest {
@@ -54,12 +59,57 @@ export function parsePlacesRequest(query: Readonly<Record<string, string | undef
   return { q, lang: isLocale(query.lang) ? query.lang : 'fr', near: lat !== null && lon !== null ? { lat, lon } : null };
 }
 
+/** The credit a list of places found owes its data, translated; null when none was found. */
+export function placesCredit(places: readonly Place[]): string | null {
+  const osm = places.some(place => place.source === 'osm' || (place.source === undefined && place.lat !== null));
+  const ban = places.some(place => place.source === 'ban');
+  if (osm && ban) return t('Places: © OpenStreetMap contributors, Base Adresse Nationale');
+  if (ban) return t('Places: Base Adresse Nationale');
+  return osm ? t('Places: © OpenStreetMap contributors') : null;
+}
+
+/** How many of the places last picked tell where the person searches from. */
+export const NEAR_KEPT = 12;
+
+type Point = { readonly lat: number; readonly lon: number };
+
+/** The points kept with a place just picked, the latest last; unchanged for a place with no point. */
+export function withPicked(points: readonly Point[], place: Place): readonly Point[] {
+  if (place.lat === null || place.lon === null) return points;
+  return [...points, { lat: place.lat, lon: place.lon }].slice(-NEAR_KEPT);
+}
+
+/**
+ * Where the person searches from: the middle of the places they picked (each coordinate's median,
+ * so one trip far away does not move it), rounded to about a kilometre; null before any.
+ */
+export function nearOf(points: readonly Point[]): Point | null {
+  const valid = points.filter(point => coordinate(point?.lat, 90) !== null && coordinate(point?.lon, 180) !== null);
+  if (valid.length === 0) return null;
+  const median = (values: number[]): number => {
+    const sorted = [...values].sort((a, b) => a - b);
+    const middle = sorted.length >> 1;
+    return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
+  };
+  const round = (value: number): number => Math.round(value * 100) / 100;
+  return { lat: round(median(valid.map(point => point.lat))), lon: round(median(valid.map(point => point.lon))) };
+}
+
+/** The points kept on a device, as read back: what does not read is dropped. */
+export function readPoints(value: unknown): readonly Point[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map(each => ({ lat: coordinate((each as Point | null)?.lat, 90), lon: coordinate((each as Point | null)?.lon, 180) }))
+    .filter((each): each is Point => each.lat !== null && each.lon !== null)
+    .slice(-NEAR_KEPT);
+}
+
 /** The address's query for a request. */
 export function placesQuery(request: PlacesRequest): string {
   const params = new URLSearchParams({ q: request.q, lang: request.lang });
   if (request.near) {
-    params.set('lat', request.near.lat.toFixed(3));
-    params.set('lon', request.near.lon.toFixed(3));
+    params.set('lat', request.near.lat.toFixed(2));
+    params.set('lon', request.near.lon.toFixed(2));
   }
   return params.toString();
 }
@@ -73,7 +123,8 @@ export function readPlace(value: unknown): Place | null {
   const detail = text(v.detail) || placeDetail(parts, name);
   const label = text(v.label, 500) || [name, detail].filter(Boolean).join(', ');
   if (!label) return null;
-  return { label, name: name || label, detail, ...parts, lat: coordinate(v.lat, 90), lon: coordinate(v.lon, 180) };
+  const source: { source?: PlaceSource } = v.source === 'osm' || v.source === 'ban' ? { source: v.source } : {};
+  return { label, name: name || label, detail, ...parts, lat: coordinate(v.lat, 90), lon: coordinate(v.lon, 180), ...source };
 }
 
 export function isPlacesResponse(value: unknown): value is PlacesResponse {

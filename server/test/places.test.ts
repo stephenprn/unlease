@@ -42,7 +42,8 @@ describe('places', () => {
     const response = await server.app.request('/api/places?q=arkose%20montreuil&lang=fr&lat=48.86&lon=2.44', { headers: AUTH });
     expect(response.status).toBe(200);
     const body = (await response.json()) as { places: { label: string }[] };
-    expect(body.places.map(place => place.label)).toEqual(['12 Rue des Lilas, 69003 Lyon', 'Arkose Montreuil, 33 Rue du Progrès, 93100 Montreuil', 'Lisbonne, Portugal']);
+    // What holds none of the words typed is left out once something holds them; twins once.
+    expect(body.places.map(place => place.label)).toEqual(['Arkose Montreuil, 33 Rue du Progrès, 93100 Montreuil']);
     expect(asked[0]).toContain('https://photon.example.org/api/?q=arkose+montreuil');
     expect(asked[0]).toContain('lang=fr');
     expect(asked[0]).toContain('lat=48.86');
@@ -67,5 +68,8 @@ describe('places', () => {
     expect(loadConfig({ UNLEASE_TOKEN: 't', UNLEASE_PLACES_URL: 'http://192.168.1.20:2322/' }).placesUrl).toBe('http://192.168.1.20:2322');
     expect(loadConfig({ UNLEASE_TOKEN: 't', UNLEASE_PLACES_URL: 'off' }).placesUrl).toBeNull();
     expect(() => loadConfig({ UNLEASE_TOKEN: 't', UNLEASE_PLACES_URL: 'photon' })).toThrow(/UNLEASE_PLACES_URL/);
+    expect(loadConfig({ UNLEASE_TOKEN: 't' }).placesFrUrl).toBe('https://data.geopf.fr/geocodage');
+    expect(loadConfig({ UNLEASE_TOKEN: 't', UNLEASE_PLACES_FR_URL: 'off' }).placesFrUrl).toBeNull();
+    expect(() => loadConfig({ UNLEASE_TOKEN: 't', UNLEASE_PLACES_FR_URL: 'ban' })).toThrow(/UNLEASE_PLACES_FR_URL/);
   });
 });

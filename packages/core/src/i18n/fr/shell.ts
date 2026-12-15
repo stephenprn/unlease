@@ -444,6 +444,8 @@ export const FR_SHELL: Dictionary = {
   'The place search is not answering: the place is kept as written.': 'La recherche de lieux ne répond pas : le lieu est gardé tel qu’il est écrit.',
   'No place found: it is kept as written.': 'Aucun lieu trouvé : il est gardé tel qu’il est écrit.',
   'Places: © OpenStreetMap contributors': 'Lieux : © les contributeurs d’OpenStreetMap',
+  'Places: © OpenStreetMap contributors, Base Adresse Nationale': 'Lieux : © les contributeurs d’OpenStreetMap, Base Adresse Nationale',
+  'Places: Base Adresse Nationale': 'Lieux : Base Adresse Nationale',
   'Search for a place or an address': 'Rechercher un lieu ou une adresse',
   'Search for a place, an address or a contact': 'Rechercher un lieu, une adresse ou un contact',
   'Your contacts’ addresses': 'Adresses de vos contacts',

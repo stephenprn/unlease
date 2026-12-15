@@ -75,7 +75,7 @@ const worlds = new Worlds(accounts, {
   settings,
   blobs,
   usage,
-  apps: { claudeEffort: config.claudeEffort, analysisConcurrency: config.analysisConcurrency, placesUrl: config.placesUrl, claude, fetcher },
+  apps: { claudeEffort: config.claudeEffort, analysisConcurrency: config.analysisConcurrency, placesUrl: config.placesUrl, placesFrUrl: config.placesFrUrl, claude, fetcher },
 });
 const founding = worlds.founding();
 // The files from before accounts are the first account's.
@@ -137,7 +137,7 @@ const server = serve({ fetch: app.fetch, port: config.port }, info => {
     monthlyBudgetUsd: live.budgetUsd,
     backup: settings.backup()?.recurrence ?? 'off',
     drive: settings.drive() ? `seafile${settings.drive()?.leaving ? ' (bringing files back)' : ''}` : 'off',
-    places: config.placesUrl ?? 'off',
+    places: config.placesUrl ? [config.placesUrl, config.placesFrUrl].filter(Boolean).join(' + ') : 'off',
     clientAddress: config.trustedProxyHeader ? `from ${config.trustedProxyHeader}` : 'the connection',
   });
 });

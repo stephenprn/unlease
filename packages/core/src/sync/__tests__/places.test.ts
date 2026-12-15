@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { knownPlaces, parsePlacesRequest, placeFromLine, placesQuery, readPlaces } from '../places';
+import { knownPlaces, NEAR_KEPT, nearOf, parsePlacesRequest, placeFromLine, placesCredit, placesQuery, readPlaces, readPoints, withPicked, type Place } from '../places';
 
 describe('places', () => {
   it('reads a request from an address, three letters at least', () => {
@@ -23,5 +23,30 @@ describe('places', () => {
     expect(knownPlaces(known, 'montr').map(place => place.name)).toEqual(['Arkose Montreuil']);
     // What is typed already, word for word, is not offered back.
     expect(knownPlaces(known, 'Visio')).toEqual([]);
+  });
+
+  it('looks near the middle of the places picked, one far trip aside', () => {
+    const at = (lat: number, lon: number): Place => ({ ...placeFromLine('Somewhere'), lat, lon });
+    let points = withPicked([], placeFromLine('Typed only'));
+    expect(points).toEqual([]);
+    expect(nearOf(points)).toBeNull();
+    for (const place of [at(44.84, -0.58), at(44.83, -0.62), at(48.86, 2.35), at(44.85, -0.57)]) points = withPicked(points, place);
+    expect(nearOf(points)).toEqual({ lat: 44.85, lon: -0.57 });
+    for (let i = 0; i < 20; i += 1) points = withPicked(points, at(45.76, 4.84));
+    expect(points).toHaveLength(NEAR_KEPT);
+    expect(nearOf(points)).toEqual({ lat: 45.76, lon: 4.84 });
+    expect(readPoints([{ lat: 44.8, lon: -0.5 }, { lat: 'x' }, null, { lat: 95, lon: 0 }])).toEqual([{ lat: 44.8, lon: -0.5 }]);
+    expect(readPoints('nope')).toEqual([]);
+    // Sent to two decimals: about a kilometre.
+    expect(placesQuery({ q: 'gare', lang: 'fr', near: { lat: 44.8412, lon: -0.5801 } })).toBe('q=gare&lang=fr&lat=44.84&lon=-0.58');
+  });
+
+  it('credits the data of the places found', () => {
+    const [osm, ban] = readPlaces({ places: [{ label: 'A, Lyon', lat: 45, lon: 4, source: 'osm' }, { label: 'B, Lyon', lat: 45, lon: 4, source: 'ban' }] });
+    expect(ban?.source).toBe('ban');
+    expect(placesCredit([osm!])).toBe('Lieux : © les contributeurs d’OpenStreetMap');
+    expect(placesCredit([osm!, ban!])).toBe('Lieux : © les contributeurs d’OpenStreetMap, Base Adresse Nationale');
+    expect(placesCredit([ban!])).toBe('Lieux : Base Adresse Nationale');
+    expect(placesCredit([])).toBeNull();
   });
 });

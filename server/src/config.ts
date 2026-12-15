@@ -30,6 +30,8 @@ export interface Config {
   readonly analysisConcurrency: number;
   /** Photon's address, for the places offered as they are typed; null turns that search off. */
   readonly placesUrl: string | null;
+  /** France's address registry, asked beside Photon for a French search; null leaves it out. */
+  readonly placesFrUrl: string | null;
   /**
    * The header the reverse proxy in front names the client's address in, trusted for the brake on
    * wrong tokens; null (the default) takes the connection's own address, which a client cannot forge.
@@ -38,6 +40,8 @@ export interface Config {
 }
 
 export const DEFAULT_PLACES_URL = 'https://photon.komoot.io';
+/** The Base Adresse Nationale, served by IGN's Géoplateforme. */
+export const DEFAULT_PLACES_FR_URL = 'https://data.geopf.fr/geocodage';
 
 export class ConfigError extends Error {}
 
@@ -113,17 +117,8 @@ export function loadConfig(env: Env): Config {
   if (!Number.isFinite(budget) || budget < 0) {
     throw new ConfigError(`UNLEASE_MONTHLY_BUDGET_USD must be a number of dollars, 0 or more (got "${budgetRaw}")`);
   }
-  const placesRaw = read(env, 'UNLEASE_PLACES_URL') ?? DEFAULT_PLACES_URL;
-  let placesUrl: string | null = null;
-  if (placesRaw !== 'off') {
-    try {
-      const url = new URL(placesRaw);
-      if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('protocol');
-      placesUrl = url.toString().replace(/\/+$/, '');
-    } catch {
-      throw new ConfigError(`UNLEASE_PLACES_URL must be a Photon server's address, such as ${DEFAULT_PLACES_URL}, or off (got "${placesRaw}")`);
-    }
-  }
+  const placesUrl = serviceUrl(env, 'UNLEASE_PLACES_URL', DEFAULT_PLACES_URL, "a Photon server's address");
+  const placesFrUrl = serviceUrl(env, 'UNLEASE_PLACES_FR_URL', DEFAULT_PLACES_FR_URL, "the address registry's address");
   return {
     token,
     anthropicApiKey: read(env, 'ANTHROPIC_API_KEY') ?? null,
@@ -136,6 +131,20 @@ export function loadConfig(env: Env): Config {
     monthlyBudgetUsd: budget,
     analysisConcurrency: integer(env, 'UNLEASE_ANALYSIS_CONCURRENCY', 2, 1, 16),
     placesUrl,
+    placesFrUrl,
     trustedProxyHeader: proxyHeader(read(env, 'UNLEASE_TRUSTED_PROXY_HEADER')),
   };
+}
+
+/** A service's address from the environment, its default when unset, null when `off`. */
+function serviceUrl(env: Env, name: string, fallback: string, what: string): string | null {
+  const raw = read(env, name) ?? fallback;
+  if (raw === 'off') return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('protocol');
+    return url.toString().replace(/\/+$/, '');
+  } catch {
+    throw new ConfigError(`${name} must be ${what}, such as ${fallback}, or off (got "${raw}")`);
+  }
 }

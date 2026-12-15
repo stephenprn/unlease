@@ -8,9 +8,9 @@
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 
 import { t } from '@unlease/core/i18n';
-import { knownPlaces, PLACE_QUERY_MIN, type Place } from '@unlease/core/sync/places';
+import { knownPlaces, PLACE_QUERY_MIN, placesCredit, type Place } from '@unlease/core/sync/places';
 
-import { findPlaces, placesFound } from '../../app/places';
+import { findPlaces, placesFound, rememberPicked } from '../../app/places';
 import { selectServer, useSettingsStore } from '../../app/store/settings';
 import controls from './controls.module.css';
 import { EmptyLine } from './EmptyLine';
@@ -94,6 +94,7 @@ function PlaceFieldComponent({ label, ariaLabel, value, onChange, onPick, known 
     return [...mine, ...theirs].slice(0, 8);
   }, [known, value, found.places]);
 
+  const credit = placesCredit(rows.filter(row => !row.known).map(row => row.place));
   const typedEnough = value.replace(/\s+/g, ' ').trim().length >= PLACE_QUERY_MIN;
   const said = rows.length === 0 && typedEnough && !found.waiting ? (found.failed ? t('The place search is not answering: the place is kept as written.') : found.typed ? t('No place found: it is kept as written.') : null) : null;
   const shown = open && anchor !== null && (rows.length > 0 || said !== null);
@@ -115,6 +116,7 @@ function PlaceFieldComponent({ label, ariaLabel, value, onChange, onPick, known 
   }, [open, measure]);
 
   const pick = (place: Place): void => {
+    rememberPicked(place);
     onChange(place.label);
     onPick?.(place);
     setOpen(false);
@@ -212,7 +214,7 @@ function PlaceFieldComponent({ label, ariaLabel, value, onChange, onPick, known 
               </div>
             ))}
             {said ? <EmptyLine text={said} glyph="info" className={styles.said} /> : null}
-            {rows.some(row => !row.known) ? <p className={`${styles.credit} t-meta`}>{t('Places: © OpenStreetMap contributors')}</p> : null}
+            {credit ? <p className={`${styles.credit} t-meta`}>{credit}</p> : null}
           </div>
         </Floating>
       ) : null}
