@@ -30,6 +30,8 @@ export function fakeFetch(input: string) {
   if (url.pathname === '/api/health') return Promise.resolve(answer({ ok: true, analysis: false, version: '0.1.0', apps: SETTINGS.apps.enabled, setup: true }));
   if (url.pathname === '/api/settings') return Promise.resolve(answer(SETTINGS));
   if (url.pathname === '/api/usage') return Promise.resolve(answer({}));
+  // What this person's own data holds: nothing yet, so a first run offers the import.
+  if (url.pathname === '/api/holdings') return Promise.resolve(answer({ notes: 0, pages: 0, contacts: 0, events: 0 }));
   return Promise.resolve(answer({ error: 'not found' }, 404));
 }
 
