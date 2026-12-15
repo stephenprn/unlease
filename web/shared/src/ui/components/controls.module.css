@@ -159,6 +159,12 @@
   width: 100%;
 }
 
+/* The glyph alone: never narrower than its own height's target. */
+.bare {
+  min-width: 56px;
+  padding: 0 16px;
+}
+
 /*
  * Icon buttons, as on the phone: a 24 glyph, its hover, press and chosen state painted on the brand's
  * pebble behind it (`::before`, `data-pebble-under`), 44 wide, Material's 48 under a finger. The

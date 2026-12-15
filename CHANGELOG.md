@@ -30,7 +30,7 @@ All notable changes to Unlease are written here: the server and every app share 
 
 - Contacts fits a pasted phone number to its field at once, on Android and on the web: a number that carries its country code (« +33 6 12 34 56 78 », « 0033… », « +33 (0)6… », copied from WhatsApp or another app's contacts) sets the code beside the field and keeps only the rest; a national one loses the leading 0 the code replaces, and bare French digits come grouped in pairs.
 
-- Clock on Android says less and shows more: the stopwatch's buttons, a timer's pause, play, reset and stop, and the new timer's start are drawn by their glyphs alone, as on every clock (TalkBack still says each one), and the sentences explaining the + button and the obvious settings are gone.
+- Clock says less and shows more, on Android and on the web: the stopwatch's buttons, a timer's pause, play, reset and stop, and the new timer's start are drawn by their glyphs alone, as on every clock (screen readers still say each one, and the web shows it under the pointer), and the sentences explaining the + button and the obvious settings are gone.
 
 - The side menu closes the moment you tap outside it, choose a place or press Back, on Android and on the web: it used to hang still for a moment, then snap away.
 

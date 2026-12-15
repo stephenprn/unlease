@@ -138,11 +138,11 @@ function TimerForm({ timer, closing, titleId, under, onClose }: FormProps) {
   const title = timer ? t('Edit timer') : t('New timer');
   const save_ = (
     <Button kind="tonal" disabled={seconds <= 0} onClick={keep}>
-      {timer ? t('Save') : t('Save for later')}
+      {t('Save')}
     </Button>
   );
   const go = (
-    <Button type="submit" icon="go" disabled={seconds <= 0}>
+    <Button type="submit" icon="go" iconOnly className={tools.startButton} disabled={seconds <= 0}>
       {tc('timer', 'Start')}
     </Button>
   );

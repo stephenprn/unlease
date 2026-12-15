@@ -115,22 +115,22 @@ export function StopwatchScreen() {
       <div ref={narrow ? footEdge : undefined} className={tools.watchActions} data-two={two || undefined}>
         <div className={tools.watchSecond} inert={!two || undefined} aria-hidden={!two || undefined}>
           {secondKind === 'lap' ? (
-            <Button kind="tonal" icon="flag" stretch onClick={() => lapStopwatch()}>
+            <Button kind="tonal" icon="flag" iconOnly iconSize={28} stretch onClick={() => lapStopwatch()}>
               {t('Lap')}
             </Button>
           ) : (
-            <Button kind="tonal" icon="restore" stretch onClick={resetStopwatch}>
+            <Button kind="tonal" icon="restore" iconOnly iconSize={28} stretch onClick={resetStopwatch}>
               {t('Reset')}
             </Button>
           )}
         </div>
         <div className={tools.watchFirst}>
           {running ? (
-            <Button icon="pause" stretch onClick={() => pauseStopwatch()}>
+            <Button icon="pause" iconOnly iconSize={28} stretch onClick={() => pauseStopwatch()}>
               {t('Pause')}
             </Button>
           ) : (
-            <Button icon="go" stretch onClick={() => startStopwatch()}>
+            <Button icon="go" iconOnly iconSize={28} stretch onClick={() => startStopwatch()}>
               {reset ? tc('timer', 'Start') : t('Resume')}
             </Button>
           )}

@@ -724,7 +724,7 @@ Material 3's curves and one set of durations on both clients (`mobile/shared/src
 - **Press:** a tint inside the shape, no Android ripple.
 - **Web:** hover deepens Filled 10% toward the ink (with the Card lift), mixes Tonal and Danger 12% toward their label ink, lays an 8% link tint under Text; press scales to 0.97; focus is a 2px matcha outline offset 2. Hovers live under `(hover: hover)`; the tint repeats on `:active`. Under a finger a small button (32) keeps its size and takes the press out to 44.
 - **Disabled:** a well (paper-high), label in ink-muted, never a faded pigment. **Busy:** keeps its colours and spins.
-- **Glyph alone (phone, `iconOnly`):** what every clock or player draws without words (play, pause, reset, a lap, stop) keeps the button's shape and kind but drops its label to TalkBack only: the glyph at 24 (28 on a 64-high button), at least 56 wide; the primary stays the widest of its row. A control whose words are its meaning (« +1 min », « Enregistrer », « Ignorer cette fois ») keeps them.
+- **Glyph alone (`iconOnly`, both clients; the web keeps its words for screen readers and as its tooltip):** what every clock or player draws without words (play, pause, reset, a lap, stop) keeps the button's shape and kind but drops its label to TalkBack only: the glyph at 24 (28 on a 64-high button), at least 56 wide; the primary stays the widest of its row. A control whose words are its meaning (« +1 min », « Enregistrer », « Ignorer cette fois ») keeps them.
 
 ### Icon Buttons
 - A 24 glyph, nothing behind it at rest; hover, press and chosen lie on the pebble behind it.

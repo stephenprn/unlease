@@ -55,7 +55,6 @@ export const FR_TOOLS = {
   'Reset': 'Réinitialiser',
   'Resume': 'Reprendre',
   's [seconds]': 's',
-  'Save for later': 'Enregistrer',
   'Search for a city or a country': 'Rechercher une ville ou un pays',
   'Search for a city': 'Rechercher une ville',
   'Slowest': 'Le plus lent',
@@ -78,6 +77,4 @@ export const FR_TOOLS = {
   'Pasta, green tea…': 'Pâtes, thé vert…',
   'Mum, office…': 'Maman, bureau…',
   // The empty lines that name the + at a phone's foot (the phone, and the web on a phone-sized window)
-  'The + button saves the ones you start again and again.': 'Le bouton + garde ceux que vous lancez encore et encore.',
-  'The + button adds a city.': 'Le bouton + ajoute une ville.',
 };

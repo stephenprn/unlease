@@ -17,6 +17,7 @@ export const FR_SHARED: Dictionary = {
   'Alarm': 'Alarme',
   'Alarms': 'Alarmes',
   'No alarms': 'Aucune alarme',
+  'Work, train…': 'Travail, train…',
 
   // How it rings
   'Change the volume': 'Régler le volume',
@@ -29,7 +30,6 @@ export const FR_SHARED: Dictionary = {
   '{span} before': '{span} avant',
   'For “{title}”': 'Pour « {title} »',
   'Not on holidays and days off': 'Pas les jours fériés ni de congé',
-  'From Agenda: its public holidays and your days off.': 'D’après Agenda : ses jours fériés et vos jours de congé.',
   'Unlink': 'Délier',
   'Rings before the event': 'Sonne avant l’événement',
   'Rings {span} before': 'Sonne {span} avant',

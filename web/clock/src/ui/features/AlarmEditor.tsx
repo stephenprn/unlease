@@ -10,7 +10,6 @@
  */
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState, type RefObject } from 'react';
 
-import { APPS } from '@unlease/core/apps';
 import { t } from '@unlease/core/i18n';
 import { isBlank } from '@unlease/core/services/formChecks';
 import { clockWords, weekdayDay } from '@unlease/calendar/services/eventText';
@@ -176,17 +175,11 @@ function EditorForm({ alarm, closing, titleId, under, onClose }: FormProps) {
   const switches = (
     <>
       {repeating ? (
-        <ToggleRow icon="bellOff" title={t('Not on holidays and days off')} meta={t('From Agenda: its public holidays and your days off.')} on={draft.offDays} onChange={offDays => set({ offDays })} />
+        <ToggleRow icon="bellOff" title={t('Not on holidays and days off')} on={draft.offDays} onChange={offDays => set({ offDays })} />
       ) : null}
       <ToggleRow icon="phone" title={t('Vibrate')} on={draft.vibrate} onChange={vibrate => set({ vibrate })} />
-      <ToggleRow icon="sun" title={t('Weather as it rings')} meta={t('The day’s weather where the phone is, on the alarm’s screen.')} on={draft.weather} onChange={weather => set({ weather })} />
-      <ToggleRow
-        icon="today"
-        title={t('The day’s events as it rings')}
-        meta={t('Your first events from {app}, on the alarm’s screen.', { app: APPS.calendar.name })}
-        on={draft.agenda}
-        onChange={agenda => set({ agenda })}
-      />
+      <ToggleRow icon="sun" title={t('Weather as it rings')} on={draft.weather} onChange={weather => set({ weather })} />
+      <ToggleRow icon="today" title={t('The day’s events as it rings')} on={draft.agenda} onChange={agenda => set({ agenda })} />
       {canSkip ? <ToggleRow icon="bellOff" title={t('Skip the next one')} meta={skipLine} on={skip} onChange={setSkip} /> : null}
     </>
   );
@@ -259,7 +252,7 @@ function EditorForm({ alarm, closing, titleId, under, onClose }: FormProps) {
           </div>
         </fieldset>
       )}
-      <TextField label={t('Label')} kind="text" value={draft.label} onChange={label => set({ label })} maxLength={ALARM_LIMITS.label} enterKeyHint="done" help={t('Shown as it rings, and in your list.')} />
+      <TextField label={t('Label')} kind="text" optional value={draft.label} onChange={label => set({ label })} maxLength={ALARM_LIMITS.label} enterKeyHint="done" placeholder={t('Work, train…')} />
       <SoundField label={t('Sound')} value={draft.sound} onChange={sound => set({ sound })} />
     </>
   );

@@ -1,10 +1,11 @@
 /**
  * A timer that runs in this browser, on its paper panel (the phone's `RunCard`): its name and when it
  * ends (« Fin à 14:32 », « En pause »), the time left large in tabular figures (the second ink while
- * paused), a track filling in the primary as it goes, then its actions at the end of the row:
- * « Réinitialiser » (paused, once it has gone), « +1 min » (tonal), « Pause » or « Reprendre »
- * (filled). Ringing, its edge turns to the accent, it says « Temps écoulé » and counts the time since
- * its end (« −0:12 ») in the accent, with « +1 min » and « Arrêter ». × at its head deletes it.
+ * paused), a track filling in the primary as it goes, then its actions at the end of the row, as every
+ * clock draws them: reset (tonal, its glyph alone; paused, once it has gone), « +1 min » (tonal, the one
+ * with words: its number is what it does), pause or play (filled, the glyph alone). Ringing, its edge
+ * turns to the accent, it says « Temps écoulé » and counts the time since its end (« −0:12 ») in the
+ * accent, with « +1 min » and stop. × at its head deletes it.
  */
 import { memo } from 'react';
 
@@ -54,21 +55,21 @@ function RunCardComponent({ run, now, twelveHours }: { run: TimerRun; now: numbe
             <Button kind="tonal" onClick={() => actOnTimer(run.id, 'add')} title={t('One more minute')}>
               {t('+1 min')}
             </Button>
-            <Button icon="stop" onClick={() => actOnTimer(run.id, 'stop')}>
+            <Button icon="stop" iconOnly className={tools.runMain} onClick={() => actOnTimer(run.id, 'stop')}>
               {t('Stop')}
             </Button>
           </>
         ) : (
           <>
             {paused && left < run.total ? (
-              <Button kind="text" icon="restore" onClick={() => actOnTimer(run.id, 'reset')}>
+              <Button kind="tonal" icon="restore" iconOnly className={tools.runReset} onClick={() => actOnTimer(run.id, 'reset')}>
                 {t('Reset')}
               </Button>
             ) : null}
             <Button kind="tonal" onClick={() => actOnTimer(run.id, 'add')} title={t('One more minute')}>
               {t('+1 min')}
             </Button>
-            <Button icon={paused ? 'go' : 'pause'} onClick={() => actOnTimer(run.id, paused ? 'resume' : 'pause')}>
+            <Button icon={paused ? 'go' : 'pause'} iconOnly className={tools.runMain} onClick={() => actOnTimer(run.id, paused ? 'resume' : 'pause')}>
               {paused ? t('Resume') : t('Pause')}
             </Button>
           </>

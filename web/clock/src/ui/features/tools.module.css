@@ -121,7 +121,16 @@
 }
 
 .runActions > button {
+  min-width: 96px;
+}
+
+/* The one to press, its glyph alone: wider than its neighbours. Reset beside it keeps its glyph's 56. */
+.runActions > .runMain {
   min-width: 112px;
+}
+
+.runActions > .runReset {
+  min-width: 56px;
 }
 
 
@@ -1328,4 +1337,9 @@
   .cityRow .cityTime {
     min-width: 92px;
   }
+}
+
+/* The timer's start, its glyph alone: wider than « Enregistrer » beside it, so it still reads first. */
+.startButton {
+  min-width: 112px;
 }

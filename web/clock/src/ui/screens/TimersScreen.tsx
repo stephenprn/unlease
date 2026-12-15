@@ -74,12 +74,9 @@ export function TimersScreen() {
             <SavedTimerCard key={timer.id} timer={timer} running={runningOf(timer.id)} onOpen={openTimer} onStart={start} />
           ))}
         </ul>
-      ) : (
-        narrow ? (
-          <EmptyLine text={t('The + button saves the ones you start again and again.')} className={home.emptyAfter} />
-        ) : (
-          <EmptyLine glyph="timer" text={t('Save the ones you start again and again.')} action={{ label: t('New timer'), onClick: openNewTimer }} />
-        )
+      ) : narrow ? null : (
+        // A wide window has no + button: the way to a saved timer is here.
+        <EmptyLine glyph="timer" text={t('Save the ones you start again and again.')} action={{ label: t('New timer'), onClick: openNewTimer }} />
       )}
 
       <p className={`${styles.where} t-meta`}>

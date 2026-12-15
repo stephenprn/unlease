@@ -68,7 +68,7 @@ describe('Clock’s web app', () => {
     await user.clear(time);
     await user.type(time, '615');
     expect(screen.getByText(/^Sonnera dans/)).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Libellé'), 'Train pour Lyon');
+    await user.type(screen.getByLabelText(/^Libellé/), 'Train pour Lyon');
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(live()).toHaveLength(1));
     const [alarm] = live();
@@ -113,7 +113,7 @@ describe('Clock’s web app', () => {
     const id = createAlarm(draft({ time: '07:30', days: [0, 1, 2, 3, 4, 5, 6] }));
     open(`/clock/alarm/${id}`);
     render(<App />);
-    const label = await screen.findByLabelText('Libellé');
+    const label = await screen.findByLabelText(/^Libellé/);
     await user.type(label, 'Debout');
     // Escape with changes asks first.
     await user.keyboard('{Escape}');

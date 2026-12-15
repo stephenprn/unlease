@@ -1,6 +1,8 @@
 /**
  * Material's buttons in the station's colours. `href` makes it a link that
- * looks like a button (opening a link's page), everything else is a button.
+ * looks like a button (opening a link's page), everything else is a button. A control everyone reads
+ * from its glyph alone (play, pause, reset, a lap, stop) drops its words (`iconOnly`), as on the
+ * phone: the glyph larger, its words kept for screen readers and as its tooltip.
  */
 import { memo, type ReactNode } from 'react';
 
@@ -20,6 +22,10 @@ export interface ButtonProps {
   readonly busy?: boolean;
   readonly small?: boolean;
   readonly stretch?: boolean;
+  /** The glyph alone, its words only heard (and shown as the tooltip): for what the world reads at a glance. */
+  readonly iconOnly?: boolean;
+  /** The glyph's size alone (24 by default; 28 on a large button). */
+  readonly iconSize?: number;
   readonly type?: 'button' | 'submit';
   readonly href?: string;
   readonly className?: string;
@@ -28,12 +34,15 @@ export interface ButtonProps {
   readonly lang?: string;
 }
 
-function ButtonComponent({ children, onClick, kind = 'filled', icon, disabled, busy, small, stretch, type = 'button', href, className, title, lang }: ButtonProps) {
-  const classes = [styles.button, styles[kind], small ? styles.small : '', stretch ? styles.stretch : '', className ?? ''].filter(Boolean).join(' ');
+function ButtonComponent({ children, onClick, kind = 'filled', icon, disabled, busy, small, stretch, iconOnly, iconSize = 24, type = 'button', href, className, title: titled, lang }: ButtonProps) {
+  const bare = !!iconOnly && !!icon;
+  const classes = [styles.button, styles[kind], small ? styles.small : '', stretch ? styles.stretch : '', bare ? styles.bare : '', className ?? ''].filter(Boolean).join(' ');
+  // The glyph alone: its words still name it, to a screen reader and under the pointer.
+  const title = titled ?? (bare && typeof children === 'string' ? children : undefined);
   const content = (
     <>
-      {busy ? <span className={styles.spinner} aria-hidden="true" /> : icon ? <Icon name={icon} size={18} /> : null}
-      {children}
+      {busy ? <span className={styles.spinner} aria-hidden="true" /> : icon ? <Icon name={icon} size={bare ? iconSize : 18} /> : null}
+      {bare ? <span className="sr-only">{children}</span> : children}
     </>
   );
   if (href) {

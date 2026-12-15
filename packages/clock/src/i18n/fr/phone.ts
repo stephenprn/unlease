@@ -13,7 +13,6 @@ export const FR_PHONE: Dictionary = {
   'Silent and without vibration, it only shows on the screen.': 'Silencieuse et sans vibreur, elle ne fait que s’afficher.',
   'Skip the next one ({day})': 'Ignorer la prochaine ({day})',
   'Stop skipping': 'Ne plus ignorer',
-  'Work, train…': 'Travail, train…',
   'Phone sound…': 'Son du téléphone…',
   'One of this phone’s alarm sounds': 'Une sonnerie d’alarme de ce téléphone',
 

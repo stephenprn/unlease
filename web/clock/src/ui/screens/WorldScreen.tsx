@@ -75,7 +75,7 @@ export function WorldScreen() {
         </ul>
       ) : (
         narrow ? (
-          <EmptyLine glyph="globe" text={t('The + button adds a city.')} className={home.emptyAfter} />
+          <EmptyLine glyph="globe" text={t('No cities')} className={home.emptyAfter} />
         ) : (
           <EmptyLine glyph="globe" text={t('Add the cities you follow.')} action={{ label: t('Add a city'), onClick: openCitySearch }} />
         )
