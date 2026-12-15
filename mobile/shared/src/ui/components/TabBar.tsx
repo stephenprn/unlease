@@ -7,7 +7,8 @@
  * around a lone glyph. On it the glyph turns solid and the name takes label strong, both in the
  * wash's ink; the others stay in the second ink. A press tints the place inside the
  * sheet's own corners. A place may wear a small dot (something under way there): what counts is
- * never out of sight. TalkBack hears a tab list.
+ * never out of sight. TalkBack hears a tab list. A name is never cut: on a narrow phone the four
+ * shrink together, just enough for the longest (`tabNameSize`).
  */
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -38,6 +39,18 @@ const BOTTOM = 4;
 /** A place wider than this (three places on a wide phone) keeps its sheet this wide, centred: a sheet, never a band. */
 const MAX_SHEET = 104;
 
+/**
+ * The names' size in a slot this wide: label's 14 where an eleven-letter name (« Chronomètre », the
+ * longest the suite has) fits its sheet in label strong, less on a narrower phone (13 at 380, 12.4
+ * at 360), never under 12. All the names take it, so none stands smaller than its neighbours. The
+ * web's bar counts the same (`tabBar.module.css`): keep the two in step.
+ */
+export const TAB_NAME = { size: 14, least: 12, room: 17, perUnit: 5.9 } as const;
+export function tabNameSize(slot: number): number {
+  if (slot <= 0) return TAB_NAME.size;
+  return Math.min(TAB_NAME.size, Math.max(TAB_NAME.least, Math.floor(((slot - TAB_NAME.room) / TAB_NAME.perUnit) * 10) / 10));
+}
+
 export interface TabPlace<T extends string> {
   readonly key: T;
   readonly icon: GlyphName;
@@ -63,6 +76,7 @@ function TabBarComponent<T extends string>({ places, chosen, onChoose }: Props<T
   const index = Math.max(0, places.findIndex(place => place.key === chosen));
   const slot = places.length > 0 ? width / places.length : 0;
   const sheet = Math.min(MAX_SHEET, Math.max(0, slot - SIDE * 2));
+  const nameSize = tabNameSize(slot);
   const at = useSharedValue(index);
   // Where the wash is going. It leaves the moment a place is pressed, on the UI thread, before the
   // place chosen is drawn: however long that takes, the bar answers the finger at once.
@@ -113,7 +127,7 @@ function TabBarComponent<T extends string>({ places, chosen, onChoose }: Props<T
                 <Icon name={place.icon} solid={lit} size={24} color={ink} />
                 {place.dot ? <View style={[styles.dot, { backgroundColor: place.dot }]} /> : null}
               </View>
-              <AppText variant={lit ? 'labelStrong' : 'label'} color={ink} numberOfLines={1} style={styles.name}>
+              <AppText variant={lit ? 'labelStrong' : 'label'} color={ink} numberOfLines={1} style={[styles.name, nameSize < TAB_NAME.size ? { fontSize: nameSize } : null]}>
                 {place.name}
               </AppText>
             </Tappable>
@@ -128,7 +142,8 @@ function makeStyles(theme: Theme) {
   return StyleSheet.create({
     bar: { flexDirection: 'row', alignItems: 'stretch', overflow: 'hidden', ...footEdge(theme) },
     slot: { flex: 1, alignItems: 'center', paddingTop: TOP, paddingBottom: BOTTOM },
-    place: { flex: 1, minWidth: 64, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4, ...corners(SHAPES.tab) },
+    // No padding of its own: the name has the sheet's whole width but its own 2 each side.
+    place: { flex: 1, minWidth: 64, alignItems: 'center', justifyContent: 'center', gap: 2, ...corners(SHAPES.tab) },
     sheet: {
       position: 'absolute',
       left: 0,

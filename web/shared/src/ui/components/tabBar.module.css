@@ -2,7 +2,8 @@
  * An app's places at a phone-sized window's foot (`TabBar`), as the phone's: 72 over the gesture
  * bar's room, the ground under it, its top line always drawn. A place is its glyph over its name in
  * label; the chosen one lies on the primary's wash at the row radius (up to 104 wide, 6 in from the
- * top line), the wash sliding to the place chosen (250, standard).
+ * top line), the wash sliding to the place chosen (250, standard). A name is never cut: on a narrow
+ * window the four shrink together, just enough for the longest.
  */
 
 .bar {
@@ -57,7 +58,8 @@
   justify-content: center;
   gap: 2px;
   margin: 6px 6px 4px;
-  padding: 0 4px;
+  /* No padding of its own: the name has the sheet's whole width but its own 2 each side. */
+  padding: 0;
   border-radius: var(--cut-tab);
   color: var(--ink-muted);
   text-decoration: none;
@@ -106,8 +108,14 @@
   border-radius: 50%;
 }
 
+/*
+ * Its size in a slot this wide, as the phone's `tabNameSize`: label's 14 where an eleven-letter name
+ * (« Chronomètre ») fits its sheet in the chosen weight, less on a narrower window, never under 12.
+ * All the names take it. Keep the two in step.
+ */
 .name {
   max-width: 100%;
+  font-size: clamp(12px, calc((100vw / var(--count, 4) - 17px) / 5.9), 14px);
   padding: 0 2px;
   overflow: hidden;
   text-overflow: ellipsis;
