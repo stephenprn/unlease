@@ -389,7 +389,8 @@ export function NoteScreen({ navigation, route }: ScreenProps<'Note'>) {
                 onChangeText={editTitle}
                 onBlur={() => flushTitle(title)}
                 editable={editable}
-                placeholder={t('Title')}
+                // Read only (shared to view, in the bin): no « Titre » inviting words that cannot be typed.
+                placeholder={editable ? t('Title') : undefined}
                 placeholderTextColor={theme.color.inkFaint}
                 selectionColor={theme.color.highlight}
                 selectionHandleColor={theme.color.focus}

@@ -155,7 +155,7 @@ export const FR_ACCOUNTS: Dictionary = {
   '{owner} shares it with you: you can edit it.': '{owner} vous le partage : vous pouvez le modifier.',
   'Owner': 'Propriétaire',
   'Leave “{title}”?': 'Quitter « {title} » ?',
-  'It leaves your apps; {owner} keeps it, and can share it with you again.': 'Il quitte vos applications ; {owner} le garde et peut vous le partager de nouveau.',
+  'It leaves your apps; {owner} keeps it, and can share it with you again.': 'Vous ne l’aurez plus dans vos applications ; {owner} en reste propriétaire et peut vous l’ouvrir de nouveau.',
   'You left “{title}”': 'Vous avez quitté « {title} »',
   'Shared by {owner}': 'Partagé par {owner}',
   'Shared with…': 'Partagé avec…',

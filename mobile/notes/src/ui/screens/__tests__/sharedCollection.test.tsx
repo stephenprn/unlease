@@ -152,7 +152,7 @@ describe('a collection shared to view', () => {
     expect(menuItem(tree, 'Épingler sur le tableau') ?? menuItem(tree, 'Retirer du tableau')).toBeDefined();
     // Left, never deleted: asked first, then the server is told.
     await press(menuItem(tree, 'Quitter la collection'));
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Quitter « Voyage » ?', 'Il quitte vos applications ; Léa le garde et peut vous le partager de nouveau.']));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Quitter « Voyage » ?', 'Vous ne l’aurez plus dans vos applications ; Léa en reste propriétaire et peut vous l’ouvrir de nouveau.']));
     expect(calls.some(call => /\/leave$/.test(call.path))).toBe(false);
     expect(useLibraryStore.getState().notes[line]?.trashedAt).toBeNull();
     await press(pressable(tree, 'Quitter').at(-1));

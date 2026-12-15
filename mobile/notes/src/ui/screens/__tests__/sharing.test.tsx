@@ -142,7 +142,7 @@ it('reads a note shared to view, and leaves it instead of deleting it', async ()
   expect(menuItem(tree, 'Supprimer')).toBeUndefined();
   await press(menuItem(tree, 'Quitter'));
   // Asked first: the note stays Léa's.
-  expect(texts(tree)).toContain('Il quitte vos applications ; Léa le garde et peut vous le partager de nouveau.');
+  expect(texts(tree)).toContain('Vous ne l’aurez plus dans vos applications ; Léa en reste propriétaire et peut vous l’ouvrir de nouveau.');
   await press(pressable(tree, 'Quitter').at(-1));
   expect(calls.some(call => call.method === 'POST' && call.path === '/api/shares/share-2/leave')).toBe(true);
   expect(useSharesStore.getState().shares).toEqual([]);

@@ -569,7 +569,7 @@ const CheckRow = memo(function CheckRowView({ id, editable, register, onSplit, o
           if (toldLink.current) onLinkAtCaret?.(null);
           toldLink.current = false;
         }}
-        placeholder={t('Item')}
+        placeholder={editable ? t('Item') : undefined}
         placeholderTextColor={theme.color.inkFaint}
         selectionColor={theme.color.highlight}
         selectionHandleColor={theme.color.focus}
