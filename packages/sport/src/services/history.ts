@@ -79,7 +79,7 @@ export function sessionVolume(session: Session, book: ExerciseBook, settings: Pi
 export const routinesById = (routines: readonly Routine[]): ReadonlyMap<string, Routine> => new Map(routines.map(routine => [routine.id, routine]));
 
 /** A session's name and what it wears: its routine's emblem and pigment, else its activity's emblem. */
-export function sessionLook(session: Session, routines: ReadonlyMap<string, Routine>): { readonly title: string; readonly art: Routine['art']; readonly color: Routine['color'] | null } {
+export function sessionLook(session: Session, routines: ReadonlyMap<string, Routine>): { readonly title: string; readonly art: Routine['art']; readonly color: Routine['color'] } {
   const routine = session.routineId ? routines.get(session.routineId) : undefined;
-  return { title: sessionTitle(session, routines), art: routine?.art ?? activityOf(session.activity).art, color: routine?.color ?? null };
+  return { title: sessionTitle(session, routines), art: routine?.art ?? activityOf(session.activity).art, color: routine?.color ?? activityOf(session.activity).color };
 }

@@ -1,0 +1,1226 @@
+/*
+ * Sport's web app: made for the gym floor as much as for the desk. A session's controls are large
+ * (56 steppers, a 64 « Série faite », the chronometer in large tabular figures), one filled button per
+ * screen, everything else tonal or text; routines and sessions wear their cut-out on a stone. Calm
+ * paper on the ground, the suite's radii by role, its hairlines and lifts.
+ */
+
+.screen {
+  max-width: var(--page-narrow);
+  padding: var(--screen-top) var(--screen-side) var(--screen-foot);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.sectionTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.pageHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.pageTitles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pageTitle {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.pageTitles > p,
+.summaryHead > p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.more {
+  align-self: flex-start;
+  color: var(--link);
+  text-decoration: none;
+  padding: 8px 0;
+}
+
+.more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--cut-small);
+}
+
+/* ── big buttons: the gym floor ─────────────────────────────────────────── */
+
+.bigButton {
+  min-height: 52px;
+  padding-inline: 20px;
+  font-size: 1rem;
+}
+
+.startButton {
+  min-height: 72px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 16px;
+}
+
+/* ── the running session's place on the home ────────────────────────────── */
+
+.running {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'stone text clock' 'action action action';
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px;
+}
+
+.running > :first-child {
+  grid-area: stone;
+}
+
+.runningText {
+  grid-area: text;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.runningText > :first-child {
+  color: var(--ink-muted);
+}
+
+.runningClock {
+  grid-area: clock;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.running > :last-child {
+  grid-area: action;
+}
+
+/* ── routines ───────────────────────────────────────────────────────────── */
+
+.routines {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.routineItem {
+  min-width: 0;
+}
+
+.routine {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 8px 0;
+}
+
+.routineMain {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 72px;
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--cut-card);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .routineMain:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.routineMain:active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.routineMain:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.routineText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.routineTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.routineText > .t-meta,
+.routineText > :last-child {
+  color: var(--ink-muted);
+}
+
+.routineStart {
+  flex: none;
+  inline-size: 56px;
+  block-size: 56px;
+}
+
+/* ── session rows (the home's week, the history, the bin) ───────────────── */
+
+.sessionRows,
+.exerciseRows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sessionRow,
+.binRow,
+.exerciseRow,
+.historyRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: var(--cut-row);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+.exerciseRow,
+.historyRow {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+}
+
+.exerciseRow > .t-meta,
+.exerciseRow > :last-child:not(:first-child),
+.historyRow > .t-meta {
+  color: var(--ink-muted);
+}
+
+.historySets {
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .sessionRow:hover,
+  .exerciseRow:hover,
+  .historyRow:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.sessionRow:active,
+.exerciseRow:active,
+.historyRow:active {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.sessionRow:focus-visible,
+.exerciseRow:focus-visible,
+.historyRow:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.sessionText {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sessionText > :last-child {
+  color: var(--ink-muted);
+}
+
+/* ── the weeks' bars ────────────────────────────────────────────────────── */
+
+.weeks {
+  margin: 0;
+  padding: 12px 4px 0;
+}
+
+.weekBars {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  align-items: end;
+  gap: 6px;
+  block-size: 96px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.weekBar {
+  display: flex;
+  align-items: flex-end;
+  block-size: 100%;
+}
+
+.weekDays {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 6px;
+  color: var(--ink-muted);
+}
+
+.weekFill {
+  inline-size: 100%;
+  border-radius: var(--cut-small) var(--cut-small) 0 0;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  transition: block-size var(--duration-medium) var(--ease-decelerate);
+}
+
+.weekFill[data-empty] {
+  background: transparent;
+}
+
+.weekBar[data-current] .weekDays {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 6px;
+  color: var(--ink-muted);
+}
+
+.weekFill {
+  background: var(--leaf);
+}
+
+/* ── a session running ──────────────────────────────────────────────────── */
+
+.live {
+  gap: 20px;
+}
+
+.liveHead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 calc(-1 * var(--screen-side));
+  padding: 8px var(--screen-side) 12px;
+  background: var(--ground-paint);
+}
+
+.liveTitles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.liveTitle {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chrono {
+  font-size: clamp(2.75rem, 9vw, 4rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.activityLive {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding-top: 32px;
+  text-align: center;
+}
+
+.activityLive .chrono {
+  font-size: clamp(4rem, 16vw, 6rem);
+}
+
+/* The rest: above everything, its figure large; at its end it lies on the primary's wash. */
+.rest {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  transition: background-color var(--duration-medium) var(--ease-standard);
+}
+
+.rest[data-over] {
+  background: var(--action-container);
+  color: var(--on-action-container);
+}
+
+.restHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.restLabel {
+  color: inherit;
+}
+
+.restFigure {
+  font-size: clamp(3.5rem, 14vw, 5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.restTrack {
+  block-size: 6px;
+  border-radius: var(--cut-track);
+  background: var(--track);
+  overflow: hidden;
+}
+
+.restDrain {
+  display: block;
+  block-size: 100%;
+  background: var(--leaf);
+  border-radius: inherit;
+  transition: inline-size 250ms linear;
+}
+
+.restActions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+
+/* The flash over the whole window as a rest ends: the primary, growing, never catching a press. */
+.flash {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--leaf);
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  transition: opacity 120ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash {
+    transition: none;
+  }
+}
+
+/* The set to do now. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 16px 16px;
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cardTitle {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.cardStep {
+  color: var(--ink-muted);
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: -8px 0 0;
+  color: var(--ink-muted);
+}
+
+.metaSlot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.steppers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 16px;
+}
+
+.stepper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stepperLabel {
+  color: var(--ink-muted);
+}
+
+.stepperUnit {
+  color: var(--ink-faint);
+}
+
+.stepperRow {
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepperButton {
+  display: grid;
+  place-items: center;
+  inline-size: 56px;
+  block-size: 56px;
+  border: 0;
+  border-radius: var(--cut-button);
+  background: var(--action-container);
+  color: var(--on-action-container);
+  cursor: pointer;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .stepperButton:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--on-action-container) 8%, var(--action-container));
+  }
+}
+
+.stepperButton:active:not(:disabled) {
+  background: color-mix(in srgb, var(--on-action-container) 14%, var(--action-container));
+}
+
+.stepperButton:disabled {
+  background: var(--paper-high);
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.stepperButton:focus-visible,
+.stepperValue:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.stepperValue,
+.stepperInput {
+  min-width: 0;
+  block-size: 56px;
+  border: 0;
+  border-radius: var(--cut-field);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-align: center;
+  cursor: text;
+}
+
+.stepperValue[data-hint] {
+  color: var(--ink-faint);
+}
+
+.stepperInput {
+  background: var(--field-veil);
+  backdrop-filter: var(--field-frost);
+  box-shadow: inset 0 0 0 1px var(--outline);
+}
+
+.stepperInput:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+}
+
+.doneButton {
+  min-height: 64px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.allDone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.allDone > p {
+  margin: 0;
+}
+
+.allDone > .t-meta,
+.allDone > p:last-child {
+  color: var(--ink-muted);
+}
+
+/* ── the exercises and their sets ───────────────────────────────────────── */
+
+.exercises {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.exercise {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.exercise > :last-child {
+  align-self: flex-start;
+}
+
+.exerciseHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.exerciseTitles {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.exerciseTitles > h3 {
+  margin: 0;
+}
+
+.exerciseTitles > span {
+  color: var(--ink-muted);
+}
+
+.sets {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 2px 4px;
+  border-radius: var(--cut-row);
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+.setRow[data-focused] {
+  background: var(--action-container);
+}
+
+.setTag {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--cut-small);
+  background: var(--paper);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.setTag[data-kind='warmup'],
+.setTag[data-kind='drop'],
+.setTag[data-kind='failure'] {
+  color: var(--waiting);
+}
+
+.setTag:focus-visible,
+.setMain:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.setMain {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--cut-small);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.setRow[data-done] .setMain {
+  color: var(--ink-muted);
+}
+
+@media (hover: hover) {
+  .setMain:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.setRemove {
+  opacity: 0;
+  transition: opacity var(--duration-short) var(--ease-standard);
+}
+
+.setRow:hover .setRemove,
+.setRow:focus-within .setRemove {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .setRemove {
+    display: none;
+  }
+}
+
+/* ── a session over ─────────────────────────────────────────────────────── */
+
+.summaryHead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fact {
+  margin: 0;
+}
+
+.records {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+
+.records .sectionTitle {
+  color: var(--ink);
+}
+
+.recordList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recordRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'name value' 'kind value';
+  align-items: center;
+  column-gap: 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.recordRow:first-child {
+  border-top: 0;
+}
+
+.recordRow > :nth-child(1) {
+  grid-area: name;
+}
+
+.recordRow > :nth-child(2) {
+  grid-area: kind;
+  color: var(--ink-muted);
+}
+
+.recordValue {
+  grid-area: value;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--cut-chip);
+  background: color-mix(in srgb, var(--paper) 84%, transparent);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--duration-short) var(--ease-standard);
+}
+
+.chip[aria-checked='true'] {
+  border-color: transparent;
+  background: var(--action-container);
+  color: var(--on-action-container);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  .chip:not([aria-checked='true']):hover {
+    background: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  }
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.footActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+/* ── an exercise's progress ─────────────────────────────────────────────── */
+
+.recordFigures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 0;
+}
+
+.recordFigure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.recordFigure > dt {
+  color: var(--ink-muted);
+}
+
+.recordFigure > dd {
+  margin: 0;
+}
+
+.chartPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.chartControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chartEmpty {
+  margin: 0;
+  padding: 32px 0;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.chart {
+  margin: 0;
+}
+
+.chartSvg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+.chartGrid {
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+
+.chartTick {
+  fill: var(--ink-muted);
+  font-size: 12px;
+}
+
+.chartLine {
+  fill: none;
+  stroke: var(--leaf);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chartPoint {
+  fill: var(--paper);
+  stroke: var(--leaf);
+  stroke-width: 2;
+}
+
+.chartLast {
+  fill: var(--leaf);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.formStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  inline-size: 100%;
+  min-height: 56px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: var(--cut-row);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.settingsHead {
+  margin: 8px 0 0;
+  color: var(--ink-muted);
+}
+
+/* ── a routine ──────────────────────────────────────────────────────────── */
+
+.routineHead {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 8px;
+}
+
+.lookButton {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cut-card);
+  background: transparent;
+  cursor: pointer;
+}
+
+.lookButton:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.routineName {
+  flex: 1;
+  min-width: 0;
+}
+
+.routineEntry {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 16px 16px;
+}
+
+.lookDialog {
+  --frame-width: 480px;
+  --frame-gap: 20px;
+}
+
+.lookGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 6px;
+}
+
+.lookTile {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: var(--cut-small);
+  background: transparent;
+  cursor: pointer;
+}
+
+.lookTile[aria-checked='true'] {
+  background: var(--action-container);
+}
+
+@media (hover: hover) {
+  .lookTile:not([aria-checked='true']):hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.lookTile:focus-visible,
+.swatch:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swatch {
+  inline-size: 36px;
+  block-size: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill);
+  cursor: pointer;
+}
+
+.swatch[aria-checked='true'] {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 4px var(--ink);
+}
+
+/* ── pickers ────────────────────────────────────────────────────────────── */
+
+.picker {
+  --frame-width: 440px;
+}
+
+.pickSearch {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 4px 18px 8px;
+  background: var(--paper);
+}
+
+.pickGroup {
+  display: flex;
+  flex-direction: column;
+}
+
+.pickHead {
+  margin: 12px 18px 4px;
+  color: var(--ink-muted);
+}
+
+.pickList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pickRow,
+.pickCreate {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  inline-size: 100%;
+  min-height: 56px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: var(--cut-row);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.pickRow > .t-meta {
+  color: var(--ink-muted);
+}
+
+.pickCreate {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  color: var(--link);
+}
+
+@media (hover: hover) {
+  .pickRow:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+
+  .pickCreate:hover {
+    background: color-mix(in srgb, var(--link) 8%, transparent);
+  }
+}
+
+.pickRow:focus-visible,
+.pickCreate:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.newExercise {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 18px;
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.activityDialog {
+  --frame-width: 560px;
+}
+
+.activityGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 4px 6px 12px;
+  list-style: none;
+}
+
+.activityTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  min-height: 112px;
+  padding: 12px 8px;
+  border: 0;
+  border-radius: var(--cut-card);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .activityTile:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.activityTile:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* ── a phone-sized window ───────────────────────────────────────────────── */
+
+@media (max-width: 719px) {
+  .steppers {
+    grid-template-columns: 1fr;
+  }
+
+  .routines {
+    grid-template-columns: 1fr;
+  }
+
+  .liveHead .bigButton {
+    padding-inline: 16px;
+  }
+}

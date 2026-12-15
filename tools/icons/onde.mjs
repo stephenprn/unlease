@@ -324,6 +324,29 @@ const STOPWATCH_HAND = 'M12 13.6L15 10.4';
 const GO = soft([[7.6, 4.4], [19.6, 12], [7.6, 19.6]], { r: 1.8, swell: 0.3 });
 const PAUSE = [pillow(6.2, 4.8, 4, 14.4, 2, 0.2), pillow(13.8, 4.8, 4, 14.4, 2, 0.2)];
 const STOP = pillow(5.4, 5.4, 13.2, 13.2, 3.2, 0.45);
+// Sport: a dumbbell (two plates each side on its grip), progress over time (a rising line, its points, over a baseline), a trophy.
+const DUMBBELL_GRIP = wave(9.2, 12, 14.8, 12, 0.25);
+const DUMBBELL_PLATES = [
+  pillow(5.6, 5.2, 3.6, 13.6, 1.8, 0.25),
+  soft([[5.4, 8.2], [2.6, 8.2], [2.6, 15.8], [5.4, 15.8]], { closed: false, r: 1.3 }),
+  pillow(14.8, 5.2, 3.6, 13.6, 1.8, 0.25),
+  soft([[18.6, 8.2], [21.4, 8.2], [21.4, 15.8], [18.6, 15.8]], { closed: false, r: 1.3 }),
+];
+// Chosen: the plates filled to the line's outer edge, a cut between the inner and the outer one.
+const DUMBBELL_SOLID_PLATES = [
+  pillow(1.65, 7.25, 2.95, 9.5, 1.4, 0.2),
+  pillow(5.8, 4.25, 4.35, 15.5, 2, 0.25),
+  pillow(13.85, 4.25, 4.35, 15.5, 2, 0.25),
+  pillow(19.4, 7.25, 2.95, 9.5, 1.4, 0.2),
+];
+const PROGRESS_POINTS = [[4.4, 15], [9.2, 10.2], [13.6, 12.6], [19.6, 5]];
+/** The line from point to point, each stretch a soft bow, as one path (so the solid can close it into the ground under it). */
+const PROGRESS_RISE = new Path(PROGRESS_POINTS.slice(1).flatMap((p, i) => bow(...PROGRESS_POINTS[i], ...p, 0.25).cmds.slice(i ? 1 : 0)));
+const PROGRESS_BASE = wave(3.4, 19.8, 20.6, 19.8, 0.3);
+const TROPHY_CUP = 'M6.8 4.2C10.2 3.8 13.8 3.8 17.2 4.2C17.4 6.2 17.4 8 17 9.6C16.4 12.4 14.4 14.2 12 14.2C9.6 14.2 7.6 12.4 7 9.6C6.6 8 6.6 6.2 6.8 4.2Z';
+const TROPHY_HANDLES = ['M6.8 5.8H5.4C4.2 5.8 3.4 6.6 3.4 7.8C3.4 9.8 5 11.2 7.3 11.4', 'M17.2 5.8H18.6C19.8 5.8 20.6 6.6 20.6 7.8C20.6 9.8 19 11.2 16.7 11.4'];
+const TROPHY_STEM = line(12, 14.2, 12, 17.4);
+const TROPHY_BASE = pillow(7.4, 17.4, 9.2, 3.2, 1.4, 0.25);
 // A padlock.
 const LOCK_BODY = pillow(4.6, 10.4, 14.8, 10.4, 3, 0.4);
 const LOCK_KEYHOLE = [12, 15.6, 1.45];
@@ -689,6 +712,17 @@ export const ICONS = {
   flag: {
     line: form([wave(5.8, 3.4, 5.8, 21, 0.3), 'M5.8 4.6C8.4 3.4 10.4 3.8 12.4 4.8C14.4 5.8 16.6 6.2 19.2 5.2V13C16.6 14 14.4 13.6 12.4 12.6C10.4 11.6 8.4 11.2 5.8 12.4']),
   },
+  // Sport's places: a session (the dumbbell), progress over time; a personal record is the trophy.
+  dumbbell: {
+    line: form([DUMBBELL_GRIP, ...DUMBBELL_PLATES]),
+    solid: form(DUMBBELL_GRIP, DUMBBELL_SOLID_PLATES),
+  },
+  progress: {
+    line: form([PROGRESS_RISE, PROGRESS_BASE], dots(PROGRESS_POINTS.map(([x, y]) => [x, y, 1.75]))),
+    // Chosen: the ground under the line filled, the line and its points over it.
+    solid: form([PROGRESS_RISE, PROGRESS_BASE, ...PROGRESS_POINTS.map(([x, y]) => circle(x, y, 0.8))], closeWith(PROGRESS_RISE, 'M19.6 5L19.6 19.8L4.4 19.8')),
+  },
+  trophy: { line: form([TROPHY_CUP, ...TROPHY_HANDLES, TROPHY_STEM, TROPHY_BASE]) },
   // The suite's lock: a padlock shut, and open.
   lock: {
     line: form([LOCK_BODY, 'M8 10.4V7.8C8 5.6 9.8 3.8 12 3.8C14.2 3.8 16 5.6 16 7.8V10.4'], dots([LOCK_KEYHOLE])),
@@ -706,5 +740,5 @@ export const ICONS = {
   },
 };
 
-/** The glyphs a selected control shows filled (a favourite's star among them; Clock's four places), and those a button shows alone (start, pause, stop). */
-export const SOLID = ['note', 'bell', 'tag', 'archive', 'trash', 'settings', 'pin', 'undo', 'info', 'sparkle', 'page', 'star', 'alarm', 'timer', 'stopwatch', 'globe', 'lock', 'go', 'pause', 'stop'];
+/** The glyphs a selected control shows filled (a favourite's star among them; Clock's four places, Sport's session and progress), and those a button shows alone (start, pause, stop). */
+export const SOLID = ['note', 'bell', 'tag', 'archive', 'trash', 'settings', 'pin', 'undo', 'info', 'sparkle', 'page', 'star', 'alarm', 'timer', 'stopwatch', 'globe', 'dumbbell', 'progress', 'lock', 'go', 'pause', 'stop'];

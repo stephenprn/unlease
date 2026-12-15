@@ -5,6 +5,7 @@
  * Drafted by tools/emblems/draft_sport_emblems.py.
  */
 import { localized, tx } from '@unlease/core/i18n';
+import { emblemShape, type CollectionEmblem } from './emblems';
 
 export const SPORT_EMBLEMS = [
   'haltere',
@@ -80,4 +81,12 @@ export function sportEmblemShape(emblem: SportEmblem): { readonly d: string; rea
 
 export function isSportEmblem(value: unknown): value is SportEmblem {
   return typeof value === 'string' && (SPORT_EMBLEMS as readonly string[]).includes(value);
+}
+
+/** A cut-out the suite draws on a stone or in a collage: a collection's emblem, or one of Sport's. */
+export type Cutout = CollectionEmblem | SportEmblem;
+
+/** A cut-out's path and its fill rule, whichever set it is from. */
+export function cutoutShape(cutout: Cutout): { readonly d: string; readonly rule: 'evenodd' | 'nonzero' } {
+  return isSportEmblem(cutout) ? sportEmblemShape(cutout) : emblemShape(cutout);
 }

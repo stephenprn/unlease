@@ -2,7 +2,7 @@
 import { memo, type CSSProperties } from 'react';
 
 import { COLLAGE_LAY, COLLAGE_SIZE, collageEntrances, pieceBox, SCENES, type CollagePiece, type CollageScene, type PieceEntrance } from '@unlease/design/collage';
-import { emblemShape } from '@unlease/design/emblems';
+import { cutoutShape } from '@unlease/design/sportEmblems';
 
 import styles from './collage.module.css';
 
@@ -27,7 +27,7 @@ function Piece({ piece }: { piece: CollagePiece }) {
       </g>
     );
   }
-  const { d, rule } = emblemShape(piece.emblem);
+  const { d, rule } = cutoutShape(piece.emblem);
   const fill = piece.ink === 'leaf' ? 'var(--leaf)' : `var(--line-${piece.ink})`;
   const half = piece.size / 2;
   return (

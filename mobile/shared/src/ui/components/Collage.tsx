@@ -5,7 +5,7 @@ import Animated, { Keyframe } from 'react-native-reanimated';
 import Svg, { G, Path, Rect } from 'react-native-svg';
 
 import { COLLAGE_LAY, COLLAGE_SIZE, collageEntrances, pieceBox, SCENES, type CollagePiece, type CollageScene } from '@unlease/design/collage';
-import { emblemShape } from '@unlease/design/emblems';
+import { cutoutShape } from '@unlease/design/sportEmblems';
 
 import { decelerate } from '../theme/motion';
 import { useTheme } from '../theme/ThemeProvider';
@@ -41,7 +41,7 @@ function Piece({ piece, theme }: { piece: CollagePiece; theme: Theme }) {
       </G>
     );
   }
-  const { d, rule } = emblemShape(piece.emblem);
+  const { d, rule } = cutoutShape(piece.emblem);
   const fill = piece.ink === 'leaf' ? c.leaf : theme.line[piece.ink].fill;
   const half = piece.size / 2;
   return (

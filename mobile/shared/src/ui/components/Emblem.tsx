@@ -3,7 +3,7 @@ import React, { memo } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { emblemShape, type CollectionEmblem } from '@unlease/design/emblems';
+import { cutoutShape, type Cutout } from '@unlease/design/sportEmblems';
 import { pebbleTurnOf } from '@unlease/design/pebbles';
 import type { LineColor } from '@unlease/design/colors';
 
@@ -11,7 +11,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { Organic } from './Organic';
 
 export interface EmblemProps {
-  readonly emblem: CollectionEmblem;
+  readonly emblem: Cutout;
   readonly color: LineColor | null;
   readonly size?: number;
   /** On the slip, dark in both themes: the pigment's night lift. */
@@ -20,7 +20,7 @@ export interface EmblemProps {
 
 function EmblemComponent({ emblem, color, size = 28, onSlip }: EmblemProps) {
   const theme = useTheme();
-  const { d, rule } = emblemShape(emblem);
+  const { d, rule } = cutoutShape(emblem);
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Path d={d} fill={(onSlip ? theme.slipLine : theme.line)[color ?? 'grey'].fill} fillRule={rule} />

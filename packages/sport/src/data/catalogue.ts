@@ -7,6 +7,7 @@
  * exercises are records (`sportExercise`), found beside these.
  */
 import { tx } from '@unlease/core/i18n';
+import type { LineColor } from '@unlease/design/colors';
 import type { CollectionEmblem } from '@unlease/design/emblems';
 import type { SportEmblem } from '@unlease/design/sportEmblems';
 
@@ -259,37 +260,39 @@ export interface Activity {
   readonly id: string;
   readonly name: string;
   readonly art: SportArt;
+  /** Its stone's pigment, so a run and a swim tell apart in the history. */
+  readonly color: LineColor;
   /** What its form asks once it is over, beside its time. */
   readonly metrics: readonly Metric[];
 }
 
-const sport = (id: string, name: string, art: SportArt, metrics: readonly Metric[] = []): Activity => ({ id, name, art, metrics });
+const sport = (id: string, name: string, art: SportArt, color: LineColor, metrics: readonly Metric[] = []): Activity => ({ id, name, art, color, metrics });
 
 /** The weight room: a session of exercises and their sets. */
 export const WEIGHTS = 'weights';
 
 /** What a session can be, the weight room first; the rest by how often a gym-goer does them. */
 export const ACTIVITIES: readonly Activity[] = [
-  sport(WEIGHTS, tx('Weight training'), 'haltere'),
-  sport('running', tx('Running'), 'chaussure', ['distance', 'elevation']),
-  sport('cycling', tx('Cycling'), 'velo', ['distance', 'elevation']),
-  sport('indoor-cycling', tx('Indoor cycling class'), 'velo'),
-  sport('swimming', tx('Swimming'), 'vague', ['distance', 'laps']),
-  sport('walking', tx('Walking'), 'feuille', ['distance']),
-  sport('hiking', tx('Hiking'), 'montagne', ['distance', 'elevation']),
-  sport('hiit', tx('HIIT'), 'flamme', ['rounds']),
-  sport('cross-training', tx('Cross training'), 'kettlebell', ['rounds']),
-  sport('barbell-class', tx('Barbell class'), 'disque'),
-  sport('abs-glutes-class', tx('Abs and glutes class'), 'biceps'),
-  sport('yoga', tx('Yoga'), 'lotus'),
-  sport('pilates', tx('Pilates'), 'galet'),
-  sport('stretching', tx('Stretching'), 'trefle'),
-  sport('dance', tx('Dance fitness'), 'etoile'),
-  sport('climbing', tx('Climbing'), 'montagne'),
-  sport('boxing', tx('Boxing'), 'gant', ['rounds']),
-  sport('racket', tx('Racket sports'), 'raquette'),
-  sport('team', tx('Team sports'), 'ballon'),
-  sport('other', tx('Other activity'), 'soleil'),
+  sport(WEIGHTS, tx('Weight training'), 'haltere', 'orange'),
+  sport('running', tx('Running'), 'chaussure', 'blue', ['distance', 'elevation']),
+  sport('cycling', tx('Cycling'), 'velo', 'yellow', ['distance', 'elevation']),
+  sport('indoor-cycling', tx('Indoor cycling class'), 'velo', 'ochre'),
+  sport('swimming', tx('Swimming'), 'vague', 'sky', ['distance', 'laps']),
+  sport('walking', tx('Walking'), 'feuille', 'green', ['distance']),
+  sport('hiking', tx('Hiking'), 'montagne', 'olive', ['distance', 'elevation']),
+  sport('hiit', tx('HIIT'), 'flamme', 'red', ['rounds']),
+  sport('cross-training', tx('Cross training'), 'kettlebell', 'magenta', ['rounds']),
+  sport('barbell-class', tx('Barbell class'), 'disque', 'brown'),
+  sport('abs-glutes-class', tx('Abs and glutes class'), 'biceps', 'pink'),
+  sport('yoga', tx('Yoga'), 'lotus', 'lilac'),
+  sport('pilates', tx('Pilates'), 'galet', 'violet'),
+  sport('stretching', tx('Stretching'), 'trefle', 'green'),
+  sport('dance', tx('Dance fitness'), 'etoile', 'pink'),
+  sport('climbing', tx('Climbing'), 'montagne', 'brown'),
+  sport('boxing', tx('Boxing'), 'gant', 'red', ['rounds']),
+  sport('racket', tx('Racket sports'), 'raquette', 'yellow'),
+  sport('team', tx('Team sports'), 'ballon', 'blue'),
+  sport('other', tx('Other activity'), 'soleil', 'grey'),
 ];
 
 const ACTIVITY_BY_ID = new Map(ACTIVITIES.map(activity => [activity.id, activity]));

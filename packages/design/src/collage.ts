@@ -4,7 +4,7 @@
  * emblem's box is its 100 grid scaled to `size`, turned `rotate` degrees about its centre.
  */
 import type { LineColor } from './colors';
-import type { CollectionEmblem } from './emblems';
+import type { Cutout } from './sportEmblems';
 
 /** A gouache, or the matcha of the leaf role. */
 export type CollageInk = LineColor | 'leaf';
@@ -12,7 +12,7 @@ export type CollageInk = LineColor | 'leaf';
 export type CollagePiece =
   | {
       readonly kind: 'emblem';
-      readonly emblem: CollectionEmblem;
+      readonly emblem: Cutout;
       readonly ink: CollageInk;
       readonly x: number;
       readonly y: number;
@@ -33,7 +33,7 @@ export type CollagePiece =
       readonly check?: boolean;
     };
 
-export type CollageScene = 'notes' | 'reminders' | 'archive' | 'trash' | 'label' | 'welcome' | 'search' | 'radar' | 'tasks' | 'today' | 'history';
+export type CollageScene = 'notes' | 'reminders' | 'archive' | 'trash' | 'label' | 'welcome' | 'search' | 'radar' | 'tasks' | 'today' | 'history' | 'sport' | 'sessions' | 'progress';
 
 export const COLLAGE_SIZE = { width: 240, height: 150 } as const;
 
@@ -92,6 +92,27 @@ export const SCENES: Record<CollageScene, readonly CollagePiece[]> = {
     { kind: 'sheet', x: 66, y: 40, width: 82, height: 96, rotate: -9, lines: 2 },
     { kind: 'sheet', x: 98, y: 24, width: 86, height: 104, rotate: 4, lines: 3, check: true },
     { kind: 'emblem', emblem: 'galet', ink: 'green', x: 184, y: 92, size: 44, rotate: 0 },
+  ],
+  /** Sport before a routine is made: a dumbbell and a kettlebell laid by a blank programme, a flame for the effort to come. */
+  sport: [
+    { kind: 'emblem', emblem: 'kettlebell', ink: 'lilac', x: 8, y: 30, size: 82, rotate: -10 },
+    { kind: 'sheet', x: 80, y: 26, width: 88, height: 102, rotate: 4, lines: 3, check: true },
+    { kind: 'emblem', emblem: 'haltere', ink: 'orange', x: 150, y: 74, size: 80, rotate: -16 },
+    { kind: 'emblem', emblem: 'flamme', ink: 'red', x: 182, y: 4, size: 44, rotate: 8 },
+  ],
+  /** Sport's history before a session: a running shoe set down beside a sheet, the morning's sun, a drop of sweat. */
+  sessions: [
+    { kind: 'emblem', emblem: 'soleil', ink: 'yellow', x: 16, y: 6, size: 70, rotate: 0 },
+    { kind: 'sheet', x: 72, y: 34, width: 86, height: 98, rotate: -6, lines: 2 },
+    { kind: 'emblem', emblem: 'chaussure', ink: 'blue', x: 132, y: 70, size: 92, rotate: -8 },
+    { kind: 'emblem', emblem: 'goutte', ink: 'sky', x: 192, y: 18, size: 30, rotate: 12 },
+  ],
+  /** An exercise before its progress shows: a mountain to climb behind a sheet, a flexed arm, a star for the record to come. */
+  progress: [
+    { kind: 'emblem', emblem: 'montagne', ink: 'green', x: 4, y: 26, size: 96, rotate: 0 },
+    { kind: 'sheet', x: 88, y: 28, width: 86, height: 100, rotate: 5, lines: 3 },
+    { kind: 'emblem', emblem: 'biceps', ink: 'orange', x: 164, y: 74, size: 70, rotate: -6 },
+    { kind: 'emblem', emblem: 'etoile', ink: 'yellow', x: 186, y: 8, size: 32, rotate: 14 },
   ],
   /** Radar's subjects: two clippings laid askew, a wave for what comes in, a bird bringing the news, the morning's sun. */
   radar: [

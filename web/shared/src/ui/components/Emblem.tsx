@@ -5,21 +5,21 @@
  */
 import { memo, type CSSProperties } from 'react';
 
-import { emblemShape, type CollectionEmblem } from '@unlease/design/emblems';
+import { cutoutShape, type Cutout } from '@unlease/design/sportEmblems';
 import { pebbleTurnOf } from '@unlease/design/pebbles';
 import type { LineColor } from '@unlease/design/colors';
 
 import styles from './marks.module.css';
 
 export interface EmblemProps {
-  readonly emblem: CollectionEmblem;
+  readonly emblem: Cutout;
   readonly color: LineColor | null;
   readonly size?: number;
   readonly className?: string;
 }
 
 function EmblemComponent({ emblem, color, size = 28, className }: EmblemProps) {
-  const { d, rule } = emblemShape(emblem);
+  const { d, rule } = cutoutShape(emblem);
   return (
     <svg className={[styles.emblem, className ?? ''].join(' ')} data-line={color ?? 'grey'} width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" focusable="false">
       <path d={d} fill="var(--fill)" fillRule={rule} />

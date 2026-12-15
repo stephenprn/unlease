@@ -34,8 +34,8 @@ const NO_DB = { group: ['**/app/db/*', '**/app/db'], message: 'ui goes through a
 
 /** The shell knows no app: an app brings itself through its module (`shared/src/modules`). */
 const NO_APPS = [
-  { group: ['@notes/*', '@pages/*', '@contacts/*', '@calendar/*', '@clock/*', '@radar/*', '@tasks/*', '@demo/*'], message: 'The shell imports no app: the app brings it through its module (shared/src/modules).' },
-  { group: ['@unlease/notes/*', '@unlease/pages/*', '@unlease/contacts/*', '@unlease/calendar/*', '@unlease/clock/*', '@unlease/radar/*', '@unlease/tasks/*'], message: 'The shell imports no app\'s package: only core and design.' },
+  { group: ['@notes/*', '@pages/*', '@contacts/*', '@calendar/*', '@clock/*', '@radar/*', '@tasks/*', '@sport/*', '@demo/*'], message: 'The shell imports no app: the app brings it through its module (shared/src/modules).' },
+  { group: ['@unlease/notes/*', '@unlease/pages/*', '@unlease/contacts/*', '@unlease/calendar/*', '@unlease/clock/*', '@unlease/radar/*', '@unlease/tasks/*', '@unlease/sport/*'], message: 'The shell imports no app\'s package: only core and design.' },
 ];
 
 /** Carnet knows nothing of Pages, but the one route it calls (« Garder une copie »). */
@@ -88,6 +88,13 @@ const TASKS_READS = [
 ];
 const NO_TASKS_WEB = [{ group: ['@tasks/*'], message: 'No other web app imports Tasks\' web app: it opens Tasks by its address (suitePlace).' }];
 
+/** Sport reads no other app's package nor web app; no other web app imports Sport's (Agenda reads its package). */
+const SPORT_READS = [
+  { group: ['@notes/*', '@pages/*', '@contacts/*', '@calendar/*', '@clock/*', '@radar/*', '@tasks/*', '@demo/*'], message: 'Sport imports no other app\'s web app.' },
+  { group: ['@unlease/notes/*', '@unlease/pages/*', '@unlease/contacts/*', '@unlease/calendar/*', '@unlease/clock/*', '@unlease/radar/*', '@unlease/tasks/*'], message: 'Sport imports no other app\'s package.' },
+];
+const NO_SPORT_WEB = { group: ['@sport/*'], message: 'No other web app imports Sport\'s web app: it opens Sport by its address (suitePlace).' };
+
 /** Tests draw the whole suite (the shell with its apps): the areas' rules are for the code itself. */
 const TESTS = ['**/__tests__/**'];
 
@@ -99,7 +106,7 @@ export default defineConfig(
   { files: ['public/sw.js', 'root/sw.js'], languageOptions: { globals: globals.serviceworker } },
   tseslint.configs.recommended,
   {
-    files: ['shared/**/*.{ts,tsx}', 'notes/src/**/*.{ts,tsx}', 'pages/src/**/*.{ts,tsx}', 'contacts/src/**/*.{ts,tsx}', 'calendar/src/**/*.{ts,tsx}', 'clock/src/**/*.{ts,tsx}', 'radar/src/**/*.{ts,tsx}', 'tasks/src/**/*.{ts,tsx}', 'demo/**/*.{ts,tsx}', 'site/**/*.ts'],
+    files: ['shared/**/*.{ts,tsx}', 'notes/src/**/*.{ts,tsx}', 'pages/src/**/*.{ts,tsx}', 'contacts/src/**/*.{ts,tsx}', 'calendar/src/**/*.{ts,tsx}', 'clock/src/**/*.{ts,tsx}', 'radar/src/**/*.{ts,tsx}', 'tasks/src/**/*.{ts,tsx}', 'sport/src/**/*.{ts,tsx}', 'demo/**/*.{ts,tsx}', 'site/**/*.ts'],
     extends: [reactHooks.configs.flat['recommended-latest']],
     languageOptions: { globals: globals.browser },
     rules: {
@@ -114,20 +121,22 @@ export default defineConfig(
   // Later entries win for the same file: each area's whole set, its ui's with the database's rule.
   restricted(NO_APPS, ['shared/src/**/*.{ts,tsx}']),
   restricted([...NO_APPS, NO_DB], ['shared/src/ui/**/*.{ts,tsx}']),
-  restricted([...NO_PAGES, ...NO_CONTACTS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB], ['notes/src/**/*.{ts,tsx}']),
-  restricted([...NO_PAGES, ...NO_CONTACTS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['notes/src/ui/**/*.{ts,tsx}']),
-  restricted([...NO_OTHER_APPS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB], ['contacts/src/**/*.{ts,tsx}']),
-  restricted([...NO_OTHER_APPS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['contacts/src/ui/**/*.{ts,tsx}']),
-  restricted([...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB], ['pages/src/**/*.{ts,tsx}']),
-  restricted([...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['pages/src/ui/**/*.{ts,tsx}']),
-  restricted([...CALENDAR_READS, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB], ['calendar/src/**/*.{ts,tsx}']),
-  restricted([...CALENDAR_READS, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['calendar/src/ui/**/*.{ts,tsx}']),
-  restricted([...CLOCK_READS, ...NO_RADAR, ...NO_TASKS_WEB], ['clock/src/**/*.{ts,tsx}']),
-  restricted([...CLOCK_READS, ...NO_RADAR, ...NO_TASKS_WEB, NO_DB], ['clock/src/ui/**/*.{ts,tsx}']),
-  restricted([...RADAR_READS, ...NO_TASKS_WEB], ['radar/src/**/*.{ts,tsx}']),
-  restricted([...RADAR_READS, ...NO_TASKS_WEB, NO_DB], ['radar/src/ui/**/*.{ts,tsx}']),
-  restricted(TASKS_READS, ['tasks/src/**/*.{ts,tsx}']),
-  restricted([...TASKS_READS, NO_DB], ['tasks/src/ui/**/*.{ts,tsx}']),
+  restricted([...NO_PAGES, ...NO_CONTACTS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_SPORT_WEB], ['notes/src/**/*.{ts,tsx}']),
+  restricted([...NO_PAGES, ...NO_CONTACTS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_SPORT_WEB, NO_DB], ['notes/src/ui/**/*.{ts,tsx}']),
+  restricted([...NO_OTHER_APPS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_SPORT_WEB], ['contacts/src/**/*.{ts,tsx}']),
+  restricted([...NO_OTHER_APPS, ...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_SPORT_WEB, NO_DB], ['contacts/src/ui/**/*.{ts,tsx}']),
+  restricted([...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_SPORT_WEB], ['pages/src/**/*.{ts,tsx}']),
+  restricted([...NO_CALENDAR, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_SPORT_WEB, NO_DB], ['pages/src/ui/**/*.{ts,tsx}']),
+  restricted([...CALENDAR_READS, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_SPORT_WEB], ['calendar/src/**/*.{ts,tsx}']),
+  restricted([...CALENDAR_READS, ...NO_CLOCK, ...NO_RADAR, ...NO_TASKS_WEB, NO_SPORT_WEB, NO_DB], ['calendar/src/ui/**/*.{ts,tsx}']),
+  restricted([...CLOCK_READS, ...NO_RADAR, ...NO_TASKS_WEB, NO_SPORT_WEB], ['clock/src/**/*.{ts,tsx}']),
+  restricted([...CLOCK_READS, ...NO_RADAR, ...NO_TASKS_WEB, NO_SPORT_WEB, NO_DB], ['clock/src/ui/**/*.{ts,tsx}']),
+  restricted([...RADAR_READS, ...NO_TASKS_WEB, NO_SPORT_WEB], ['radar/src/**/*.{ts,tsx}']),
+  restricted([...RADAR_READS, ...NO_TASKS_WEB, NO_SPORT_WEB, NO_DB], ['radar/src/ui/**/*.{ts,tsx}']),
+  restricted([...TASKS_READS, NO_SPORT_WEB], ['tasks/src/**/*.{ts,tsx}']),
+  restricted([...TASKS_READS, NO_SPORT_WEB, NO_DB], ['tasks/src/ui/**/*.{ts,tsx}']),
+  restricted(SPORT_READS, ['sport/src/**/*.{ts,tsx}']),
+  restricted([...SPORT_READS, NO_DB], ['sport/src/ui/**/*.{ts,tsx}']),
   {
     files: ['**/__tests__/**', 'shared/test/**'],
     rules: { 'no-restricted-syntax': 'off' },

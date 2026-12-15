@@ -23,7 +23,8 @@
       "@unlease/pages/*": ["../packages/pages/src/*"],
       "@unlease/clock/*": ["../packages/clock/src/*"],
       "@unlease/radar/*": ["../packages/radar/src/*"],
-      "@unlease/tasks/*": ["../packages/tasks/src/*"]
+      "@unlease/tasks/*": ["../packages/tasks/src/*"],
+      "@unlease/sport/*": ["../packages/sport/src/*"]
     }
   },
   "include": ["vite.config.ts", "build"]
