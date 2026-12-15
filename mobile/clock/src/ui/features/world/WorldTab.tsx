@@ -48,7 +48,7 @@ export function WorldTab({ bottom, active, onOpen }: Props) {
 
   return (
     <EdgeScrollView contentContainerStyle={[styles.content, { paddingBottom: bottom + FAB_CLEARANCE }]}>
-      <View style={styles.here} accessible accessibilityLiveRegion="polite" accessibilityLabel={[shifted ? atHereWords(at, prefs.twelveHours) : clockWords(wall.slice(11, 16), prefs.twelveHours), dayTitle(wall.slice(0, 10)), here].join(', ')}>
+      <View style={styles.here} accessible accessibilityLiveRegion={shifted ? 'polite' : 'none'} accessibilityLabel={[shifted ? atHereWords(at, prefs.twelveHours) : clockWords(wall.slice(11, 16), prefs.twelveHours), dayTitle(wall.slice(0, 10)), here].join(', ')}>
         <AppText style={[styles.time, shifted && { color: theme.color.action }]} numberOfLines={1}>
           {clockWords(wall.slice(11, 16), prefs.twelveHours)}
         </AppText>

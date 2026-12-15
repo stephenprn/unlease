@@ -365,7 +365,8 @@ function SlideToStop(): React.ReactElement {
   // Untouched, every few seconds the thumb leans a little toward the end and comes back: the way to go. Reduce Motion: still.
   useEffect(() => {
     if (held || reduced) return undefined;
-    x.value = withRepeat(withSequence(withDelay(2200, withTiming(18, { duration: 320, easing: decelerate })), withSpring(0, spatial)), -1, false);
+    // Let go short of the end, it first springs home from where the hand left it, then waits to lean again.
+    x.value = withSequence(withSpring(0, spatial), withRepeat(withSequence(withDelay(2200, withTiming(18, { duration: 320, easing: decelerate })), withSpring(0, spatial)), -1, false));
     return () => cancelAnimation(x);
   }, [held, reduced, x]);
 

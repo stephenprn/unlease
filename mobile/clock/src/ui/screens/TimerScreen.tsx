@@ -7,7 +7,7 @@
  * timer's form saves its changes, and starts it as changed; « Supprimer » takes it away.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 
 import { t, tc } from '@unlease/core/i18n';
 import { TIMER_LIMITS } from '@unlease/clock/models/timer';
@@ -20,7 +20,7 @@ import { selectPrefs, useClockUiStore } from '@app/store/clockUi';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { startTimer, useToolsStore } from '@app/store/toolsStore';
 
-import { AppText, Button, FormFoot, Ground, Icon, ListRow, RevealScrollView, Tappable, TextField, TopBar, useUnsaved } from '@shared/ui/components';
+import { AppText, Button, EdgeScrollView, FormFoot, Ground, Icon, ListRow, RevealScrollView, Tappable, TextField, TopBar, useUnsaved } from '@shared/ui/components';
 import { SwitchRow } from '@shared/ui/features/appearance/SwitchRow';
 import { Section } from '@shared/ui/features/settings/Section';
 import { corners } from '@shared/ui/theme/shape';
@@ -112,7 +112,7 @@ export function TimerScreen({ navigation, route }: ScreenProps<'Timer'>) {
         <RevealScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <LengthDisplay digits={digits} />
           {editing ? null : (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quick} accessibilityLabel={t('Usual lengths')}>
+            <EdgeScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quick} accessibilityLabel={t('Usual lengths')}>
               {quick.map(length => {
                 const chosen = seconds === length;
                 return (
@@ -123,7 +123,7 @@ export function TimerScreen({ navigation, route }: ScreenProps<'Timer'>) {
                   </Tappable>
                 );
               })}
-            </ScrollView>
+            </EdgeScrollView>
           )}
           <Keypad empty={digits === ''} onKey={key => setDigits(before => typeDigits(before, key))} onErase={() => setDigits(eraseDigit)} onClear={() => setDigits('')} />
 
@@ -169,7 +169,7 @@ const makeStyles = (theme: Theme) =>
     fill: { flex: 1 },
     content: { padding: 16, paddingBottom: 32, gap: 20 },
     quick: { gap: 8, paddingHorizontal: 2 },
-    chip: { minHeight: 40, paddingHorizontal: 16, justifyContent: 'center', borderWidth: 1, borderColor: theme.color.edge, ...corners(SHAPES.chip) },
+    chip: { minHeight: 48, paddingHorizontal: 16, justifyContent: 'center', borderWidth: 1, borderColor: theme.color.edge, ...corners(SHAPES.chip) },
     chipChosen: { backgroundColor: theme.color.actionContainer, borderColor: theme.color.actionContainer },
     delete: { alignSelf: 'flex-start' },
     // The primary, its glyph alone: wider than the words beside it, so it still reads first.

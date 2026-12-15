@@ -76,5 +76,4 @@ export const FR_TOOLS = {
   'min [unit]': 'min',
   'Pasta, green tea…': 'Pâtes, thé vert…',
   'Mum, office…': 'Maman, bureau…',
-  // The empty lines that name the + at a phone's foot (the phone, and the web on a phone-sized window)
 };

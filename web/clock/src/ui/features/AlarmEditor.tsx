@@ -112,7 +112,9 @@ function EditorForm({ alarm, closing, titleId, under, onClose }: FormProps) {
   const canSkip = alarm !== undefined && repeating;
   // When it would ring as the form stands: the next ring, or, kept quiet, the one after.
   // Agenda's holidays and days off, which a repeating alarm that asks for it skips.
-  const quiet = useMemo(() => offDaysFrom({ events: Object.values(events), feeds: [] }, addDays(instantToDay(now), -1)), [events, now]);
+  // Counted again when the day turns, not at each tick.
+  const today = instantToDay(now);
+  const quiet = useMemo(() => offDaysFrom({ events: Object.values(events), feeds: [] }, addDays(today, -1)), [events, today]);
   const plain = draftRing(retimedDraft(draft, time, eventStart), now, '', quiet);
   const sameTiming = alarm !== undefined && alarm.time === time && alarm.days.join() === days.join();
   const quietDay = canSkip && skip ? ((sameTiming ? skippedDay(alarm, now) : null) ?? plain?.day ?? null) : null;
@@ -142,7 +144,7 @@ function EditorForm({ alarm, closing, titleId, under, onClose }: FormProps) {
       id = createAlarm(ready, at);
     }
     const saved = useClockStore.getState().alarms[id];
-    const words = saved ? setWords(saved, at) : null;
+    const words = saved ? setWords(saved, at, '', prefs.twelveHours) : null;
     unsaved.saved();
     onClose();
     if (words) showSnack(words, undefined, { tone: 'success' });
@@ -212,7 +214,7 @@ function EditorForm({ alarm, closing, titleId, under, onClose }: FormProps) {
             <Icon name="today" size={24} />
             <span className={styles.toggleText}>
               <span className="t-body-strong">{forEventWords(occurrence?.event.title ?? (asked?.title || draft.label))}</span>
-              <span className="t-meta">{[eventWall ? `${weekdayDay(eventWall.slice(0, 10))}, ${clockWords(eventWall.slice(11, 16), prefs.twelveHours)}` : '', beforeWords(ready.link?.before ?? draft.link.before)].filter(Boolean).join(' · ')}</span>
+              <span className="t-meta">{[eventWall ? t('{day} at {time}', { day: weekdayDay(eventWall.slice(0, 10)), time: clockWords(eventWall.slice(11, 16), prefs.twelveHours) }) : '', beforeWords(ready.link?.before ?? draft.link.before)].filter(Boolean).join(' · ')}</span>
             </span>
             <Button kind="text" small onClick={() => set({ link: null })}>
               {t('Unlink')}

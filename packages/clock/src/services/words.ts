@@ -56,14 +56,17 @@ export function untilWords(at: number, now: number): string {
   return hours === 0 ? t('In {days} d', { days }) : t('In {days} d {hours} h', { days, hours });
 }
 
-/** The slip once an alarm is set or switched on: « Alarme réglée dans 9 h 12 ». */
-export function setWords(alarm: Pick<Alarm, 'time' | 'days' | 'date' | 'enabled' | 'skipDay'>, now: number, zone = ''): string | null {
+/** The slip once an alarm is set or switched on: « Alarme réglée dans 9 h 12 », « … pour jeudi 18 à 7:30 », its time as the device reads hours. */
+export function setWords(alarm: Pick<Alarm, 'time' | 'days' | 'date' | 'enabled' | 'skipDay'>, now: number, zone = '', twelveHours = false): string | null {
   const ring = nextRing(alarm, now, zone);
   if (!ring) return null;
   const minutes = Math.ceil((ring.at - now) / MINUTE);
   if (minutes <= 1) return t('Alarm set for less than a minute from now');
   if (minutes < 24 * 60) return t('Alarm set for {span} from now', { span: spanWords(minutes) });
-  return t('Alarm set for {day} at {time}', { day: ringDayWords(ring.day, instantToDay(now, zone)).toLocaleLowerCase(), time: alarm.time });
+  const time = clockWords(alarm.time, twelveHours);
+  const ahead = daysBetween(instantToDay(now, zone), ring.day);
+  if (ahead === 1) return t('Alarm set for tomorrow at {time}', { time });
+  return t('Alarm set for {day} at {time}', { day: weekdayDay(ring.day), time });
 }
 
 /** How far the morning's first event stands from the alarm: « 15 min après le réveil », « À l’heure du réveil », « 10 min avant le réveil ». */

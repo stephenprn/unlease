@@ -158,5 +158,12 @@ describe('how an alarm reads', () => {
     setLocale('en');
     expect(plain(setWords(alarm(), now, PARIS)!)).toBe('Alarm set for 9 h 12 from now');
     expect(setWords(alarm({ enabled: false }), now, PARIS)).toBeNull();
+    // A day or more away: the day named, the time as the device reads hours.
+    const friday = alarm({ days: [5], time: '19:30' });
+    expect(plain(setWords(friday, now, PARIS)!)).toBe('Alarm set for Fri 20 Nov at 19:30');
+    expect(plain(setWords(friday, now, PARIS, true)!)).toBe('Alarm set for Fri 20 Nov at 7:30 PM');
+    expect(plain(setWords(alarm({ days: [2], time: '23:00' }), now, PARIS)!)).toBe('Alarm set for tomorrow at 23:00');
+    setLocale('fr');
+    expect(plain(setWords(friday, now, PARIS)!)).toBe('Alarme réglée pour ven. 20 nov. à 19:30');
   });
 });

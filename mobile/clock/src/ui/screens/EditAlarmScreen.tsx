@@ -113,7 +113,9 @@ export function EditAlarmScreen({ navigation, route }: ScreenProps<'Edit'>) {
   };
 
   // Agenda's holidays and days off, which a repeating alarm that asks for it skips.
-  const quiet = useMemo(() => offDaysFrom({ events: Object.values(events), feeds: [] }, addDays(instantToDay(now), -1)), [events, now]);
+  // Counted again when the day turns, not at each tick.
+  const today = instantToDay(now);
+  const quiet = useMemo(() => offDaysFrom({ events: Object.values(events), feeds: [] }, addDays(today, -1)), [events, today]);
   const ring = draftRing(draft, now, '', quiet);
   // « Ignorer la prochaine » acts on the alarm as saved: a repeating one, on, with a ring to come.
   const live = alarm && alarm.deletedAt === null ? alarm : null;
@@ -137,7 +139,7 @@ export function EditAlarmScreen({ navigation, route }: ScreenProps<'Edit'>) {
           {draft.link ? (
             <EventLinkPanel
               title={occurrence?.event.title ?? (asked?.title || draft.label)}
-              when={eventStart !== null ? `${weekdayDay(instantToWall(eventStart, '').slice(0, 10))}, ${clockWords(instantToWall(eventStart, '').slice(11, 16), prefs.twelveHours)}` : ''}
+              when={eventStart !== null ? t('{day} at {time}', { day: weekdayDay(instantToWall(eventStart, '').slice(0, 10)), time: clockWords(instantToWall(eventStart, '').slice(11, 16), prefs.twelveHours) }) : ''}
               before={draft.link.before}
               onBefore={minutes => setDraft(before => (before.link && eventStart !== null ? linkedDraft(before, before.link, eventStart, minutes) : before))}
               onUnlink={() => update('link', null)}

@@ -15,10 +15,9 @@ import { useTheme } from '@shared/ui/theme/ThemeProvider';
 interface Props {
   readonly title: string;
   readonly onMenu: () => void;
-  readonly actions?: React.ReactNode;
 }
 
-function TabHeadComponent({ title, onMenu, actions }: Props) {
+function TabHeadComponent({ title, onMenu }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -27,7 +26,6 @@ function TabHeadComponent({ title, onMenu, actions }: Props) {
       <View style={styles.row}>
         <IconButton icon="menu" label={t('Menu')} onPress={onMenu} />
         <View style={styles.title} accessible accessibilityRole="header" accessibilityLabel={title} />
-        {actions}
       </View>
     </View>
   );

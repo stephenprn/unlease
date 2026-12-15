@@ -139,7 +139,7 @@ export const MorningPanel = memo(function MorningPanel({ morning, now, from, mar
             {first ? (
               <>
                 <p className="t-body-strong">{`${clockOf(first.startAt)} · ${first.event.title.trim() || t('Untitled')}`}</p>
-                <p className="t-meta">{waking && toCome ? distanceWords(Math.round((first.startAt - waking.at) / 60_000)) : morning.day === today ? t('Next in your calendar today') : t('The day’s first event')}</p>
+                <p className="t-meta">{waking && toCome ? distanceWords(Math.round((first.startAt - waking.at) / 60_000)) : morning.day === today ? (first.startAt <= now ? t('Happening now') : t('Next in your calendar today')) : t('The day’s first event')}</p>
               </>
             ) : morning.allDay.length > 0 ? (
               <>

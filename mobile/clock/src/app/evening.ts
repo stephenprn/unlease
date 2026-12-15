@@ -23,6 +23,7 @@ import { checkOn, eveningChecks, eveningWords, eveningWorthRinging, type Evening
 import { nextRing } from '@unlease/clock/services/schedule';
 import { alarmName, ringDayWords } from '@unlease/clock/services/words';
 import { mustArmAgain, planAlarms, readBook, rememberMode, type AlarmEntry } from '@shared/app/alarms';
+import { useSettingsStore } from '@shared/app/store/settingsStore';
 import { afterTheScreen } from '@shared/app/sync/backgroundTask';
 import { flushNow, pullNow } from '@shared/app/sync/syncManager';
 import { readPreferences, writePreference } from '@shared/data/repositories/stateRepository';
@@ -30,7 +31,7 @@ import { launchActivity } from '@shared/platform/launcherIcon';
 import { keepRemindersFresh } from '@shared/platform/reminders';
 
 import { bootstrap } from './bootstrap';
-import { syncEngine } from './engine';
+import { clockOff, syncEngine } from './engine';
 import { ringEarlier, skipNext, switchAlarm } from './store/actions';
 import { ringingAlarmNow, ringingAlarmsNow } from './hooks/useRingingAlarms';
 import { useClockUiStore } from './store/clockUi';
@@ -94,7 +95,8 @@ function eveningNotice(check: EveningCheck, twelveHours: boolean): Notice {
 /** The evening checks wanted now: tonight's (said late while the evening lasts) and tomorrow evening's. */
 function wantedEvening(now: number): Notice[] {
   const prefs = useClockUiStore.getState().prefs;
-  if (!prefs.ringsHere) return [];
+  // Clock turned off on the server: its alarms ring no more, nothing is said of them.
+  if (!prefs.ringsHere || clockOff(useSettingsStore.getState())) return [];
   const state = useLibraryStore.getState();
   return eveningChecks({ alarms: ringingAlarmsNow(now), agenda: { events: Object.values(state.events), feeds: Object.values(state.feeds) }, prefs, now }).map(check => eveningNotice(check, prefs.twelveHours));
 }
@@ -102,7 +104,7 @@ function wantedEvening(now: number): Notice[] {
 /** The quiet notices before each alarm's next ring, while it is still to come. */
 function wantedUpcoming(now: number): Notice[] {
   const prefs = useClockUiStore.getState().prefs;
-  if (!prefs.ringsHere || prefs.upcomingMinutes === 0) return [];
+  if (!prefs.ringsHere || prefs.upcomingMinutes === 0 || clockOff(useSettingsStore.getState())) return [];
   const today = instantToDay(now);
   const out: Notice[] = [];
   for (const alarm of ringingAlarmsNow(now)) {
@@ -227,10 +229,15 @@ export function startNotices(): () => void {
   const stopPrefs = useClockUiStore.subscribe((state, before) => {
     if (state.prefs !== before.prefs) soon();
   });
+  // The server turning Clock off or on again.
+  const stopSettings = useSettingsStore.subscribe((state, before) => {
+    if (clockOff(state) !== clockOff(before)) soon();
+  });
   // A press on a notice is heard by the app's providers (foreground) and index.js (background), once each.
   return () => {
     stopLibrary();
     stopPrefs();
+    stopSettings();
     if (pending) clearTimeout(pending);
   };
 }

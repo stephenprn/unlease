@@ -53,7 +53,7 @@ const AlarmRow = memo(function AlarmRow({ alarm, now, twelveHours, weekStart }: 
     const at = Date.now();
     switchAlarm(alarm.id, next, at);
     const switched = next ? useClockStore.getState().alarms[alarm.id] : undefined;
-    const set = switched ? setWords(switched, at) : null;
+    const set = switched ? setWords(switched, at, '', twelveHours) : null;
     if (set) showSnack(set, undefined, { tone: 'success' });
   };
   return (

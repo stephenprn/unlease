@@ -14,6 +14,7 @@ export const FR_SHARED: Dictionary = {
   'Alarm set for less than a minute from now': 'Alarme réglée dans moins d’une minute',
   'Alarm set for {span} from now': 'Alarme réglée dans {span}',
   'Alarm set for {day} at {time}': 'Alarme réglée pour {day} à {time}',
+  'Alarm set for tomorrow at {time}': 'Alarme réglée pour demain à {time}',
   'Alarm': 'Alarme',
   'Alarms': 'Alarmes',
   'No alarms': 'Aucune alarme',

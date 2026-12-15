@@ -3,7 +3,7 @@
  * emptied, the city's comes back), where it is and its zone in meta, and « Retirer ». « OK » keeps
  * the name typed.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { t } from '@unlease/core/i18n';
@@ -17,22 +17,28 @@ interface Props {
   readonly onDismiss: () => void;
 }
 
-export function CitySheet({ clock, onDismiss }: Props) {
+export function CitySheet({ clock: open, onDismiss }: Props) {
+  // The city shown stays while the sheet slides away.
+  const last = useRef<WorldClock | null>(open);
+  if (open) last.current = open;
+  const clock = last.current;
   const [name, setName] = useState(clock?.name ?? '');
+  // A name typed is kept while the same city is open: only another city starts from its own.
+  const id = open?.id ?? null;
   useEffect(() => {
-    if (clock) setName(clock.name);
-  }, [clock]);
+    if (id !== null && last.current) setName(last.current.name);
+  }, [id]);
   const keep = (): void => {
-    if (clock) renameCity(clock.id, name);
+    if (open) renameCity(open.id, name);
     onDismiss();
   };
   const remove = (): void => {
-    if (clock) removeCity(clock.id);
+    if (open) removeCity(open.id);
     onDismiss();
   };
   const where = clock ? [countryName(clock.country), clock.zone.replace(/_/g, ' ')].filter(Boolean).join(' · ') : '';
   return (
-    <Sheet visible={clock !== null} onDismiss={onDismiss} title={clock?.name ?? ''}>
+    <Sheet visible={open !== null} onDismiss={onDismiss} title={clock?.name ?? ''}>
       <View style={styles.body}>
         <AppText variant="meta">{where}</AppText>
         <TextField kind="text" label={t('Name')} value={name} onChangeText={setName} maxLength={WORLD_CLOCK_LIMITS.name} placeholder={t('Mum, office…')} returnKeyType="done" onSubmitEditing={keep} />

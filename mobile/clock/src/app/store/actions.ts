@@ -22,6 +22,7 @@ import { cityFields, zoneCityName } from '@unlease/clock/services/worldClocks';
 import { alarmFields, timerFields, worldClockFields } from '@unlease/clock/sync/entities';
 import { showSnack } from '@shared/app/store/uiStore';
 
+import { useClockUiStore } from './clockUi';
 import { getRecord, useLibraryStore, writeLocal, type LocalChange } from './libraryStore';
 import { ringingAlarmNow } from '../hooks/useRingingAlarms';
 
@@ -61,7 +62,7 @@ function undoFor(changes: readonly LocalChange[]): () => void {
 /** « Alarme réglée dans 9 h 12 », once an alarm is set or switched on. */
 function sayWhen(id: string, now: number): void {
   const alarm = useLibraryStore.getState().alarms[id];
-  const words = alarm ? setWords(alarm, now) : null;
+  const words = alarm ? setWords(alarm, now, '', useClockUiStore.getState().prefs.twelveHours) : null;
   if (words) showSnack(words, undefined, { tone: 'success' });
 }
 
@@ -170,7 +171,10 @@ export function saveTimer(id: string, draft: TimerDraft, now: number = Date.now(
   if (clean.seconds !== timer.seconds) patch.seconds = clean.seconds;
   if (clean.sound !== timer.sound) patch.sound = clean.sound;
   if (clean.vibrate !== timer.vibrate) patch.vibrate = clean.vibrate;
-  if (Object.keys(patch).length > 0) writeLocal([{ type: 'timer', id, patch }], now);
+  if (Object.keys(patch).length === 0) return;
+  writeLocal([{ type: 'timer', id, patch }], now);
+  // As the web says it, and as a new one is said.
+  showSnack(t('Timer saved'), undefined, { tone: 'success' });
 }
 
 /** « Supprimer »: gone from every device, « Annuler » on its slip bringing it back. A run of it goes on. */

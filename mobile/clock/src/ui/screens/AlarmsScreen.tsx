@@ -267,13 +267,14 @@ export function AlarmsScreen({ navigation, route }: ScreenProps<'Alarms'>) {
       <View style={styles.places}>
       {seen.current.has('alarms') ? (
         <Place shown={tab === 'alarms'} still={still} arriving={drawn.current}>
-          <AlarmsTab navigation={navigation} bottom={bottom} active={tab === 'alarms'} />
+          {/* The bar takes its own room under the places: a list's end clears the pebble alone. */}
+          <AlarmsTab navigation={navigation} bottom={0} active={tab === 'alarms'} />
         </Place>
       ) : null}
       {seen.current.has('timers') ? (
         <Place shown={tab === 'timers'} still={still} arriving={drawn.current}>
           <TabHead title={tabName('timers')} onMenu={() => setDrawerOpen(true)} />
-          <TimersTab bottom={bottom} active={tab === 'timers'} onOpen={id => navigation.navigate('Timer', { id })} />
+          <TimersTab bottom={0} active={tab === 'timers'} onOpen={id => navigation.navigate('Timer', { id })} />
         </Place>
       ) : null}
       {seen.current.has('stopwatch') ? (
@@ -285,7 +286,7 @@ export function AlarmsScreen({ navigation, route }: ScreenProps<'Alarms'>) {
       {seen.current.has('world') ? (
         <Place shown={tab === 'world'} still={still} arriving={drawn.current}>
           <TabHead title={tabName('world')} onMenu={() => setDrawerOpen(true)} />
-          <WorldTab bottom={bottom} active={tab === 'world'} onOpen={setCity} />
+          <WorldTab bottom={0} active={tab === 'world'} onOpen={setCity} />
         </Place>
       ) : null}
       </View>

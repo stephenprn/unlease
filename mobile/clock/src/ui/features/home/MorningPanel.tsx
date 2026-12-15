@@ -250,7 +250,7 @@ function MorningPanelComponent({ morning, now, from, margin, twelveHours, previo
                       <AppText variant="bodyStrong" numberOfLines={1}>
                         {`${clockOf(first.startAt)} · ${firstTitle}`}
                       </AppText>
-                      <AppText variant="meta">{waking && toCome ? distanceWords(Math.round((first.startAt - waking.at) / 60_000)) : morning.day === today ? t('Next in your calendar today') : t('The day’s first event')}</AppText>
+                      <AppText variant="meta">{waking && toCome ? distanceWords(Math.round((first.startAt - waking.at) / 60_000)) : morning.day === today ? (first.startAt <= now ? t('Happening now') : t('Next in your calendar today')) : t('The day’s first event')}</AppText>
                     </>
                   ) : morning.allDay.length > 0 ? (
                     <>

@@ -50,7 +50,7 @@ export function engineWords(): EngineWords {
 }
 
 /** Whether the server this phone connects to said it does not run Clock (as `useAppOff`). */
-const clockOff = (state: Pick<SettingsState, 'onboarded' | 'server' | 'apps'>): boolean => state.onboarded && state.server !== null && state.apps !== null && !state.apps.includes('clock');
+export const clockOff = (state: Pick<SettingsState, 'onboarded' | 'server' | 'apps'>): boolean => state.onboarded && state.server !== null && state.apps !== null && !state.apps.includes('clock');
 
 /** The plan as the engine takes it, as JSON. */
 export function currentPlan(): string {
