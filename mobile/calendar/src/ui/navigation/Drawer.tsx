@@ -30,7 +30,7 @@ import { selectPrefs, setPrefs, useCalendarUiStore } from '@app/store/calendarUi
 import { updateFeed } from '@app/store/actions';
 import { showAllCalendars, showOnlyCalendar } from '@app/store/shown';
 import { useLibraryStore } from '@app/store/libraryStore';
-import { selectCalendarAsk, useSettingsStore } from '@shared/app/store/settingsStore';
+import { selectCalendarAsk, useSettingsStore, selectServerRuns } from '@shared/app/store/settingsStore';
 import { showSnack } from '@shared/app/store/uiStore';
 
 import { AppText, Icon, LabelTag, ListRow, Sheet, SwitchMark, Tappable } from '@shared/ui/components';
@@ -56,8 +56,8 @@ export interface DrawerProps {
 export const VIEW_GLYPHS: Readonly<Record<CalendarView, GlyphName>> = { today: 'today', schedule: 'list', day: 'rows', threeDays: 'columns', week: 'grid', month: 'calendar', year: 'apps' };
 
 /** What the other apps lay on the calendar, each a chip shown or not on this phone. */
-type Layer = 'birthdays' | 'tasks' | 'pageDates' | 'weather';
-const LAYER_GLYPHS: Readonly<Record<Layer, GlyphName>> = { birthdays: 'cake', tasks: 'boxChecked', pageDates: 'page', weather: 'sun' };
+type Layer = 'birthdays' | 'tasks' | 'pageDates' | 'sport' | 'weather';
+const LAYER_GLYPHS: Readonly<Record<Layer, GlyphName>> = { birthdays: 'cake', tasks: 'boxChecked', pageDates: 'page', sport: 'dumbbell', weather: 'sun' };
 
 /** The views, a grid of six tiles (three by two): the chosen one on the primary's wash, as a chosen row. */
 const ViewTiles = memo(function ViewTiles({ chosen, onView }: { chosen: CalendarView | null; onView: (view: CalendarView) => void }) {
@@ -191,11 +191,14 @@ function DrawerComponent({ open, view, label, onClose, onPlace }: DrawerProps) {
   const invited = useMemo(() => invitations(Object.values(feeds)).length, [feeds]);
   // As on the web: only while the server offers the questions and Claude has a key.
   const ask = useSettingsStore(selectCalendarAsk);
+  const sportRuns = useSettingsStore(selectServerRuns('sport'));
   const layers: { readonly key: Layer; readonly title: string; readonly app: string | null }[] = [
     // Each named for what it lays, the app it comes from under it.
     { key: 'birthdays', title: t('Birthdays'), app: APPS.contacts.name },
     { key: 'tasks', title: t('Tasks [layer]'), app: APPS.tasks.name },
     { key: 'pageDates', title: t('Dates in pages'), app: APPS.pages.name },
+    // Sport's sessions: only while the server runs Sport.
+    ...(sportRuns ? [{ key: 'sport' as const, title: t('Sport sessions'), app: APPS.sport.name }] : []),
     { key: 'weather', title: t('Weather'), app: null },
   ];
   const flip = (key: Layer): void => setPrefs({ [key]: !prefs[key] } as Partial<CalendarPrefs>);

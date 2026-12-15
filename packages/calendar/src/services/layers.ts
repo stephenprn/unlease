@@ -1,15 +1,18 @@
 /**
  * What the calendar shows of the other apps, each a layer one can hide (`CalendarPrefs`): the
  * contacts' birthdays (Contacts), the tasks with a day (Tasks, as Google Calendar shows Google
- * Tasks'). Pages' dates come from Pages' package (`pages/services/pageDates`), which sits above
+ * Tasks'), the sessions of sport (Sport, off until Réglages turns it on). Pages' dates come from Pages' package (`pages/services/pageDates`), which sits above
  * this one.
  */
 import type { Contact } from '@unlease/contacts/models/contacts';
 import { readBirthday } from '@unlease/contacts/services/birthdays';
 import { contactName } from '@unlease/contacts/services/names';
 import { isOpen, type Task } from '@unlease/tasks/models/task';
+import type { Routine } from '@unlease/sport/models/routine';
+import type { Session } from '@unlease/sport/models/session';
+import { sessionsIn as sportSessionsIn } from '@unlease/sport/services/agenda';
 import type { Day } from '../models/events';
-import { daysInMonth, dayKey, wallToInstant } from './time';
+import { daysInMonth, dayKey, instantToWall, wallToInstant } from './time';
 
 export interface BirthdayItem {
   /** `birthday:<contact>:<day>`. */
@@ -66,4 +69,31 @@ export function tasksIn(tasks: Iterable<Task>, from: Day, to: Day): TaskItem[] {
     out.push({ key: `task:${task.id}`, taskId: task.id, title: task.title.trim(), day: task.due, time: task.time, at, starred: task.starred });
   }
   return out.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : (a.at ?? 0) - (b.at ?? 0) || a.title.localeCompare(b.title)));
+}
+
+export interface SessionItem {
+  /** `sportSession:<session>`. */
+  readonly key: string;
+  readonly sessionId: string;
+  readonly title: string;
+  /** Its start and end as wall times on this device (`2026-12-15T18:30`); its end now while it runs. */
+  readonly start: string;
+  readonly end: string;
+  readonly running: boolean;
+}
+
+/**
+ * Sport's sessions touching the days [from, to), each from its start to its end (to now while it
+ * runs), named as Sport's history names them. They happened where the phone was: their times are
+ * read on this device's clock.
+ */
+export function sportIn(sessions: Iterable<Session>, routines: ReadonlyMap<string, Routine>, from: Day, to: Day, now: number): SessionItem[] {
+  return sportSessionsIn(sessions, routines, wallToInstant(from, ''), wallToInstant(to, ''), now).map(item => ({
+    key: item.key,
+    sessionId: item.sessionId,
+    title: item.title,
+    start: instantToWall(item.start, '').slice(0, 16),
+    end: instantToWall(item.end, '').slice(0, 16),
+    running: item.running,
+  }));
 }

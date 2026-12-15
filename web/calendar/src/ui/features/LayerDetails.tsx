@@ -45,6 +45,9 @@ import { useMedia } from '@shared/ui/useMedia';
 import { addGiftIdea } from '../../app/api';
 import { completeTask, useTasksLayerStore } from '../../app/store/tasksLayer';
 import { pageTitle, usePageBlocksStore } from '../../app/store/pageBlocks';
+import { sessionPath, useSportLayerStore } from '../../app/store/sportLayer';
+import { formatLength } from '@unlease/sport/services/units';
+import { activityOf } from '@unlease/sport/data/catalogue';
 import { usePrefsStore } from '../../app/store/prefs';
 import { useMinute } from '@shared/app/hooks/useMinute';
 import styles from '../calendar.module.css';
@@ -407,6 +410,31 @@ export function PageDateDetails({ pageId, day, time }: { pageId: string; day: st
       <div className={styles.detailActions}>
         <Button kind="tonal" icon="page" small onClick={() => navigate(suitePlace('page', pageId)!)}>
           {t('Open in {app}', { app: APPS.pages.name })}
+        </Button>
+      </div>
+    </>
+  );
+}
+
+/** A session of Sport: when, how long, what it was, and the way to it. */
+export function SportDetails({ sessionId }: { sessionId: string }) {
+  const session = useSportLayerStore(s => s.sessions[sessionId]);
+  const twelve = usePrefsStore(s => s.twelveHours);
+  const now = useMinute();
+  if (!session || session.deletedAt !== null || session.trashedAt !== null) return <p className="t-body">{t('This session no longer exists')}</p>;
+  const end = session.endedAt ?? now;
+  const from = new Date(session.startedAt);
+  const to = new Date(end);
+  const clock = (date: Date): string => clockWords(`${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`, twelve);
+  return (
+    <>
+      <Detail icon="dumbbell">
+        <span className="t-body">{`${longDay(instantToDay(session.startedAt))} · ${clock(from)} – ${clock(to)}`}</span>
+        <span className="t-meta">{session.endedAt === null ? t('Under way · {length}', { length: formatLength((now - session.startedAt) / 1000) }) : `${t(activityOf(session.activity).name)} · ${formatLength((end - session.startedAt) / 1000)}`}</span>
+      </Detail>
+      <div className={styles.detailActions}>
+        <Button kind="tonal" icon="dumbbell" small onClick={() => navigate(sessionPath(sessionId))}>
+          {t('Open in {app}', { app: APPS.sport.name })}
         </Button>
       </div>
     </>

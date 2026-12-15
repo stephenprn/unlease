@@ -55,6 +55,9 @@ export const newEventPlace = (query: string): SuitePlace => ({ phone: `new?${que
 /** A task in Tasks (`unlease-tasks://task/<id>`, on the web `/tasks/task/<id>`); its day without one. */
 export const taskPlace = (id?: string | null): SuitePlace => (id ? { phone: `task/${id}`, web: `/tasks/task/${id}` } : { phone: '', web: '/tasks' });
 
+/** A session in Sport (`unlease-sport://session/<id>`, on the web `/sport/session/<id>`): Agenda's « Sport » layer opens it. */
+export const sessionPlace = (id: string): SuitePlace => ({ phone: `session/${id}`, web: `/sport/session/${id}` });
+
 /** A new task in Tasks, its form filled in (Carnet's « Ajouter à Tasks »: `unlease-tasks://new?…`, on the web `/tasks/new?…`); `query` from `prefillQuery`. */
 export const newTaskPlace = (query: string): SuitePlace => ({ phone: `new?${query}`, web: `/tasks/new?${query}` });
 

@@ -31,6 +31,8 @@ export interface CalendarPrefs {
   readonly tasks: boolean;
   /** Pages' dates (a day written in a page). */
   readonly pageDates: boolean;
+  /** Sport's sessions, from their start to their end; off until turned on, and listed only while the server runs Sport. */
+  readonly sport: boolean;
   /** The weather on the days ahead, where an event has a place. */
   readonly weather: boolean;
   /** Where the weather is asked for days without a placed event ('' none). */
@@ -68,6 +70,7 @@ export const CALENDAR_PREFS_DEFAULTS: CalendarPrefs = {
   birthdays: true,
   tasks: true,
   pageDates: false,
+  sport: false,
   weather: true,
   homePlace: '',
   digest: false,
@@ -97,6 +100,7 @@ export function readCalendarPrefs(value: unknown): CalendarPrefs {
     birthdays: flag('birthdays', d.birthdays),
     tasks: flag('tasks', d.tasks),
     pageDates: flag('pageDates', d.pageDates),
+    sport: flag('sport', d.sport),
     weather: flag('weather', d.weather),
     homePlace: typeof raw.homePlace === 'string' ? raw.homePlace.slice(0, 200) : d.homePlace,
     digest: flag('digest', d.digest),

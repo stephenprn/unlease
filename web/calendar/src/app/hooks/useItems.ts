@@ -12,7 +12,8 @@ import type { LineColor } from '@unlease/design/colors';
 import { isOwn, type CalendarEvent } from '@unlease/calendar/models/events';
 import { eventColor, LAYER_COLORS as LAYERS } from '@unlease/calendar/services/colors';
 import { birthdayTitle } from '@unlease/calendar/services/eventText';
-import { birthdaysIn, tasksIn } from '@unlease/calendar/services/layers';
+import { birthdaysIn, sportIn, tasksIn } from '@unlease/calendar/services/layers';
+import { routinesById } from '@unlease/sport/services/history';
 import { compareOccurrences, hiddenFeedIds, occurrencesIn, type Occurrence } from '@unlease/calendar/services/occurrences';
 import { busyTitled, busyTitledMap } from '@unlease/calendar/services/sharedCalendars';
 import { addDays, addMinutes, dayToInstant, isDay } from '@unlease/calendar/services/time';
@@ -22,15 +23,19 @@ import { useContactsStore } from '@contacts/app/store/library';
 import { useCalendarStore } from '../store/library';
 import { usePageBlocksStore } from '../store/pageBlocks';
 import { useTasksLayerStore } from '../store/tasksLayer';
+import { useSportLayerStore } from '../store/sportLayer';
+import { serverRuns } from '@shared/app/apps';
+import { useSettingsStore } from '@shared/app/store/settings';
 import { usePrefsStore, type AgendaPrefs } from '../store/prefs';
 
-export type ItemKind = 'event' | 'birthday' | 'task' | 'page';
+export type ItemKind = 'event' | 'birthday' | 'task' | 'page' | 'sport';
 
 /** What an occurrence's key says it is. */
 export function kindOf(key: string): ItemKind {
   if (key.startsWith('birthday:')) return 'birthday';
   if (key.startsWith('task:')) return 'task';
   if (key.startsWith('page-date:')) return 'page';
+  if (key.startsWith('sportSession:')) return 'sport';
   return 'event';
 }
 
@@ -67,12 +72,13 @@ function made(key: string, title: string, start: string, end: string): CalendarE
   };
 }
 
-function layerOccurrence(key: string, title: string, start: string, end: string): Occurrence {
+/** A layer's item as an occurrence: a whole day, or from a time for half an hour, or to its own end (`timedEnd`, a session). */
+function layerOccurrence(key: string, title: string, start: string, end: string, timedEnd = false): Occurrence {
   const event = made(key, title, start, end);
   const allDay = isDay(start);
   const startAt = dayToInstant(start.slice(0, 10)) + (allDay ? 0 : (Number(start.slice(11, 13)) * 60 + Number(start.slice(14, 16))) * 60_000);
-  const endAt = allDay ? dayToInstant(end) : startAt + 30 * 60_000;
-  return { key, event, seriesId: key, occurrence: start, repeats: false, allDay, start, end, startAt, endAt, firstDay: start.slice(0, 10), lastDay: allDay ? addDays(end, -1) : start.slice(0, 10) };
+  const endAt = allDay ? dayToInstant(end) : timedEnd ? dayToInstant(end.slice(0, 10)) + (Number(end.slice(11, 13)) * 60 + Number(end.slice(14, 16))) * 60_000 : startAt + 30 * 60_000;
+  return { key, event, seriesId: key, occurrence: start, repeats: false, allDay, start, end, startAt, endAt, firstDay: start.slice(0, 10), lastDay: allDay ? addDays(end, -1) : timedEnd ? end.slice(0, 10) : start.slice(0, 10) };
 }
 
 /** Whether one's own event is left out by what is unticked here. */
@@ -96,6 +102,12 @@ function useItemsIn(): ItemsIn {
   const birthdays = usePrefsStore(s => s.birthdays);
   const showTasks = usePrefsStore(s => s.tasks);
   const pageDates = usePrefsStore(s => s.pageDates);
+  // Sport's sessions, only while the server runs Sport.
+  const sportOn = usePrefsStore(s => s.sport);
+  const sportRuns = useSettingsStore(s => serverRuns('sport', s));
+  const showSport = sportOn && sportRuns;
+  const sessions = useSportLayerStore(s => s.sessions);
+  const routines = useSportLayerStore(s => s.routines);
   const contacts = useContactsStore(s => s.contacts);
   const tasks = useTasksLayerStore(s => s.tasks);
   const blocks = usePageBlocksStore(s => s.blocks);
@@ -122,9 +134,12 @@ function useItemsIn(): ItemsIn {
           out.push(layerOccurrence(date.key, date.title || t('Untitled'), start, date.time ? addMinutes(start, 30) : addDays(date.day, 1)));
         }
       }
+      if (showSport) {
+        for (const session of sportIn(Object.values(sessions), routinesById(Object.values(routines)), from, to, Date.now())) out.push(layerOccurrence(session.key, session.title, session.start, session.end, true));
+      }
       return out.sort(compareOccurrences);
     };
-  }, [events, labels, feeds, hideOwn, hiddenLabels, birthdays, showTasks, pageDates, contacts, tasks, blocks]);
+  }, [events, labels, feeds, hideOwn, hiddenLabels, birthdays, showTasks, pageDates, showSport, contacts, tasks, blocks, sessions, routines]);
 }
 
 /** The occurrences (and layers' items) touching the days [from, to). */

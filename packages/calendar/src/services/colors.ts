@@ -29,7 +29,7 @@ export function eventColor(
  * What the other apps lay on the calendar, each in its own pigment on every client, as Google gives
  * its birthdays and tasks theirs: the contacts' birthdays, Tasks' dated tasks, the days written in pages.
  */
-export const LAYER_COLORS = { birthday: 'pink', task: 'ochre', page: 'sky' } as const satisfies Readonly<Record<string, LineColor>>;
+export const LAYER_COLORS = { birthday: 'pink', task: 'ochre', page: 'sky', sport: 'green' } as const satisfies Readonly<Record<string, LineColor>>;
 
 /** The palette's turn for a new label or calendar: the first colour not used yet. */
 export function nextColor(used: readonly LineColor[], palette: readonly LineColor[]): LineColor {

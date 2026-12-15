@@ -29,6 +29,7 @@ describe('the calendars shown', () => {
       'layer:birthdays': true,
       'layer:tasks': true,
       'layer:pageDates': false,
+      'layer:sport': false,
       'layer:weather': true,
     });
     // The phone lists no « Mes événements »: its own events are never put away.

@@ -7,7 +7,9 @@
 import type { LineColor } from '@unlease/design/colors';
 import type { CalendarPrefs } from '@unlease/calendar/models/prefs';
 import { eventColor } from '@unlease/calendar/services/colors';
-import { birthdaysIn, tasksIn, type BirthdayItem, type TaskItem } from '@unlease/calendar/services/layers';
+import { birthdaysIn, sportIn, tasksIn, type BirthdayItem, type SessionItem, type TaskItem } from '@unlease/calendar/services/layers';
+import { routinesById } from '@unlease/sport/services/history';
+import { selectServerRuns, useSettingsStore } from '@shared/app/store/settingsStore';
 import { hiddenFeedIds, occurrencesIn, type Occurrence } from '@unlease/calendar/services/occurrences';
 import { dayToInstant } from '@unlease/calendar/services/time';
 import { pageDatesIn, type PageDate } from '@unlease/pages/services/pageDates';
@@ -21,7 +23,8 @@ export type AgendaItem =
   | { readonly kind: 'event'; readonly key: string; readonly occurrence: Occurrence; readonly color: LineColor | null }
   | { readonly kind: 'birthday'; readonly key: string; readonly birthday: BirthdayItem }
   | { readonly kind: 'task'; readonly key: string; readonly task: TaskItem }
-  | { readonly kind: 'page'; readonly key: string; readonly page: PageDate };
+  | { readonly kind: 'page'; readonly key: string; readonly page: PageDate }
+  | { readonly kind: 'sport'; readonly key: string; readonly session: SessionItem };
 
 /** The layers' colours: a birthday's, a task's, a page's (the web's too). */
 export { LAYER_COLORS } from '@unlease/calendar/services/colors';
@@ -41,6 +44,9 @@ export function agendaIn(state: LibraryState, prefs: CalendarPrefs, from: string
   if (prefs.birthdays) for (const birthday of birthdaysIn(Object.values(state.people.contacts), from, to)) extras.push({ kind: 'birthday', key: birthday.key, birthday });
   if (prefs.tasks) for (const task of tasksIn(Object.values(state.todo.tasks), from, to)) extras.push({ kind: 'task', key: task.key, task });
   if (prefs.pageDates) for (const page of pageDatesIn(state.blocks, from, to)) extras.push({ kind: 'page', key: page.key, page });
+  // Sport's sessions, only while the server runs Sport.
+  if (prefs.sport && selectServerRuns('sport')(useSettingsStore.getState()))
+    for (const session of sportIn(Object.values(state.sport.sessions), routinesById(Object.values(state.sport.routines)), from, to, Date.now())) extras.push({ kind: 'sport', key: session.key, session });
   return { occurrences, extras };
 }
 
@@ -60,6 +66,8 @@ export function itemDay(item: AgendaItem): string {
       return item.task.day;
     case 'page':
       return item.page.day;
+    case 'sport':
+      return item.session.start.slice(0, 10);
   }
 }
 
@@ -80,6 +88,7 @@ function rankOn(item: AgendaItem, day: string): number {
 function startOn(item: AgendaItem, day: string): number {
   if (item.kind === 'event') return item.occurrence.startAt;
   if (item.kind === 'task') return item.task.at ?? 0;
+  if (item.kind === 'sport') return dayToInstant(item.session.start.slice(0, 10)) + (Number(item.session.start.slice(11, 13)) * 60 + Number(item.session.start.slice(14, 16))) * 60_000;
   if (item.kind === 'page' && item.page.time) return dayToInstant(day) + (Number(item.page.time.slice(0, 2)) * 60 + Number(item.page.time.slice(3, 5))) * 60_000;
   return 0;
 }

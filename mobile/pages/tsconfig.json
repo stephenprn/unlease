@@ -25,6 +25,7 @@
       "@unlease/contacts/*": ["../../packages/contacts/src/*"],
       "@unlease/calendar/*": ["../../packages/calendar/src/*"],
       "@unlease/tasks/*": ["../../packages/tasks/src/*"],
+      "@unlease/sport/*": ["../../packages/sport/src/*"],
       "@unlease/pages/*": ["../../packages/pages/src/*"],
       // The shared code (../shared) has no install: what it imports resolves to this app's copies,
       // never to the web's React at the repository root (the files TypeScript finds for this app's own).

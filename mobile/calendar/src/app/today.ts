@@ -9,7 +9,7 @@ import { addDays } from '@unlease/calendar/services/time';
 import { overdueTasks, planToday, type DayItem, type TodayPlan } from '@unlease/calendar/services/today';
 import { dailyPageOf } from '@unlease/pages/services/dailyPage';
 
-import { agendaIn, eventItem } from './agenda';
+import { agendaIn, eventItem, type AgendaItem } from './agenda';
 import type { LibraryState } from './store/libraryStore';
 
 export interface TodayGathered {
@@ -24,7 +24,8 @@ export interface TodayGathered {
 export function gatherToday(state: LibraryState, prefs: CalendarPrefs, today: string, days = 2): TodayGathered {
   const agenda = agendaIn(state, prefs, today, addDays(today, days));
   return {
-    items: [...agenda.extras, ...agenda.occurrences.map(occurrence => eventItem(state, occurrence, prefs.ownColor))],
+    // Sport's sessions lie on the calendar's views; « Aujourd'hui » plans what is to come.
+    items: [...agenda.extras, ...agenda.occurrences.map(occurrence => eventItem(state, occurrence, prefs.ownColor))].filter((item): item is Exclude<AgendaItem, { kind: 'sport' }> => item.kind !== 'sport'),
     overdue: prefs.tasks ? overdueTasks(Object.values(state.todo.tasks), today) : [],
     dailyPageId: dailyPageOf(state.blocks, today),
   };

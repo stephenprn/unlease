@@ -193,7 +193,7 @@ function nowLineAt(items: readonly Occurrence[], day: string, today: string, now
   return timed.find(({ item }) => item.startAt > now)?.index ?? items.length;
 }
 
-const LAYER_GLYPHS: Readonly<Record<Exclude<ItemKind, 'event'>, GlyphName>> = { birthday: 'cake', task: 'boxChecked', page: 'page' };
+const LAYER_GLYPHS: Readonly<Record<Exclude<ItemKind, 'event'>, GlyphName>> = { birthday: 'cake', task: 'boxChecked', page: 'page', sport: 'dumbbell' };
 
 /** Where a row leads, as the phone's: an event's page, a birthday's; what another app lays, its popover (which opens that app). */
 function openRow(item: Occurrence, element: HTMLElement): void {

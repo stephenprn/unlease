@@ -321,4 +321,8 @@ export const FR_SHARED: Dictionary = {
   'Take off the calendar of {name}?': 'Retirer l’agenda de {name} ?',
   'Its events leave your Agenda on all your devices. To see it again, {name} will have to invite you again.': 'Ses événements quittent votre Agenda sur tous vos appareils. Pour le revoir, {name} devra vous inviter à nouveau.',
   'Take off': 'Retirer',
+  // Sport's layer
+  'Sport sessions': 'Séances de sport',
+  'This session no longer exists': 'Cette séance n’existe plus',
+  'Under way · {length}': 'En cours · {length}',
 };

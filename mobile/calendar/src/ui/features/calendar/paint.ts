@@ -37,6 +37,8 @@ export function itemTitle(item: AgendaItem): string {
       return item.task.title || t('Untitled');
     case 'page':
       return item.page.title || t('Untitled');
+    case 'sport':
+      return item.session.title;
   }
 }
 
@@ -62,5 +64,7 @@ export function itemTime(item: AgendaItem, day: string, twelveHours: boolean): s
       return item.page.time ? clockWords(item.page.time, twelveHours) : t('All day');
     case 'birthday':
       return t('All day');
+    case 'sport':
+      return `${clockWords(item.session.start.slice(11, 16), twelveHours)} – ${clockWords(item.session.end.slice(11, 16), twelveHours)}`;
   }
 }

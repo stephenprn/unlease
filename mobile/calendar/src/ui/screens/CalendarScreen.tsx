@@ -25,7 +25,7 @@ import { selectDay, selectPrefs, selectView, showDay, showView, useCalendarUiSto
 import { useLibraryStore } from '@app/store/libraryStore';
 import { useShownWeekdays } from '@app/hooks/useShownWeekdays';
 import { useMinute } from '@shared/app/hooks/useMinute';
-import { openInApp, pagePlace, taskPlace } from '@shared/app/openApp';
+import { openInApp, pagePlace, taskPlace, sessionPlace } from '@shared/app/openApp';
 import { completeTask } from '@app/store/tasks';
 import { selectDrawerOpen, setDrawerOpen, showSnack, useUiStore } from '@shared/app/store/uiStore';
 import { later } from '@app/later';
@@ -67,6 +67,9 @@ export function openItem(go: { readonly event: (params: RootStackParamList['Even
       break;
     case 'page':
       later(openInApp('pages', pagePlace(item.page.pageId)));
+      break;
+    case 'sport':
+      later(openInApp('sport', sessionPlace(item.session.sessionId)));
       break;
   }
 }

@@ -124,6 +124,16 @@ function widgetItemWords(item: AgendaItem, day: string, twelve: boolean): Omit<W
       return { key: item.key, title: item.task.title || t('Untitled'), time: item.task.time ? clockWords(item.task.time, twelve) : t('All day'), place: '', color: LAYER_COLORS.task, open: `${appScheme('tasks')}://task/${encodeURIComponent(item.task.taskId)}`, endAt: item.task.at !== null ? item.task.at + 30 * 60_000 : end };
     case 'page':
       return { key: item.key, title: item.page.title || t('Untitled'), time: item.page.time ? clockWords(item.page.time, twelve) : t('All day'), place: '', color: LAYER_COLORS.page, open: `${appScheme('pages')}://page/${encodeURIComponent(item.page.pageId)}`, endAt: end };
+    case 'sport':
+      return {
+        key: item.key,
+        title: item.session.title,
+        time: `${clockWords(item.session.start.slice(11, 16), twelve)} – ${clockWords(item.session.end.slice(11, 16), twelve)}`,
+        place: '',
+        color: LAYER_COLORS.sport,
+        open: `${appScheme('sport')}://session/${encodeURIComponent(item.session.sessionId)}`,
+        endAt: dayToInstant(item.session.end.slice(0, 10)) + (Number(item.session.end.slice(11, 13)) * 60 + Number(item.session.end.slice(14, 16))) * 60_000,
+      };
   }
 }
 
@@ -172,6 +182,8 @@ function wholeDay(item: AgendaItem, day: string): boolean {
       return item.task.time === null;
     case 'page':
       return item.page.time === null;
+    case 'sport':
+      return false;
   }
 }
 

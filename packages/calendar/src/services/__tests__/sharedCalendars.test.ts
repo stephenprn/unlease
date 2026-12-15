@@ -46,8 +46,8 @@ describe('a calendar someone shares with this person', () => {
     expect(isListedFeed(offered)).toBe(false);
     expect(isListedFeed(accepted)).toBe(true);
     expect([...hiddenFeedIds([offered, accepted])]).toEqual(['f1']);
-    expect(Object.keys(shownNow({ feeds: [offered, accepted], prefs: { birthdays: false, tasks: false, pageDates: false, weather: false } }))).toContain('feed:f2');
-    expect(Object.keys(shownNow({ feeds: [offered, accepted], prefs: { birthdays: false, tasks: false, pageDates: false, weather: false } }))).not.toContain('feed:f1');
+    expect(Object.keys(shownNow({ feeds: [offered, accepted], prefs: { birthdays: false, tasks: false, pageDates: false, sport: false, weather: false } }))).toContain('feed:f2');
+    expect(Object.keys(shownNow({ feeds: [offered, accepted], prefs: { birthdays: false, tasks: false, pageDates: false, sport: false, weather: false } }))).not.toContain('feed:f1');
   });
 
   it('names an event of a calendar shared only when busy', () => {

@@ -21,6 +21,7 @@ import { aloneShown, feedKey, labelKey, layerKey, OWN_KEY, shownChoices, type Sh
 import { pebbleTurnOf } from '@unlease/design/pebbles';
 import { addDays, addMinutes, deviceZone, instantToWall, monthGrid, startOfMonth } from '@unlease/calendar/services/time';
 
+import { serverRuns } from '@shared/app/apps';
 import { selectServer, useSettingsStore } from '@shared/app/store/settings';
 import { useServerSettingsStore } from '@shared/app/store/serverSettings';
 import { showError } from '@shared/app/store/ui';
@@ -289,6 +290,7 @@ function WideNav({ route, onNavigate }: { route: Route; onNavigate: () => void }
   const prefs = usePrefsStore();
   // Each calendar listed, shown or not: what its menu offers (« Afficher uniquement celui-ci »).
   const listed = useShownHere();
+  const sportRuns = useSettingsStore(s => serverRuns('sport', s));
   const { labels, feeds } = useCalendarStore();
   const server = useSettingsStore(selectServer);
   const liveLabels = useMemo(() => Object.values(labels).filter(label => label.deletedAt === null).sort((a, b) => (a.position < b.position ? -1 : 1)), [labels]);
@@ -376,6 +378,8 @@ function WideNav({ route, onNavigate }: { route: Route; onNavigate: () => void }
         <ToggleRow label={t('Birthdays')} app={APPS.contacts.name} color={LAYER_COLORS.birthday} stone="birthday" checked={prefs.birthdays} onToggle={() => savePrefs({ birthdays: !prefs.birthdays })} only={{ key: layerKey('birthdays'), shown: listed }} />
         <ToggleRow label={t('Tasks [layer]')} app={APPS.tasks.name} color={LAYER_COLORS.task} stone="task" checked={prefs.tasks} onToggle={() => savePrefs({ tasks: !prefs.tasks })} only={{ key: layerKey('tasks'), shown: listed }} />
         <ToggleRow label={t('Dates in pages')} app={APPS.pages.name} color={LAYER_COLORS.page} stone="page" checked={prefs.pageDates} onToggle={() => savePrefs({ pageDates: !prefs.pageDates })} only={{ key: layerKey('pageDates'), shown: listed }} />
+        {/* Sport's sessions: only where the server runs Sport, off until turned on. */}
+        {sportRuns ? <ToggleRow label={t('Sport sessions')} app={APPS.sport.name} color={LAYER_COLORS.sport} stone="sport" checked={prefs.sport} onToggle={() => savePrefs({ sport: !prefs.sport })} only={{ key: layerKey('sport'), shown: listed }} /> : null}
         <ToggleRow label={t('Weather')} color="sky" stone="weather" checked={prefs.weather} onToggle={() => savePrefs({ weather: !prefs.weather })} only={{ key: layerKey('weather'), shown: listed }} />
       </NavFold>
     </>

@@ -27,13 +27,15 @@ import { useNow } from '../../app/hooks/useToday';
 import { setFeedHidden } from '../../app/store/actions';
 import { useCalendarStore } from '../../app/store/library';
 import { savePrefs, useOpeningView, usePrefsStore, type AgendaPrefs } from '../../app/store/prefs';
+import { serverRuns } from '@shared/app/apps';
+import { useSettingsStore } from '@shared/app/store/settings';
 import styles from '../calendar.module.css';
 import { paths } from '../routes';
 import { VIEW_GLYPHS } from './CalendarHead';
 
 /** What the other apps lay on the calendar, each a toggle shown or not in this browser. */
-type Layer = 'birthdays' | 'tasks' | 'pageDates' | 'weather';
-const LAYER_GLYPHS: Readonly<Record<Layer, GlyphName>> = { birthdays: 'cake', tasks: 'boxChecked', pageDates: 'page', weather: 'sun' };
+type Layer = 'birthdays' | 'tasks' | 'pageDates' | 'sport' | 'weather';
+const LAYER_GLYPHS: Readonly<Record<Layer, GlyphName>> = { birthdays: 'cake', tasks: 'boxChecked', pageDates: 'page', sport: 'dumbbell', weather: 'sun' };
 
 /** The schedule first, as the phone's tiles. */
 const TILE_ORDER: readonly CalendarView[] = ['schedule', ...PERIOD_VIEWS.filter(each => each !== 'schedule')];
@@ -68,6 +70,7 @@ function Section({ children }: { children: ReactNode }) {
 export function PhoneNav({ route, onNavigate }: { route: Route; onNavigate: () => void }) {
   const { today } = useNow();
   const prefs = usePrefsStore();
+  const sportRuns = useSettingsStore(s => serverRuns('sport', s));
   const opening = useOpeningView();
   const { labels, feeds } = useCalendarStore();
   const liveLabels = useMemo(() => Object.values(labels).filter(label => label.deletedAt === null).sort((a, b) => (a.position < b.position ? -1 : 1)), [labels]);
@@ -84,6 +87,8 @@ export function PhoneNav({ route, onNavigate }: { route: Route; onNavigate: () =
     { key: 'birthdays', title: t('Birthdays'), app: APPS.contacts.name },
     { key: 'tasks', title: t('Tasks [layer]'), app: APPS.tasks.name },
     { key: 'pageDates', title: t('Dates in pages'), app: APPS.pages.name },
+    // Sport's sessions: only where the server runs Sport.
+    ...(sportRuns ? [{ key: 'sport' as const, title: t('Sport sessions'), app: APPS.sport.name }] : []),
     { key: 'weather', title: t('Weather'), app: null },
   ];
   return (

@@ -31,6 +31,7 @@ import { useUnsaved } from '@shared/ui/components/useUnsaved';
 import { navigate, type Route } from '@shared/ui/router';
 import { NARROW, useMedia } from '@shared/ui/useMedia';
 import { askCalendar } from '../../app/api';
+import { sessionTitleOf } from '../../app/store/sportLayer';
 import { kindOf, LAYER_COLORS, useColorOf, useEventsShown } from '../../app/hooks/useItems';
 import { useInvitationNotice } from './CalendarSharing';
 import { useNow } from '../../app/hooks/useToday';
@@ -46,7 +47,7 @@ import { ChoiceRows } from './ChoiceRows';
 import { DescriptionField } from './DescriptionField';
 import { duplicateOccurrence, EventDetails, PeekTools } from './EventDetails';
 import { DateField, FormRow, TimeField, useKnownPlaces } from './Fields';
-import { BirthdayDetails, PageDateDetails, TaskDetails } from './LayerDetails';
+import { BirthdayDetails, PageDateDetails, TaskDetails, SportDetails } from './LayerDetails';
 import { taskTitle } from '../../app/store/tasksLayer';
 import { PeoplePicker } from './People';
 
@@ -57,7 +58,7 @@ function AnchorBox({ anchor, anchorRef }: { anchor: Anchor; anchorRef: React.Ref
 }
 
 /** What a peeked key is: an occurrence of an event, or a layer's item and what it names. */
-function usePeeked(key: string): { readonly kind: 'event'; readonly item: Occurrence } | { readonly kind: 'birthday'; readonly contactId: string; readonly day: string } | { readonly kind: 'task'; readonly taskId: string } | { readonly kind: 'page'; readonly pageId: string; readonly day: string } | null {
+function usePeeked(key: string): { readonly kind: 'event'; readonly item: Occurrence } | { readonly kind: 'birthday'; readonly contactId: string; readonly day: string } | { readonly kind: 'task'; readonly taskId: string } | { readonly kind: 'page'; readonly pageId: string; readonly day: string } | { readonly kind: 'sport'; readonly sessionId: string } | null {
   const events = useEventsShown();
   return useMemo(() => {
     const kind = kindOf(key);
@@ -65,6 +66,7 @@ function usePeeked(key: string): { readonly kind: 'event'; readonly item: Occurr
     if (kind === 'birthday') return { kind, contactId: parts[1]!, day: parts[2]! };
     if (kind === 'task') return { kind, taskId: parts[1]! };
     if (kind === 'page') return { kind, pageId: parts[1]!, day: parts[2]! };
+    if (kind === 'sport') return { kind, sessionId: parts[1]! };
     const at = key.indexOf('@');
     const item = at > 0 ? findOccurrence(events, key.slice(0, at), key.slice(at + 1)) : null;
     return item ? { kind: 'event', item } : null;
@@ -82,6 +84,8 @@ function peekTitle(peeked: NonNullable<ReturnType<typeof usePeeked>>): string {
       return taskTitle(peeked.taskId) || t('Untitled');
     case 'page':
       return mentionWords({ type: 'page', id: peeked.pageId });
+    case 'sport':
+      return sessionTitleOf(peeked.sessionId) ?? t('Untitled');
   }
 }
 
@@ -153,6 +157,7 @@ function Peek({ peekKey, anchor }: { peekKey: string; anchor: Anchor }) {
           {peeked.kind === 'birthday' ? <BirthdayDetails contactId={peeked.contactId} day={peeked.day} /> : null}
           {peeked.kind === 'task' ? <TaskDetails taskId={peeked.taskId} /> : null}
           {peeked.kind === 'page' ? <PageDateDetails pageId={peeked.pageId} day={peeked.day} time={null} /> : null}
+          {peeked.kind === 'sport' ? <SportDetails sessionId={peeked.sessionId} /> : null}
         </div>
       </Popover>
     </>
