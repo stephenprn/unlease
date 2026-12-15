@@ -104,7 +104,7 @@ it('shares a note with people of the server, and shows their faces in its bar', 
   await press(pressable(tree, 'Plus d’actions')[0]);
   await press(menuItem(tree, 'Partager avec des personnes'));
   // The people of the server, this person left out; none chosen yet, so nothing to send.
-  expect(texts(tree)).toEqual(expect.arrayContaining(['Partager « Courses »', 'Chacun garde son épingle, ses libellés, sa couleur et ses archives.', 'Personnes du serveur', 'Léa', 'Tom']));
+  expect(texts(tree)).toEqual(expect.arrayContaining(['Partager « Courses »', 'Chacun garde son épingle, ses labels, sa couleur et ses archives.', 'Personnes du serveur', 'Léa', 'Tom']));
   expect(pressable(tree, 'Sam')).toHaveLength(0);
   await press(pressable(tree, 'Léa')[0]);
   // Chosen, she can edit until told otherwise; « Peut voir » is a tap away.
