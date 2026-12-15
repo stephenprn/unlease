@@ -41,7 +41,9 @@ function found(typed: string, word: string): boolean {
 /** The share of the words typed a candidate holds. */
 function coverageOf(candidate: Candidate, query: PlaceQuery): { readonly coverage: number; readonly missing: number } {
   const { place } = candidate;
-  const all = wordsOf([place.name, place.street, candidate.streetName, place.city, place.region, place.country].join(' '));
+  // A region or a country counts only typed whole: « hauts » is no « Hauts-de-France ».
+  const whole = [place.region, place.country].map(wordsOf).filter(words => words.length > 0 && words.every(word => query.words.includes(word)));
+  const all = [...wordsOf([place.name, place.street, candidate.streetName, place.city].join(' ')), ...whole.flat()];
   const missing = query.words.filter(word => !all.some(each => found(word, each))).length;
   return { coverage: query.words.length ? 1 - missing / query.words.length : 1, missing };
 }
@@ -58,7 +60,8 @@ export function scoreCandidate(candidate: Candidate, query: PlaceQuery, bias: Po
   const postcode = place.postalCode.replace(/\s+/g, '').toLowerCase();
   const area = query.area;
   for (const number of query.numbers) {
-    if (candidate.houseNumber && candidate.houseNumber === number) numbers += candidate.built ? 1.2 : 2;
+    // A house of that number; less when the number is more likely the département typed.
+    if (candidate.houseNumber && candidate.houseNumber === number) numbers += candidate.built ? 1.2 : area?.token === number && !area.postcode ? 0.8 : 2;
     else if (postcode && postcode === number) numbers += 1.5;
     else if (area?.token === number && postcode) {
       // The area typed: its département found counts (the postcode typed in full counts more, above), another one weighs.
