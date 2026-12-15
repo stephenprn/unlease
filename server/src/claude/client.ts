@@ -178,7 +178,8 @@ function frenchMessage(error: unknown): string {
   if (error instanceof Anthropic.InternalServerError) return error.status === 529 ? 'Claude is overloaded' : 'Claude service error';
   if (error instanceof Anthropic.APIError) {
     if (error.type === 'billing_error' || error.status === 402) return 'API credit used up';
-    return `Requête refusée par l’API Claude (${error.status ?? '?'})`;
+    // An English key the apps translate (core's dictionary), as every other message here.
+    return 'Request refused by the Claude API';
   }
   return 'Analysis error';
 }

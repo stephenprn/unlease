@@ -134,7 +134,7 @@ const makeStyles = (theme: Theme) =>
     block: { paddingHorizontal: 16, paddingVertical: 8, gap: 8 },
     about: { textAlign: 'center' },
     track: { flexDirection: 'row', alignItems: 'center', padding: 4, backgroundColor: theme.color.track, ...corners(SHAPES.track) },
-    end: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    end: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
     value: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, overflow: 'hidden' },
     hour: { fontVariant: ['tabular-nums'] },
   });

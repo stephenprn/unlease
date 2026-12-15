@@ -3,7 +3,7 @@ import { wallToInstant } from '@unlease/calendar/services/time';
 import type { Briefing } from '../../models/briefing';
 import type { RadarSettings } from '../../models/settings';
 import type { Subject } from '../../models/subject';
-import { nextSearchAt, planNotices, refreshPending, ringAfter, searchDue, searchHours } from '../schedule';
+import { askStamp, nextSearchAt, planNotices, refreshPending, ringAfter, searchDue, searchHours } from '../schedule';
 
 const ZONE = 'Europe/Paris';
 const settings: RadarSettings = { notifyAt: '08:00', timeZone: ZONE };
@@ -91,6 +91,18 @@ describe('when a subject is searched', () => {
   });
 });
 
+describe('a refresh asked', () => {
+  it('is stamped after the last try, whatever the clock of the device says', () => {
+    const tried = at('2026-11-30T09:00');
+    expect(askStamp({ triedAt: tried }, tried + 60_000)).toBe(tried + 60_000);
+    // A device a few minutes behind the server still asks a new search.
+    const asked = askStamp({ triedAt: tried }, tried - 3 * 60_000);
+    expect(asked).toBe(tried + 1);
+    expect(searchDue(subject({ triedAt: tried, refreshAsked: asked, checkedAt: tried }), settings, tried + 1_000)).toBe(true);
+    expect(askStamp({ triedAt: null }, 5)).toBe(5);
+  });
+});
+
 describe('when its news rings', () => {
   it('rings at the next hour after the search', () => {
     expect(ringAfter(subject(), settings, at('2026-11-30T07:15'))).toBe(at('2026-11-30T08:00'));
@@ -108,5 +120,15 @@ describe('when its news rings', () => {
     expect(planNotices([subject()], [briefing()], settings, at('2026-11-30T12:00'))).toEqual([]);
     expect(planNotices([subject({ readAt: at('2026-11-30T07:20') })], [briefing()], settings, now)).toEqual([]);
     expect(planNotices([subject({ notify: false })], [briefing()], settings, now)).toEqual([]);
+  });
+
+  it('rings news that lands after its hour this morning as it lands, a refresh later in the day the next morning', () => {
+    // A 07:15 search retried at 08:15: its 08:20 news rings at once, not tomorrow.
+    const late = briefing({ at: at('2026-11-30T08:20') });
+    expect(planNotices([subject()], [late], settings, at('2026-11-30T08:21'))[0]!.at).toBe(at('2026-11-30T08:21'));
+    expect(planNotices([subject()], [late], settings, at('2026-11-30T08:00'))[0]!.at).toBe(at('2026-11-30T08:20'));
+    // Asked at 15:00: tomorrow's ring.
+    const afternoon = briefing({ at: at('2026-11-30T15:05') });
+    expect(planNotices([subject()], [afternoon], settings, at('2026-11-30T15:06'))[0]!.at).toBe(at('2026-12-01T08:00'));
   });
 });

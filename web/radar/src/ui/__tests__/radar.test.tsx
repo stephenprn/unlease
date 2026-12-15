@@ -54,7 +54,7 @@ describe('Radar’s web app', () => {
     vi.restoreAllMocks();
   });
 
-  it('says what goes here while nothing is followed, and follows a subject from its form, asking the server to search it', async () => {
+  it('says what goes here while nothing is followed, and follows a subject from its form, asking the server to search it once it has a key', async () => {
     const user = userEvent.setup();
     open('/radar');
     render(<App />);
@@ -71,7 +71,9 @@ describe('Radar’s web app', () => {
     expect(subject.refreshAsked).not.toBeNull();
     await waitFor(() => expect(getLocation().path).toBe(`/radar/subject/${subject.id}`));
     expect(await screen.findByRole('heading', { level: 1, name: 'Euro 2026' })).toBeInTheDocument();
-    expect(screen.getAllByText(/Claude lit l’actualité de ce sujet/)[0]).toBeInTheDocument();
+    // No server with Claude's key here: the notice says it waits for one, and no subject claims to be read.
+    expect(screen.getByText(/dès qu.une clé sera ajoutée/)).toBeInTheDocument();
+    expect(screen.queryByText(/Claude lit l’actualité de ce sujet/)).not.toBeInTheDocument();
   });
 
   it('shows the latest briefing with its numbered sources and dates, marks it new, then counts it read', async () => {

@@ -23,7 +23,6 @@ export const FR_SERVER: Dictionary = {
   'Unreadable content': 'Contenu illisible',
   'Page unreachable': 'Page inaccessible',
   'Page for subscribers only': 'Page réservée aux abonnés',
-  'Request refused by the Claude API': 'Requête refusée par l’API Claude',
   'Unreadable page': 'Page illisible',
   'Internal error': 'Erreur interne',
   'Invalid promo code request': 'Demande de codes promo invalide',

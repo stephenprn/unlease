@@ -23,6 +23,7 @@ import { followWords, searchError } from '@unlease/radar/services/words';
 
 import { useMinute } from '@shared/app/hooks/useMinute';
 import { useQuery } from '@shared/app/store/search';
+import { CLAUDE_NO_KEY } from '@unlease/core/sync/settings';
 import { useServerFeature } from '@shared/app/store/serverSettings';
 import { showSnack, showUndo } from '@shared/app/store/ui';
 import { Button, Spinner } from '@shared/ui/components/Button';
@@ -84,7 +85,8 @@ function Chips({ states, shown }: { states: readonly SubjectState[]; shown: stri
 function StatusLine({ subject, briefings, now, onRetry }: { subject: Subject; briefings: readonly Briefing[]; now: number; onRetry: () => void }) {
   const narrow = useMedia(NARROW);
   const settings = useRadarStore(s => s.settings);
-  if (refreshPending(subject)) {
+  const claude = useServerFeature('claude');
+  if (claude && refreshPending(subject)) {
     return (
       <p className={`${styles.status} t-meta`} role="status">
         <Spinner className={styles.statusSpinner} />
@@ -92,7 +94,8 @@ function StatusLine({ subject, briefings, now, onRetry }: { subject: Subject; br
       </p>
     );
   }
-  if (subject.status === 'failed' && subject.error) {
+  // No key: the notice above the subjects says it once, not each subject again.
+  if (subject.status === 'failed' && subject.error && !(subject.error === CLAUDE_NO_KEY && !claude)) {
     return (
       <p className={`${styles.status} ${styles.statusError} t-meta`} role="status">
         <Icon name="error" size={16} />
@@ -225,10 +228,13 @@ function SubjectView({ state, now }: { state: SubjectState; now: number }) {
     return () => clearTimeout(timer);
   }, [subject.id, latestId]);
   const over = isOver(subject, now, settings.timeZone);
-  const searching = refreshPending(subject);
+  const claude = useServerFeature('claude');
+  // Without a key nothing searches yet: the notice says so, no subject says it is being read.
+  const searching = claude && refreshPending(subject);
   const refresh = (): void => {
     refreshSubject(subject.id);
-    showSnack(t('Claude is searching; the news shows here in a minute or two.'));
+    // Without a key it is searched once one is added, as the notice says: nothing to promise now.
+    if (claude) showSnack(t('Claude is searching; the news shows here in a minute or two.'));
   };
   const [latest, ...earlier] = briefings;
   return (
@@ -302,6 +308,12 @@ export function SubjectScreen({ id }: { id: string | null }) {
   const states = useStates(now);
   const claude = useServerFeature('claude');
   const shown = (id ? states.find(state => state.subject.id === id) : states[0]) ?? null;
+  // The home opens on the subject first in line (unread first) and keeps it: marking it read must not
+  // bring the next unread one in its place while it is being read.
+  const first = id ? null : (shown?.subject.id ?? null);
+  useEffect(() => {
+    if (first) navigate(paths.subject(first), { replace: true });
+  }, [first]);
   return (
     <div className={styles.screen}>
       {states.length > 0 && !query ? <Chips states={states} shown={shown?.subject.id ?? null} /> : null}

@@ -89,6 +89,7 @@ export const FR_SERVER: Dictionary = {
   'Access to the Claude API denied': 'Accès à l’API Claude refusé',
   'Claude model not found': 'Modèle Claude introuvable',
   'Claude is overloaded': 'Claude est surchargé',
+  'Request refused by the Claude API': 'Requête refusée par l’API Claude',
   'Claude service error': 'Erreur du service Claude',
   'API credit used up': 'Crédit API épuisé',
   'Analysis error': 'Erreur de l’analyse',

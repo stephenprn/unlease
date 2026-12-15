@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 
 import { t } from '@unlease/core/i18n';
-import { settleDate, typeDate } from '@unlease/core/services/dateTyping';
+import { regionMonthFirst, settleDate, typeDate } from '@unlease/core/services/dateTyping';
 import { isClaudeModel } from '@unlease/core/sync/settings';
 import { SUBJECT_LIMITS, type RefreshRate } from '@unlease/radar/models/subject';
 import { HALF_HOURS, readTypedDay, typedDayOf } from '@unlease/radar/services/days';
@@ -16,6 +16,7 @@ import { costLine, RATE_CHOICES, RATE_NAMES } from '@unlease/radar/services/word
 import { createSubject, saveSubject, type SubjectDraft } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { selectModel, useSettingsStore } from '@shared/app/store/settingsStore';
+import { useServerFeature } from '@shared/app/hooks/useServerFeature';
 import { showSnack } from '@shared/app/store/uiStore';
 import { Button, EdgeScrollView, FormFoot, Ground, Icon, ListRow, PickerField, Sheet, SheetScroll, TextField, TopBar, useUnsaved } from '@shared/ui/components';
 import { SwitchRow } from '@shared/ui/features/appearance/SwitchRow';
@@ -33,16 +34,19 @@ export function EditScreen({ navigation, route }: ScreenProps<'Edit'>) {
   const subject = useLibraryStore(s => (id ? s.subjects[id] : undefined));
   const defaultHour = useLibraryStore(s => s.settings.notifyAt);
   const model = useSettingsStore(selectModel);
+  const claude = useServerFeature('claude');
   const [initial] = useState<SubjectDraft>(() => (subject ? { title: subject.title, every: subject.every, notifyAt: subject.notifyAt, notify: subject.notify, endsOn: subject.endsOn } : blank));
   const [draft, setDraft] = useState(initial);
-  const [endText, setEndText] = useState(initial.endsOn ? typedDayOf(initial.endsOn, false) : '');
+  // Dates in the order the phone's region writes them, as the web does.
+  const [first] = useState(regionMonthFirst);
+  const [endText, setEndText] = useState(initial.endsOn ? typedDayOf(initial.endsOn, first) : '');
   const [sent, setSent] = useState(false);
   const [sheet, setSheet] = useState<'every' | 'hour' | null>(null);
   const set = (patch: Partial<SubjectDraft>): void => setDraft(current => ({ ...current, ...patch }));
-  const endsOn = endText.trim() ? readTypedDay(endText, false) : null;
+  const endsOn = endText.trim() ? readTypedDay(endText, first) : null;
   const titleProblem = draft.title.trim() ? null : t('Type what you want to follow.');
-  const endProblem = endText.trim() && endsOn === null ? t('A date like 19/07/2026.') : null;
-  const dirty = JSON.stringify({ ...draft, endText }) !== JSON.stringify({ ...initial, endText: initial.endsOn ? typedDayOf(initial.endsOn, false) : '' });
+  const endProblem = endText.trim() && endsOn === null ? (first ? t('A date like 07/19/2026.') : t('A date like 19/07/2026.')) : null;
+  const dirty = JSON.stringify({ ...draft, endText }) !== JSON.stringify({ ...initial, endText: initial.endsOn ? typedDayOf(initial.endsOn, first) : '' });
   const unsaved = useUnsaved(dirty);
   const close = (): void => navigation.goBack();
 
@@ -58,7 +62,7 @@ export function EditScreen({ navigation, route }: ScreenProps<'Edit'>) {
     } else {
       const made = createSubject(ready);
       navigation.navigate('Home', { subjectId: made });
-      showSnack(t('Claude is searching; the news shows here in a minute or two.'), undefined, { tone: 'success' });
+      showSnack(claude ? t('Claude is searching; the news shows here in a minute or two.') : t('Subject saved'), undefined, { tone: 'success' });
     }
   };
 
@@ -91,10 +95,10 @@ export function EditScreen({ navigation, route }: ScreenProps<'Edit'>) {
             label={t('Follow until')}
             optional
             value={endText}
-            onChangeText={text => setEndText(before => typeDate(before, text))}
+            onChangeText={text => setEndText(before => typeDate(before, text, first ? 'monthFirst' : 'dayFirst'))}
             onBlur={() => setEndText(before => settleDate(before))}
             keyboardType="number-pad"
-            help={t('DD/MM/YYYY: after this day it is no longer searched, as after a final.')}
+            help={first ? t('MM/DD/YYYY: after this day it is no longer searched, as after a final.') : t('DD/MM/YYYY: after this day it is no longer searched, as after a final.')}
             error={sent ? endProblem : null}
           />
         </EdgeScrollView>

@@ -9,13 +9,14 @@ import { useEffect, useEffectEvent, useId, useState } from 'react';
 
 import { t } from '@unlease/core/i18n';
 import { isBlank } from '@unlease/core/services/formChecks';
-import { settleDate, typeDate } from '@unlease/core/services/dateTyping';
+import { regionMonthFirst, settleDate, typeDate } from '@unlease/core/services/dateTyping';
 import { isClaudeModel } from '@unlease/core/sync/settings';
 import { SUBJECT_LIMITS, type RefreshRate } from '@unlease/radar/models/subject';
 import { HALF_HOURS, readTypedDay, typedDayOf } from '@unlease/radar/services/days';
 import { costLine, RATE_CHOICES, RATE_NAMES } from '@unlease/radar/services/words';
 
 import { useServerSettingsStore } from '@shared/app/store/serverSettings';
+import { useServerFeature } from '@shared/app/store/serverSettings';
 import { showSnack, showUndo } from '@shared/app/store/ui';
 import { Button } from '@shared/ui/components/Button';
 import { SwitchMark } from '@shared/ui/components/Checkbox';
@@ -36,16 +37,6 @@ import styles from '../radar.module.css';
 
 const DEFAULT_HOUR = 'default';
 
-/** Whether this browser's region writes a date month first (« 07/19/2026 »). */
-function monthFirst(): boolean {
-  try {
-    const parts = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(2026, 6, 19));
-    return parts.findIndex(part => part.type === 'month') < parts.findIndex(part => part.type === 'day');
-  } catch {
-    return false;
-  }
-}
-
 function ToggleRow({ title, meta, on, onChange }: { title: string; meta: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} className={styles.toggle} onClick={() => onChange(!on)}>
@@ -65,7 +56,7 @@ export function SubjectEditor({ id, closing, under, onClose }: { id: string | nu
   const subject = useRadarStore(state => (id ? state.subjects[id] : undefined));
   const defaultHour = useRadarStore(state => state.settings.notifyAt);
   const model = useServerSettingsStore(state => state.settings?.analysis.model);
-  const [first] = useState(monthFirst);
+  const [first] = useState(regionMonthFirst);
   const [initial] = useState<SubjectDraft>(() => (subject ? { title: subject.title, every: subject.every, notifyAt: subject.notifyAt, notify: subject.notify, endsOn: subject.endsOn } : { title: '', every: 'day', notifyAt: null, notify: true, endsOn: null }));
   const [draft, setDraft] = useState(initial);
   const [endText, setEndText] = useState(() => (initial.endsOn ? typedDayOf(initial.endsOn, first) : ''));
@@ -80,6 +71,7 @@ export function SubjectEditor({ id, closing, under, onClose }: { id: string | nu
   const cancel = unsaved.guard(onClose);
   const gone = id !== null && (!subject || subject.deletedAt !== null) && !closing;
 
+  const claude = useServerFeature('claude');
   const save = (): void => {
     const ready: SubjectDraft = { ...draft, endsOn };
     unsaved.saved();
@@ -90,7 +82,7 @@ export function SubjectEditor({ id, closing, under, onClose }: { id: string | nu
     } else {
       const made = createSubject(ready);
       navigate(paths.subject(made), { replace: true });
-      showSnack(t('Claude is searching; the news shows here in a minute or two.'), undefined, { tone: 'success' });
+      showSnack(claude ? t('Claude is searching; the news shows here in a minute or two.') : t('Subject saved'), undefined, { tone: 'success' });
     }
   };
 

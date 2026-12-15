@@ -13,7 +13,8 @@ import { agendaQuery } from '@unlease/radar/services/agenda';
 import { briefingWhen, comingDay } from '@unlease/radar/services/days';
 import { citedOrder, foreignTag, sourceName } from '@unlease/radar/services/sources';
 import { newEventPlace, openInApp } from '@shared/app/openApp';
-import { AppText, Icon, Tappable } from '@shared/ui/components';
+import { selectServerRuns, useSettingsStore } from '@shared/app/store/settingsStore';
+import { AppText, Icon, Organic, Tappable } from '@shared/ui/components';
 import { SHAPES } from '@unlease/design/shapes';
 import { corners } from '@shared/ui/theme/shape';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
@@ -32,6 +33,8 @@ export interface BriefingViewProps {
 const open = (url: string): void => void Linking.openURL(url).catch(() => undefined);
 
 function BriefingViewComponent({ briefing, subjectTitle, timeZone, now, fresh, latest }: BriefingViewProps) {
+  // Only while the server runs Agenda, as on the web.
+  const agenda = useSettingsStore(selectServerRuns('calendar'));
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const order = citedOrder(briefing);
@@ -70,7 +73,7 @@ function BriefingViewComponent({ briefing, subjectTitle, timeZone, now, fresh, l
                   const source = briefing.sources[at];
                   if (!source) return null;
                   return (
-                    <Tappable key={at} style={styles.cite} onPress={() => open(source.url)} accessibilityRole="link" accessibilityLabel={t('Source {number}: {site}', { number: number(at), site: sourceName(source) })}>
+                    <Tappable key={at} style={styles.cite} hitSlop={12} onPress={() => open(source.url)} accessibilityRole="link" accessibilityLabel={t('Source {number}: {site}', { number: number(at), site: sourceName(source) })}>
                       <AppText variant="labelSmall" color={theme.color.onActionContainer} style={styles.citeText}>
                         {String(number(at))}
                       </AppText>
@@ -88,18 +91,20 @@ function BriefingViewComponent({ briefing, subjectTitle, timeZone, now, fresh, l
             {t('Dates to come')}
           </AppText>
           {briefing.dates.map((date, index) => (
-            <View key={index} style={styles.date}>
+            <Organic key={index} style={styles.date}>
               <Icon name="calendar" size={20} color={theme.color.inkMuted} />
               <View style={styles.grow}>
                 <AppText variant="metaStrong">{comingDay(date.day, date.time)}</AppText>
                 <AppText variant="body">{date.title}</AppText>
               </View>
-              <Tappable style={styles.add} onPress={() => void openInApp('calendar', newEventPlace(agendaQuery(date, subjectTitle, first, timeZone)))} accessibilityRole="button">
-                <AppText variant="label" color={theme.color.link}>
-                  {t('Add to Agenda')}
-                </AppText>
-              </Tappable>
-            </View>
+              {agenda ? (
+                <Tappable style={styles.add} onPress={() => void openInApp('calendar', newEventPlace(agendaQuery(date, subjectTitle, first, timeZone)))} accessibilityRole="button">
+                  <AppText variant="label" color={theme.color.link}>
+                    {t('Add to Agenda')}
+                  </AppText>
+                </Tappable>
+              ) : null}
+            </Organic>
           ))}
         </View>
       ) : null}
@@ -113,11 +118,11 @@ function BriefingViewComponent({ briefing, subjectTitle, timeZone, now, fresh, l
             const foreign = foreignTag(source, briefing);
             return (
               <Tappable key={at} outline="row" style={styles.source} onPress={() => open(source.url)} accessibilityRole="link">
-                <View style={[styles.cite, styles.number]}>
+                <Organic style={[styles.cite, styles.number]}>
                   <AppText variant="labelSmall" color={theme.color.onActionContainer} style={styles.citeText}>
                     {String(number(at))}
                   </AppText>
-                </View>
+                </Organic>
                 <View style={styles.grow}>
                   <View style={styles.sourceHead}>
                     <AppText variant="metaStrong">{sourceName(source)}</AppText>
@@ -165,7 +170,7 @@ const makeStyles = (theme: Theme) =>
     part: { gap: 6, marginTop: 10 },
     date: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingLeft: 12, paddingRight: 4, backgroundColor: theme.color.paperHigh, ...corners(SHAPES.tab) },
     grow: { flex: 1, minWidth: 0 },
-    add: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', ...corners(SHAPES.button) },
+    add: { minHeight: 48, paddingHorizontal: 12, justifyContent: 'center', ...corners(SHAPES.button) },
     source: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 8, paddingHorizontal: 8, marginHorizontal: -8 },
     sourceHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 },
     lang: { paddingHorizontal: 5, backgroundColor: theme.color.paperHigh, overflow: 'hidden', ...corners(SHAPES.detail) },

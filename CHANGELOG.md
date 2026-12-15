@@ -43,6 +43,8 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ### Fixed
 
+- Radar: opening it no longer marks every unread subject read one after the other while you read the first, and on Android news is marked read only once you have seen it (not under the form, nor with the app in the background); a refresh asked from a device whose clock runs ahead of the server's is searched once, not twice, and one from a device behind it is no longer missed; news that lands after its hour (a search retried) rings as it lands instead of the next morning; without Claude's key, no subject claims to be searched; the end date is typed in your region's order on Android too; « Ajouter à l'agenda » shows only while the server runs Agenda; a subject that is gone says so instead of opening another.
+
 - Clock: with Clock turned off on the server, the notice before an alarm and the evening check stop too; « Alarme réglée pour … » names the day in its place and the hour as you read hours (12 or 24); the alarm's slide-to-stop springs home at once when let go short; a city's sheet keeps its name while it closes and what you type while it syncs; an event under way reads « En cours »; lists no longer end in empty room above the bar.
 
 - Clock's bar no longer cuts « Chronomètre » to « Chronom… » on a phone narrower than about 410 wide, on Android and on the web: the four names shrink together, just enough to stay whole. On a phone's browser the stopwatch's buttons are as tall as the Android app's.

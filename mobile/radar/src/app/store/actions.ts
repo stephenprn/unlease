@@ -11,6 +11,7 @@ import { deviceZone } from '@unlease/calendar/services/time';
 import { RADAR_SETTINGS_ID, RADAR_SETTINGS_TYPE } from '@unlease/radar/models/settings';
 import { cleanSubjectTitle, type RefreshRate, type Subject } from '@unlease/radar/models/subject';
 import { eraseChanges } from '@unlease/radar/services/erase';
+import { askStamp } from '@unlease/radar/services/schedule';
 import { subjectFields } from '@unlease/radar/sync/entities';
 import { BRIEFING_TYPE, SUBJECT_TYPE } from '@unlease/radar/sync/types';
 
@@ -68,14 +69,15 @@ export function saveSubject(id: string, draft: SubjectDraft, now: number = Date.
   if (draft.endsOn !== subject.endsOn) patch.endsOn = draft.endsOn;
   // New words are searched again at once, and Claude gives them an emoji again (never over one the person picked): the last briefing and its emoji were about the old ones.
   if (patch.title !== undefined) {
-    patch.refreshAsked = now;
+    patch.refreshAsked = askStamp(subject, now);
     if (!subject.emojiPicked) patch.emoji = null;
   }
   if (Object.keys(patch).length > 0) writeLocal([{ type: SUBJECT_TYPE, id, patch }, ...zoneChange()], now);
 }
 
 export function refreshSubject(id: string, now: number = Date.now()): void {
-  if (liveSubject(id)) writeLocal([{ type: SUBJECT_TYPE, id, patch: { refreshAsked: now } }], now);
+  const subject = liveSubject(id);
+  if (subject) writeLocal([{ type: SUBJECT_TYPE, id, patch: { refreshAsked: askStamp(subject, now) } }], now);
 }
 
 export function markRead(id: string, now: number = Date.now()): void {

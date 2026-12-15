@@ -96,6 +96,12 @@ export function nextSearchAt(subject: Subject, settings: RadarSettings, now: num
 /** A failed search is tried again this long after, not at every tick. */
 export const RETRY_MS = HOUR;
 
+/**
+ * The moment a device stamps on a refresh it asks: now, or just after the server's last try when this
+ * device's clock runs behind the server's (an ask stamped before that try would read as answered).
+ */
+export const askStamp = (subject: Pick<Subject, 'triedAt'>, now: number): number => Math.max(now, (subject.triedAt ?? 0) + 1);
+
 /** A refresh asked from a device that the server has not tried yet. */
 export const refreshAsked = (subject: Pick<Subject, 'refreshAsked' | 'triedAt'>): boolean => subject.refreshAsked !== null && subject.refreshAsked > (subject.triedAt ?? 0);
 
@@ -132,8 +138,8 @@ export interface RadarNotice {
 
 /**
  * The notices a device rings: for each subject that rings, its newest briefing the person has not
- * read, at the first ring of its hour after the search (at once while that went by less than
- * `LATE_MS` ago; never once later). A search that found nothing new wrote no briefing: nothing rings.
+ * read, at the first ring of its hour after the search, or as it lands when that hour went by less
+ * than `LATE_MS` before it (at once while that went by less than `LATE_MS` ago; never once later). A search that found nothing new wrote no briefing: nothing rings.
  */
 export function planNotices(subjects: readonly Subject[], briefings: readonly Briefing[], settings: RadarSettings, now: number): RadarNotice[] {
   const newest = new Map<string, Briefing>();
@@ -147,7 +153,10 @@ export function planNotices(subjects: readonly Subject[], briefings: readonly Br
     if (!subject.notify || subject.trashedAt !== null || subject.deletedAt !== null) continue;
     const briefing = newest.get(subject.id);
     if (!briefing || (subject.readAt !== null && subject.readAt >= briefing.at)) continue;
-    const ring = ringAfter(subject, settings, briefing.at);
+    // News that lands after its hour went by this morning (a search retried, a long queue) rings as it
+    // lands, not the next morning; later in the day it waits for the next ring.
+    const missed = ringAfter(subject, settings, briefing.at - LATE_MS);
+    const ring = missed < briefing.at ? briefing.at : ringAfter(subject, settings, briefing.at);
     if (ring < now - LATE_MS) continue;
     notices.push({ key: `radar-${briefing.id}`, subjectId: subject.id, briefingId: briefing.id, at: Math.max(ring, now), important: briefing.important });
   }

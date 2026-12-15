@@ -8,8 +8,8 @@
  * their briefings; with none, the empty place says what goes here.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { AppState, BackHandler, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 
 import { APP_WORDS } from '@unlease/core/appWords';
 import { t, tc } from '@unlease/core/i18n';
@@ -25,6 +25,7 @@ import { followWords, searchError } from '@unlease/radar/services/words';
 import { markRead, refreshSubject, setNotify, setPaused, setSubjectEmoji, trashSubject } from '@app/store/actions';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { useMinute } from '@shared/app/hooks/useMinute';
+import { CLAUDE_NO_KEY } from '@unlease/core/sync/settings';
 import { useServerFeature } from '@shared/app/hooks/useServerFeature';
 import { selectDrawerOpen, setDrawerOpen, showSnack, useUiStore } from '@shared/app/store/uiStore';
 import { AppText, Button, EdgeScrollView, EmptyLine, EmptyState, FAB_CLEARANCE, FabMenu, Ground, Icon, IconButton, ListRow, Menu, Organic, ReadingTrack, SearchHeader, SyncLine, Tappable, usePullToSync } from '@shared/ui/components';
@@ -76,13 +77,15 @@ function Status({ subject, briefings, now, onRetry }: { subject: Subject; briefi
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const settings = useLibraryStore(s => s.settings);
-  if (refreshPending(subject))
+  const claude = useServerFeature('claude');
+  if (claude && refreshPending(subject))
     return (
       <AppText variant="meta" color={theme.color.inkMuted} style={styles.status} accessibilityLiveRegion="polite">
         {t('Claude is reading the news on this subject, in every language…')}
       </AppText>
     );
-  if (subject.status === 'failed' && subject.error)
+  // No key: the notice above the subjects says it once, not each subject again.
+  if (subject.status === 'failed' && subject.error && !(subject.error === CLAUDE_NO_KEY && !claude))
     return (
       <View style={styles.failed}>
         <Icon name="error" size={16} color={theme.color.danger} />
@@ -172,15 +175,25 @@ function SubjectView({ state, now, onEdit, onBinned }: { state: SubjectState; no
   const [menu, setMenu] = useState(false);
   const [readBefore] = useState(subject.readAt);
   const latestId = briefings[0]?.id;
+  // Read once it has been in front of the eyes: this screen focused (not under the form or Réglages) and the app in front.
+  const focused = useIsFocused();
+  const [inFront, setInFront] = useState(AppState.currentState === 'active');
   useEffect(() => {
-    if (!latestId) return;
+    const subscription = AppState.addEventListener('change', state => setInFront(state === 'active'));
+    return () => subscription.remove();
+  }, []);
+  useEffect(() => {
+    if (!latestId || !focused || !inFront) return;
     const timer = setTimeout(() => markRead(subject.id), READ_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [subject.id, latestId]);
-  const searching = refreshPending(subject);
+  }, [subject.id, latestId, focused, inFront]);
+  const claude = useServerFeature('claude');
+  // Without a key nothing searches yet: the notice says so, no subject says it is being read.
+  const searching = claude && refreshPending(subject);
   const refresh = (): void => {
     refreshSubject(subject.id);
-    showSnack(t('Claude is searching; the news shows here in a minute or two.'));
+    // Without a key it is searched once one is added, as the notice says: nothing to promise now.
+    if (claude) showSnack(t('Claude is searching; the news shows here in a minute or two.'));
   };
   const [latest, ...earlier] = briefings;
   return (
@@ -270,9 +283,16 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
   const states = useMemo(() => subjectStates(Object.values(subjects), Object.values(briefings), settings, now), [subjects, briefings, settings, now]);
   const found = useMemo(() => (searching ? searchRadar(Object.values(subjects), Object.values(briefings), query) : []), [searching, subjects, briefings, query]);
   const asked = route.params?.subjectId;
-  const shown = (asked ? states.find(state => state.subject.id === asked) : undefined) ?? states[0] ?? null;
+  // A subject asked for (a chip, a notice) and not here (binned elsewhere, or not synced yet) says so, as on the web: never another one in its place.
+  const shown = (asked ? states.find(state => state.subject.id === asked) : states[0]) ?? null;
 
   const show = useCallback((id: string) => navigation.setParams({ subjectId: id }), [navigation]);
+  // Opened on the subject first in line (unread first), the home keeps it: marking it read must not
+  // bring the next unread one in its place while it is being read.
+  const first = asked ? null : (shown?.subject.id ?? null);
+  useEffect(() => {
+    if (first) show(first);
+  }, [first, show]);
   const add = (): void => navigation.navigate('Edit');
 
   useFocusEffect(
@@ -339,7 +359,11 @@ export function HomeScreen({ navigation, route }: ScreenProps<'Home'>) {
             </AppText>
           </View>
         ) : null}
-        {shown ? <SubjectView key={shown.subject.id} state={shown} now={now} onEdit={() => navigation.navigate('Edit', { id: shown.subject.id })} onBinned={() => navigation.setParams({ subjectId: undefined })} /> : null}
+        {shown ? (
+          <SubjectView key={shown.subject.id} state={shown} now={now} onEdit={() => navigation.navigate('Edit', { id: shown.subject.id })} onBinned={() => navigation.setParams({ subjectId: undefined })} />
+        ) : asked && states.length > 0 ? (
+          <EmptyLine glyph="newspaper" text={t('This subject is no longer here.')} action={{ label: t('Back to your subjects'), onPress: () => navigation.setParams({ subjectId: undefined }) }} />
+        ) : null}
       </>
     );
 

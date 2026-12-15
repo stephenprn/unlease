@@ -22,6 +22,9 @@ export const CLAUDE_MODEL_NAMES: Record<ClaudeModel, string> = {
 };
 
 /** US dollars per link read, rounded up: a full page (about 6 000 tokens in with its picture, 600 out) at the list prices in server/src/apps/notes/analysis/pricing.ts. */
+/** The error a call to Claude ends with while the server has no key (an English key the apps translate): an app that already says so elsewhere leaves it out. */
+export const CLAUDE_NO_KEY = 'Claude has no key: add one in the Administration.';
+
 export const CLAUDE_COST_PER_LINK: Record<ClaudeModel, number> = {
   'claude-opus-5-5': 0.04,
   'claude-sonnet-5-5': 0.02,

@@ -125,7 +125,8 @@ export class RadarSearcher {
     const settings = this.settings();
     const { usage } = this.options;
     const started = this.options.now();
-    this.patchSubject(id, { status: 'searching', triedAt: started });
+    // The ask it answers counts as tried too, stamped by a device whose clock may run ahead of this one's.
+    this.patchSubject(id, { status: 'searching', triedAt: Math.max(started, subject.refreshAsked ?? 0) });
     const fail = (error: string): void => this.patchSubject(id, { status: 'failed', error });
     const { client, budgetUsd } = this.options.claude();
     if (!client) return fail(NO_KEY);

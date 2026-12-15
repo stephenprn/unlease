@@ -14,6 +14,19 @@
 /** Which comes first: the day (« 20/03 », French and most of the world) or the month (« 03/20 »). */
 export type DateOrder = 'dayFirst' | 'monthFirst';
 
+/**
+ * Whether the device's region writes a date month first (« 07/19/2026 », the United States): asked of
+ * the runtime's own `Intl` (the browser's, Hermes', Node's), day first wherever it cannot tell.
+ */
+export function regionMonthFirst(): boolean {
+  try {
+    const parts = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(2026, 6, 19));
+    return parts.findIndex(part => part.type === 'month') < parts.findIndex(part => part.type === 'day');
+  } catch {
+    return false;
+  }
+}
+
 /** The separator written between the parts. */
 export const DATE_SEPARATOR = '/';
 /** What a person may type between parts: a slash, a dot, a dash, a space. */

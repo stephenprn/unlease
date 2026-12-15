@@ -1,11 +1,11 @@
 /** How a call to Claude an app makes on a person's request ends, as its route answers it. */
-import { CLAUDE_COST_PER_LINK, CLAUDE_COST_PER_WEB_SEARCH, isClaudeModel } from '@unlease/core/sync/settings';
+import { CLAUDE_COST_PER_LINK, CLAUDE_COST_PER_WEB_SEARCH, CLAUDE_NO_KEY, isClaudeModel } from '@unlease/core/sync/settings';
 import type { CallUsage } from './usage';
 
 export type ModuleOutcome<T> = { readonly ok: true; readonly answer: T } | { readonly ok: false; readonly status: 409 | 502; readonly error: string };
 
 /** No key set: words for every app. */
-export const NO_KEY = 'Claude has no key: add one in the Administration.';
+export const NO_KEY = CLAUDE_NO_KEY;
 export const BUDGET_SPENT = 'Monthly budget reached';
 
 /**
