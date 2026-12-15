@@ -37,9 +37,12 @@ export function pressableWithText(tree: ReactTestRenderer, text: string): ReactT
   return found[found.length - 1]!;
 }
 
-/** The text inputs whose label (or placeholder) is `label`. */
+/** The text inputs whose label (or placeholder) is `label`; an optional field's label is heard with « facultatif » after it. */
 export const inputs = (tree: ReactTestRenderer, label: string): ReactTestInstance[] =>
-  tree.root.findAll(node => typeof node.props.onChangeText === 'function' && (node.props.accessibilityLabel === label || node.props.placeholder === label), { deep: false });
+  tree.root.findAll(
+    node => typeof node.props.onChangeText === 'function' && (node.props.accessibilityLabel === label || String(node.props.accessibilityLabel ?? '').startsWith(`${label}, `) || node.props.placeholder === label),
+    { deep: false },
+  );
 
 /** A wheel of the time (« Heures », « Minutes »), turned by TalkBack's adjust actions. */
 export async function turn(tree: ReactTestRenderer, label: string, steps: number): Promise<void> {

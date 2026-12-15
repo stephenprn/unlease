@@ -1,9 +1,10 @@
 /**
  * A timer that runs, on its paper panel: its name and when it ends (« Fin à 14:32 »), the time left
  * large in Signika (the second ink while paused), a track filling in the primary as it goes, then its
- * actions in the thumb's reach: « Pause » or « Reprendre » (filled), « +1 min » (tonal), and, paused,
- * « Réinitialiser ». Ringing, it says « Temps écoulé » in the accent and counts the time since its end
- * (« −0:12 »), with « Arrêter » and « +1 min ». × at its head deletes it. The countdown ticks each
+ * actions in the thumb's reach, as every clock draws them: pause or play (filled, the glyph alone),
+ * « +1 min » (tonal, the one with words: its number is what it does), and, paused, reset (tonal, its
+ * glyph). Ringing, it says « Temps écoulé » in the accent and counts the time since its end
+ * (« −0:12 »), with « +1 min » and stop. × at its head deletes it. The countdown ticks each
  * second on the second's edge; the track glides between ticks (Reduce Motion: it steps).
  */
 import React, { memo, useEffect } from 'react';
@@ -75,13 +76,13 @@ function RunCardComponent({ run, now, twelveHours }: Props) {
         {ringing ? (
           <>
             <Button kind="tonal" label={t('+1 min')} accessibilityLabel={t('One more minute')} onPress={() => actOnTimer(run.id, 'add')} style={styles.action} />
-            <Button icon="stop" label={t('Stop')} onPress={() => actOnTimer(run.id, 'stop')} style={styles.action} />
+            <Button iconOnly icon="stop" label={t('Stop')} onPress={() => actOnTimer(run.id, 'stop')} style={styles.main} />
           </>
         ) : (
           <>
-            {paused && left < run.total ? <Button kind="text" icon="restore" label={t('Reset')} onPress={() => actOnTimer(run.id, 'reset')} /> : null}
+            {paused && left < run.total ? <Button kind="tonal" iconOnly icon="restore" label={t('Reset')} onPress={() => actOnTimer(run.id, 'reset')} /> : null}
             <Button kind="tonal" label={t('+1 min')} accessibilityLabel={t('One more minute')} onPress={() => actOnTimer(run.id, 'add')} style={styles.action} />
-            <Button icon={paused ? 'go' : 'pause'} label={paused ? t('Resume') : t('Pause')} onPress={() => actOnTimer(run.id, paused ? 'resume' : 'pause')} style={styles.action} />
+            <Button iconOnly icon={paused ? 'go' : 'pause'} label={paused ? t('Resume') : t('Pause')} onPress={() => actOnTimer(run.id, paused ? 'resume' : 'pause')} style={styles.main} />
           </>
         )}
       </View>
@@ -106,6 +107,8 @@ function makeStyles(theme: Theme) {
     fill: { height: '100%', backgroundColor: theme.color.action, opacity: 0.75 },
     fillDone: { backgroundColor: theme.color.action, opacity: 1 },
     actions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8, paddingHorizontal: 16, marginTop: 16 },
-    action: { minWidth: 112 },
+    action: { minWidth: 96 },
+    // The one to press: wider than its neighbours, its glyph alone.
+    main: { minWidth: 112 },
   });
 }

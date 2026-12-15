@@ -2,8 +2,8 @@
  * « Chronomètre »: the time large in Signika (minutes and seconds at 72, the hundredths at half that in
  * the second ink, all in tabular figures so nothing shifts as they turn), the lap under way under it;
  * the laps, newest first, each its own time and the whole time at its end, the fastest and the slowest
- * named once there are three; and in the thumb's reach, two large buttons: « Tour » (running) or
- * « Réinitialiser » (paused), and « Démarrer », « Pause » or « Reprendre ». The engine keeps it: it
+ * named once there are three; and in the thumb's reach, two large buttons drawn by their glyphs alone,
+ * as every stopwatch has them: the lap's flag (running) or reset (paused), and play or pause. The engine keeps it: it
  * counts on with the app closed, its notification and its widget showing it. A new lap slides in from
  * the time (250 decelerate; Reduce Motion: it appears).
  */
@@ -110,9 +110,9 @@ export function StopwatchTab({ bottom, active }: Props) {
   const shrink = useAnimatedStyle(() => ({ transform: [{ translateY: -(dial * (1 - scale.value)) / 2 }, { scale: scale.value }] }));
   const face = useAnimatedStyle(() => ({ transform: [{ translateY: lower.value }] }));
 
-  // « Démarrer » alone at zero; started, it narrows to its half and becomes « Pause » as « Tour » settles in beside it.
+  // Play alone at zero; started, it narrows to its half and becomes pause as the lap's flag settles in beside it.
   const two = running || !reset;
-  // The second button's word: « Tour » running, « Réinitialiser » paused, kept as it fades away.
+  // The second button: the lap running, reset paused, kept as it fades away.
   const [secondKind, setSecondKind] = useState<'lap' | 'reset'>(running || reset ? 'lap' : 'reset');
   const wanted = running ? 'lap' : 'reset';
   if (two && wanted !== secondKind) setSecondKind(wanted);
@@ -164,12 +164,12 @@ export function StopwatchTab({ bottom, active }: Props) {
 
       <View style={[styles.actions, { paddingBottom: bottom + 16 }]}>
         <View style={styles.buttons} onLayout={event => setRow(event.nativeEvent.layout.width)}>
-          {/* « Tour » running, « Réinitialiser » paused: still there (fading) as it leaves. */}
+          {/* The lap running, reset paused: still there (fading) as it leaves. */}
           <Animated.View style={[styles.second, second]} pointerEvents={two ? 'auto' : 'none'} accessibilityElementsHidden={!two} importantForAccessibility={two ? 'auto' : 'no-hide-descendants'}>
-            {secondKind === 'lap' ? <Button kind="tonal" icon="flag" label={t('Lap')} onPress={() => lapStopwatch()} style={styles.button} /> : <Button kind="tonal" icon="restore" label={t('Reset')} onPress={resetStopwatch} style={styles.button} />}
+            {secondKind === 'lap' ? <Button kind="tonal" iconOnly iconSize={28} icon="flag" label={t('Lap')} onPress={() => lapStopwatch()} style={styles.button} /> : <Button kind="tonal" iconOnly iconSize={28} icon="restore" label={t('Reset')} onPress={resetStopwatch} style={styles.button} />}
           </Animated.View>
           <Animated.View style={[styles.first, row > 0 ? first : null]}>
-            {running ? <Button icon="pause" label={t('Pause')} onPress={() => pauseStopwatch()} style={styles.button} /> : <Button icon="go" label={reset ? tc('timer', 'Start') : t('Resume')} onPress={() => startStopwatch()} style={styles.button} />}
+            {running ? <Button iconOnly iconSize={28} icon="pause" label={t('Pause')} onPress={() => pauseStopwatch()} style={styles.button} /> : <Button iconOnly iconSize={28} icon="go" label={reset ? tc('timer', 'Start') : t('Resume')} onPress={() => startStopwatch()} style={styles.button} />}
           </Animated.View>
         </View>
       </View>

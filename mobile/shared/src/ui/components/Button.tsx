@@ -3,7 +3,8 @@
  * for a secondary one, deep terracotta text for a tertiary one; danger takes the mirrored shape,
  * filled or as text in the danger ink (a tertiary action that destroys).
  * Disabled, it sinks to a well with its label in the second ink, never a faded pigment; busy keeps
- * its colours and spins.
+ * its colours and spins. A control everyone reads from its glyph alone (play, pause, reset, a lap,
+ * stop) drops its words (`iconOnly`): the glyph larger, its label kept for TalkBack.
  */
 import React, { memo } from 'react';
 import { ActivityIndicator, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
@@ -26,6 +27,10 @@ export interface ButtonProps {
   readonly busy?: boolean;
   /** 32 high, as the web's small button, beside a line of text; its touch target stays 48. */
   readonly small?: boolean;
+  /** The glyph alone, its label only spoken: for what the world reads at a glance (play, pause, reset). */
+  readonly iconOnly?: boolean;
+  /** The glyph's size alone (24 by default; 28 on a 64-high button). */
+  readonly iconSize?: number;
   /** What a screen reader says when the label alone is short of it (« Suivante »: « Étape suivante »). */
   readonly accessibilityLabel?: string;
   readonly style?: StyleProp<ViewStyle>;
@@ -34,7 +39,7 @@ export interface ButtonProps {
 // Fitted to the button's 48, so its rounded ends never meet into a capsule.
 const SHAPE = corners(SHAPES.button);
 
-function ButtonComponent({ label, onPress, kind = 'filled', icon, disabled, busy, small, accessibilityLabel, style }: ButtonProps) {
+function ButtonComponent({ label, onPress, kind = 'filled', icon, disabled, busy, small, iconOnly, iconSize = 24, accessibilityLabel, style }: ButtonProps) {
   const theme = useTheme();
   const c = theme.color;
   const off = !!disabled && !busy;
@@ -43,6 +48,7 @@ function ButtonComponent({ label, onPress, kind = 'filled', icon, disabled, busy
   const ink = off ? c.inkMuted : kind === 'filled' ? c.onAction : kind === 'tonal' ? c.onActionContainer : kind === 'danger' ? c.onDanger : kind === 'dangerText' ? c.danger : c.link;
   const inactive = disabled || busy;
   const filled = kind === 'filled' || kind === 'danger';
+  const bare = !!iconOnly && !!icon;
   return (
     <Tappable
       onPress={onPress}
@@ -52,13 +58,15 @@ function ButtonComponent({ label, onPress, kind = 'filled', icon, disabled, busy
       onFill={filled}
       ownDisabled
       hitSlop={small ? 8 : undefined}
-      style={[styles.button, SHAPE, { backgroundColor: fill }, text ? styles.text : null, small ? styles.small : null, style]}
+      style={[styles.button, SHAPE, { backgroundColor: fill }, text ? styles.text : null, small ? styles.small : null, bare ? styles.bare : null, style]}
     >
       {/* A filled button's glyph stands on its own colour: no paper behind it. */}
-      {busy ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={18} color={ink} /> : null}
-      <AppText variant="label" color={ink}>
-        {label}
-      </AppText>
+      {busy ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={bare ? iconSize : 18} color={ink} /> : null}
+      {bare ? null : (
+        <AppText variant="label" color={ink}>
+          {label}
+        </AppText>
+      )}
     </Tappable>
   );
 }
@@ -67,6 +75,8 @@ const styles = StyleSheet.create({
   button: { minHeight: 48, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, alignSelf: 'flex-start' },
   text: { paddingHorizontal: 14 },
   small: { minHeight: 32, paddingHorizontal: 14 },
+  // The glyph alone: never narrower than its own height's target.
+  bare: { minWidth: 56, paddingHorizontal: 16 },
 });
 
 export const Button = memo(ButtonComponent);

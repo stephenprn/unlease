@@ -2,8 +2,8 @@
  * « Horloges »: here first, large (the time at 56 in Signika, the day and this phone's city), then the
  * ruler that compares the hours (`TimeRuler`): slid, every card below shows its city's time at that
  * moment and the time here turns to the accent with « Maintenant » to come back; then a card per city,
- * west to east as a day travels (`CityCard`). The capture pebble adds a city. No city yet, the place
- * says what a world clock is for.
+ * west to east as a day travels (`CityCard`). The capture pebble adds a city. No city yet, one short
+ * line says so.
  */
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -81,7 +81,7 @@ export function WorldTab({ bottom, active, onOpen }: Props) {
           ))}
         </View>
       ) : (
-        <EmptyLine glyph="globe" text={t('The + button adds a city.')} style={styles.empty} />
+        <EmptyLine glyph="globe" text={t('No cities')} style={styles.empty} />
       )}
     </EdgeScrollView>
   );

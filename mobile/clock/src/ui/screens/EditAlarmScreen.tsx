@@ -149,10 +149,11 @@ export function EditAlarmScreen({ navigation, route }: ScreenProps<'Edit'>) {
           <TextField
             kind="text"
             label={t('Label')}
+            optional
             value={draft.label}
             onChangeText={value => update('label', value)}
             maxLength={ALARM_LIMITS.label}
-            help={t('Shown as it rings, such as “Train to Lyon”.')}
+            placeholder={t('Work, train…')}
             returnKeyType="done"
           />
 
@@ -161,7 +162,6 @@ export function EditAlarmScreen({ navigation, route }: ScreenProps<'Edit'>) {
               <SwitchRow
                 leading={<Icon name="bellOff" size={24} color={theme.color.ink} />}
                 title={t('Not on holidays and days off')}
-                supporting={t('From Agenda: its public holidays and your days off.')}
                 value={draft.offDays}
                 onChange={value => update('offDays', value)}
               />
@@ -179,7 +179,7 @@ export function EditAlarmScreen({ navigation, route }: ScreenProps<'Edit'>) {
             {live && skipped ? (
               <ListRow icon="bell" title={t('Stop skipping')} supporting={t('It won’t ring on {day}', { day: weekdayDay(skipped) })} onPress={() => unskip(live.id)} />
             ) : live && skippable ? (
-              <ListRow icon="bellOff" title={t('Skip the next one ({day})', { day: weekdayDay(skippable.day) })} supporting={t('It rings again the time after.')} onPress={() => skipNext(live.id)} />
+              <ListRow icon="bellOff" title={t('Skip the next one ({day})', { day: weekdayDay(skippable.day) })} onPress={() => skipNext(live.id)} />
             ) : null}
           </Section>
 

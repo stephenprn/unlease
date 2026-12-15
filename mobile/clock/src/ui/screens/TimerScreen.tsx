@@ -2,8 +2,8 @@
  * A timer's form: « Nouveau minuteur » (from the timers' pebble, the launcher's shortcut, the widget's
  * « + ») or a saved timer's (its card). Its length typed on the keypad as on a microwave, with the
  * lengths started lately (or the usual ones) one tap away above it; a label (« Pâtes »); what it rings
- * with. At its foot, « Démarrer » starts it now, and a new one is gone once it has rung (an instant
- * timer, nothing kept); « Enregistrer » keeps it among the saved timers for next time. A saved
+ * with. At its foot, play (its glyph alone, the widest) starts it now, and a new one is gone once it
+ * has rung (an instant timer, nothing kept); « Enregistrer » keeps it among the saved timers for next time. A saved
  * timer's form saves its changes, and starts it as changed; « Supprimer » takes it away.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -152,8 +152,8 @@ export function TimerScreen({ navigation, route }: ScreenProps<'Timer'>) {
           {editing ? <Button label={t('Delete')} kind="dangerText" icon="trash" onPress={remove} style={styles.delete} /> : null}
         </RevealScrollView>
         <FormFoot screen>
-          <Button kind="tonal" label={editing ? t('Save') : t('Save for later')} disabled={seconds <= 0} onPress={keep} />
-          <Button icon="go" label={tc('timer', 'Start')} disabled={seconds <= 0} onPress={start} />
+          <Button kind="tonal" label={t('Save')} disabled={seconds <= 0} onPress={keep} />
+          <Button iconOnly icon="go" label={tc('timer', 'Start')} disabled={seconds <= 0} onPress={start} style={styles.start} />
         </FormFoot>
       </KeyboardAvoidingView>
 
@@ -172,4 +172,6 @@ const makeStyles = (theme: Theme) =>
     chip: { minHeight: 40, paddingHorizontal: 16, justifyContent: 'center', borderWidth: 1, borderColor: theme.color.edge, ...corners(SHAPES.chip) },
     chipChosen: { backgroundColor: theme.color.actionContainer, borderColor: theme.color.actionContainer },
     delete: { alignSelf: 'flex-start' },
+    // The primary, its glyph alone: wider than the words beside it, so it still reads first.
+    start: { minWidth: 112 },
   });

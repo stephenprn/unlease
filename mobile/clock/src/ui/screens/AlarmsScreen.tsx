@@ -154,7 +154,7 @@ function AlarmsTab({ navigation, bottom, active }: { readonly navigation: HomeNa
             <View style={styles.gap} />
             <MorningPanel morning={morning} now={now} from={from} margin={prefs.marginMinutes} twelveHours={prefs.twelveHours} previous={index > 0} next={index < week.length - 1} onStep={step} onOpen={open} onAlarmFor={alarmFor} onNew={day => navigation.navigate('Edit', { handed: { ...blankDraft(prefs), date: day } })} />
             {live.length === 0 ? (
-              <EmptyState scene="reminders" title={t('No alarms')} text={t('The + button below sets one.')} style={styles.empty} />
+              <EmptyState scene="reminders" title={t('No alarms')} style={styles.empty} />
             ) : (
               <>
                 <AppText variant="section" accessibilityRole="header" style={styles.section}>

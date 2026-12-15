@@ -3,8 +3,8 @@
  * quickest way to start one, the lengths started lately (or the usual ones) as raised figures, one tap each, an
  * instant timer that is gone once it has rung; then the saved timers (`SavedTimerCard`), shortest
  * first, each started from its pebble, opened from its card (titled only when there are some). The capture pebble opens a new timer's
- * form (any length, a label, saved or not). Nothing saved yet, the saved timers' place says what they
- * are for. The time left ticks each second while something runs.
+ * form (any length, a label, saved or not). Nothing saved yet, the lengths stand alone: nothing
+ * explains the + button. The time left ticks each second while something runs.
  */
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -16,7 +16,7 @@ import { useTick } from '@app/hooks/useTick';
 import { selectPrefs, useClockUiStore } from '@app/store/clockUi';
 import { useLibraryStore } from '@app/store/libraryStore';
 import { shownRun, startTimer, useToolsStore } from '@app/store/toolsStore';
-import { AppText, EdgeScrollView, EmptyLine, FAB_CLEARANCE, Tappable } from '@shared/ui/components';
+import { AppText, EdgeScrollView, FAB_CLEARANCE, Tappable } from '@shared/ui/components';
 import { corners } from '@shared/ui/theme/shape';
 import { useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
@@ -81,9 +81,7 @@ export function TimersTab({ bottom, active, onOpen }: Props) {
           ))}
         </View>
         </>
-      ) : (
-        <EmptyLine text={t('The + button saves the ones you start again and again.')} style={styles.empty} />
-      )}
+      ) : null}
     </EdgeScrollView>
   );
 }
@@ -98,6 +96,5 @@ function makeStyles(theme: Theme) {
     chipsAfter: { marginTop: 16 },
     // A length to start: raised paper, as a card, its figure large.
     chip: { flexGrow: 1, flexBasis: '30%', minHeight: 64, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.color.paper, borderWidth: 1, borderColor: theme.color.hairline, boxShadow: theme.lift.card, ...corners(SHAPES.card) },
-    empty: { marginHorizontal: 28, marginTop: 24 },
   });
 }
