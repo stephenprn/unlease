@@ -267,6 +267,35 @@ ${scenes(".rail a[href='#$']::before")}{height:20px;opacity:1}
 .two .screen{opacity:1;transform:none}
 ${LOCALES.map(locale => { const at = locale === 'en' ? '' : `[lang='${locale}'] `; return `${at}.wide{background-image:url(../screens/wide-${SITE_APPS[0]!.path}-light-${locale}.webp)}${at.trim()}[data-theme='dark'] .wide{background-image:url(../screens/wide-${SITE_APPS[0]!.path}-dark-${locale}.webp)}`; }).join('')}
 
+/* The household: the faces at sign-in, a list two people share, a week where another is only busy. Three sheets laid down. */
+.together{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px clamp(32px,6vw,96px);align-items:center}
+.together h2{font-size:clamp(34px,4.2vw,60px)}
+.together .chip{color:${INK}}
+.household{position:relative;min-height:clamp(460px,38vw,520px)}
+.household>.sheet{--r:24px;position:absolute;background:var(--paper);box-shadow:var(--lift);outline:1px solid var(--hair)}
+.household .who{left:0;top:0;width:min(64%,360px);padding:20px 22px 24px;transform:rotate(-3deg)}
+.who p{font-size:15px;font-weight:600;color:var(--muted)}
+.faces{margin-top:14px;display:flex;gap:clamp(12px,2vw,22px)}
+.person{display:grid;justify-items:center;gap:8px;font-size:15px;font-weight:500}
+.face{--r:17px;width:58px;height:58px;display:grid;place-items:center;font-size:23px;font-weight:700;color:${INK}}
+.mini{--r:10px;width:30px;height:30px;display:grid;place-items:center;font-size:13px;font-weight:700;color:${INK};box-shadow:0 0 0 2px var(--paper)}
+.household .shared{right:0;top:clamp(150px,34%,190px);width:min(68%,410px);padding:22px 24px 20px;transform:rotate(1.6deg);z-index:1}
+.shared header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.shared h3{font-size:clamp(19px,1.8vw,23px);font-weight:700;letter-spacing:-.01em}
+.stack{display:flex;flex:none}.stack .mini+.mini{margin-left:-7px}
+.shared ul{margin-top:16px;display:grid;gap:11px}
+.shared li{display:flex;align-items:center;gap:12px;font-size:17px}
+.box{width:22px;height:22px;border-radius:7px;border:2px solid var(--outline);display:grid;place-items:center;flex:none}
+.box .glyph{width:16px;height:16px}
+.shared .done{color:var(--muted);text-decoration:line-through}
+.shared .done .box{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.by{margin-top:18px;padding-top:14px;border-top:1px solid var(--hair);display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.by .glyph{width:20px;height:20px}
+.household .busy{left:5%;bottom:4%;width:min(60%,340px);padding:14px 16px;display:flex;align-items:center;gap:10px;background:var(--slip);color:var(--on-slip);outline:none;transform:rotate(-1.5deg);z-index:2}
+.busy .mini{box-shadow:none}
+.slot{flex:1;padding:8px 12px;border-radius:10px;font-size:14px;font-weight:600;background:repeating-linear-gradient(-45deg,rgba(249,244,237,.18) 0 6px,rgba(249,244,237,.07) 6px 12px)}
+.slot.later{flex:.75}
+
 /* What it holds to: four lines. */
 .band{max-width:1360px;margin:0 auto;padding:clamp(88px,14vh,160px) var(--side)}
 /* Below the apps, each section is laid out and painted only near the window; its last size holds its place. */
@@ -357,6 +386,7 @@ html:not(.js) .slip button{display:none}
   .app-phone .phone{width:217px;border-radius:30px;padding:6px;transform:none}.app-phone .screens{border-radius:25px}
   .app-phone .screen{opacity:1;transform:none}
   .both{grid-template-columns:1fr}.window{transform:none}
+  .together{grid-template-columns:1fr}.household{min-height:560px}.household .busy{bottom:0}.household .who{width:min(84%,360px)}.household .shared{width:min(86%,410px)}.household .busy{width:min(76%,340px)}
   .holds li{grid-template-columns:auto minmax(0,1fr)}.holds p{grid-column:1 / -1}
   .band{padding-top:72px;padding-bottom:72px}
   .run,.faq{grid-template-columns:1fr}.slip{transform:none}.faq>div:first-child{position:static}

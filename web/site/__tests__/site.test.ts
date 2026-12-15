@@ -61,12 +61,22 @@ describe('the website', () => {
     for (const look of looks()) expect(look.primary).toMatch(/^#[0-9A-F]{6}$/);
   });
 
+  it('shows the household: each person their own account, and what they share', () => {
+    for (const locale of LOCALES) {
+      const html = pageOf(locale, ASSETS);
+      expect(html).toContain('id="together"');
+      for (const point of COPY[locale].together.points) expect(html).toContain(point);
+      expect(html).toContain(COPY[locale].together.label.replaceAll('&', '&amp;'));
+    }
+  });
+
   it('says the same things in every language', () => {
     for (const locale of LOCALES) {
       const copy = COPY[locale];
       expect(copy.holds.items).toHaveLength(COPY.en.holds.items.length);
       expect(copy.run.steps).toHaveLength(COPY.en.run.steps.length);
       expect(copy.faq.items).toHaveLength(COPY.en.faq.items.length);
+      expect(copy.together.people).toEqual(COPY.en.together.people);
       expect(copy.foot.made).toContain('{name}');
       expect(copy.other.locale).not.toBe(locale);
     }

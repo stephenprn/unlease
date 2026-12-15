@@ -22,6 +22,10 @@ export interface Assets {
 
 /** What `both` draws beside each point. */
 const BOTH: readonly GlyphName[] = ['phone', 'globe', 'cloudOff'];
+/** What `together` draws beside each point. */
+const TOGETHER: readonly GlyphName[] = ['key', 'people', 'calendar'];
+/** The ink each of the household's three people is drawn in: Carnet's, Contacts', Tasks'. */
+const PEOPLE_INKS = (['notes', 'contacts', 'tasks'] as const).map(id => SITE_APPS.find(app => app.id === id)!.key);
 /** What `holds` draws beside each line, and the app whose ink its tile takes. */
 const HOLDS: readonly (readonly [GlyphName, number])[] = [['server', 0], ['cloudOff', 1], ['eyeOff', 2], ['unlock', 5]];
 
@@ -58,6 +62,32 @@ function section(app: SiteApp, copy: Copy, locale: Locale): string {
   <p class="lead">${words.lead}</p>
   <ul class="points">${words.points.map((text, index) => `<li><span class="chip sheet">${glyph(app.points[index]!)}</span>${text}</li>`).join('')}</ul>
   <a class="btn sheet" href="${DEMO_URL}/${app.path}/?lang=${locale}">${copy.openInDemo(app.name)} ${glyph('arrowRight')}</a>
+</section>`;
+}
+
+/**
+ * The household, drawn in the site's paper rather than taken from a screen: the faces a server shows
+ * at sign-in, a list one person shares with another (their two faces on it), and the other one's week
+ * where the first is only « Busy ».
+ */
+function together(copy: Copy): string {
+  const words = copy.together;
+  const face = (index: number, cls = 'face'): string => `<span class="${cls} sheet ink-${PEOPLE_INKS[index]}">${[...words.people[index]!][0]}</span>`;
+  return `<section class="band together" id="together" data-scene-of="home">
+  <div>
+    <h2>${words.title}</h2>
+    <p class="say">${words.text}</p>
+    <ul class="points">${words.points.map((text, index) => `<li><span class="chip sheet ink-${PEOPLE_INKS[index]}">${glyph(TOGETHER[index]!)}</span>${text}</li>`).join('')}</ul>
+  </div>
+  <figure class="household" role="img" aria-label="${escape(words.label)}">
+    <div class="who sheet" aria-hidden="true"><p>${words.who}</p><div class="faces">${words.people.map((name, index) => `<span class="person">${face(index)}<span>${name}</span></span>`).join('')}</div></div>
+    <div class="shared sheet" aria-hidden="true">
+      <header><h3>${words.list}</h3><span class="stack">${face(0, 'mini')}${face(1, 'mini')}</span></header>
+      <ul>${words.items.map((item, index) => `<li${index === 0 ? ' class="done"' : ''}><span class="box">${index === 0 ? glyph('check') : ''}</span>${item}</li>`).join('')}</ul>
+      <p class="by">${glyph('people')}${words.shared}</p>
+    </div>
+    <div class="busy sheet" aria-hidden="true">${face(0, 'mini')}<span class="slot">${words.busy}</span><span class="slot later">${words.busy}</span></div>
+  </figure>
 </section>`;
 }
 
@@ -210,6 +240,7 @@ ${LOCALES.filter(each => each !== locale).map(each => `<meta property="og:locale
     <div class="phone"><div class="screens"><div class="screen shot-${first.key}"></div></div></div>
   </figure>
 </section>
+${together(copy)}
 <section class="band" id="holds" data-scene-of="home">
   <h2>${copy.holds.title}</h2>
   <ul class="holds">${copy.holds.items.map(([title, text], index) => `<li><span class="chip sheet ink-${SITE_APPS[HOLDS[index]![1]]!.key}">${glyph(HOLDS[index]![0])}</span><h3>${title}</h3><p>${text}</p></li>`).join('')}</ul>

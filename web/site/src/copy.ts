@@ -43,6 +43,21 @@ export interface Copy {
   readonly apps: Readonly<Record<AppId, AppCopy>>;
   /** The same apps on a phone and in a browser. */
   readonly both: { readonly title: string; readonly text: string; readonly points: readonly [string, string, string]; readonly address: string; readonly inBrowser: (name: string) => string };
+  /** The people of one server: each their own account and data, and what they share. */
+  readonly together: {
+    readonly title: string;
+    readonly text: string;
+    readonly points: readonly [string, string, string];
+    /** What the drawing shows, said whole. */
+    readonly label: string;
+    readonly who: string;
+    /** Three people of a household, the first one sharing with the second. */
+    readonly people: readonly [string, string, string];
+    readonly list: string;
+    readonly items: readonly [string, string, string, string];
+    readonly shared: string;
+    readonly busy: string;
+  };
   readonly holds: { readonly title: string; readonly items: readonly (readonly [title: string, text: string])[] };
   readonly run: { readonly title: string; readonly steps: readonly string[]; readonly guide: string; readonly phones: string; readonly where: string; readonly comment: string; readonly commands: string; readonly copy: string; readonly copied: string; readonly copyFailed: string };
   /** What people ask before they install it, answered from the README. */
@@ -123,6 +138,18 @@ const en: Copy = {
     address: 'your-server.example',
     inBrowser: name => `${name} in a browser, and on a phone`,
   },
+  together: {
+    title: 'For the whole household.',
+    text: 'Everyone on your server has their own account and their own data. You share what you choose, with whom you choose.',
+    points: ['Each person signs in with their face and a password', 'Share a list, a note, a page or an event, to edit or only to view', 'Invite someone to see your calendar, or only when you’re busy'],
+    label: 'Camille, Léa and Hugo on one server: Camille shares her weekend shopping list with Léa, and Léa sees when Camille is busy.',
+    who: 'Who are you?',
+    people: ['Camille', 'Léa', 'Hugo'],
+    list: 'Weekend shopping',
+    items: ['Sourdough bread', 'Clementines', 'Comté', 'Candles'],
+    shared: 'Camille shares it, Léa can edit',
+    busy: 'Busy',
+  },
   holds: {
     title: 'Yours, and it stays that way.',
     items: [
@@ -150,6 +177,7 @@ const en: Copy = {
     items: [
       ['Is it free?', `Yes. ${SUITE_NAME} is open source under the MIT licence: no account, no subscription, no licence key. You pay for your own server, and for Claude only if you give it a key.`],
       ['What do I need to run it?', 'A machine with Docker: a NAS, a Raspberry Pi 4 or 5 or a small VPS, amd64 or arm64; 1 GB of memory is comfortable. The Android apps need HTTPS in front of it; browsers on your own network are fine without.'],
+      ['Can my whole household use it?', 'Yes. Each person has an account on your server, with their own notes, pages, contacts and calendar, kept apart from everyone else’s. An admin adds people; each one shares what they choose, to edit or only to view.'],
       ['Can I take just one app?', 'Yes. Run one app or all seven, and turn each on or off later without losing its data. On Android, install only the apps you want: each is its own APK.'],
       ['Do I need Claude?', 'No, every app works without it. With your own API key, the links you save are read and filed, Radar follows your subjects and you can ask about your pages or your week, within a monthly budget you set. Reading a link costs one to three cents.'],
       ['Can I bring my data from Google?', 'Yes: Google Keep and Google Tasks from Takeout, Google Contacts as vCard or CSV, Google Calendar as iCalendar. Each app shows you everything it will import before it writes a thing.'],
@@ -234,6 +262,18 @@ const fr: Copy = {
     address: 'votre-serveur.example',
     inBrowser: name => `${name} dans un navigateur, et sur un téléphone`,
   },
+  together: {
+    title: 'Pour toute la maison.',
+    text: 'Chaque personne de votre serveur a son compte et ses données. Vous partagez ce que vous voulez, avec qui vous voulez.',
+    points: ['Chacun se connecte avec son visage et son mot de passe', 'Partagez une liste, une note, une page ou un événement, à modifier ou seulement à voir', 'Invitez quelqu’un à voir votre agenda, ou seulement quand vous êtes occupé'],
+    label: 'Camille, Léa et Hugo sur un même serveur : Camille partage sa liste de courses du week-end avec Léa, et Léa voit quand Camille est occupée.',
+    who: 'Qui êtes-vous ?',
+    people: ['Camille', 'Léa', 'Hugo'],
+    list: 'Courses du week-end',
+    items: ['Pain au levain', 'Clémentines', 'Comté', 'Bougies'],
+    shared: 'Partagée par Camille, Léa peut modifier',
+    busy: 'Occupée',
+  },
   holds: {
     title: 'À vous, et pour de bon.',
     items: [
@@ -261,6 +301,7 @@ const fr: Copy = {
     items: [
       ['Est-ce gratuit ?', `Oui. ${SUITE_NAME} est open source, sous licence MIT : ni compte, ni abonnement, ni clé de licence. Vous payez votre propre serveur, et Claude seulement si vous lui donnez une clé.`],
       ['De quoi ai-je besoin ?', 'D’une machine avec Docker : un NAS, un Raspberry Pi 4 ou 5 ou un petit VPS, amd64 ou arm64 ; 1 Go de mémoire suffit largement. Les apps Android demandent du HTTPS devant lui ; les navigateurs de votre propre réseau s’en passent.'],
+      ['Toute la maison peut-elle s’en servir ?', 'Oui. Chaque personne a un compte sur votre serveur, avec ses notes, ses pages, ses contacts et son agenda, à part de ceux des autres. Un administrateur ajoute les personnes ; chacune partage ce qu’elle veut, à modifier ou seulement à voir.'],
       ['Puis-je ne prendre qu’une app ?', 'Oui. Faites tourner une app ou les sept, et activez-les ou coupez-les plus tard sans perdre leurs données. Sur Android, n’installez que les apps voulues : chacune est son propre APK.'],
       ['Faut-il Claude ?', 'Non, chaque app marche sans. Avec votre propre clé d’API, les liens que vous gardez sont lus et rangés, Radar suit vos sujets et vous pouvez interroger vos pages ou votre semaine, dans un budget mensuel que vous fixez. Lire un lien coûte un à trois centimes.'],
       ['Puis-je reprendre mes données de Google ?', 'Oui : Google Keep et Google Tasks depuis Takeout, Google Contacts en vCard ou CSV, Google Agenda en iCalendar. Chaque app vous montre tout ce qu’elle va importer avant d’écrire quoi que ce soit.'],
