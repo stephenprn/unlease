@@ -39,6 +39,7 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ### Fixed
 
+- **Security:** a browser that changes person (signed out, someone else signing in) forgets what its spotlight remembered too: the last person's recently opened notes and pages and the words they searched for, which it used to keep for the next one.
 - On the web, someone signing in for the first time with the temporary password an admin gave them is asked to choose their own, as on Android; the first run used to skip it and go on to the colours, and the app then stayed empty, every request refused. Loading the page again before choosing it asks it again. The first run on the web also keeps its « Vos données » step after signing in (it was skipped), and on both clients the import is offered once the password is your own.
 - On the web, the « Partager » dialog keeps each person's name beside what they can do (it was squeezed out, the choice cut to « Peut modi… »), and Carnet's says « labels », as Carnet does everywhere else.
 - Carnet no longer offers « Partager avec des personnes » on a starter collection (« Films & séries », « Restaurants »… made in one tap), which the server always refused with « Ceci ne peut pas être partagé » once people were picked: like « Non classé », it is the same collection on every person's side, so it cannot be shared. Make a collection of your own to share one.

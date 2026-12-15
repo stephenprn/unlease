@@ -58,6 +58,16 @@ function save(): void {
   }
 }
 
+/** Another person's turn in this browser: what the last one opened and typed is forgotten. */
+export function forgetSpotlightMemory(): void {
+  useSpotlightMemory.setState({ recent: [], picks: [] });
+  try {
+    localStorage.removeItem(storageKey());
+  } catch {
+    // Blocked storage held nothing.
+  }
+}
+
 /** Something just opened goes to the front of the recent ones. */
 export function recordVisit(key: string): void {
   const { recent } = useSpotlightMemory.getState();

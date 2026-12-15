@@ -10,6 +10,7 @@
 import { t } from '@unlease/core/i18n';
 
 import { ownerDecision } from './accounts';
+import { forgetSpotlightMemory } from './store/spotlight';
 import { handOver, openDatabase, readOwner, readSynced } from './db/database';
 import { setOwnerFailed, setOwnerSettled } from './ownerGate';
 import { getStorageName } from './env';
@@ -40,7 +41,11 @@ async function takeOwnership(db: IDBDatabase): Promise<boolean> {
   try {
     const stored = await readOwner(db);
     const { empty, owner } = ownerDecision(stored, useSettingsStore.getState().server, stored === null ? await readSynced(db) : false);
-    if (empty || owner !== stored) await handOver(db, owner, empty);
+    if (empty || owner !== stored) {
+      await handOver(db, owner, empty);
+      // What the spotlight remembers (opened, typed) was the last person's, whoever comes now.
+      forgetSpotlightMemory();
+    }
     return true;
   } catch {
     // No one is named (no server, or its key from before accounts): nothing changes hands, left as it is.
@@ -70,6 +75,7 @@ export function leaveServer(): Promise<void> {
       if (opened) {
         await flushLibrary();
         await handOver(opened, null, true);
+        forgetSpotlightMemory();
         await loadLibrary({ db: opened, name: getStorageName() });
         for (const data of appData()) data.boot?.();
       } else {
