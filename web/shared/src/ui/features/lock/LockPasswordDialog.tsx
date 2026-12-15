@@ -9,7 +9,7 @@ import { APPS } from '@unlease/core/apps';
 import { t } from '@unlease/core/i18n';
 import { LOCK_PASSWORD_MIN } from '@unlease/core/services/lock';
 
-import { isLockOpen, openLock, setLockPassword, useLockState } from '../../../app/lock';
+import { isLockOpen, openLock, resetsByAccount, setLockPassword, useLockState } from '../../../app/lock';
 import { showSnack } from '../../../app/store/ui';
 import { Button } from '../../components/Button';
 import { DialogFrame } from '../../components/Dialog';
@@ -100,7 +100,7 @@ function PasswordForm({ reason, onClose, onSaved, trusted }: Omit<Props, 'open'>
         {changing ? null : (
           <p className={`${styles.honest} t-meta`}>
             <Icon name="info" size={18} />
-            <span>{t('It hides, it does not encrypt: it keeps your notes and pages from whoever holds your phone or your browser, not from whoever reads your server. Forgotten, your server’s token lets you choose another.')}</span>
+            <span>{resetsByAccount() ? t('It hides, it does not encrypt: it keeps your notes and pages from whoever holds your phone or your browser, not from whoever reads your server. Forgotten, your account’s password lets you choose another.') : t('It hides, it does not encrypt: it keeps your notes and pages from whoever holds your phone or your browser, not from whoever reads your server. Forgotten, your server’s token lets you choose another.')}</span>
           </p>
         )}
       </div>

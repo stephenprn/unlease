@@ -618,6 +618,7 @@ export const FR_SHELL: Dictionary = {
   'Current password': 'Mot de passe actuel',
   'Hide the password': 'Masquer le mot de passe',
   'It hides, it does not encrypt: it keeps your notes and pages from whoever holds your phone or your browser, not from whoever reads your server. Forgotten, your server’s token lets you choose another.': 'Il cache, il ne chiffre pas : il protège vos notes et vos pages de qui tient votre téléphone ou votre navigateur, pas de qui lit votre serveur. Oublié, le jeton de votre serveur permet d’en choisir un autre.',
+  'It hides, it does not encrypt: it keeps your notes and pages from whoever holds your phone or your browser, not from whoever reads your server. Forgotten, your account’s password lets you choose another.': 'Il cache, il ne chiffre pas : il protège vos notes et vos pages de qui tient votre téléphone ou votre navigateur, pas de qui lit votre serveur. Oublié, le mot de passe de votre compte permet d’en choisir un autre.',
   'New password': 'Nouveau mot de passe',
   'One password opens your protected notes in {notes} and your protected pages in {pages}, on every device.': 'Un seul mot de passe ouvre vos notes protégées dans {notes} et vos pages protégées dans {pages}, sur tous vos appareils.',
   'Password again': 'Mot de passe, encore une fois',

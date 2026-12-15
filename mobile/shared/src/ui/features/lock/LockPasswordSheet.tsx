@@ -10,7 +10,7 @@ import { APPS } from '@unlease/core/apps';
 import { t } from '@unlease/core/i18n';
 import { LOCK_PASSWORD_MIN } from '@unlease/core/services/lock';
 import { SHAPES } from '@unlease/design/shapes';
-import { isLockOpen, openLock, setLockPassword, useLockState } from '@shared/app/lock';
+import { isLockOpen, openLock, resetsByAccount, setLockPassword, useLockState } from '@shared/app/lock';
 import { showSnack } from '@shared/app/store/uiStore';
 import { AppText, Button, Icon, Organic, Sheet, SheetScroll, TextField } from '@shared/ui/components';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
@@ -99,7 +99,7 @@ export function LockPasswordSheet({ visible, reason, onDismiss, onSaved, trusted
           <Organic style={[styles.honest, corners(SHAPES.small)]}>
             <Icon name="info" size={18} color={theme.color.inkMuted} />
             <AppText variant="meta" style={styles.honestWords}>
-              {t('It hides, it does not encrypt: it keeps your notes and pages from whoever holds your phone or your browser, not from whoever reads your server. Forgotten, your server’s token lets you choose another.')}
+              {resetsByAccount() ? t('It hides, it does not encrypt: it keeps your notes and pages from whoever holds your phone or your browser, not from whoever reads your server. Forgotten, your account’s password lets you choose another.') : t('It hides, it does not encrypt: it keeps your notes and pages from whoever holds your phone or your browser, not from whoever reads your server. Forgotten, your server’s token lets you choose another.')}
             </AppText>
           </Organic>
         )}
