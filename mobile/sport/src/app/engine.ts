@@ -85,15 +85,17 @@ export const headphonesConnected = async (): Promise<boolean> => (NativeSportEng
 
 /**
  * Follows the library and the rest, handing the engine each change; adopts what the engine's
- * notification did; on start, takes the rest the engine holds (moved while the app was closed).
+ * notification did; on start, takes the end the engine holds of this same rest (moved while the app
+ * was closed).
  * Returns how to stop following.
  */
 export function followEngine(onAlert?: (on: boolean) => void): () => void {
   const engine = NativeSportEngine;
   if (!engine) return () => undefined;
   void engine.state().then(held => {
+    // Only this very rest, as the notification left it: an end the engine kept of an earlier rest is not this one's.
     const rest = useRestStore.getState().rest;
-    if (rest && held.sessionId === rest.sessionId) adoptRest(held.endsAt);
+    if (rest && held.sessionId === rest.sessionId && held.after === `${rest.key}:${rest.index}`) adoptRest(held.endsAt);
   });
   syncEngine();
   const offLibrary = useLibraryStore.subscribe(syncEngine);

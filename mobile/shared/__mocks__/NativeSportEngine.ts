@@ -4,6 +4,13 @@
 export const plans: string[] = [];
 export const asked: string[] = [];
 
+let held = { sessionId: '', endsAt: 0, after: '' };
+
+/** A test sets what the engine holds (a rest its notification moved). */
+export function hold(state: { sessionId: string; endsAt: number; after: string }): void {
+  held = state;
+}
+
 const listeners = new Set<(event: { kind: string; endsAt: number; at: number }) => void>();
 
 const NativeSportEngine = {
@@ -11,7 +18,7 @@ const NativeSportEngine = {
     plans.push(plan);
   },
   state(): Promise<{ sessionId: string; endsAt: number; after: string }> {
-    return Promise.resolve({ sessionId: '', endsAt: 0, after: '' });
+    return Promise.resolve(held);
   },
   quiet(): void {
     asked.push('quiet');

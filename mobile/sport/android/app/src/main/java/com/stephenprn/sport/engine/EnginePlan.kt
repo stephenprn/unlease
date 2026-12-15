@@ -30,7 +30,8 @@ data class EnginePlan(
           .put("startedAt", startedAt)
           .put(
               "rest",
-              if (restEndsAt > 0) JSONObject().put("startedAt", restStartedAt).put("endsAt", restEndsAt).put("after", after) else JSONObject.NULL,
+              // A rest skipped from the notification keeps the set it followed (its end 0), so the app knows which rest it was.
+              if (restEndsAt > 0 || after.isNotEmpty()) JSONObject().put("startedAt", restStartedAt).put("endsAt", restEndsAt).put("after", after) else JSONObject.NULL,
           )
           .put("alert", JSONObject().put("flashFor", alert.flashFor).put("vibrateFor", alert.vibrateFor).put("soundFor", alert.soundFor).put("output", alert.output).put("sound", alert.sound))
           .put("nudge", nudge)

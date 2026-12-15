@@ -39,14 +39,23 @@ class SessionService : Service() {
 
   override fun onBind(intent: Intent?): IBinder? = null
 
-  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+  override fun onCreate() {
+    super.onCreate()
+    live = this
+  }
+
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = if (handle(intent?.action)) START_STICKY else START_NOT_STICKY
+
+  /** What was asked (a new plan, a button, quiet), then the plan followed; false once no session runs and the service stopped. */
+  private fun handle(action: String?): Boolean {
     val store = EngineStore(this)
-    when (intent?.action) {
+    when (action) {
       ACTION_NUDGE, ACTION_SKIP -> store.plan()?.let { plan ->
         val endsAt =
-            if (intent.action == ACTION_SKIP || plan.restEndsAt <= 0) 0L
+            if (action == ACTION_SKIP || plan.restEndsAt <= 0) 0L
             else maxOf(System.currentTimeMillis(), plan.restEndsAt + plan.nudge * 1000L)
-        val moved = plan.copy(restEndsAt = endsAt, restStartedAt = if (endsAt == 0L) 0L else plan.restStartedAt, after = if (endsAt == 0L) "" else plan.after)
+        // The set it followed is kept, skipped too: the app tells this rest from another by it.
+        val moved = plan.copy(restEndsAt = endsAt, restStartedAt = if (endsAt == 0L) 0L else plan.restStartedAt)
         store.save(moved)
         quiet()
         EngineEvents.emit("rest", endsAt)
@@ -56,14 +65,15 @@ class SessionService : Service() {
     val plan = store.plan()
     if (plan == null) {
       stopEverything()
-      return START_NOT_STICKY
+      return false
     }
     show(plan)
     arm(plan)
-    return START_STICKY
+    return true
   }
 
   override fun onDestroy() {
+    if (live === this) live = null
     handler.removeCallbacks(restOver)
     alert?.stop()
     release()
@@ -194,6 +204,8 @@ class SessionService : Service() {
   }
 
   private fun stopEverything() {
+    // A plan handed from now on starts the service anew rather than reaching this one as it goes.
+    if (live === this) live = null
     quiet()
     release()
     handler.removeCallbacks(restOver)
@@ -212,10 +224,22 @@ class SessionService : Service() {
     const val ACTION_SKIP = "com.stephenprn.sport.engine.SKIP"
     const val ACTION_QUIET = "com.stephenprn.sport.engine.QUIET"
 
-    /** The plan in the store, followed: the service started (or stopped when no session runs). */
+    /** The service running in this process, which a new plan reaches directly. */
+    @Volatile private var live: SessionService? = null
+
+    /**
+     * The plan in the store, followed: handed straight to the service when it runs (no new start to
+     * be refused while the app is in the background), else the service started (or nothing, when no
+     * session runs).
+     */
     fun follow(context: Context, action: String = ACTION_PLAN) {
+      live?.let { service ->
+        Handler(Looper.getMainLooper()).post { if (live === service) service.handle(action) else follow(context, action) }
+        return
+      }
       val intent = Intent(context, SessionService::class.java).setAction(action)
       val running = EngineStore(context).plan() != null
+      if (!running && action == ACTION_PLAN) return
       try {
         if (running) ContextCompat.startForegroundService(context, intent) else context.startService(intent)
       } catch (_: Exception) {

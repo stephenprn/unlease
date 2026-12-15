@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -80,7 +81,10 @@ class RestAlert(private val context: Context, private val settings: EnginePlan.A
     if (!vibrator.hasVibrator()) return
     val amplitude = (40 + 215 * strength).toInt().coerceIn(1, 255)
     val length = if (vibrator.hasAmplitudeControl()) 260L else (120 + 300 * strength).toLong()
-    vibrator.vibrate(VibrationEffect.createOneShot(length, if (vibrator.hasAmplitudeControl()) amplitude else VibrationEffect.DEFAULT_AMPLITUDE))
+    val effect = VibrationEffect.createOneShot(length, if (vibrator.hasAmplitudeControl()) amplitude else VibrationEffect.DEFAULT_AMPLITUDE)
+    // An alarm's vibration, as a timer's: a touch's would go silent with the phone's touch feedback turned off, or in battery saver.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+    else @Suppress("DEPRECATION") vibrator.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
   }
 
   private fun sound(strength: Double) {
