@@ -15,7 +15,7 @@ import { chartLayout, exerciseSeries, weeklyTotals } from '../progress';
 import { alertAt, alertPlan, restLeft, shiftRest, startRest } from '../rest';
 import { sessionsByWeek, sessionFacts, runningSession } from '../history';
 import { addRoutineExercise, exercisesFromSession, freshLook, setCount, setTargets } from '../routines';
-import { formatClockTime, formatDistance, formatLength, formatPace, formatWeight, fromKg, readTyped, toKg } from '../units';
+import { formatClockTime, formatDistance, formatLength, formatPace, formatWeight, fromKg, readDuration, readTyped, toKg } from '../units';
 import { sessionsIn } from '../agenda';
 import { exerciseRecordId } from '../../models/exercise';
 
@@ -277,6 +277,17 @@ describe('numbers', () => {
     expect(plain(formatPace(1560, 5000)!)).toBe('5:12 /km');
     expect(readTyped('22,5')).toBe(22.5);
     expect(readTyped('abc')).toBeNull();
+    expect(readDuration('1:30')).toBe(90);
+    expect(readDuration('1.30')).toBe(90);
+    expect(readDuration(' 1,30 ')).toBe(90);
+    expect(readDuration('1 30')).toBe(90);
+    expect(readDuration('1:02:30')).toBe(3750);
+    expect(readDuration('45')).toBe(45);
+    expect(readDuration('30', 60)).toBe(1800);
+    expect(readDuration('1.5')).toBeNull();
+    expect(readDuration('1:75')).toBeNull();
+    expect(readDuration('')).toBeNull();
+    expect(readDuration('abc')).toBeNull();
     setLocale('en');
     expect(plain(formatWeight(22.5, 'kg'))).toBe('22.5 kg');
   });

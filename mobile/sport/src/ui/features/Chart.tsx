@@ -53,7 +53,8 @@ export function LineChart({ points, format, label, now }: { points: readonly Poi
             <Circle key={p.point.sessionId} cx={x(p.x)} cy={y(p.y)} r={p === last ? 6 : 4} fill={p === last ? theme.color.leaf : theme.color.paper} stroke={p === last ? theme.color.paper : theme.color.leaf} strokeWidth={2} />
           ))}
           {first ? (
-            <SvgText x={PAD.left} y={HEIGHT - 6} fontSize={11} fill={theme.color.inkMuted} fontFamily="Signika-Regular">
+            // One session alone stands in the middle: its day goes under it.
+            <SvgText x={end === first ? x(0.5) : PAD.left} y={HEIGHT - 6} fontSize={11} fill={theme.color.inkMuted} textAnchor={end === first ? 'middle' : 'start'} fontFamily="Signika-Regular">
               {formatDay(first.at, now)}
             </SvgText>
           ) : null}
@@ -73,7 +74,8 @@ export function WeekBars({ weeks }: { weeks: readonly WeekTotal[] }) {
   const most = Math.max(1, ...weeks.map(week => week.seconds));
   const current = weeks[weeks.length - 1]?.week;
   return (
-    <View accessibilityLabel={t('Time spent each week')} style={styles.weeks}>
+    <View style={styles.weeks}>
+      <AppText variant="section">{t('Time spent each week')}</AppText>
       <View style={styles.bars}>
         {weeks.map(week => (
           <View key={week.week} style={styles.bar} accessibilityLabel={t('Week of {day}: {time}', { day: formatIsoDay(week.week), time: formatLength(week.seconds) })}>
@@ -93,7 +95,8 @@ export function WeekBars({ weeks }: { weeks: readonly WeekTotal[] }) {
 
 function makeStyles(theme: Theme) {
   return StyleSheet.create({
-    weeks: { marginHorizontal: 16, gap: 6 },
+    // On the column of the week's heads under it.
+    weeks: { marginHorizontal: 24, gap: 6 },
     bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: 88, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.color.hairline },
     bar: { flex: 1, height: '100%', justifyContent: 'flex-end' },
     fill: { backgroundColor: theme.color.inkFaint, ...corners(SHAPES.small), borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },

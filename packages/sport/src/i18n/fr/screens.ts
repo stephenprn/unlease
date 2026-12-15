@@ -19,6 +19,7 @@ export const FR_SCREENS: Dictionary = {
   'The exercises you do together, their sets and weights, started in one press.': 'Les exercices que vous enchaînez, leurs séries et leurs charges, lancés d’une pression.',
   'No exercise yet': 'Aucun exercice pour l’instant',
   'Start “{routine}”': 'Commencer « {routine} »',
+  'Start the routine': 'Commencer la séance type',
   'Latest sessions': 'Dernières séances',
   'This week: {facts}': 'Cette semaine : {facts}',
   'None this week': 'Aucune cette semaine',

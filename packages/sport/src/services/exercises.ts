@@ -76,7 +76,9 @@ export function exerciseOf(book: ExerciseBook, id: string): Exercise {
 export function equipmentName(exercise: Exercise): string | null {
   const first = exercise.equipment[0];
   const item = first ? equipmentOf(first) : undefined;
-  return item ? t(item.name) : null;
+  const name = item ? t(item.name) : null;
+  // A machine named as its one exercise (« Butterfly ») is not said twice.
+  return name && name.toLocaleLowerCase() !== exercise.name.toLocaleLowerCase() ? name : null;
 }
 
 /** What a search reads of an exercise: its name in both languages, its muscle's and its equipment's. */

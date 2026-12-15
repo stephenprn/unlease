@@ -15,8 +15,9 @@ import { oneRepMax } from './records';
 export const SERIES_KINDS = ['weight', 'oneRm', 'volume', 'reps', 'seconds', 'distance'] as const;
 export type SeriesKind = (typeof SERIES_KINDS)[number];
 
+/** What a chart shows, named short enough for three side by side on a phone. */
 export const SERIES_NAMES: Readonly<Record<SeriesKind, string>> = {
-  weight: tx('Heaviest weight'),
+  weight: tx('Weight'),
   oneRm: tx('Estimated 1RM'),
   volume: tx('Volume'),
   reps: tx('Most reps'),

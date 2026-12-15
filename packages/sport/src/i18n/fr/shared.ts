@@ -30,7 +30,6 @@ export const FR_SHARED: Dictionary = {
   'Longest': 'Plus long',
   'Farthest': 'Plus loin',
   // Charts
-  'Heaviest weight': 'Charge maximale',
   'Volume': 'Volume',
   'Time [length]': 'Durée',
   'Distance': 'Distance',

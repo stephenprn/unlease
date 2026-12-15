@@ -1,7 +1,8 @@
 /**
  * A number set with the thumb, made for the gym floor (the web's `Stepper`): its value large in the
  * middle (tabular), « − » and « + » at the ends of a track, each 56 across; the value pressed is
- * typed. Empty, it shows last time's value faint, which « − » and « + » start from.
+ * typed (as it is shown: « 22,5 », a length « 1:30 » read by `read`). Empty, it shows last time's value faint,
+ * which « − » and « + » start from. Emptied, it is cleared; typed as nothing it reads, it keeps its value.
  */
 import React, { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
@@ -23,9 +24,11 @@ export interface StepperProps {
   readonly format: (value: number) => string;
   readonly onChange: (value: number | null) => void;
   readonly whole?: boolean;
+  /** How a value typed reads: a plain number by default (the field opens on the value as shown). */
+  readonly read?: (text: string) => number | null;
 }
 
-export function Stepper({ label, value, hint = null, step, unit, format, onChange, whole }: StepperProps) {
+export function Stepper({ label, value, hint = null, step, unit, format, onChange, whole, read = readTyped }: StepperProps) {
   const theme = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [typing, setTyping] = useState<string | null>(null);
@@ -36,9 +39,10 @@ export function Stepper({ label, value, hint = null, step, unit, format, onChang
   };
   const commit = (): void => {
     if (typing === null) return;
-    const read = readTyped(typing);
-    onChange(read === null ? null : whole ? Math.round(read) : read);
     setTyping(null);
+    if (!typing.trim()) return onChange(null);
+    const typed = read(typing);
+    if (typed !== null) onChange(whole ? Math.round(typed) : typed);
   };
   const shown = value !== null ? format(value) : hint !== null ? format(hint) : '–';
   return (
@@ -64,7 +68,7 @@ export function Stepper({ label, value, hint = null, step, unit, format, onChang
             style={[styles.value, styles.input]}
           />
         ) : (
-          <Tappable accessibilityLabel={t('{what}: {value}, type another', { what: label, value: shown })} onPress={() => setTyping(value !== null ? String(value) : '')} style={styles.middle} noTint>
+          <Tappable accessibilityLabel={t('{what}: {value}, type another', { what: label, value: shown })} onPress={() => setTyping(value !== null ? format(value) : '')} style={styles.middle} noTint>
             <AppText variant="display" color={value === null && hint !== null ? theme.color.inkFaint : theme.color.ink} style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
               {shown}
             </AppText>

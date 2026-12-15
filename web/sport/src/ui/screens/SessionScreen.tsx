@@ -25,7 +25,7 @@ import { routinesById, sessionLook } from '@unlease/sport/services/history';
 import { lastPerformance, previousSet } from '@unlease/sport/services/previous';
 import { newRecords, RECORD_NAMES, recordWords } from '@unlease/sport/services/records';
 import { addExercise, addSet, currentStep, elapsedSeconds, moveExercise, removeExercise, removeSet, sessionTotals, stepAfter, swapExercise, TRACK_FIELDS, undoneSets, updateSet, type Step } from '@unlease/sport/services/session';
-import { formatClockTime, formatDistance, formatLength, formatVolume, fromKg, toKg, weightStep } from '@unlease/sport/services/units';
+import { formatClockTime, formatDistance, formatLength, formatVolume, fromKg, readDuration, toKg, weightStep } from '@unlease/sport/services/units';
 import { setWords as wordsOf } from '@unlease/sport/services/words';
 import { createId } from '@unlease/core/services/ids';
 import { formatNumber } from '@unlease/core/services/format';
@@ -125,7 +125,7 @@ function SetCard({ session, step, book, settings, live, onDone }: { readonly ses
                 hint={before?.seconds ?? null}
                 step={exercise.track === 'cardio' ? 60 : 5}
                 whole
-                format={formatClockTime}
+                format={formatClockTime} read={text => readDuration(text, exercise.track === 'cardio' ? 60 : 1)}
                 onChange={value => change({ seconds: value })}
               />
             );

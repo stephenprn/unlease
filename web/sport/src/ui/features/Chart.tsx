@@ -4,7 +4,7 @@
  * the first and last days under it; the newest point ringed. Lines in the primary's ink, so a chart
  * reads as what is kept, never as an alarm. Weeks are bars, the current one in the primary.
  */
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 
 import { t } from '@unlease/core/i18n';
 import { formatDay, formatIsoDay } from '@unlease/core/services/format';
@@ -49,7 +49,8 @@ export function LineChart({ points, format, label, now }: { readonly points: rea
         ))}
         {first && end ? (
           <>
-            <text x={PAD.left} y={HEIGHT - 8} className={styles.chartTick}>
+            {/* One session alone stands in the middle: its day goes under it. */}
+            <text x={end === first ? PAD.left + (WIDTH - PAD.left - PAD.right) / 2 : PAD.left} y={HEIGHT - 8} className={styles.chartTick} textAnchor={end === first ? 'middle' : 'start'}>
               {formatDay(first.at, now)}
             </text>
             {end !== first ? (
@@ -66,10 +67,14 @@ export function LineChart({ points, format, label, now }: { readonly points: rea
 
 /** The weeks' time in bars, oldest first, this week in the primary; a week without a session a hairline. */
 export function WeekBars({ weeks }: { readonly weeks: readonly WeekTotal[] }) {
+  const title = useId();
   const most = Math.max(1, ...weeks.map(week => week.seconds));
   const current = weeks[weeks.length - 1]?.week;
   return (
-    <figure className={styles.weeks} aria-label={t('Time spent each week')}>
+    <figure className={styles.weeks} aria-labelledby={title}>
+      <h2 id={title} className={`${styles.sectionTitle} t-section`}>
+        {t('Time spent each week')}
+      </h2>
       <ol className={styles.weekBars}>
         {weeks.map(week => (
           <li key={week.week} className={styles.weekBar} data-current={week.week === current || undefined}>

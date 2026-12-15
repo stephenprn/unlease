@@ -28,6 +28,8 @@ export interface ButtonProps {
   readonly busy?: boolean;
   /** 32 high, as the web's small button, beside a line of text; its touch target stays 48. */
   readonly small?: boolean;
+  /** The one press a screen is for, read from arm's length (Sport's « Commencer une séance », « Série faite »): its words at the title's size, its glyph 24. */
+  readonly large?: boolean;
   /** The glyph alone, its label only spoken: for what the world reads at a glance (play, pause, reset). */
   readonly iconOnly?: boolean;
   /** The glyph's size alone (24 by default; 32 on a 64-high button). */
@@ -40,7 +42,7 @@ export interface ButtonProps {
 // Fitted to the button's 48, so its rounded ends never meet into a capsule.
 const SHAPE = corners(SHAPES.button);
 
-function ButtonComponent({ label, onPress, kind = 'filled', icon, disabled, busy, small, iconOnly, iconSize = 24, accessibilityLabel, style }: ButtonProps) {
+function ButtonComponent({ label, onPress, kind = 'filled', icon, disabled, busy, small, large, iconOnly, iconSize = 24, accessibilityLabel, style }: ButtonProps) {
   const theme = useTheme();
   const c = theme.color;
   const off = !!disabled && !busy;
@@ -62,9 +64,9 @@ function ButtonComponent({ label, onPress, kind = 'filled', icon, disabled, busy
       style={[styles.button, SHAPE, { backgroundColor: fill }, text ? styles.text : null, small ? styles.small : null, bare ? styles.bare : null, style]}
     >
       {/* A filled button's glyph stands on its own colour: no paper behind it. */}
-      {busy ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={bare ? iconSize : 18} color={ink} solid={bare} /> : null}
+      {busy ? <ActivityIndicator size="small" color={ink} /> : icon ? <Icon name={icon} size={bare ? iconSize : large ? 24 : 18} color={ink} solid={bare} /> : null}
       {bare ? null : (
-        <AppText variant="label" color={ink}>
+        <AppText variant={large ? 'title' : 'label'} color={ink}>
           {label}
         </AppText>
       )}

@@ -1,7 +1,8 @@
 /**
  * A number set with the thumb, made for the gym floor: its value large in the middle (tabular), a
- * 56 square « − » and « + » either side, the value typed when pressed. Empty, it shows last time's
- * value faint, which a « + » or « − » starts from. Arrows step it too.
+ * 56 square « − » and « + » either side, the value typed when pressed (as it is shown: « 22,5 », a
+ * length « 1:30 » read by `read`). Empty, it shows last time's value faint, which a « + » or « − » starts
+ * from. Emptied, it is cleared; typed as nothing it reads, it keeps its value. Arrows step it too.
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
@@ -23,9 +24,11 @@ export interface StepperProps {
   readonly onChange: (value: number | null) => void;
   /** Whole numbers only (reps, a level). */
   readonly whole?: boolean;
+  /** How a value typed reads: a plain number by default (the field opens on the value as shown). */
+  readonly read?: (text: string) => number | null;
 }
 
-export function Stepper({ label, value, hint = null, step, unit, format, onChange, whole }: StepperProps) {
+export function Stepper({ label, value, hint = null, step, unit, format, onChange, whole, read = readTyped }: StepperProps) {
   const id = useId();
   const [typing, setTyping] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -39,9 +42,10 @@ export function Stepper({ label, value, hint = null, step, unit, format, onChang
   };
   const commit = (): void => {
     if (typing === null) return;
-    const read = readTyped(typing);
-    onChange(read === null ? null : whole ? Math.round(read) : read);
     setTyping(null);
+    if (!typing.trim()) return onChange(null);
+    const typed = read(typing);
+    if (typed !== null) onChange(whole ? Math.round(typed) : typed);
   };
   const onKey = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (event.key === 'Enter') commit();
@@ -70,7 +74,7 @@ export function Stepper({ label, value, hint = null, step, unit, format, onChang
             onKeyDown={onKey}
           />
         ) : (
-          <button type="button" className={`${styles.stepperValue} tabular`} data-hint={value === null && hint !== null ? '' : undefined} onClick={() => setTyping(value !== null ? String(value) : '')} aria-label={t('{what}: {value}, type another', { what: label, value: shown })}>
+          <button type="button" className={`${styles.stepperValue} tabular`} data-hint={value === null && hint !== null ? '' : undefined} onClick={() => setTyping(value !== null ? format(value) : '')} aria-label={t('{what}: {value}, type another', { what: label, value: shown })}>
             {shown}
           </button>
         )}

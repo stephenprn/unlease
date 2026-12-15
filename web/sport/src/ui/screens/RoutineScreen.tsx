@@ -15,9 +15,9 @@ import type { SportArt } from '@unlease/sport/data/catalogue';
 import type { RoutineExercise } from '@unlease/sport/models/routine';
 import { REST_CHOICES } from '@unlease/sport/models/settings';
 import { equipmentName, exerciseOf, type ExerciseBook } from '@unlease/sport/services/exercises';
-import { addRoutineExercise, moveRoutineExercise, removeRoutineExercise, routineTitle, setCount, setRoutineRest, setTargets } from '@unlease/sport/services/routines';
+import { addRoutineExercise, moveRoutineExercise, removeRoutineExercise, setCount, setRoutineRest, setTargets } from '@unlease/sport/services/routines';
 import { MAIN_FIELD } from '@unlease/sport/services/session';
-import { formatClockTime, fromKg, toKg, weightStep } from '@unlease/sport/services/units';
+import { formatClockTime, fromKg, readDuration, toKg, weightStep } from '@unlease/sport/services/units';
 
 import { showUndo } from '@shared/app/store/ui';
 import { Button } from '@shared/ui/components/Button';
@@ -104,7 +104,7 @@ function RoutineEntry({ routineId, entry, position, count, book }: { readonly ro
         {main === 'reps' ? (
           <Stepper label={t('Reps')} value={first?.reps ?? null} step={1} whole format={value => formatNumber(value, 0)} onChange={value => changeRoutine(routineId, current => setTargets(current, entry.key, { reps: value }))} />
         ) : (
-          <Stepper label={t('Time [length]')} value={first?.seconds ?? null} step={exercise.track === 'cardio' ? 60 : 5} whole format={formatClockTime} onChange={value => changeRoutine(routineId, current => setTargets(current, entry.key, { seconds: value }))} />
+          <Stepper label={t('Time [length]')} value={first?.seconds ?? null} step={exercise.track === 'cardio' ? 60 : 5} whole format={formatClockTime} read={text => readDuration(text, exercise.track === 'cardio' ? 60 : 1)} onChange={value => changeRoutine(routineId, current => setTargets(current, entry.key, { seconds: value }))} />
         )}
       </div>
       <SelectField<string>
@@ -150,7 +150,7 @@ export function RoutineScreen({ id }: { readonly id: string }) {
         />
       </header>
       <Button icon="go" stretch className={styles.startButton} iconSize={28} disabled={routine.exercises.length === 0} onClick={() => begin({ routineId: id })}>
-        {t('Start “{routine}”', { routine: routineTitle({ title }) })}
+        {t('Start the routine')}
       </Button>
       {routine.exercises.length === 0 ? <EmptyLine text={t('Add the exercises you do in this routine.')} glyph="dumbbell" align="center" /> : null}
       <div className={styles.exercises}>

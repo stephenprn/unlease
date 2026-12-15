@@ -14,7 +14,7 @@
  *   séance type », the bin.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { t, tx } from '@unlease/core/i18n';
 import { createId } from '@unlease/core/services/ids';
@@ -27,7 +27,7 @@ import { routinesById, sessionLook } from '@unlease/sport/services/history';
 import { lastPerformance, previousSet } from '@unlease/sport/services/previous';
 import { newRecords, RECORD_NAMES, recordWords } from '@unlease/sport/services/records';
 import { addExercise, addSet, currentStep, elapsedSeconds, moveExercise, removeExercise, removeSet, sessionTotals, stepAfter, swapExercise, TRACK_FIELDS, undoneSets, updateSet, type Step } from '@unlease/sport/services/session';
-import { formatClockTime, formatDistance, formatLength, formatVolume, fromKg, toKg, weightStep } from '@unlease/sport/services/units';
+import { formatClockTime, formatDistance, formatLength, formatVolume, fromKg, readDuration, toKg, weightStep } from '@unlease/sport/services/units';
 import { setWords } from '@unlease/sport/services/words';
 import type { SportSettings } from '@unlease/sport/models/settings';
 import { changeSession, createRoutine, finish, saveSessionNote, setEffort, setMetrics, toggleSet, trashSession } from '@app/store/actions';
@@ -104,7 +104,7 @@ function SetCard({ session, step, book, settings, live, onDone }: { session: Ses
               />
             );
           if (field === 'reps') return <Stepper key={field} label={t('Reps')} value={set.reps} hint={before?.reps ?? null} step={1} whole format={value => formatNumber(value, 0)} onChange={value => change({ reps: value })} />;
-          if (field === 'seconds') return <Stepper key={field} label={t('Time [length]')} value={set.seconds} hint={before?.seconds ?? null} step={exercise.track === 'cardio' ? 60 : 5} whole format={formatClockTime} onChange={value => change({ seconds: value })} />;
+          if (field === 'seconds') return <Stepper key={field} label={t('Time [length]')} value={set.seconds} hint={before?.seconds ?? null} step={exercise.track === 'cardio' ? 60 : 5} whole format={formatClockTime} read={text => readDuration(text, exercise.track === 'cardio' ? 60 : 1)} onChange={value => change({ seconds: value })} />;
           if (field === 'distance')
             return (
               <Stepper
@@ -124,6 +124,7 @@ function SetCard({ session, step, book, settings, live, onDone }: { session: Ses
       {live ? (
         <Button
           icon="check"
+          large
           label={set.done ? t('Done again') : t('Set done')}
           onPress={() => {
             toggleSet(session.id, entry.key, step.index);
@@ -167,15 +168,10 @@ function SetRow({ session, entry, set, index, track, unit, focused, onFocus }: {
   );
 }
 
-function ExerciseBlock({ session, entry, position, count, book, settings, focus, onFocus, onSwap, onProgress }: { session: Session; entry: SessionExercise; position: number; count: number; book: ExerciseBook; settings: SportSettings; focus: Step | null; onFocus: (step: Step) => void; onSwap: (key: string) => void; onProgress: (id: string) => void }) {
+function ExerciseBlock({ session, entry, book, settings, focus, onFocus, onMenu }: { session: Session; entry: SessionExercise; book: ExerciseBook; settings: SportSettings; focus: Step | null; onFocus: (step: Step) => void; onMenu: (key: string) => void }) {
   const styles = useThemedStyles(makeStyles);
-  const [menu, setMenu] = useState(false);
   const exercise = exerciseOf(book, entry.exercise);
   const machine = equipmentName(exercise);
-  const act = (run: () => void): void => {
-    setMenu(false);
-    run();
-  };
   return (
     <View style={styles.exercise}>
       <View style={styles.exerciseHead}>
@@ -183,50 +179,70 @@ function ExerciseBlock({ session, entry, position, count, book, settings, focus,
           <AppText variant="bodyStrong">{exercise.name}</AppText>
           {machine || exercise.setting ? <AppText variant="meta">{[machine, exercise.setting].filter(Boolean).join(' · ')}</AppText> : null}
         </View>
-        <IconButton icon="more" label={t('More on {exercise}', { exercise: exercise.name })} onPress={() => setMenu(true)} />
+        <IconButton icon="more" label={t('More on {exercise}', { exercise: exercise.name })} onPress={() => onMenu(entry.key)} />
       </View>
       {entry.sets.map((set, index) => (
         <SetRow key={index} session={session} entry={entry} set={set} index={index} track={exercise.track} unit={settings.unit} focused={focus?.key === entry.key && focus.index === index} onFocus={() => onFocus({ key: entry.key, index })} />
       ))}
       <Button kind="text" small icon="plus" label={t('Set [add]')} onPress={() => changeSession(session.id, current => addSet(current, entry.key))} style={styles.addSet} />
-      <Sheet visible={menu} onDismiss={() => setMenu(false)} title={exercise.name}>
-        <View style={styles.sheetRows}>
-          <ListRow icon="progress" title={t('Open its progress')} onPress={() => act(() => onProgress(exercise.id))} />
-          <ListRow icon="shuffle" title={t('Swap for another exercise')} onPress={() => act(() => onSwap(entry.key))} />
-          {position > 0 ? <ListRow icon="arrowUp" title={t('Move up')} onPress={() => act(() => changeSession(session.id, current => moveExercise(current, entry.key, position - 1)))} /> : null}
-          {position < count - 1 ? <ListRow icon="arrowDown" title={t('Move down')} onPress={() => act(() => changeSession(session.id, current => moveExercise(current, entry.key, position + 1)))} /> : null}
-          <ListRow icon="trash" danger title={t('Remove from the session')} onPress={() => act(() => showUndo(t('Exercise removed'), changeSession(session.id, current => removeExercise(current, entry.key))))} />
-        </View>
-      </Sheet>
     </View>
   );
 }
 
-function Exercises({ session, book, settings, focus, onFocus, onProgress }: { session: Session; book: ExerciseBook; settings: SportSettings; focus: Step | null; onFocus: (step: Step) => void; onProgress: (id: string) => void }) {
+function Exercises({ session, book, settings, focus, onFocus, onMenu, onAdd }: { session: Session; book: ExerciseBook; settings: SportSettings; focus: Step | null; onFocus: (step: Step) => void; onMenu: (key: string) => void; onAdd: () => void }) {
   const styles = useThemedStyles(makeStyles);
-  const [picking, setPicking] = useState(false);
-  const [swapping, setSwapping] = useState<string | null>(null);
   return (
     <>
-      {session.exercises.map((entry, index) => (
-        <ExerciseBlock
-          key={entry.key}
-          session={session}
-          entry={entry}
-          position={index}
-          count={session.exercises.length}
-          book={book}
-          settings={settings}
-          focus={focus}
-          onFocus={onFocus}
-          onProgress={onProgress}
-          onSwap={key => {
-            setSwapping(key);
-            setPicking(true);
-          }}
-        />
+      {session.exercises.map(entry => (
+        <ExerciseBlock key={entry.key} session={session} entry={entry} book={book} settings={settings} focus={focus} onFocus={onFocus} onMenu={onMenu} />
       ))}
-      <Button kind="tonal" icon="plus" label={t('Add an exercise')} onPress={() => setPicking(true)} style={[styles.big, styles.inset]} />
+      <Button kind="tonal" icon="plus" label={t('Add an exercise')} onPress={onAdd} style={[styles.big, styles.inset]} />
+    </>
+  );
+}
+
+/**
+ * An exercise's menu and the exercise picker, laid over the whole screen (a sheet takes the place of
+ * the view it is rendered in: never inside the scrolling page). Returns how to open each, and the
+ * sheets to render at the screen's root.
+ */
+function useExerciseSheets({ session, book, onFocus, onProgress }: { session: Session; book: ExerciseBook; onFocus: (step: Step) => void; onProgress: (id: string) => void }) {
+  const styles = useThemedStyles(makeStyles);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  // What the menu shows stays while it slides away.
+  const shown = useRef<string | null>(null);
+  if (menuFor !== null) shown.current = menuFor;
+  const [picking, setPicking] = useState(false);
+  const [swapping, setSwapping] = useState<string | null>(null);
+  const position = session.exercises.findIndex(each => each.key === shown.current);
+  const entry = position >= 0 ? session.exercises[position] : undefined;
+  const exercise = entry ? exerciseOf(book, entry.exercise) : null;
+  const act = (run: () => void): void => {
+    setMenuFor(null);
+    run();
+  };
+  const sheets = (
+    <>
+      <Sheet visible={menuFor !== null && entry !== undefined} onDismiss={() => setMenuFor(null)} title={exercise?.name}>
+        {entry && exercise ? (
+          <View style={styles.sheetRows}>
+            <ListRow icon="progress" title={t('Open its progress')} onPress={() => act(() => onProgress(exercise.id))} />
+            <ListRow
+              icon="shuffle"
+              title={t('Swap for another exercise')}
+              onPress={() =>
+                act(() => {
+                  setSwapping(entry.key);
+                  setPicking(true);
+                })
+              }
+            />
+            {position > 0 ? <ListRow icon="arrowUp" title={t('Move up')} onPress={() => act(() => changeSession(session.id, current => moveExercise(current, entry.key, position - 1)))} /> : null}
+            {position < session.exercises.length - 1 ? <ListRow icon="arrowDown" title={t('Move down')} onPress={() => act(() => changeSession(session.id, current => moveExercise(current, entry.key, position + 1)))} /> : null}
+            <ListRow icon="trash" danger title={t('Remove from the session')} onPress={() => act(() => showUndo(t('Exercise removed'), changeSession(session.id, current => removeExercise(current, entry.key))))} />
+          </View>
+        ) : null}
+      </Sheet>
       <ExerciseSheet
         visible={picking}
         title={swapping ? t('Swap for another exercise') : undefined}
@@ -245,6 +261,7 @@ function Exercises({ session, book, settings, focus, onFocus, onProgress }: { se
       />
     </>
   );
+  return { menu: setMenuFor, add: () => setPicking(true), sheets };
 }
 
 // ── running ────────────────────────────────────────────────────────────────
@@ -260,21 +277,19 @@ function Chronometer({ session, size = 56 }: { session: Session; size?: number }
   );
 }
 
-function FinishButton({ session, onDone }: { session: Session; onDone: () => void }) {
+/** « Terminer », and its question when sets are left undone: the button goes where it stands, the dialog at the screen's root. */
+function useFinish(session: Session, style?: StyleProp<ViewStyle>) {
   const styles = useThemedStyles(makeStyles);
   const [asking, setAsking] = useState(false);
   const left = undoneSets(session);
   const done = (): void => {
     setAsking(false);
     finish(session.id);
-    onDone();
   };
-  return (
-    <>
-      <Button kind="tonal" icon="stop" label={t('Finish')} onPress={() => (left > 0 && session.activity === WEIGHTS ? setAsking(true) : done())} style={styles.big} />
-      <Dialog visible={asking} title={t('Finish the session?')} message={t('{sets} not done will be left out.', { sets: plural(left, 'set') })} confirmLabel={t('Finish')} onConfirm={done} onCancel={() => setAsking(false)} />
-    </>
-  );
+  return {
+    button: <Button kind="tonal" icon="stop" label={t('Finish')} onPress={() => (left > 0 && session.activity === WEIGHTS ? setAsking(true) : done())} style={[styles.big, style]} />,
+    dialog: <Dialog visible={asking} title={t('Finish the session?')} message={t('{sets} not done will be left out.', { sets: plural(left, 'set') })} confirmLabel={t('Finish')} onConfirm={done} onCancel={() => setAsking(false)} />,
+  };
 }
 
 function LiveWeights({ session, title, navigation }: { session: Session; title: string; navigation: ScreenProps<'Session'>['navigation'] }) {
@@ -284,38 +299,44 @@ function LiveWeights({ session, title, navigation }: { session: Session; title: 
   const settings = useLibraryStore(s => s.settings);
   const [chosen, setChosen] = useState<Step | null>(null);
   const focus = chosen && session.exercises.some(entry => entry.key === chosen.key && entry.sets[chosen.index]) ? chosen : currentStep(session);
+  const finishing = useFinish(session);
+  const exercises = useExerciseSheets({ session, book, onFocus: setChosen, onProgress: id => navigation.navigate('Exercise', { id }) });
   return (
     <>
       <TopBar title={title} onBack={() => navigation.goBack()} />
-      <EdgeScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.liveHead}>
-          <Chronometer session={session} />
-          <FinishButton session={session} onDone={() => undefined} />
-        </View>
-        <RestPanel sessionId={session.id} />
-        {focus ? (
-          <SetCard
-            session={session}
-            step={focus}
-            book={book}
-            settings={settings}
-            live
-            onDone={() => {
-              const fresh = useLibraryStore.getState().sessions[session.id];
-              setChosen(fresh ? stepAfter(fresh, focus) : null);
-            }}
-          />
-        ) : session.exercises.length > 0 ? (
-          <Organic outline="panel" style={styles.allDone}>
-            <Icon name="check" size={28} color={theme.color.ink} />
-            <AppText variant="bodyStrong">{t('Every set is done.')}</AppText>
-            <AppText variant="meta">{t('Add an exercise, or finish the session.')}</AppText>
-          </Organic>
-        ) : (
-          <EmptyLine text={t('Add your first exercise: the chronometer is running.')} glyph="dumbbell" align="center" />
-        )}
-        <Exercises session={session} book={book} settings={settings} focus={focus} onFocus={setChosen} onProgress={id => navigation.navigate('Exercise', { id })} />
-      </EdgeScrollView>
+      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+        <EdgeScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.liveHead}>
+            <Chronometer session={session} />
+            {finishing.button}
+          </View>
+          <RestPanel sessionId={session.id} />
+          {focus ? (
+            <SetCard
+              session={session}
+              step={focus}
+              book={book}
+              settings={settings}
+              live
+              onDone={() => {
+                const fresh = useLibraryStore.getState().sessions[session.id];
+                setChosen(fresh ? stepAfter(fresh, focus) : null);
+              }}
+            />
+          ) : session.exercises.length > 0 ? (
+            <Organic outline="panel" style={styles.allDone}>
+              <Icon name="check" size={28} color={theme.color.ink} />
+              <AppText variant="bodyStrong">{t('Every set is done.')}</AppText>
+              <AppText variant="meta">{t('Add an exercise, or finish the session.')}</AppText>
+            </Organic>
+          ) : (
+            <EmptyLine text={t('Add your first exercise: the chronometer is running.')} glyph="dumbbell" align="center" />
+          )}
+          <Exercises session={session} book={book} settings={settings} focus={focus} onFocus={setChosen} onMenu={exercises.menu} onAdd={exercises.add} />
+        </EdgeScrollView>
+      </KeyboardAvoidingView>
+      {exercises.sheets}
+      {finishing.dialog}
     </>
   );
 }
@@ -323,6 +344,7 @@ function LiveWeights({ session, title, navigation }: { session: Session; title: 
 function LiveActivity({ session, title, navigation }: { session: Session; title: string; navigation: ScreenProps<'Session'>['navigation'] }) {
   const styles = useThemedStyles(makeStyles);
   const activity = activityOf(session.activity);
+  const finishing = useFinish(session, styles.activityFinish);
   return (
     <>
       <TopBar onBack={() => navigation.goBack()} />
@@ -330,8 +352,9 @@ function LiveActivity({ session, title, navigation }: { session: Session; title:
         <EmblemStone id={session.activity} emblem={activity.art} color={activity.color} size={64} width={120} height={120} />
         <AppText variant="title">{title}</AppText>
         <Chronometer session={session} size={88} />
-        <FinishButton session={session} onDone={() => undefined} />
+        {finishing.button}
       </View>
+      {finishing.dialog}
     </>
   );
 }
@@ -402,72 +425,76 @@ function Summary({ session, title, navigation }: { session: Session; title: stri
   const totals = sessionTotals(session, book, now);
   const records = useMemo(() => newRecords(session, Object.values(sessions), id => exerciseOf(book, id).track), [session, sessions, book]);
   const [editing, setEditing] = useState<Step | null>(null);
+  const exercises = useExerciseSheets({ session, book, onFocus: setEditing, onProgress: id => navigation.navigate('Exercise', { id }) });
   const weights = session.activity === WEIGHTS;
   const facts = [formatLength(totals.seconds), totals.sets > 0 ? plural(totals.sets, 'set') : null, totals.volume > 0 ? formatVolume(totals.volume, settings.unit) : null, totals.distance > 0 ? formatDistance(totals.distance) : null].filter((fact): fact is string => fact !== null);
   return (
     <>
       <TopBar title={title} onBack={() => navigation.goBack()} />
-      <EdgeScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.summaryHead}>
-          <AppText variant="meta">{t('{day}, {from} to {to}', { day: formatDay(session.startedAt, now), from: formatClock(session.startedAt), to: formatClock(session.endedAt ?? now) })}</AppText>
-          <View style={styles.facts}>
-            {facts.map(fact => (
-              <AppText key={fact} variant="title" style={styles.tabular}>
-                {fact}
-              </AppText>
-            ))}
-          </View>
-        </View>
-        {records.length > 0 ? (
-          <Organic outline="panel" style={styles.records}>
-            <View style={styles.recordsHead}>
-              <Icon name="trophy" size={20} color={theme.color.ink} />
-              <AppText variant="bodyStrong">{plural(records.length, 'new record', 'new records')}</AppText>
-            </View>
-            {records.map(record => (
-              <View key={`${record.exercise}:${record.kind}`} style={styles.recordRow}>
-                <View style={styles.grow}>
-                  <AppText variant="body">{exerciseOf(book, record.exercise).name}</AppText>
-                  <AppText variant="meta">{t(RECORD_NAMES[record.kind])}</AppText>
-                </View>
-                <AppText variant="bodyStrong" style={styles.tabular}>
-                  {recordWords(record, settings.unit)}
+      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+        <EdgeScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.summaryHead}>
+            <AppText variant="meta">{t('{day}, {from} to {to}', { day: formatDay(session.startedAt, now), from: formatClock(session.startedAt), to: formatClock(session.endedAt ?? now) })}</AppText>
+            <View style={styles.facts}>
+              {facts.map(fact => (
+                <AppText key={fact} variant="title" style={styles.tabular}>
+                  {fact}
                 </AppText>
+              ))}
+            </View>
+          </View>
+          {records.length > 0 ? (
+            <Organic outline="panel" style={styles.records}>
+              <View style={styles.recordsHead}>
+                <Icon name="trophy" size={20} color={theme.color.ink} />
+                <AppText variant="bodyStrong">{plural(records.length, 'new record', 'new records')}</AppText>
               </View>
-            ))}
-          </Organic>
-        ) : null}
-        {weights ? (
-          <>
-            {editing ? <SetCard session={session} step={editing} book={book} settings={settings} live={false} onDone={() => setEditing(null)} /> : null}
-            {session.exercises.length > 0 ? <Exercises session={session} book={book} settings={settings} focus={editing} onFocus={setEditing} onProgress={id => navigation.navigate('Exercise', { id })} /> : <EmptyLine text={t('No set was done in this session.')} glyph="dumbbell" />}
-          </>
-        ) : (
-          <Metrics session={session} />
-        )}
-        <View style={styles.inset}>
-          <AppText variant="section" style={styles.sectionTitle}>
-            {t('How it felt')}
-          </AppText>
-          <Effort session={session} />
-        </View>
-        <View style={styles.inset}>
-          <Note session={session} />
-        </View>
-        <View style={[styles.footActions, styles.inset]}>
-          {weights && session.routineId === null && session.exercises.length > 0 ? <Button kind="tonal" icon="list" label={t('Save as a routine')} onPress={() => navigation.navigate('Routine', { id: createRoutine(title, session) })} /> : null}
-          <Button
-            kind="dangerText"
-            icon="trash"
-            label={t('Delete')}
-            onPress={() => {
-              const undo = trashSession(session.id);
-              navigation.goBack();
-              showUndo(t('Session moved to the bin'), undo);
-            }}
-          />
-        </View>
-      </EdgeScrollView>
+              {records.map(record => (
+                <View key={`${record.exercise}:${record.kind}`} style={styles.recordRow}>
+                  <View style={styles.grow}>
+                    <AppText variant="body">{exerciseOf(book, record.exercise).name}</AppText>
+                    <AppText variant="meta">{t(RECORD_NAMES[record.kind])}</AppText>
+                  </View>
+                  <AppText variant="bodyStrong" style={styles.tabular}>
+                    {recordWords(record, settings.unit)}
+                  </AppText>
+                </View>
+              ))}
+            </Organic>
+          ) : null}
+          {weights ? (
+            <>
+              {editing ? <SetCard session={session} step={editing} book={book} settings={settings} live={false} onDone={() => setEditing(null)} /> : null}
+              {session.exercises.length > 0 ? <Exercises session={session} book={book} settings={settings} focus={editing} onFocus={setEditing} onMenu={exercises.menu} onAdd={exercises.add} /> : <EmptyLine text={t('No set was done in this session.')} glyph="dumbbell" style={styles.noSets} />}
+            </>
+          ) : (
+            <Metrics session={session} />
+          )}
+          <View style={styles.inset}>
+            <AppText variant="section" style={styles.sectionTitle}>
+              {t('How it felt')}
+            </AppText>
+            <Effort session={session} />
+          </View>
+          <View style={styles.inset}>
+            <Note session={session} />
+          </View>
+          <View style={[styles.footActions, styles.inset]}>
+            {weights && session.routineId === null && session.exercises.length > 0 ? <Button kind="tonal" icon="list" label={t('Save as a routine')} onPress={() => navigation.navigate('Routine', { id: createRoutine(title, session) })} /> : null}
+            <Button
+              kind="dangerText"
+              icon="trash"
+              label={t('Delete')}
+              onPress={() => {
+                const undo = trashSession(session.id);
+                navigation.goBack();
+                showUndo(t('Session moved to the bin'), undo);
+              }}
+            />
+          </View>
+        </EdgeScrollView>
+      </KeyboardAvoidingView>
+      {exercises.sheets}
     </>
   );
 }
@@ -498,6 +525,7 @@ export function SessionScreen({ navigation, route }: ScreenProps<'Session'>) {
 function makeStyles(theme: Theme) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: theme.color.wall },
+    fill: { flex: 1 },
     content: { paddingBottom: 64, gap: 16 },
     grow: { flex: 1, minWidth: 0 },
     tabular: { fontVariant: ['tabular-nums'] },
@@ -506,11 +534,14 @@ function makeStyles(theme: Theme) {
     liveHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 20 },
     chrono: { letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
     activity: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, paddingHorizontal: 24, paddingBottom: 64 },
+    // Under the chronometer, centred as everything of the activity is, wide enough for the thumb.
+    activityFinish: { alignSelf: 'center', minWidth: 200 },
     card: { marginHorizontal: 12, padding: 16, gap: 16, backgroundColor: theme.color.paper, borderWidth: 1, borderColor: theme.color.hairline, boxShadow: theme.lift.card },
     cardHead: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
     cardMeta: { marginTop: -8, gap: 2 },
     steppers: { gap: 12 },
-    doneButton: { minHeight: 64 },
+    // The one filled button of the card, across it: the press a set ends with.
+    doneButton: { minHeight: 64, alignSelf: 'stretch' },
     allDone: { marginHorizontal: 12, alignItems: 'center', gap: 4, paddingVertical: 24, backgroundColor: theme.color.paper, borderWidth: 1, borderColor: theme.color.hairline },
     exercise: { gap: 2, marginHorizontal: 12 },
     exerciseHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12 },
@@ -521,6 +552,8 @@ function makeStyles(theme: Theme) {
     addSet: { alignSelf: 'flex-start' },
     sheetRows: { paddingHorizontal: 6, paddingBottom: 16 },
     summaryHead: { paddingHorizontal: 24, paddingTop: 4, gap: 6 },
+    // On the column of the summary's head.
+    noSets: { marginHorizontal: 24 },
     facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 4 },
     records: { marginHorizontal: 12, padding: 16, gap: 8, backgroundColor: theme.color.paper, borderWidth: 1, borderColor: theme.color.hairline },
     recordsHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },

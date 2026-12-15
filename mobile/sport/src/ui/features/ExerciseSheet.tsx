@@ -138,11 +138,13 @@ export function ExerciseSheet({ visible, onDismiss, onPick, title }: { visible: 
 
 function makeStyles(theme: Theme) {
   return StyleSheet.create({
-    sheet: { flex: 1 },
+    // As tall as what it holds, up to the sheet's own height: `flex: 1` in a panel with no height of its own folds to nothing.
+    sheet: { flexShrink: 1 },
     search: { paddingHorizontal: 16, paddingBottom: 8 },
     list: { paddingHorizontal: 6, paddingBottom: 24 },
-    head: { marginHorizontal: 16, marginTop: 16, marginBottom: 4 },
-    create: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 16, marginTop: 8, ...corners(SHAPES.tab) },
+    // On the column of the rows' glyphs (the list's 6 and a row's 10).
+    head: { marginHorizontal: 10, marginTop: 16, marginBottom: 4 },
+    create: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 10, marginTop: 8, ...corners(SHAPES.tab) },
     form: { paddingHorizontal: 16, paddingBottom: 24, gap: 12 },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
     choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

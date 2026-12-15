@@ -75,6 +75,20 @@ export function formatVolume(kg: number, unit: WeightUnit): string {
   return `${formatNumber(Math.round(fromKg(kg, unit)), 0)}${NBSP}${unit}`;
 }
 
+/**
+ * A length of time typed (a plank, a run), as the steppers show it: « 1:30 » is minutes and seconds,
+ * « 1:02:30 » hours too; « 1.30 », « 1,30 » and « 1 30 » read the same, since a phone's number pad has no
+ * colon. A bare number counts `bare` seconds each (1 for a plank, 60 for a run). Null when it reads as
+ * no length: each part after the first is two digits under 60.
+ */
+export function readDuration(text: string, bare = 1): number | null {
+  const parts = text.trim().split(/\s*[:.,\s\u00a0\u202f]\s*/);
+  if (parts.length > 3 || parts.some(part => !/^\d+$/.test(part))) return null;
+  if (parts.length === 1) return Number(parts[0]) * bare;
+  if (parts.slice(1).some(part => part.length !== 2 || Number(part) >= 60)) return null;
+  return parts.reduce((total, part) => total * 60 + Number(part), 0);
+}
+
 /** A number typed in a field (« 22,5 », « 22.5 »), or null when it is none. */
 export function readTyped(text: string): number | null {
   const cleaned = text.replace(/[\s\u00a0\u202f]/g, '').replace(',', '.');

@@ -71,6 +71,6 @@ function makeStyles(theme: Theme) {
     screen: { flex: 1, backgroundColor: theme.color.wall },
     content: { paddingTop: 8, paddingBottom: 48, gap: 16 },
     group: { paddingHorizontal: 12, gap: 4 },
-    groupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36, marginHorizontal: 12 },
+    groupHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, minHeight: 36, marginHorizontal: 12 },
   });
 }

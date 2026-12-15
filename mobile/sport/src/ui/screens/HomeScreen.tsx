@@ -82,7 +82,7 @@ function Running({ id, onOpen }: { id: string; onOpen: () => void }) {
           {formatClockTime(elapsedSeconds(session, now))}
         </AppText>
       </View>
-      <Button icon="go" label={t('Resume')} onPress={onOpen} style={styles.big} />
+      <Button icon="go" large label={t('Resume')} onPress={onOpen} style={styles.big} />
     </Organic>
   );
 }
@@ -176,8 +176,8 @@ export function HomeScreen({ navigation }: ScreenProps<'Home'>) {
           <Running id={running.id} onOpen={() => navigation.navigate('Session', { id: running.id })} />
         ) : (
           <View style={styles.start}>
-            <Button icon="go" label={t('Start a session')} onPress={() => begin(navigation)} style={styles.startButton} iconSize={28} />
-            <Button kind="text" label={t('Another activity')} onPress={() => setActivities(true)} />
+            <Button icon="go" large label={t('Start a session')} onPress={() => begin(navigation)} style={styles.startButton} />
+            <Button kind="text" label={t('Another activity')} onPress={() => setActivities(true)} style={styles.centred} />
           </View>
         )}
         <View style={styles.section}>
@@ -258,12 +258,14 @@ function makeStyles(theme: Theme) {
     list: { paddingHorizontal: 12, gap: 4 },
     start: { alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 12 },
     startButton: { alignSelf: 'stretch', minHeight: 72 },
-    big: { minHeight: 56 },
+    centred: { alignSelf: 'center' },
+    big: { minHeight: 56, alignSelf: 'stretch' },
     running: { marginHorizontal: 12, padding: 16, gap: 14, backgroundColor: theme.color.paper, borderWidth: 1, borderColor: theme.color.hairline, boxShadow: theme.lift.card },
     runningHead: { flexDirection: 'row', alignItems: 'center', gap: 14 },
     runningClock: { fontSize: 32, lineHeight: 38, fontVariant: ['tabular-nums'] },
     section: { gap: 8 },
-    sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, marginHorizontal: 24 },
+    // The week's count goes under the head when the two no longer fit on a line (large text).
+    sectionHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, minHeight: 40, marginHorizontal: 24 },
     routine: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 12, paddingRight: 10, backgroundColor: theme.color.paper, borderWidth: 1, borderColor: theme.color.hairline, boxShadow: theme.lift.card },
     routineMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 80, paddingHorizontal: 12, paddingVertical: 10, ...corners(SHAPES.card) },
     routineStart: { width: 56, height: 56, backgroundColor: theme.color.actionContainer, ...corners(SHAPES.button) },

@@ -29,6 +29,7 @@ import { OwnSettingScreen } from '@shared/ui/screens/OwnSettingScreen';
 import { useTheme, useThemedStyles } from '@shared/ui/theme/ThemeProvider';
 import type { Theme } from '@shared/ui/theme/theme';
 
+import { flashNow } from '../features/RestFlash';
 import type { ScreenProps } from '../navigation/types';
 
 const UNIT_NAMES: Readonly<Record<WeightUnit, string>> = { kg: tx('Kilograms'), lb: tx('Pounds') };
@@ -103,7 +104,10 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
             </>
           ) : null}
           <View style={styles.block}>
-            <Button kind="tonal" icon="play" label={t('Try it')} onPress={() => tryAlert(s)} disabled={s.flashFor + s.vibrateFor + s.soundFor === 0} />
+            <Button kind="tonal" icon="play" label={t('Try it')} onPress={() => {
+                tryAlert(s);
+                flashNow();
+              }} disabled={s.flashFor + s.vibrateFor + s.soundFor === 0} />
           </View>
         </Section>
         <BackgroundSyncSection />
