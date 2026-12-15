@@ -8,7 +8,7 @@
  */
 import { APPS, type AppId } from '@unlease/core/apps';
 import { PALETTE_COLORS, markColors, primaryRoles } from '@unlease/design/appearance';
-import { MARK_CALENDAR, MARK_CARD, MARK_CLOCK, MARK_CONTACT, MARK_PAGE, MARK_RADAR, MARK_TASKS } from '@unlease/design/mark';
+import { MARK_CALENDAR, MARK_CARD, MARK_CLOCK, MARK_CONTACT, MARK_PAGE, MARK_RADAR, MARK_SPORT, MARK_TASKS } from '@unlease/design/mark';
 
 import { WEB_PATHS } from '../../build/paths';
 import { bar, inGlyph, sheet, type GlyphName } from './art';
@@ -64,7 +64,7 @@ export interface SiteApp {
 
 const CORAL = '#EE8272';
 const APRICOT = '#F4A24E';
-const SEEDS = { green: PALETTE_COLORS.carnet.primary, blue: PALETTE_COLORS.myrtille.primary, teal: PALETTE_COLORS.sarcelle.primary, lilac: PALETTE_COLORS.glycine.primary, pink: PALETTE_COLORS.pivoine.primary } as const;
+const SEEDS = { green: PALETTE_COLORS.carnet.primary, blue: PALETTE_COLORS.myrtille.primary, teal: PALETTE_COLORS.sarcelle.primary, lilac: PALETTE_COLORS.glycine.primary, pink: PALETTE_COLORS.pivoine.primary, yellow: PALETTE_COLORS.mimosa.primary } as const;
 
 const around = (cx: number, cy: number, radius: number, degrees: number): string => `${Math.round(cx + radius * Math.cos((degrees * Math.PI) / 180))} ${Math.round(cy + radius * Math.sin((degrees * Math.PI) / 180))}`;
 /** A week of days on an arc, today the large one. */
@@ -150,6 +150,20 @@ export const SITE_APPS: readonly SiteApp[] = [
       { box: [220, 240], x: -18, y: 6, width: 44, turn: -6, depth: 2, art: () => `${sheet(220, 240, 28)}${bar('a', 26, 28, 84, 18)}${checkRow(0, true, 118)}${checkRow(1, true, 92)}${checkRow(2, false, 126)}` },
       { box: [120, 120], x: 72, y: 6, width: 24, turn: 10, depth: 3, front: true, art: () => `<rect class="pop" width="120" height="120" rx="36"/>${inGlyph('refresh', 24, 24, 72, 'gk')}` },
       { box: [100, 100], x: -8, y: 76, width: 20, turn: 0, depth: 4, front: true, art: () => `<path class="p" d="M50 0c6 30 14 38 50 50-36 12-44 20-50 50-6-30-14-38-50-50 36-12 44-20 50-50Z"/>` },
+    ],
+  }),
+  app('sport', {
+    mark: MARK_SPORT, seed: SEEDS.yellow, accent: PALETTE_COLORS.mousse.accent, ground: 'sorbet', pop: SEEDS.lilac, points: ['dumbbell', 'restore', 'trophy'], cardPiece: 0,
+    // Weeks of sessions climbing, the line of the progress drawing itself over them.
+    form: `<rect class="b" x="40" y="236" width="84" height="124" rx="30"/><rect class="b" x="158" y="166" width="84" height="194" rx="30"/><rect class="b" x="276" y="92" width="84" height="268" rx="30"/><path class="sa draw" pathLength="1" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" d="M60 196L200 120L338 48"/>`,
+    formAt: { size: 150, x: 34, y: 16 },
+    pieces: [
+      // The set to do: its weight and reps between « − » and « + ».
+      { box: [220, 200], x: -18, y: 8, width: 44, turn: -6, depth: 2, art: () => `${sheet(220, 200, 28)}${bar('a', 26, 28, 96, 18)}${[0, 1].map(row => `<rect class="b" x="26" y="${66 + row * 60}" width="168" height="46" rx="16"/><circle class="a" cx="49" cy="${89 + row * 60}" r="17"/><circle class="a" cx="171" cy="${89 + row * 60}" r="17"/><text class="k" x="110" y="${100 + row * 60}" text-anchor="middle" font-size="30" font-weight="700">${row === 0 ? '65' : '10'}</text>`).join('')}` },
+      // The rest counted down between sets.
+      { box: [170, 74], x: 72, y: 8, width: 32, turn: 7, depth: 3, front: true, art: () => `<rect class="pop" width="170" height="74" rx="37"/>${inGlyph('timer', 20, 19, 36, 'gk')}<text class="k" x="108" y="51" text-anchor="middle" font-size="36" font-weight="700" letter-spacing="-1">1:30</text>` },
+      // A record set.
+      { box: [110, 140], x: -10, y: 74, width: 22, turn: -4, depth: 4, front: true, art: () => `<path class="pop" d="M28 0h22l14 52H44ZM60 0h22L66 52H46Z"/><circle class="a" cx="55" cy="88" r="50"/>${inGlyph('trophy', 31, 64, 48, 'gp')}` },
     ],
   }),
 ];

@@ -9,6 +9,7 @@
  *
  *   npm run readme-images                                  # starts Vite itself
  *   npm run readme-images -- links run                     # only those drawn pictures, the rest kept
+ *   npm run readme-images -- clock sport                   # only those apps' close-ups, the rest kept
  *   CHROMIUM_PATH=/path/to/chromium npm run readme-images   # another Chromium than Playwright's own
  */
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -82,6 +83,11 @@ const CLOSEUPS = {
     path: '/tasks',
     size: { width: 1440, height: 1300 },
     roots: page => [page.locator('main').first()],
+  },
+  sport: {
+    // An exercise's progress: its name, its records and the chart of the weights climbing.
+    path: '/sport/exercise/bench-press',
+    roots: page => [page.locator('main header').first(), page.locator('main dl').first(), page.locator('main [class*="chartPanel"]').first()],
   },
 };
 
@@ -223,12 +229,22 @@ async function main() {
   };
   const { APPS } = await server.ssrLoadModule('@unlease/core/apps');
   const only = process.argv.slice(2);
-  const unknown = only.filter(name => !(name in PICTURES));
-  if (unknown.length > 0) throw new Error(`No such picture: ${unknown.join(', ')} (${Object.keys(PICTURES).join(', ')})`);
+  const unknown = only.filter(name => !(name in PICTURES) && !(name in CLOSEUPS));
+  if (unknown.length > 0) throw new Error(`No such picture: ${unknown.join(', ')} (${[...Object.keys(PICTURES), ...Object.keys(CLOSEUPS)].join(', ')})`);
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   try {
     if (only.length > 0) {
-      for (const scheme of SCHEMES) for (const name of only) writeFileSync(`${OUT}${name}-${scheme}.jpg`, await draw(browser, PICTURES[name](design, brand, scheme)));
+      for (const scheme of SCHEMES)
+        for (const name of only) {
+          if (name in PICTURES) {
+            writeFileSync(`${OUT}${name}-${scheme}.jpg`, await draw(browser, PICTURES[name](design, brand, scheme)));
+            continue;
+          }
+          const { path, roots, prepare, size } = CLOSEUPS[name];
+          const shot = await capture(browser, base, path, scheme, { roots, prepare, size, scale: 2 });
+          const { width: shotWidth, height: shotHeight } = jpegSize(shot);
+          writeFileSync(`${OUT}${name}-${scheme}.jpg`, await draw(browser, closeupPage(design, brand, scheme, shot, { width: shotWidth, height: shotHeight })));
+        }
       console.log(`docs/images/: ${only.map(name => `${name}-light.jpg, ${name}-dark.jpg`).join(', ')}`);
       return;
     }
