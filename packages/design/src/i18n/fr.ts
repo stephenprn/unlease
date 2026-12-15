@@ -53,6 +53,20 @@ export const DESIGN_FRENCH: Dictionary = {
   'Bird': 'Oiseau',
   'Arch': 'Arche',
 
+  // Sport's emblems
+  'Dumbbell': 'Haltère',
+  'Kettlebell': 'Kettlebell',
+  'Weight plate': 'Disque',
+  'Flexed arm': 'Biceps',
+  'Running shoe': 'Basket',
+  'Bicycle': 'Vélo',
+  'Boxing glove': 'Gant de boxe',
+  'Racket': 'Raquette',
+  'Ball': 'Ballon',
+  'Mountain': 'Montagne',
+  'Flame': 'Flamme',
+  'Lotus': 'Lotus',
+
   // Appearance: palettes, grounds, gradients
   'Blueberry': 'Myrtille',
   'Wisteria': 'Glycine',

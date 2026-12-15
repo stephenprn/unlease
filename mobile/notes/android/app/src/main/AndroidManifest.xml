@@ -50,6 +50,7 @@
         <package android:name="com.stephenprn.clock${suiteSuffix}" />
         <package android:name="com.stephenprn.radar${suiteSuffix}" />
         <package android:name="com.stephenprn.tasks${suiteSuffix}" />
+        <package android:name="com.stephenprn.sport${suiteSuffix}" />
     </queries>
 
     <application

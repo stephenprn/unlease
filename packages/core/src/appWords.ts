@@ -93,6 +93,16 @@ export const APP_WORDS: Record<AppId, AppWords> = {
     languageNote: tx('The app’s screens, the days and what its notifications say.'),
     phoneOffNote: tx('Its reminders and its prompts to plan your day don’t ring on this phone while it is off.'),
   }),
+  sport: localized({
+    tagline: tx('Your sessions at the gym and elsewhere'),
+    description: tx('Your routines, each session timed with its sets and rests as you do them, and a history with your records and how far you have come.'),
+    replaces: tx('Replaces Google Fit'),
+    search: tx('Search your sessions'),
+    searchHint: tx('Search a session’s name, its exercises or its note, accents or not.'),
+    language: tx('Interface language'),
+    languageNote: tx('The app’s screens, the exercises’ names and what its notifications say.'),
+    phoneOffNote: tx('A session’s rests don’t ring on this phone while it is off.'),
+  }),
 };
 
 /**

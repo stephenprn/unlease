@@ -17,6 +17,7 @@ export const SUITE_PACKAGES: Readonly<Record<AppId, string>> = {
   clock: 'com.stephenprn.clock',
   radar: 'com.stephenprn.radar',
   tasks: 'com.stephenprn.tasks',
+  sport: 'com.stephenprn.sport',
 };
 
 /** A dev build's suffixes: its applicationIds', its schemes'. */

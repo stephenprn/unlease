@@ -26,6 +26,7 @@ import type { CalendarApp } from '../src/apps/calendar';
 import type { ClockApp } from '../src/apps/clock';
 import type { RadarApp } from '../src/apps/radar';
 import type { TasksApp } from '../src/apps/tasks';
+import type { SportApp } from '../src/apps/sport';
 import { AppRunner } from '../src/apps/runner';
 import type { ServerApp } from '../src/apps/types';
 import { Administration } from '../src/admin';
@@ -79,6 +80,7 @@ export interface TestServer {
   readonly clock: ClockApp;
   readonly radar: RadarApp;
   readonly tasks: TasksApp;
+  readonly sport: SportApp;
   readonly apps: readonly ServerApp[];
   /** Which apps run: not started (tests drive the link reading through `analysisOf`) unless a test starts it. */
   readonly runner: AppRunner;
@@ -167,7 +169,7 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
   const founding = worlds.founding();
   const { records, notifier, sync, suite, runner } = founding;
   settings.settleSetup(!records.holdsNothing());
-  const { apps, notes, pages, contacts, calendar, clock, radar, tasks } = suite;
+  const { apps, notes, pages, contacts, calendar, clock, radar, tasks, sport } = suite;
   const shareStore = new ShareStore(db, now);
   const drive = new DriveSync({ db, records, blobs, settings, apps, holdings: () => worlds.holdings(), fetcher: seafile.fetch, now });
   blobs.useRemote(drive);
@@ -205,6 +207,7 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
     clock,
     radar,
     tasks,
+    sport,
     apps,
     runner,
     claude,

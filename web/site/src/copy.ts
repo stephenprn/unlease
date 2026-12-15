@@ -130,6 +130,11 @@ const en: Copy = {
       lead: 'Your to-do lists, the day you plan from them each morning, and a calm look back each evening.',
       points: ['Plan the day in a few taps', 'In the evening, every leftover gets a place', 'Tasks that come back: the bins, the laundry, the groceries'],
     },
+    sport: {
+      instead: 'Google Fit', insteadShort: 'Fit', word: 'workouts',
+      lead: 'Your routines and your sessions at the gym, set by set, with the rest counted between them and the progress you made.',
+      points: ['Big buttons, made for the gym floor', 'Last time’s numbers already filled in', 'Your records and how far you have come'],
+    },
   },
   both: {
     title: 'On your phone, and in any browser.',
@@ -253,6 +258,11 @@ const fr: Copy = {
       instead: 'Google Tasks', insteadShort: 'Tasks', word: 'tâches',
       lead: 'Vos listes de tâches, la journée que vous en tirez chaque matin, et un regard calme en arrière chaque soir.',
       points: ['Planifiez la journée en quelques gestes', 'Le soir, chaque tâche restante trouve sa place', 'Les tâches qui reviennent : les poubelles, la lessive, les courses'],
+    },
+    sport: {
+      instead: 'Google Fit', insteadShort: 'Fit', word: 'séances',
+      lead: 'Vos séances types et vos séances à la salle, série par série, avec le repos compté entre elles et les progrès accomplis.',
+      points: ['De grands boutons, faits pour la salle', 'Les chiffres de la dernière fois déjà remplis', 'Vos records et le chemin parcouru'],
     },
   },
   both: {

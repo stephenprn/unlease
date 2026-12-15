@@ -2,12 +2,13 @@
  * Lint for the shared packages (`packages/`); each program lints its own code with its own config.
  * The packages compile into the phone, the web and the server, so they import no third-party
  * module, no platform and no framework, and they keep their order:
- * core <- design <- each app's package, in the order their reads give (notes, contacts, tasks <- calendar
+ * core <- design <- each app's package, in the order their reads give (notes, contacts, tasks, sport <- calendar
  * <- pages, clock, radar: Agenda shows contacts' birthdays and Carnet's reminders; Pages shows Carnet's
  * collections, notes and links, and mentions contacts and events; Clock shows Agenda's events as an
  * alarm rings; Radar counts days and hours in a zone with Agenda's helpers; Carnet and Contacts
  * import no other app's package, Pages, Clock and Radar not each other's; Tasks reads no other
- * app's, and sits before Agenda, which shows its dated tasks). A new app's package slots in after
+ * app's, and sits before Agenda, which shows its dated tasks; so does Sport, whose sessions Agenda
+ * shows). A new app's package slots in after
  * those it reads; an app below names what it mentions of one above through what its program hands
  * it (`notes/services/noteMentions`).
  */
@@ -49,18 +50,19 @@ export default defineConfig(
       'no-irregular-whitespace': ['error', { skipStrings: true, skipTemplates: true }],
     },
   },
-  { files: ['packages/core/src/**/*.ts'], rules: { 'no-restricted-imports': layer('design', 'notes', 'contacts', 'calendar', 'pages', 'clock', 'radar', 'tasks') } },
-  { files: ['packages/design/src/**/*.ts'], rules: { 'no-restricted-imports': layer('notes', 'contacts', 'calendar', 'pages', 'clock', 'radar', 'tasks') } },
-  { files: ['packages/notes/src/**/*.ts'], rules: { 'no-restricted-imports': layer('contacts', 'calendar', 'pages', 'clock', 'radar', 'tasks') } },
-  { files: ['packages/contacts/src/**/*.ts'], rules: { 'no-restricted-imports': layer('notes', 'calendar', 'pages', 'clock', 'radar', 'tasks') } },
-  { files: ['packages/tasks/src/**/*.ts'], rules: { 'no-restricted-imports': layer('notes', 'contacts', 'calendar', 'pages', 'clock', 'radar') } },
+  { files: ['packages/core/src/**/*.ts'], rules: { 'no-restricted-imports': layer('design', 'notes', 'contacts', 'calendar', 'pages', 'clock', 'radar', 'tasks', 'sport') } },
+  { files: ['packages/design/src/**/*.ts'], rules: { 'no-restricted-imports': layer('notes', 'contacts', 'calendar', 'pages', 'clock', 'radar', 'tasks', 'sport') } },
+  { files: ['packages/notes/src/**/*.ts'], rules: { 'no-restricted-imports': layer('contacts', 'calendar', 'pages', 'clock', 'radar', 'tasks', 'sport') } },
+  { files: ['packages/contacts/src/**/*.ts'], rules: { 'no-restricted-imports': layer('notes', 'calendar', 'pages', 'clock', 'radar', 'tasks', 'sport') } },
+  { files: ['packages/tasks/src/**/*.ts'], rules: { 'no-restricted-imports': layer('notes', 'contacts', 'calendar', 'pages', 'clock', 'radar', 'sport') } },
+  { files: ['packages/sport/src/**/*.ts'], rules: { 'no-restricted-imports': layer('notes', 'contacts', 'tasks', 'calendar', 'pages', 'clock', 'radar') } },
   { files: ['packages/calendar/src/**/*.ts'], rules: { 'no-restricted-imports': layer('pages', 'clock', 'radar') } },
   { files: ['packages/pages/src/**/*.ts'], rules: { 'no-restricted-imports': layer('clock', 'radar') } },
-  { files: ['packages/clock/src/**/*.ts'], rules: { 'no-restricted-imports': layer('pages', 'radar', 'tasks') } },
-  { files: ['packages/radar/src/**/*.ts'], rules: { 'no-restricted-imports': layer('notes', 'contacts', 'pages', 'clock', 'tasks') } },
+  { files: ['packages/clock/src/**/*.ts'], rules: { 'no-restricted-imports': layer('pages', 'radar', 'tasks', 'sport') } },
+  { files: ['packages/radar/src/**/*.ts'], rules: { 'no-restricted-imports': layer('notes', 'contacts', 'pages', 'clock', 'tasks', 'sport') } },
   {
     // Where the names are written out, once.
-    files: ['packages/core/src/apps.ts', 'packages/core/src/appWords.ts', 'packages/notes/src/brand.ts', 'packages/contacts/src/brand.ts', 'packages/calendar/src/brand.ts', 'packages/pages/src/brand.ts', 'packages/clock/src/brand.ts', 'packages/radar/src/brand.ts', 'packages/tasks/src/brand.ts'],
+    files: ['packages/core/src/apps.ts', 'packages/core/src/appWords.ts', 'packages/notes/src/brand.ts', 'packages/contacts/src/brand.ts', 'packages/calendar/src/brand.ts', 'packages/pages/src/brand.ts', 'packages/clock/src/brand.ts', 'packages/radar/src/brand.ts', 'packages/tasks/src/brand.ts', 'packages/sport/src/brand.ts'],
     rules: { 'no-restricted-syntax': 'off' },
   },
   {
