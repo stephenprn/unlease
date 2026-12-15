@@ -25,7 +25,8 @@ import { routinesById, sessionLook } from '@unlease/sport/services/history';
 import { lastPerformance, previousSet } from '@unlease/sport/services/previous';
 import { newRecords, RECORD_NAMES, recordWords } from '@unlease/sport/services/records';
 import { addExercise, addSet, currentStep, elapsedSeconds, moveExercise, removeExercise, removeSet, sessionTotals, stepAfter, swapExercise, TRACK_FIELDS, undoneSets, updateSet, type Step } from '@unlease/sport/services/session';
-import { formatClockTime, formatDistance, formatLength, formatVolume, fromKg, toKg, weightFigure, weightStep } from '@unlease/sport/services/units';
+import { formatClockTime, formatDistance, formatLength, formatVolume, fromKg, toKg, weightStep } from '@unlease/sport/services/units';
+import { setWords as wordsOf } from '@unlease/sport/services/words';
 import { createId } from '@unlease/core/services/ids';
 import { formatNumber } from '@unlease/core/services/format';
 
@@ -59,24 +60,8 @@ const NEXT_KIND: Readonly<Record<SetKind, SetKind>> = { work: 'warmup', warmup: 
 const EFFORT_NAMES: Readonly<Record<number, string>> = { 1: tx('Easy'), 2: tx('Steady'), 3: tx('Hard'), 4: tx('Very hard'), 5: tx('All out') };
 const METRIC_NAMES: Readonly<Record<Metric, string>> = { distance: tx('Distance'), elevation: tx('Elevation gain'), laps: tx('Laps [pool]'), rounds: tx('Rounds') };
 
-/** A set's numbers said in a row: « 60 kg × 10 », « 1:30 », « 20:00 · 3,2 km · niv. 8 ». */
-export function setWords(set: SetValues, exercise: Exercise, settings: Pick<SportSettings, 'unit'>): string {
-  const parts: string[] = [];
-  const weight = set.weight !== null && set.weight > 0 ? `${exercise.track === 'assisted' ? '−' : exercise.track === 'reps' ? '+' : ''}${weightFigure(set.weight, settings.unit)} ${settings.unit}` : null;
-  if (exercise.track === 'cardio') {
-    if (set.seconds !== null) parts.push(formatClockTime(set.seconds));
-    if (set.distance !== null) parts.push(formatDistance(set.distance));
-    if (set.level !== null) parts.push(t('level {level}', { level: set.level }));
-  } else if (exercise.track === 'time') {
-    if (set.seconds !== null) parts.push(formatClockTime(set.seconds));
-    if (weight) parts.push(weight);
-  } else {
-    if (weight && set.reps !== null) return t('{weight} × {reps}', { weight, reps: set.reps });
-    if (set.reps !== null) parts.push(t('{reps} reps', { reps: set.reps }));
-    if (weight) parts.push(weight);
-  }
-  return parts.join(' · ') || '–';
-}
+/** A set's numbers said in a row (`@unlease/sport/services/words`). */
+export const setWords = (set: SetValues, exercise: Pick<Exercise, 'track'>, settings: Pick<SportSettings, 'unit'>): string => wordsOf(set, exercise.track, settings.unit);
 
 // ── the card: the set to do now ────────────────────────────────────────────
 

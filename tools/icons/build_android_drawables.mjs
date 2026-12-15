@@ -54,6 +54,7 @@ const CALENDAR_RES = resolve('mobile/calendar/android/app/src/main/res');
 const CLOCK_RES = resolve('mobile/clock/android/app/src/main/res');
 const RADAR_RES = resolve('mobile/radar/android/app/src/main/res');
 const TASKS_RES = resolve('mobile/tasks/android/app/src/main/res');
+const SPORT_RES = resolve('mobile/sport/android/app/src/main/res');
 
 const markSource = readFileSync('packages/design/src/mark.ts', 'utf8');
 const markPath = name => new RegExp(`${name} =\\s*'([^']+)'`).exec(markSource)[1];
@@ -66,6 +67,7 @@ const CALENDAR = markPath('MARK_CALENDAR');
 const CLOCK = markPath('MARK_CLOCK');
 const RADAR = markPath('MARK_RADAR');
 const TASKS = markPath('MARK_TASKS');
+const SPORT = markPath('MARK_SPORT');
 const BOUNDS = markBox('MARK_BOUNDS');
 
 const paletteSource = readFileSync('packages/design/src/palette.ts', 'utf8');
@@ -101,6 +103,7 @@ const calendar = shapeOf(CALENDAR);
 const clock = shapeOf(CLOCK);
 const radar = shapeOf(RADAR);
 const tasks = shapeOf(TASKS);
+const sport = shapeOf(SPORT);
 const vector = (dp, viewport, body) =>
   `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="${dp}dp" android:height="${dp}dp" android:viewportWidth="${viewport}" android:viewportHeight="${viewport}">\n${body}</vector>\n`;
 
@@ -313,3 +316,15 @@ launcherPalettes(TASKS_RES, writeTasks, tasks);
 shortcutIcons(writeTasks, { new: 'plus', plan: 'sun' });
 // The mark at the head of its widgets, static as every widget's.
 writeTasks('drawable/ic_widget_mark.xml', vector(32, 100, `  <path android:pathData="${PEBBLE}" android:fillColor="${TILE}"/>\n${tasks(1, 0, 0, '  ')}`));
+
+// Sport: its launcher (a dumbbell on the card), its session's status bar icon and its shortcut (start a session).
+const writeSport = writeIn(SPORT_RES);
+launcher(writeSport, sport);
+launcherPalettes(SPORT_RES, writeSport, sport);
+{
+  const scale = 20 / Math.max(BOUNDS.width, BOUNDS.height);
+  const tx = 12 - (BOUNDS.x + BOUNDS.width / 2) * scale;
+  const ty = 12 - (BOUNDS.y + BOUNDS.height / 2) * scale;
+  writeSport('drawable/ic_stat_sport.xml', vector(24, 24, sport(scale.toFixed(4), tx.toFixed(2), ty.toFixed(2), '  ', '#FFFFFFFF')));
+}
+shortcutIcons(writeSport, { new: 'go' });

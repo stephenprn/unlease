@@ -1,0 +1,8 @@
+<resources>
+    <!-- APPS.sport.name (packages/core/src/apps.ts). -->
+    <string name="app_name">Sport</string>
+
+    <!-- The launcher's shortcuts, a long press on the app's icon (res/xml/shortcuts.xml): short, then whole. -->
+    <string name="shortcut_new_short">Start</string>
+    <string name="shortcut_new_long">Start a session</string>
+</resources>

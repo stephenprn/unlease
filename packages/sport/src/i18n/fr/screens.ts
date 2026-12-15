@@ -36,7 +36,6 @@ export const FR_SCREENS: Dictionary = {
   'Help': 'Assistance',
   'Reps': 'Répétitions',
   'Level': 'Niveau',
-  'level {level}': 'niveau {level}',
   'Set done': 'Série faite',
   'Done again': 'Refaite',
   'Every set is done.': 'Toutes les séries sont faites.',

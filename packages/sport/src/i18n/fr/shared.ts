@@ -17,6 +17,7 @@ export const FR_SHARED: Dictionary = {
   '{hours} h {minutes}': '{hours} h {minutes}',
   '{weight} × {reps}': '{weight} × {reps}',
   '{reps} reps': '{reps} répétitions',
+  'level {level}': 'niveau {level}',
   // Exercises
   'Untitled exercise': 'Exercice sans nom',
   'Exercise deleted': 'Exercice supprimé',
