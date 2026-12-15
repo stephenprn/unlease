@@ -14,6 +14,7 @@ import type { PushRule, SyncService } from '../../sync/service';
 import type { ServerApp } from '../types';
 import { LinkAnalyzer } from './analysis/analyzer';
 import type { Fetcher } from '../../reading/fetcher';
+import type { SocialSource } from '../../reading/social';
 import { shedPictureCopies } from './analysis/distinctPictures';
 import { pendingIn, pendingLinkIds } from './analysis/pending';
 import type { AnalysisContext } from './analysis/provider';
@@ -51,6 +52,8 @@ export interface NotesAppOptions {
   /** The suite's Claude client itself, for « Suivi des prix »'s short reading of a price (`priceWatch.ts`). */
   readonly claude: () => ClaudeContext;
   readonly fetcher: Fetcher;
+  /** Instagram and Facebook posts read through Meta's API, when the Administration gave it a token (the platform's, `reading/meta.ts`). */
+  readonly social?: SocialSource | null;
   /** How Seerr is called (tests stand in for it). */
   readonly seerrFetch?: typeof fetch;
   readonly now?: () => number;
@@ -60,13 +63,14 @@ export type NotesApp = ServerApp;
 
 export function createNotesApp(options: NotesAppOptions): NotesApp {
   const { db, sync, records, blobs, settings, usage, analysis, fetcher } = options;
+  const social = options.social ?? null;
   const now = options.now ?? Date.now;
   const services = {
     sorter: new LinkSorter({ usage, analysis, now }),
     searches: new LinkSearches({ usage, analysis, now }),
-    recipes: new RecipeReader({ usage, analysis, fetcher, now }),
-    questions: new QuestionAsker({ usage, analysis, fetcher, now }),
-    templates: new TemplateTrier({ usage, analysis, fetcher, now }),
+    recipes: new RecipeReader({ usage, analysis, fetcher, social, now }),
+    questions: new QuestionAsker({ usage, analysis, fetcher, social, now }),
+    templates: new TemplateTrier({ usage, analysis, fetcher, social, now }),
   };
   const noteCount: StatementSync = db.prepare(`SELECT COUNT(*) AS count FROM records WHERE type = 'note' AND COALESCE(json_extract(fields, '$.kind'), 'text') != 'links' AND json_extract(fields, '$.deletedAt') IS NULL`);
   let queue: AnalysisQueue | null = null;
@@ -86,7 +90,7 @@ export function createNotesApp(options: NotesAppOptions): NotesApp {
       if (queue && ids.length > 0) queue.enqueue(ids);
     },
     start: () => {
-      const analyzer = new LinkAnalyzer({ sync, records, blobs, usage, fetcher, analysis, now, requeue: id => queue?.enqueue([id]) });
+      const analyzer = new LinkAnalyzer({ sync, records, blobs, usage, fetcher, social, analysis, now, requeue: id => queue?.enqueue([id]) });
       queue = new AnalysisQueue((id, signal) => analyzer.analyze(id, signal), options.analysisConcurrency);
       // Links left pending at the last stop: read now, or marked skipped when no key is set.
       const pending = pendingLinkIds(db);

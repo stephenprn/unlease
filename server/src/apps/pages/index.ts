@@ -15,6 +15,7 @@ import type { PushRepair, PushRule, SyncService } from '../../sync/service';
 import type { ClaudeContext } from '../../claude/provider';
 import type { UsageStore } from '../../claude/usage';
 import type { Fetcher } from '../../reading/fetcher';
+import type { SocialSource } from '../../reading/social';
 import type { ServerApp } from '../types';
 import { PagesAsker } from './ask';
 import { emptyPagesBin } from './bin';
@@ -42,6 +43,8 @@ export interface PagesAppOptions {
   readonly usage: UsageStore;
   readonly claude: () => ClaudeContext;
   readonly fetcher: Fetcher;
+  /** Instagram and Facebook posts read through Meta's API, for a copy of one (the platform's, `reading/meta.ts`). */
+  readonly social?: SocialSource | null;
   readonly now?: () => number;
 }
 
@@ -58,7 +61,7 @@ export function createPagesApp(options: PagesAppOptions): PagesApp {
   const { db, sync, records, blobs, settings, usage, claude, fetcher } = options;
   const now = options.now ?? Date.now;
   const asker = new PagesAsker({ usage, claude, settings: () => settings.pages(), now });
-  const copies = new CopyMaker({ reader: new PageCopier({ fetcher, blobs }), sync, records, now });
+  const copies = new CopyMaker({ reader: new PageCopier({ fetcher, blobs, social: options.social ?? null }), sync, records, now });
   const journal = new JournalMaker({ db, records, sync, now });
   const versions = new PageVersions(db, records, now);
   const pageCount: StatementSync = db.prepare(`SELECT COUNT(*) AS count FROM records WHERE type = 'block' AND json_extract(fields, '$.kind') = 'page' AND json_extract(fields, '$.deletedAt') IS NULL`);

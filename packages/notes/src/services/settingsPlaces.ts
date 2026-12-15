@@ -1,7 +1,7 @@
 /**
  * Carnet's places a search finds (`core/services/settingsSearch`), beside every app's: in Réglages
  * its own section, first (« Carnet »: the board's layout, the row under the search bar, the protected section), cleaning the links saved and the Keep import (« Importer », the first row of
- * « Données », opening its wizard); in the Administration, Seerr, and « Ce que Claude relève » in
+ * « Données », opening its wizard); in the Administration, Seerr, Meta's token, and « Ce que Claude relève » in
  * Claude's section.
  */
 import { tx } from '@unlease/core/i18n';
@@ -9,6 +9,7 @@ import { SETTINGS_SECTIONS, type SettingsPlace } from '@unlease/core/services/se
 import type { GlyphName } from '@unlease/design/glyphs';
 
 import { APP_NAME } from '../brand';
+import { META_TITLE } from './admin';
 
 /**
  * Réglages' « Carnet » section, the page's first (as Agenda's « Agenda »), as an address: the web's
@@ -30,4 +31,5 @@ export const NOTES_SETTINGS_PLACES: readonly SettingsPlace<GlyphName>[] = [
   // The web's, in the same place (`ReadingExtras`).
   { id: 'notes-templates', app: 'notes', area: 'admin', section: 'reading', title: tx('Facts Claude notes'), within: 'Claude', glyph: 'list', words: ['information', 'informations', 'releve', 'relever', 'fiche', 'fiches', 'modele', 'champ', 'champs', 'extraire', 'facts', 'fact', 'notes', 'template', 'templates', 'field', 'fields', 'extract'], only: 'web' },
   { id: 'notes-seerr', app: 'notes', area: 'admin', section: 'seerr', title: 'Seerr', within: null, glyph: 'film', words: ['overseerr', 'jellyseerr', 'jellyfin', 'plex', 'films', 'series', 'demandes', 'movies', 'shows', 'requests'] },
+  { id: 'notes-meta', app: 'notes', area: 'admin', section: 'meta', title: META_TITLE, within: null, glyph: 'camera', words: ['instagram', 'facebook', 'meta', 'reel', 'reels', 'publication', 'jeton', 'graph', 'token', 'post', 'posts'] },
 ];

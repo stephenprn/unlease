@@ -300,7 +300,7 @@ export function createApp(options: AppOptions): Hono<Env> {
     const outcome = await applySettingsPatch(mine.own, body, checks, mine.admin ? 'admin' : 'member');
     if (!outcome.ok) return c.json({ error: outcome.error }, outcome.status);
     // Field names only: keys and secrets are never logged.
-    log.info('settings changed', { fields: Object.keys(body as object).filter(name => ['apps', 'setupDone', 'anthropicApiKey', 'model', 'budgetUsd', 'pages', 'calendar', 'backup', 'drive', 'seerr', 'immich'].includes(name)) });
+    log.info('settings changed', { fields: Object.keys(body as object).filter(name => ['apps', 'setupDone', 'anthropicApiKey', 'model', 'budgetUsd', 'pages', 'calendar', 'backup', 'drive', 'seerr', 'immich', 'meta'].includes(name)) });
     // A drive just set, or being turned off: its first pass now.
     if ('drive' in (body as object)) void admin?.drive.run();
     return c.json(mine.view(), 200, noStore);

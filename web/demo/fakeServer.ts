@@ -53,7 +53,7 @@ import { isRestoreMode, type AdminStatus, type BackupRun, type BackupSnapshot, t
 import { APPS, isReadyApp, type AppId } from '@unlease/core/apps';
 import { createId } from '@unlease/core/services/ids';
 import { keysBetween } from '@unlease/core/services/fractionalIndex';
-import { parseEnabledApps, PAGES_ASK_DEFAULTS, PAGES_REACH_CHARS, BACKUP_KEEP_MAX, DRIVE_FOLDER_DEFAULT, isBackupRecurrence, isClaudeModel, isColdStorage, isPagesReach, isStorageClass, type BackupSettings, type DriveSettings, type PagesAskSettings, type SeerrSettings, type ImmichSettings, type ServerSettings, type CalendarSettings, parseCalendarPatch } from '@unlease/core/sync/settings';
+import { parseEnabledApps, PAGES_ASK_DEFAULTS, PAGES_REACH_CHARS, BACKUP_KEEP_MAX, DRIVE_FOLDER_DEFAULT, isBackupRecurrence, isClaudeModel, isColdStorage, isPagesReach, isStorageClass, type BackupSettings, type DriveSettings, type PagesAskSettings, type SeerrSettings, type ImmichSettings, type MetaSettings, NO_META, type ServerSettings, type CalendarSettings, parseCalendarPatch } from '@unlease/core/sync/settings';
 import { accountRoute, DEMO_HUGO_ID, DEMO_LEA_ID, demoAccount, demoPeopleCount, demoShares, shareRoute } from './fakeAccounts';
 import { immichRoute } from './fakeImmich';
 import { refreshAsked } from '@unlease/radar/services/schedule';
@@ -295,6 +295,7 @@ export class FakeServer {
   };
   private drive: DriveSettings = { provider: null, url: '', folder: DRIVE_FOLDER_DEFAULT, library: null, tokenHint: null, leaving: false };
   private seerr: SeerrSettings = { url: 'https://seerr.maison.example', keyHint: '…7d1e' };
+  private meta: MetaSettings = NO_META;
   private immich: ImmichSettings = { url: 'https://photos.maison.example', keyHint: '…a3f9' };
   private snapshots: BackupSnapshot[] = [3, 27, 51].map(hours => {
     const at = Date.now() - hours * HOUR;
@@ -572,11 +573,27 @@ export class FakeServer {
       const refused = this.updateImmich(body.immich);
       if (refused) return jsonResponse({ error: refused }, 400);
     }
+    if ('meta' in body) {
+      const refused = this.updateMeta(body.meta);
+      if (refused) return jsonResponse({ error: refused }, 400);
+    }
     return jsonResponse(this.settingsView());
   }
 
   private settingsView(): ServerSettings {
-    return { apps: { enabled: [...this.apps] }, setup: { done: this.setupDone }, analysis: this.settings, pages: this.pages, calendar: this.calendar, backup: this.backup, drive: this.drive, seerr: this.seerr, immich: this.immich };
+    return { apps: { enabled: [...this.apps] }, setup: { done: this.setupDone }, analysis: this.settings, pages: this.pages, calendar: this.calendar, backup: this.backup, drive: this.drive, seerr: this.seerr, immich: this.immich, meta: this.meta };
+  }
+
+  /** The Meta part of `PUT /api/settings`: any token of the right shape opens the demo's Instagram account, for good. */
+  private updateMeta(patch: unknown): string | null {
+    if (patch === null) {
+      this.meta = NO_META;
+      return null;
+    }
+    const token = typeof patch === 'object' && typeof (patch as { token?: unknown }).token === 'string' ? (patch as { token: string }).token.trim() : '';
+    if (!/^[A-Za-z0-9_|.-]{20,2048}$/.test(token)) return 'Invalid token';
+    this.meta = { tokenHint: `…${token.slice(-4)}`, instagram: 'atelier.demo', expiresAt: null, refusedAt: null };
+    return null;
   }
 
   /** The Seerr part of `PUT /api/settings`: any http(s) address answers, any long enough key opens it. */

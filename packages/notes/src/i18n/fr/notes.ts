@@ -289,4 +289,27 @@ export const FR_NOTES: Dictionary = {
   'photo missing from the archive': 'photo absente de l’archive',
   'photos missing from the archive': 'photos absentes de l’archive',
   'Untitled note': 'Note sans titre',
+  // Administration: Instagram and Facebook (Meta's token)
+  'Instagram and Facebook': 'Instagram et Facebook',
+  'Instagram and Facebook hide their posts from servers: without a token, Claude reads only what their page lets through, often nothing. With an access token from Meta, your server reads through Meta’s official API the whole caption, the date, the counts and the pictures of a post or reel from a professional (Business or Creator) Instagram account, among its latest 200, and the Facebook posts and videos the token may open (those of your own Pages). The token stays on your server.':
+    'Instagram et Facebook cachent leurs publications aux serveurs : sans jeton, Claude ne lit que ce que leur page laisse passer, souvent rien. Avec un jeton d’accès de Meta, votre serveur lit par l’API officielle de Meta la légende entière, la date, les compteurs et les images d’une publication ou d’un reel d’un compte Instagram professionnel (Business ou Créateur), parmi ses 200 dernières, et les publications et vidéos Facebook que le jeton peut ouvrir (celles de vos propres Pages). Le jeton reste sur votre serveur.',
+  'Instagram and Facebook not linked': 'Instagram et Facebook non reliés',
+  'Their links are read from their pages, often only in part.': 'Leurs liens sont lus depuis leurs pages, souvent en partie seulement.',
+  'Meta refused the token': 'Meta a refusé le jeton',
+  'Since {day}: paste a new one.': 'Depuis le {day} : collez-en un nouveau.',
+  'Instagram and Facebook linked': 'Instagram et Facebook reliés',
+  'Meta’s token has expired': 'Le jeton de Meta a expiré',
+  '{account} · paste a new one.': '{account} · collez-en un nouveau.',
+  '{account} · the token expires on {day}: replace it soon.': '{account} · le jeton expire le {day} : remplacez-le bientôt.',
+  '{account} · token valid until {day}': '{account} · jeton valable jusqu’au {day}',
+  'Paste an access token from Meta.': 'Collez un jeton d’accès de Meta.',
+  'Token replaced': 'Jeton remplacé',
+  'Instagram and Facebook linked: their links are read through Meta.': 'Instagram et Facebook reliés : leurs liens sont lus par Meta.',
+  'Remove the token': 'Retirer le jeton',
+  'Remove Meta’s token?': 'Retirer le jeton de Meta ?',
+  'Instagram and Facebook links are read from their pages again. Links already read keep what they hold.': 'Les liens Instagram et Facebook sont de nouveau lus depuis leurs pages. Les liens déjà lus gardent ce qu’ils contiennent.',
+  'Token removed': 'Jeton retiré',
+  'Meta access token': 'Jeton d’accès Meta',
+  'Made on {site}, for a system user of your Meta app (it never expires), with instagram_basic, pages_show_list and pages_read_engagement, your Page and its Instagram account assigned. It is checked, then kept on your server.':
+    'Créé sur {site}, pour un utilisateur système de votre app Meta (il n’expire jamais), avec instagram_basic, pages_show_list et pages_read_engagement, votre Page et son compte Instagram attribués. Il est vérifié, puis gardé sur votre serveur.',
 };

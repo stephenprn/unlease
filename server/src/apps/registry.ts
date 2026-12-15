@@ -4,7 +4,8 @@
  * on (its record types are known, its data synced and backed up); `AppRunner` and the routes' gate
  * follow what is on. What the apps share comes from the platform and is made here once: Claude's
  * client and what it has cost (`claude/`, `/api/usage`), the guarded fetcher that reads web
- * pages (`reading/`), and the places found as they are typed (`places/`, `/api/places`).
+ * pages (`reading/`) with Meta's API for Instagram and Facebook posts (`reading/meta.ts`), and the
+ * places found as they are typed (`places/`, `/api/places`).
  */
 import type { Hono } from 'hono';
 import type { BlobStore } from '../blobs/store';
@@ -18,6 +19,7 @@ import type { SettingsChecks } from '../settings/update';
 import type { RecordStore } from '../sync/records';
 import type { PushRepair, PushRule, SyncService } from '../sync/service';
 import { createFetcher, type Fetcher } from '../reading/fetcher';
+import { checkMetaToken, MetaReader } from '../reading/meta';
 import { PlaceFinder } from '../places/finder';
 import { placesRoute } from '../places/routes';
 import { immichRoutes } from '../immich/routes';
@@ -63,6 +65,8 @@ export interface AppDeps {
   readonly placesFetch?: typeof fetch;
   /** How Immich is reached. */
   readonly immichFetch?: typeof fetch;
+  /** How Meta's Graph API is reached. */
+  readonly metaFetch?: typeof fetch;
   readonly now?: () => number;
   /** How often Radar looks for subjects due; tests set it. */
   readonly radarTickMs?: number;
@@ -93,7 +97,17 @@ export function createApps(deps: AppDeps): Suite {
   const usage = deps.usage ?? new UsageStore(db, now, { counted: [READ_TASK] });
   const claude = deps.claude ?? new ClaudeProvider(settings, { effort: deps.claudeEffort });
   const fetcher = deps.fetcher ?? createFetcher();
-  const shared = { db, sync, records, blobs, settings, usage, fetcher, now };
+  // Meta's token is the server's, read on every link: a new one applies at once, a refused one is left alone.
+  const social = new MetaReader({
+    config: () => {
+      const meta = settings.meta();
+      return meta && meta.refusedAt === null ? meta : null;
+    },
+    refused: at => settings.markMetaRefused(at),
+    ...(deps.metaFetch ? { fetcher: deps.metaFetch } : {}),
+    now,
+  });
+  const shared = { db, sync, records, blobs, settings, usage, fetcher, social, now };
   const links = new LinkModelProvider(claude);
   const notes = createNotesApp({ ...shared, analysis: () => links.current(), claude: () => claude.current(), analysisConcurrency: deps.analysisConcurrency, ...(deps.seerrFetch ? { seerrFetch: deps.seerrFetch } : {}) });
   const pages = createPagesApp({ ...shared, claude: () => claude.current() });
@@ -119,6 +133,6 @@ export function createApps(deps: AppDeps): Suite {
       placesRoute(app, { places });
       immichRoutes(app, { settings, blobs, now, ...(deps.immichFetch ? { fetcher: deps.immichFetch } : {}) });
     },
-    checks: { checkSeerr: config => checkSeerrServer(config, seerrFetch), checkHolidays: calendar.holidays.check, checkImmich: config => checkImmichServer(config, deps.immichFetch) },
+    checks: { checkSeerr: config => checkSeerrServer(config, seerrFetch), checkHolidays: calendar.holidays.check, checkImmich: config => checkImmichServer(config, deps.immichFetch), checkMeta: token => checkMetaToken(token, deps.metaFetch) },
   };
 }

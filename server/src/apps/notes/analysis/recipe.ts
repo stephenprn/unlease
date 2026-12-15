@@ -11,6 +11,7 @@ import { parseIngredients, parseSteps, type RecipeRequest, type RecipeResponse }
 import { log } from '../../../log';
 import { buildDigest } from './digest';
 import type { Fetcher } from '../../../reading/fetcher';
+import type { SocialSource } from '../../../reading/social';
 import { ModelError } from './model';
 import type { AnalysisContext } from './provider';
 import { readLink } from '../../../reading/reader';
@@ -28,6 +29,8 @@ export interface RecipeReaderOptions {
   readonly usage: UsageStore;
   readonly analysis: () => AnalysisContext;
   readonly fetcher: Fetcher;
+  /** Instagram and Facebook posts read through Meta's API, when the Administration gave it a token. */
+  readonly social?: SocialSource | null;
   readonly now?: () => number;
 }
 
@@ -83,7 +86,7 @@ export class RecipeReader {
     const { usage } = this.options;
     const started = this.now();
     const deadline = AbortSignal.timeout(DEADLINE_MS);
-    const read = await readLink(request.link.url, this.options.fetcher, AbortSignal.any([deadline, AbortSignal.timeout(READ_DEADLINE_MS)]));
+    const read = await readLink(request.link.url, this.options.fetcher, AbortSignal.any([deadline, AbortSignal.timeout(READ_DEADLINE_MS)]), this.options.social);
     const record = (answer: RecipeResponse | null, stepsRead: boolean, error: string | null, spent: CallUsage | null) =>
       usage.record('recipe' satisfies ModuleTask, { linkId: request.link.id, url, usage: spent, ok: answer !== null, error, durationMs: this.now() - started, result: answer ? { ...answer, stepsRead, lang: request.lang } : null });
     // What the page gave before still serves when it cannot give more now: the list, without its method.

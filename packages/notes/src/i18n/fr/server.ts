@@ -56,4 +56,12 @@ export const FR_SERVER: Dictionary = {
   'Enter Seerr’s address': 'Renseignez l’adresse de Seerr',
   'Question refused by Claude': 'Question refusée par Claude',
   'Question error': 'Erreur de la question',
+  // Meta's token, tried before it is kept (`server/src/reading/meta.ts`)
+  'Token refused by Meta': 'Jeton refusé par Meta',
+  'Meta unreachable': 'Meta injoignable',
+  'Meta answered with an error': 'Meta a répondu par une erreur',
+  'Meta limits this app for now: try again in an hour': 'Meta limite cette app pour l’instant : réessayez dans une heure',
+  'This app requires an app secret proof: turn off “Require app secret” in its advanced settings': 'Cette app exige une preuve du secret : désactivez « Require app secret » dans ses paramètres avancés',
+  'This token reaches no Instagram professional account: link one to a Facebook Page and give the token that Page': 'Ce jeton n’atteint aucun compte Instagram professionnel : reliez-en un à une Page Facebook et donnez cette Page au jeton',
+  'This token cannot look up Instagram accounts: give it instagram_basic and pages_read_engagement': 'Ce jeton ne peut pas consulter de comptes Instagram : donnez-lui instagram_basic et pages_read_engagement',
 };

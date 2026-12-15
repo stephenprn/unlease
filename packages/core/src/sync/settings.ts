@@ -166,6 +166,27 @@ export interface ImmichSettings {
   readonly keyHint: string | null;
 }
 
+/**
+ * Meta's Graph API, for Carnet's links to Instagram and Facebook: one access token, kept on the
+ * server, through which posts are read (an Instagram professional account's posts and reels by
+ * `business_discovery`; the Facebook posts, videos and photos the token may open).
+ */
+export interface MetaSettings {
+  /** The token's last characters; null: no token, those links are read like any page. */
+  readonly tokenHint: string | null;
+  /** The Instagram professional account the token reads through (its username), found when it was tried. */
+  readonly instagram: string | null;
+  /** When the token stops working (ms since 1970), as Meta said when it was tried; null: never, or not said. */
+  readonly expiresAt: number | null;
+  /** When Meta refused the token while reading a link (expired, revoked); null: it works. A new token clears it. */
+  readonly refusedAt: number | null;
+}
+
+export const NO_META: MetaSettings = { tokenHint: null, instagram: null, expiresAt: null, refusedAt: null };
+
+/** Where the token is made and what it needs: linked from its field. */
+export const META_DEVELOPERS = { url: 'https://developers.facebook.com/apps/', name: 'developers.facebook.com' } as const;
+
 /** "Demander à Claude" on the pages: off until the Administration turns it on. */
 export interface PagesAskSettings {
   /** Questions about the pages may be asked. */
@@ -304,6 +325,12 @@ export interface ServerSettings {
   readonly drive: DriveSettings;
   readonly seerr: SeerrSettings;
   readonly immich: ImmichSettings;
+  readonly meta: MetaSettings;
+}
+
+/** A new Meta token, tried (the Instagram account it reads through, a post looked up) before it is kept. */
+export interface MetaPatch {
+  readonly token: string;
 }
 
 /** Seerr linked or changed: the address (tried before it is kept), and a new API key or '' to drop it. */
@@ -366,6 +393,8 @@ export interface SettingsPatch {
   readonly seerr?: SeerrPatch | null;
   /** null unlinks Immich. */
   readonly immich?: ImmichPatch | null;
+  /** null forgets Meta's token: Instagram and Facebook links are read like any page again. */
+  readonly meta?: MetaPatch | null;
 }
 
 export function isClaudeModel(value: unknown): value is ClaudeModel {
@@ -424,6 +453,13 @@ function parseImmich(value: unknown): ImmichSettings {
   return { url: text(raw.url), keyHint: hint(raw.keyHint) };
 }
 
+const time = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null);
+
+export function parseMetaSettings(value: unknown): MetaSettings {
+  const raw = (typeof value === 'object' && value !== null ? value : {}) as Partial<Record<keyof MetaSettings, unknown>>;
+  return { tokenHint: hint(raw.tokenHint), instagram: hint(raw.instagram), expiresAt: time(raw.expiresAt), refusedAt: time(raw.refusedAt) };
+}
+
 /** A list of apps as a server holds it: ready ones, once each, in the suite's order; null when none is left. */
 export function parseEnabledApps(value: unknown): AppId[] | null {
   if (!Array.isArray(value)) return null;
@@ -432,7 +468,7 @@ export function parseEnabledApps(value: unknown): AppId[] | null {
 }
 
 export function parseServerSettings(body: unknown): ServerSettings | null {
-  const raw = body as { apps?: { enabled?: unknown }; setup?: { done?: unknown }; analysis?: Partial<ServerSettings['analysis']>; pages?: unknown; calendar?: unknown; backup?: unknown; drive?: unknown; seerr?: unknown; immich?: unknown } | null;
+  const raw = body as { apps?: { enabled?: unknown }; setup?: { done?: unknown }; analysis?: Partial<ServerSettings['analysis']>; pages?: unknown; calendar?: unknown; backup?: unknown; drive?: unknown; seerr?: unknown; immich?: unknown; meta?: unknown } | null;
   const analysis = raw?.analysis;
   if (!analysis || typeof analysis.enabled !== 'boolean') return null;
   return {
@@ -453,6 +489,8 @@ export function parseServerSettings(body: unknown): ServerSettings | null {
     seerr: parseSeerr(raw.seerr),
     // An older server knows no Immich.
     immich: parseImmich(raw.immich),
+    // An older server knows no Meta token.
+    meta: parseMetaSettings(raw.meta),
   };
 }
 

@@ -3,7 +3,7 @@
  * whether its first run is over, link reading
  * (the Claude key, the model, the monthly budget, with the environment as a
  * fallback: an app value wins, then the environment, then the default), the
- * questions about the pages, the S3 backup, the drive that holds the files, Seerr and Immich. They are read on every use,
+ * questions about the pages, the S3 backup, the drive that holds the files, Seerr, Immich and Meta's token. They are read on every use,
  * so a change applies without a restart. Secrets are stored as they are and
  * only their last characters leave the server.
  */
@@ -21,6 +21,7 @@ import {
   isClaudeModel,
   isPagesReach,
   isStorageClass,
+  NO_META,
   PAGES_ASK_DEFAULTS,
   parseEnabledApps,
   type BackupRecurrence,
@@ -81,6 +82,22 @@ export interface ImmichConfig {
   readonly apiKey: string;
 }
 
+/** Which Graph API a Meta token opens: Facebook Login's (`graph.facebook.com`) or Instagram Login's (`graph.instagram.com`). */
+export type MetaHost = 'facebook' | 'instagram';
+
+/** Meta's token, for Instagram and Facebook links, and what trying it found. */
+export interface MetaConfig {
+  readonly token: string;
+  readonly host: MetaHost;
+  /** The Instagram professional account it reads through. */
+  readonly igId: string;
+  readonly igUsername: string;
+  /** When it stops working (ms), as Meta said; null: never, or not said. */
+  readonly expiresAt: number | null;
+  /** When Meta refused it while reading a link; null: it works. */
+  readonly refusedAt: number | null;
+}
+
 /** The drive that holds the files; complete or absent. */
 export interface DriveConfig {
   readonly provider: DriveProvider;
@@ -103,6 +120,7 @@ const BACKUP_KEYS = ['endpoint', 'region', 'bucket', 'prefix', 'accessKeyId', 's
 const DRIVE_KEYS = ['provider', 'url', 'token', 'folder', 'repoId', 'library', 'leaving'] as const;
 const SEERR_KEYS = ['url', 'apiKey'] as const;
 const IMMICH_KEYS = ['url', 'apiKey'] as const;
+const META_KEYS = ['token', 'host', 'igId', 'igUsername', 'expiresAt', 'refusedAt'] as const;
 
 const CALENDAR_COUNTRY = 'calendar.country';
 const CALENDAR_REGION = 'calendar.region';
@@ -367,6 +385,36 @@ export class SettingsStore {
     return typeof url === 'string' && url ? { url, apiKey: typeof apiKey === 'string' ? apiKey : '' } : null;
   }
 
+  /** Meta's token and what trying it found, or null when none is set. */
+  meta(): MetaConfig | null {
+    const stored = this.stored();
+    const token = stored.get('meta.token');
+    const igId = stored.get('meta.igId');
+    const igUsername = stored.get('meta.igUsername');
+    if (typeof token !== 'string' || !token || typeof igId !== 'string' || typeof igUsername !== 'string') return null;
+    const time = (key: string): number | null => {
+      const value = stored.get(key);
+      return typeof value === 'number' && value > 0 ? value : null;
+    };
+    return { token, host: stored.get('meta.host') === 'instagram' ? 'instagram' : 'facebook', igId, igUsername, expiresAt: time('meta.expiresAt'), refusedAt: time('meta.refusedAt') };
+  }
+
+  /** Meta's token, whole (a new one starts unrefused); null forgets it. */
+  updateMeta(config: MetaConfig | null): void {
+    transaction(this.db, () => {
+      for (const name of META_KEYS) {
+        const value = config?.[name];
+        if (value !== null && value !== undefined && value !== '') this.put.run(`meta.${name}`, value);
+        else this.remove.run(`meta.${name}`);
+      }
+    });
+  }
+
+  /** Meta refused the token while reading a link: the Administration says so, and links are read from their pages until a new one comes. */
+  markMetaRefused(at: number): void {
+    if (this.meta()) this.put.run('meta.refusedAt', at);
+  }
+
   /** Immich, or null when it is not linked (address and key both set). */
   immich(): ImmichConfig | null {
     // Each person's own library: their Immich, their key.
@@ -388,6 +436,7 @@ export class SettingsStore {
       backup: { ...view.backup, endpoint: '', region: '', bucket: '', prefix: '', accessKeyId: '', secretHint: null },
       drive: { ...view.drive, url: '', folder: DRIVE_FOLDER_DEFAULT, library: null, tokenHint: null },
       seerr: { url: view.seerr.url, keyHint: view.seerr.keyHint ? '…' : null },
+      meta: { ...view.meta, tokenHint: view.meta.tokenHint ? '…' : null },
     };
   }
 
@@ -403,6 +452,7 @@ export class SettingsStore {
     const drive = this.drive();
     const seerr = this.seerr();
     const immich = this.immich();
+    const meta = this.meta();
     const recurrence = text('backup.recurrence');
     const keep = stored.get('backup.keep');
     return {
@@ -433,6 +483,7 @@ export class SettingsStore {
       },
       seerr: { url: seerr?.url ?? '', keyHint: seerr?.apiKey ? hintOf(seerr.apiKey) : null },
       immich: { url: immich?.url ?? '', keyHint: immich ? hintOf(immich.apiKey) : null },
+      meta: meta ? { tokenHint: hintOf(meta.token), instagram: meta.igUsername, expiresAt: meta.expiresAt, refusedAt: meta.refusedAt } : NO_META,
     };
   }
 

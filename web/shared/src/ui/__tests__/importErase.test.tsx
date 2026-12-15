@@ -90,6 +90,7 @@ const settingsView = (backup: BackupSettings, done: boolean): ServerSettings => 
   calendar: { holidays: { country: null, region: null }, publishPath: null, ask: false, workDays: [1, 2, 3, 4, 5] },
   seerr: { url: '', keyHint: null },
   immich: { url: '', keyHint: null },
+  meta: { tokenHint: null, instagram: null, expiresAt: null, refusedAt: null },
 });
 
 /** A server whose token is `bon-jeton`, holding `notes`, its backup to S3 when `backup`. */

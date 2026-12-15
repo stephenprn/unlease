@@ -45,6 +45,7 @@ function fakeServer(notes = 0, done = notes > 0) {
     calendar: { holidays: { country: null, region: null }, publishPath: null, ask: false, workDays: [1, 2, 3, 4, 5] },
     seerr: { url: '', keyHint: null },
     immich: { url: '', keyHint: null },
+    meta: { tokenHint: null, instagram: null, expiresAt: null, refusedAt: null },
   });
   vi.stubGlobal(
     'fetch',

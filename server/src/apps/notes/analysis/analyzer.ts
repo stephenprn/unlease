@@ -26,6 +26,7 @@ import type { SyncService } from '../../../sync/service';
 import { isPendingLink } from './pending';
 import { buildDigest } from './digest';
 import type { Fetcher } from '../../../reading/fetcher';
+import type { SocialSource } from '../../../reading/social';
 import { fetchedImages, type ImageCandidate } from '../../../reading/html';
 import { distinctKept, keepImages } from '../../../reading/keep-images';
 import { routeCached, routingLists } from './lists';
@@ -46,6 +47,8 @@ export interface AnalyzerOptions {
   readonly blobs: BlobStore;
   readonly usage: UsageStore;
   readonly fetcher: Fetcher;
+  /** Instagram and Facebook posts read through Meta's API, when the Administration gave it a token. */
+  readonly social?: SocialSource | null;
   /** Read at the start of every job, so a key, model or budget set from the apps applies to the next link. */
   readonly analysis: () => AnalysisContext;
   readonly now?: () => number;
@@ -89,7 +92,7 @@ export function withoutSiteSuffix(title: string, site: string): string {
 }
 
 function siteNameOf(read: LinkRead): string {
-  return read.page?.siteName ?? read.oembed?.provider ?? displayHost(read.finalUrl);
+  return read.page?.siteName ?? read.post?.network ?? read.oembed?.provider ?? displayHost(read.finalUrl);
 }
 
 function learnedFrom(read: LinkRead, candidates: readonly ImageCandidate[]): Learned {
@@ -147,7 +150,7 @@ export class LinkAnalyzer {
       if (cached) return this.fromCache(job, cached, signal);
     }
 
-    const read = await readLink(job.url, fetcher, signal);
+    const read = await readLink(job.url, fetcher, signal, this.options.social);
     if (signal.aborted) return;
     const candidates = imageCandidates(read);
     const learned = learnedFrom(read, candidates);

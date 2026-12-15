@@ -12,6 +12,7 @@ import { type CalendarRecordType } from '@unlease/calendar/sync/types';
 import { type ClockRecordType } from '@unlease/clock/sync/types';
 import { LinkAnalyzer } from '../src/apps/notes/analysis/analyzer';
 import type { Fetcher, FetchOptions, FetchResult } from '../src/reading/fetcher';
+import type { SocialSource } from '../src/reading/social';
 import type { MessagesApi } from '../src/claude/client';
 import { pendingIn } from '../src/apps/notes/analysis/pending';
 import { LinkModelProvider } from '../src/apps/notes/analysis/provider';
@@ -120,6 +121,8 @@ export interface TestServerOptions {
   readonly placesFetch?: typeof fetch;
   /** Immich as the server reaches it (unreachable by default). */
   readonly immichFetch?: typeof fetch;
+  /** Meta's Graph API as the server reaches it (unreachable by default). */
+  readonly metaFetch?: typeof fetch;
   /** `UNLEASE_TRUSTED_PROXY_HEADER`: none by default, the connection's address. */
   readonly trustedProxyHeader?: ProxyHeader;
 }
@@ -139,6 +142,7 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
   const fetcher = options.fetcher ?? new FakeFetcher({});
   const seerrFetch: typeof fetch = options.seerrFetch ?? (() => Promise.reject(new TypeError('fetch failed')));
   const immichFetch: typeof fetch = options.immichFetch ?? (() => Promise.reject(new TypeError('fetch failed')));
+  const metaFetch: typeof fetch = options.metaFetch ?? (() => Promise.reject(new TypeError('fetch failed')));
   const provider = new ClaudeProvider(settings, { effort: 'low', createApi: () => claude, sleep: async () => {} });
   const s3 = new FakeS3('carnet-test', now);
   const seafile = new FakeSeafile();
@@ -155,7 +159,7 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
     settings,
     blobs,
     usage,
-    apps: { claudeEffort: 'low', analysisConcurrency: 2, claude: provider, fetcher, seerrFetch, immichFetch, now, ...(options.pushFetch ? { pushFetch: options.pushFetch } : {}), ...(options.placesFetch ? { placesFetch: options.placesFetch, placesUrl: 'https://photon.example.org' } : {}) },
+    apps: { claudeEffort: 'low', analysisConcurrency: 2, claude: provider, fetcher, seerrFetch, immichFetch, metaFetch, now, ...(options.pushFetch ? { pushFetch: options.pushFetch } : {}), ...(options.placesFetch ? { placesFetch: options.placesFetch, placesUrl: 'https://photon.example.org' } : {}) },
     nodeId: world => (world === db ? 'srvtest01' : serverNodeId(world)),
     now,
     chores: false,
@@ -181,7 +185,7 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
     blobs,
     settings,
     listModels: options.listModels ?? (async () => ({ data: [] })),
-    checks: { checkS3: config => checkS3Bucket(config, s3.fetch), checkDrive: target => checkSeafile(target, seafile.fetch), checkSeerr: config => checkSeerrServer(config, seerrFetch), checkHolidays: suite.checks.checkHolidays!, checkImmich: suite.checks.checkImmich! },
+    checks: { checkS3: config => checkS3Bucket(config, s3.fetch), checkDrive: target => checkSeafile(target, seafile.fetch), checkSeerr: config => checkSeerrServer(config, seerrFetch), checkHolidays: suite.checks.checkHolidays!, checkImmich: suite.checks.checkImmich!, checkMeta: suite.checks.checkMeta! },
     admin,
     now,
   });
@@ -359,7 +363,7 @@ export function claudeMessage(output: unknown, overrides: Record<string, unknown
 const wired = new WeakMap<TestServer, () => void>();
 
 /** The analysis queue wired as in main.ts, with Claude replaced by `claude`; the budget is set as the apps would. */
-export function analysisOf(server: TestServer, options: { fetcher: Fetcher; claude?: FakeClaude; budget?: number }) {
+export function analysisOf(server: TestServer, options: { fetcher: Fetcher; claude?: FakeClaude; budget?: number; social?: SocialSource }) {
   if (options.budget !== undefined) server.settings.update({ budgetUsd: options.budget });
   const claude = options.claude ?? new FakeClaude();
   const provider = new LinkModelProvider(new ClaudeProvider(server.settings, { effort: 'low', createApi: () => claude, sleep: async () => {} }));
@@ -370,6 +374,7 @@ export function analysisOf(server: TestServer, options: { fetcher: Fetcher; clau
     blobs: server.blobs,
     usage: server.usage,
     fetcher: options.fetcher,
+    ...(options.social ? { social: options.social } : {}),
     analysis: () => provider.current(),
     now: server.now,
     requeue: id => queue?.enqueue([id]),

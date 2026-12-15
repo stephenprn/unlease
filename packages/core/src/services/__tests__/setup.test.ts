@@ -12,6 +12,7 @@ const UNSET: ServerSettings = {
   calendar: { holidays: { country: null, region: null }, publishPath: null, ask: false, workDays: [1, 2, 3, 4, 5] },
   seerr: { url: '', keyHint: null },
   immich: { url: '', keyHint: null },
+  meta: { tokenHint: null, instagram: null, expiresAt: null, refusedAt: null },
 };
 
 const status = (restore: Partial<AdminStatus['restore']> = {}): AdminStatus => ({
@@ -92,6 +93,7 @@ describe('the first run', () => {
       drive: { ...UNSET.drive, provider: 'seafile', library: 'Maison' },
       seerr: { url: 'https://seerr.example.org', keyHint: '…7d1e' },
       immich: { url: 'http://192.168.1.20:2283', keyHint: '…abcd' },
+      meta: { tokenHint: null, instagram: null, expiresAt: null, refusedAt: null },
     };
     expect(setupTaskLine('reading', set, null)).toMatchObject({ tone: 'ok', meta: 'Claude Opus 5.5, pour toutes les applications' });
     expect(setupTaskLine('backup', set, null)).toMatchObject({ tone: 'ok', meta: 'sauvegardes/unlease · chaque jour' });

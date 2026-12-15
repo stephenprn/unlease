@@ -19,6 +19,7 @@ import { BUDGET_SPENT, withCutOffCall, type ModuleOutcome } from '../../../claud
 import type { CallUsage, Kept, UsageStore } from '../../../claude/usage';
 import { log } from '../../../log';
 import type { Fetcher } from '../../../reading/fetcher';
+import type { SocialSource } from '../../../reading/social';
 import { imageCandidates, isReadable, readLink, type LinkRead } from '../../../reading/reader';
 import { buildDigest } from './digest';
 import { ModelError } from './model';
@@ -61,6 +62,8 @@ export interface TemplateTrierOptions {
   /** Read for every try, so a key, model or budget set from the apps applies at once. */
   readonly analysis: () => AnalysisContext;
   readonly fetcher: Fetcher;
+  /** Instagram and Facebook posts read through Meta's API, when the Administration gave it a token. */
+  readonly social?: SocialSource | null;
   readonly now?: () => number;
 }
 
@@ -170,7 +173,7 @@ export class TemplateTrier {
     for (const [address, page] of this.pages) if (now - page.at >= PAGE_KEEP_MS) this.pages.delete(address);
     const known = this.pages.get(url);
     if (known) return known.read;
-    const read = await readLink(url, this.options.fetcher, signal);
+    const read = await readLink(url, this.options.fetcher, signal, this.options.social);
     if (!signal.aborted) {
       this.pages.set(url, { read, at: now });
       // The oldest goes first: a Map keeps its order of insertion.

@@ -2,12 +2,15 @@
  * Reading one link: the page as a browser would ask for it, then once more as
  * a link-preview bot when the first answer is a wall or a blank shell (shops
  * and social sites serve Open Graph tags to those bots), plus oEmbed where it
- * exists. The outcome says what was read, or in short French why nothing was.
+ * exists, and a network's own API for its posts when the Administration gave
+ * it a token (Instagram and Facebook through Meta's, `meta.ts`). The outcome
+ * says what was read, or in short French why nothing was.
  */
 import { sniffImageMime } from '../blobs/images';
 import { FetchError, type Fetcher } from './fetcher';
 import { decodeHtml, parsePage, type ImageCandidate, type PageInfo } from './html';
 import { fetchOEmbed, type OEmbed } from './oembed';
+import type { SocialPost, SocialSource } from './social';
 
 export const BROWSER_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36';
@@ -37,6 +40,8 @@ export interface LinkRead {
   /** The page's own HTML, decoded, when one was read: a copy of the page is made from it. */
   readonly html?: string | null;
   readonly oembed: OEmbed | null;
+  /** The post as its network's API gave it (an Instagram reel, a Facebook post), when one could. */
+  readonly post?: SocialPost | null;
   /** Set when the URL is an image itself. */
   readonly image: DirectImage | null;
   /** Why nothing could be read, in French; null when something was. */
@@ -56,7 +61,7 @@ const isHtmlType = (type: string): boolean => type.startsWith('text/html') || ty
 const looksLikeHtml = (body: Buffer): boolean => /^\s*(?:<!doctype html|<html|<head|<!--)/i.test(body.subarray(0, 512).toString('latin1'));
 
 export function isReadable(read: LinkRead): boolean {
-  return read.page !== null || read.oembed !== null || read.image !== null;
+  return read.page !== null || read.oembed !== null || read.image !== null || (read.post ?? null) !== null;
 }
 
 function quality(page: PageInfo): 'good' | 'thin' | 'wall' {
@@ -138,26 +143,29 @@ function failure(attempt: Attempt): { error: string; fatal: boolean } {
   return { error: 'Unreadable content', fatal: false };
 }
 
-export async function readLink(url: string, fetcher: Fetcher, signal: AbortSignal): Promise<LinkRead> {
+/** `social`: a network's API for its posts (Meta's, with the Administration's token), asked once the page is read: its tags may name the post's author. */
+export async function readLink(url: string, fetcher: Fetcher, signal: AbortSignal, social: SocialSource | null = null): Promise<LinkRead> {
   const oembedJob = fetchOEmbed(url, fetcher, signal);
   let best = await attempt(url, BROWSER_USER_AGENT, fetcher, signal);
   if (needsRetry(best) && !signal.aborted) {
     const retry = await attempt(url, PREVIEW_USER_AGENT, fetcher, signal);
     if (score(retry) > score(best)) best = retry;
   }
-  const oembed = await oembedJob;
   const finalUrl = best.kind === 'failed' ? url : best.url;
-  const base = { url, finalUrl, page: null, oembed, image: null, error: null, fatal: false };
+  const post = social && !signal.aborted ? await social.read({ url, finalUrl, page: best.kind === 'html' ? best.page : null }, signal) : null;
+  const oembed = await oembedJob;
+  const base = { url, finalUrl, page: null, oembed, post, image: null, error: null, fatal: false };
   if (best.kind === 'html' && best.status < 400 && best.quality !== 'wall') return { ...base, page: best.page, html: best.html };
   if (best.kind === 'image') return { ...base, image: { url: best.url, data: best.data, mime: best.mime } };
-  if (oembed) return base;
+  if (oembed || post) return base;
   return { ...base, ...failure(best) };
 }
 
-/** Images worth keeping, best guess first: the oEmbed thumbnail, then the page's own candidates. */
+/** Images worth keeping, best guess first: the post's own media, the oEmbed thumbnail, then the page's own candidates. */
 export function imageCandidates(read: LinkRead): ImageCandidate[] {
   if (read.image) return [{ url: read.image.url, source: 'direct image link' }];
   const candidates: ImageCandidate[] = [];
+  for (const url of read.post?.images ?? []) candidates.push({ url, source: `${read.post!.network} API media` });
   if (read.oembed?.thumbnailUrl) candidates.push({ url: read.oembed.thumbnailUrl, source: 'oembed thumbnail' });
   for (const image of read.page?.images ?? []) {
     if (!candidates.some(candidate => candidate.url === image.url)) candidates.push(image);

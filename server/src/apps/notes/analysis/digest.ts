@@ -6,8 +6,24 @@
 import { displayHost } from '@unlease/core/services/url';
 import type { ImageCandidate } from '../../../reading/html';
 import type { LinkRead } from '../../../reading/reader';
+import type { SocialPost } from '../../../reading/social';
 
-const LIMITS = { structured: 3500, structuredItem: 1500, text: 6000, url: 300, total: 12_000 };
+/** The post as its network's API gave it: who, when, what kind, how it was received, its whole caption. */
+export function postLines(post: SocialPost): string[] {
+  const who = post.author ? `${post.network === 'Instagram' ? '@' : ''}${post.author}${post.authorName ? ` (${post.authorName})` : ''}${post.followers !== null ? `, ${post.followers} followers` : ''}` : null;
+  const counts = [post.likes !== null ? `${post.likes} likes` : null, post.comments !== null ? `${post.comments} comments` : null, post.views !== null ? `${post.views} views` : null].filter(Boolean);
+  const lines = [`${post.network} post, read through ${post.network}'s official API${post.kind ? ` (a ${post.kind})` : ''}:`];
+  if (who) lines.push(`- Author: ${who}`);
+  if (post.publishedAt) lines.push(`- Published: ${post.publishedAt}`);
+  if (counts.length > 0) lines.push(`- ${counts.join(', ')}`);
+  if (post.permalink) lines.push(`- Permalink: ${clip(post.permalink, LIMITS.url)}`);
+  if (post.title) lines.push(`- Title: ${clip(post.title, 300)}`);
+  if (post.altText) lines.push(`- Picture described as: ${clip(post.altText, 600)}`);
+  lines.push(post.text ? `- Text:\n${clip(post.text, LIMITS.post)}` : '- Text: none');
+  return lines;
+}
+
+const LIMITS = { structured: 3500, structuredItem: 1500, text: 6000, post: 4000, url: 300, total: 12_000 };
 
 function clip(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
@@ -24,7 +40,7 @@ export function buildDigest({ read, candidates, imageSize }: DigestInput): strin
   const lines: string[] = [`URL: ${clip(read.url, LIMITS.url)}`];
   if (read.finalUrl !== read.url) lines.push(`Final URL after redirects: ${clip(read.finalUrl, LIMITS.url)}`);
   const page = read.page;
-  const site = page?.siteName ?? read.oembed?.provider;
+  const site = page?.siteName ?? read.post?.network ?? read.oembed?.provider;
   lines.push(`Site: ${site ? `${site} (${displayHost(read.finalUrl)})` : displayHost(read.finalUrl)}`);
 
   if (read.image) {
@@ -35,6 +51,8 @@ export function buildDigest({ read, candidates, imageSize }: DigestInput): strin
     const { provider, title, author, type } = read.oembed;
     lines.push(`oEmbed (${provider}): title "${title}"${author ? `, by "${author}"` : ''}${type ? `, type ${type}` : ''}`);
   }
+  // Before the page: what the API says is whole and exact, where a post's page holds at best a clipped description.
+  if (read.post) lines.push(...postLines(read.post));
   if (page) {
     if (page.lang) lines.push(`Page language: ${page.lang}`);
     if (page.title) lines.push(`Page title: ${clip(page.title, 300)}`);

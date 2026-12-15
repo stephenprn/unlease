@@ -48,6 +48,7 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 | A Claude API key | No | Links read and filed, answers about your pages and your week |
 | S3 storage, Seafile | No | Backups away from home; photos and files in your Seafile library |
 | Immich, Seerr | No | Your Immich albums in pages and its faces as contacts' photos; films and series sent to Seerr from Carnet |
+| A Meta access token | No | Instagram posts and reels (and your Pages' Facebook posts) read whole, through Meta's API |
 
 **Try it first:** [the demo](https://demo.unlease.org/?lang=en) runs the seven web apps in your browser, with made-up notes, pages, people, events, alarms, news and tasks, in English or French. Nothing leaves your browser, and every reload starts afresh. The pictures below come from it.
 

@@ -22,6 +22,7 @@ import type { RecordStore } from '../../sync/records';
 import type { ServerEdit, SyncService } from '../../sync/service';
 import { extractArticle, type ArticleDraft } from '../../reading/article';
 import type { Fetcher } from '../../reading/fetcher';
+import type { SocialSource } from '../../reading/social';
 import { keepImage, type KeptImage } from '../../reading/keep-images';
 import { readLink } from '../../reading/reader';
 import type { ModuleOutcome } from '../../claude/outcome';
@@ -32,6 +33,8 @@ const AT_ONCE = 3;
 
 export interface PageCopierOptions {
   readonly fetcher: Fetcher;
+  /** Instagram and Facebook posts read through Meta's API, when the Administration gave it a token. */
+  readonly social?: SocialSource | null;
   readonly blobs: BlobStore;
 }
 
@@ -40,7 +43,7 @@ export class PageCopier {
 
   async copy(request: CopyRequest): Promise<ModuleOutcome<CopyResponse>> {
     const signal = AbortSignal.timeout(READ_DEADLINE_MS * 2);
-    const read = await readLink(request.link.url, this.options.fetcher, AbortSignal.any([signal, AbortSignal.timeout(READ_DEADLINE_MS)]));
+    const read = await readLink(request.link.url, this.options.fetcher, AbortSignal.any([signal, AbortSignal.timeout(READ_DEADLINE_MS)]), this.options.social);
     if (!read.page || !read.html) return { ok: false, status: 502, error: read.error ?? 'The page could not be read' };
     const title = read.page.meta['og:title'] ?? read.page.title ?? '';
     const article = extractArticle(read.html, read.finalUrl, title);

@@ -10,6 +10,7 @@ import type { AskRequest, AskResponse } from '@unlease/notes/sync/ask';
 import { log } from '../../../log';
 import { extractArticle } from '../../../reading/article';
 import type { Fetcher } from '../../../reading/fetcher';
+import type { SocialSource } from '../../../reading/social';
 import { ModelError, type LinkModel } from './model';
 import type { AnalysisContext } from './provider';
 import { readLink, type LinkRead } from '../../../reading/reader';
@@ -29,6 +30,8 @@ export interface QuestionAskerOptions {
   readonly usage: UsageStore;
   readonly analysis: () => AnalysisContext;
   readonly fetcher: Fetcher;
+  /** Instagram and Facebook posts read through Meta's API, when the Administration gave it a token. */
+  readonly social?: SocialSource | null;
   readonly now?: () => number;
 }
 
@@ -75,7 +78,7 @@ export class QuestionAsker {
     const started = this.now();
     const url = normalizeUrl(request.link.url);
     const deadline = AbortSignal.timeout(DEADLINE_MS);
-    const read = await readLink(request.link.url, this.options.fetcher, AbortSignal.any([deadline, AbortSignal.timeout(READ_DEADLINE_MS)]));
+    const read = await readLink(request.link.url, this.options.fetcher, AbortSignal.any([deadline, AbortSignal.timeout(READ_DEADLINE_MS)]), this.options.social);
     const record = (ok: boolean, error: string | null, spent: CallUsage | null) =>
       usage.record('ask' satisfies ModuleTask, { linkId: request.link.id, url, usage: spent, ok, error, durationMs: this.now() - started, result: null });
     const page = pageWords(read);
