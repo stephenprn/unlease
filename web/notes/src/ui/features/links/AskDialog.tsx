@@ -31,7 +31,8 @@ type Phase =
   | { readonly kind: 'failed'; readonly reason: string }
   | { readonly kind: 'ready'; readonly question: string; readonly answer: AskResponse };
 
-export function AskDialog({ id, open, onDismiss }: { id: string; open: boolean; onDismiss: () => void }) {
+/** `readOnly`: a link of a collection shared to view, whose note is not this person's to write: the answer is read, never added to it. */
+export function AskDialog({ id, open, onDismiss, readOnly = false }: { id: string; open: boolean; onDismiss: () => void; readOnly?: boolean }) {
   const titleId = useId();
   // A question typed and not asked is asked about before the dialog closes on it.
   const [dirty, setDirty] = useState(false);
@@ -40,7 +41,7 @@ export function AskDialog({ id, open, onDismiss }: { id: string; open: boolean; 
   return (
     <>
       <Layer open={open} onDismiss={cancel} labelledBy={titleId}>
-        <AskBody id={id} titleId={titleId} onDismiss={onDismiss} onCancel={cancel} onDirty={setDirty} />
+        <AskBody id={id} titleId={titleId} onDismiss={onDismiss} onCancel={cancel} onDirty={setDirty} readOnly={readOnly} />
       </Layer>
       {unsaved.dialog}
     </>
@@ -89,7 +90,7 @@ function AnswerText({ text }: { text: string }) {
   );
 }
 
-function AskBody({ id, titleId, onDismiss, onCancel, onDirty }: { id: string; titleId: string; onDismiss: () => void; onCancel: () => void; onDirty: (dirty: boolean) => void }) {
+function AskBody({ id, titleId, onDismiss, onCancel, onDirty, readOnly }: { id: string; titleId: string; onDismiss: () => void; onCancel: () => void; onDirty: (dirty: boolean) => void; readOnly: boolean }) {
   const link = useLibraryStore(s => s.links[id]);
   const model = useServerSettingsStore(selectServerSettings)?.analysis.model ?? 'claude-opus-5-5';
   const [question, setQuestion] = useState('');
@@ -208,6 +209,7 @@ function AskBody({ id, titleId, onDismiss, onCancel, onDirty }: { id: string; ti
         <Button kind="text" onClick={again}>
           {t('Another question')}
         </Button>
+        {readOnly ? null : (
         <Button
           kind="tonal"
           icon="note"
@@ -222,6 +224,7 @@ function AskBody({ id, titleId, onDismiss, onCancel, onDirty }: { id: string; ti
         >
           {t('Add to your note')}
         </Button>
+        )}
       </>
     );
 

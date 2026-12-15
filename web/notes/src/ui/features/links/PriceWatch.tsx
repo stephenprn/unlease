@@ -20,7 +20,8 @@ import { useLibraryStore } from '../../../app/store/library';
 import styles from './priceWatch.module.css';
 
 /** `underPrice`: right under the price's row, it sits close to it. */
-export function PriceWatch({ id, underPrice }: { id: string; underPrice: boolean }) {
+/** `readOnly` (a link of a collection shared to view): what was read, no check asked. */
+export function PriceWatch({ id, underPrice, readOnly = false }: { id: string; underPrice: boolean; readOnly?: boolean }) {
   const link = useLibraryStore(s => s.links[id]);
   const line = useLibraryStore(s => (link ? s.notes[link.noteId] : undefined));
   const server = useSettingsStore(selectServer);
@@ -52,7 +53,7 @@ export function PriceWatch({ id, underPrice }: { id: string; underPrice: boolean
       <p className={change?.down ? `${styles.drop} t-meta-strong` : 't-meta'} aria-live="polite">
         {change ? change.text : priceCheckedText(link, now)}
       </p>
-      <IconButton icon="refresh" label={t('Check the price')} size={18} compact disabled={checking} onClick={check} />
+      {readOnly ? null : <IconButton icon="refresh" label={t('Check the price')} size={18} compact disabled={checking} onClick={check} />}
     </div>
   );
 }

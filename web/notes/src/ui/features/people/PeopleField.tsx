@@ -14,12 +14,13 @@ import { PersonChip } from './PeopleChips';
 import { PeoplePicker } from './PeoplePicker';
 import styles from './people.module.css';
 
-export function PeopleField({ type, id, ids }: { type: 'note' | 'link'; id: string; ids: readonly string[] }) {
+/** `editable` false (shared to view): the people are read, never changed. */
+export function PeopleField({ type, id, ids, editable = true }: { type: 'note' | 'link'; id: string; ids: readonly string[]; editable?: boolean }) {
   const [picking, setPicking] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
   const people = useNotePeople(ids);
   const any = useHasPeople();
-  if (!any && ids.length === 0) return null;
+  if ((!any || !editable) && ids.length === 0) return null;
   return (
     <div className={styles.field} role="group" aria-label={t('People')}>
       <p className={`${styles.fieldLabel} t-meta-strong`}>{t('People')}</p>
@@ -27,11 +28,13 @@ export function PeopleField({ type, id, ids }: { type: 'note' | 'link'; id: stri
         {people.map(person => (
           <PersonChip key={person.contact.id} person={person} />
         ))}
+        {editable ? (
         <span ref={anchor} className={styles.fieldAction}>
           <Button kind="text" small icon={people.length > 0 ? 'edit' : 'personPlus'} title={people.length > 0 ? t('Change the people') : undefined} onClick={() => setPicking(true)}>
             {people.length > 0 ? t('Edit') : t('Add someone')}
           </Button>
         </span>
+        ) : null}
       </div>
       <PeoplePicker open={picking} anchor={anchor} selected={ids} onDismiss={() => setPicking(false)} onChange={next => setPeople(type, id, next)} />
     </div>

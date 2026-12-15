@@ -200,8 +200,10 @@ export function LinkPanel({ id, closing = false, onClose }: { id: string; closin
   // The facts' well, in its own outline.
   const { ref: factsRef, vars: factsVars } = useOutline<HTMLDListElement>('panel');
   const server = useSettingsStore(selectServer);
-  // Its collection shared by someone else to view: its main picture is not this person's to choose.
-  const viewing = useShareFor({ type: 'link', id })?.role === 'viewer';
+  // Its collection shared by someone else: to view, nothing of it is this person's to change (the phone's `LinkScreen`); its facts are its owner's choice either way.
+  const share = useShareFor({ type: 'link', id });
+  const viewing = share?.role === 'viewer';
+  const member = share !== null && share.role !== 'owner';
   const now = useMinute();
   const titleId = useId();
   // Its head and its foot meet what it says with a hairline once it runs on past them.
@@ -297,7 +299,7 @@ export function LinkPanel({ id, closing = false, onClose }: { id: string; closin
         </div>
       ) : null}
       {/* « Suivi des prix », under the price, while its collection watches. */}
-      <PriceWatch id={id} underPrice={link.price !== null || doneAt !== null} />
+      <PriceWatch id={id} underPrice={link.price !== null || doneAt !== null} readOnly={viewing} />
     </div>
   );
 
@@ -305,7 +307,12 @@ export function LinkPanel({ id, closing = false, onClose }: { id: string; closin
     <Layer open={!closing} onDismiss={onClose} labelledBy={titleId} full routed initialFocus={heading} panelClassName={styles.dialog}>
       <div className={styles.panelHead}>
         <IconButton icon={leave.icon} label={leave.label} onClick={onClose} shortcut={t('Esc')} />
-        {line ? (
+        {line && viewing ? (
+          <span className={`${styles.sign} t-title`}>
+            <Emblem emblem={collectionEmblem(line.id, line.emblem)} color={asLineColor(line.color)} size={30} className={styles.signEmblem} />
+            <span className={styles.signName}>{shownTitle(line)}</span>
+          </span>
+        ) : line ? (
           <button type="button" className={`${styles.sign} t-title`} aria-label={t('Collection {title}: change collection', { title: shownTitle(line) })} aria-haspopup="dialog" onClick={() => setMoving(true)}>
             <Emblem emblem={collectionEmblem(line.id, line.emblem)} color={asLineColor(line.color)} size={30} className={styles.signEmblem} />
             <span className={styles.signName}>{shownTitle(line)}</span>
@@ -343,7 +350,7 @@ export function LinkPanel({ id, closing = false, onClose }: { id: string; closin
                 {head}
               </div>
             )}
-            <ModuleBar id={id} />
+            <ModuleBar id={id} readOnly={viewing} />
           </div>
 
           {link.status === 'pending' && reading ? (
@@ -365,7 +372,7 @@ export function LinkPanel({ id, closing = false, onClose }: { id: string; closin
                         ? t('Not read: add a Claude API key in the Administration to have links read.')
                         : t('This link was kept without being read.')}
                 </p>
-                {claude ? (
+                {viewing ? null : claude ? (
                   <Button kind="text" small className={styles.noticeAction} onClick={() => reanalyzeLink(id)}>
                     {failed ? t('Try again') : t('Read the page')}
                   </Button>
@@ -392,7 +399,7 @@ export function LinkPanel({ id, closing = false, onClose }: { id: string; closin
                 </dl>
               ) : null}
               {/* Read before its facts changed: under them, the way to read it again. */}
-              {claude && readBefore ? (
+              {claude && readBefore && !viewing ? (
                 <p className={`${templateStyles.stale} t-meta`}>
                   <span>{t('Read before its facts last changed.')}</span>
                   <Button kind="text" small onClick={() => reanalyzeLink(id)}>
@@ -403,8 +410,17 @@ export function LinkPanel({ id, closing = false, onClose }: { id: string; closin
             </div>
           ) : null}
 
-          <PeopleField type="link" id={id} ids={link.contactIds} />
+          <PeopleField type="link" id={id} ids={link.contactIds} editable={!viewing} />
 
+          {/* Shared to view, its owner's note is read, never typed in; none, no empty field. */}
+          {viewing ? (
+            value ? (
+              <div className={styles.readNote}>
+                <p className="t-meta-strong">{t('Your note')}</p>
+                <p className="t-body">{value}</p>
+              </div>
+            ) : null
+          ) : (
           <TextField
             label={t('Your note')}
             value={value}
@@ -423,6 +439,7 @@ export function LinkPanel({ id, closing = false, onClose }: { id: string; closin
               if (typed.current !== null) saveComment(typed.current);
             }}
           />
+          )}
 
           <div className={styles.details}>
             <p className={`${styles.urlLine} t-meta`}>
@@ -437,9 +454,12 @@ export function LinkPanel({ id, closing = false, onClose }: { id: string; closin
 
       {/* The two things done here, always in reach at the sheet's foot. */}
       <div className={styles.panelFoot}>
-        <Button kind="tonal" icon={link.done ? 'undo' : 'stamp'} onClick={() => toggleDone(id)}>
-          {link.done ? t('Put back to do') : stampWord(link.kind)}
-        </Button>
+        {/* Stamping it is its owner's (or an editor's): shared to view, the page alone. */}
+        {viewing ? null : (
+          <Button kind="tonal" icon={link.done ? 'undo' : 'stamp'} onClick={() => toggleDone(id)}>
+            {link.done ? t('Put back to do') : stampWord(link.kind)}
+          </Button>
+        )}
         <Button icon="external" href={link.url} className={styles.open}>
           {t('Open the page')}
         </Button>
@@ -451,7 +471,7 @@ export function LinkPanel({ id, closing = false, onClose }: { id: string; closin
         onDismiss={() => setMenu(false)}
         label={t('More actions')}
         items={[
-          { label: t('Change collection'), icon: 'transfer', onSelect: () => setMoving(true) },
+          ...(viewing ? [] : [{ label: t('Change collection'), icon: 'transfer' as const, onSelect: () => setMoving(true) }]),
           {
             label: t('Copy the address'),
             icon: 'copy',
@@ -468,21 +488,25 @@ export function LinkPanel({ id, closing = false, onClose }: { id: string; closin
             ? [{ label: t('Share'), icon: 'share' as const, onSelect: () => void navigator.share({ url: link.url, title: link.title || undefined }).catch(() => {}) }]
             : []),
           // Reading again only means something when the server reads links.
-          ...(claude ? [{ label: link.status === 'skipped' ? t('Read the page') : t('Read the page again'), icon: 'refresh' as const, onSelect: () => reanalyzeLink(id) }] : []),
+          ...(claude && !viewing ? [{ label: link.status === 'skipped' ? t('Read the page') : t('Read the page again'), icon: 'refresh' as const, onSelect: () => reanalyzeLink(id) }] : []),
           // What Claude notes on it: where its facts are chosen.
-          ...(factsPart && claude ? [{ label: t('Facts Claude notes'), icon: 'list' as const, onSelect: () => navigate(paths.template(factsPart)) }] : []),
-          {
-            label: t('Delete'),
-            icon: 'trash',
-            danger: true,
-            separatorBefore: true,
-            onSelect: () => {
-              setParting(link);
-              const undo = deleteLink(id);
-              onClose();
-              showUndo(t('Link deleted'), undo);
-            },
-          },
+          ...(factsPart && claude && !member ? [{ label: t('Facts Claude notes'), icon: 'list' as const, onSelect: () => navigate(paths.template(factsPart)) }] : []),
+          ...(viewing
+            ? []
+            : [
+                {
+                  label: t('Delete'),
+                  icon: 'trash' as const,
+                  danger: true,
+                  separatorBefore: true,
+                  onSelect: () => {
+                    setParting(link);
+                    const undo = deleteLink(id);
+                    onClose();
+                    showUndo(t('Link deleted'), undo);
+                  },
+                },
+              ]),
         ]}
       />
       <MoveDialog

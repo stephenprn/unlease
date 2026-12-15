@@ -39,6 +39,7 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ### Fixed
 
+- On the web, a link of a collection someone shares with you to view no longer offers to change it (its collection, its stamp, your note, its people, reading it again, deleting it, a copy kept as a page, an answer added to its note), as on Android: those changes were refused and quietly undone. Its owner's note shows as text.
 - Choosing the password of protected notes and pages, someone signed in with an account is told that their account's password replaces a forgotten one (as it does), not the server's token.
 - **Security:** a browser that changes person (signed out, someone else signing in) forgets what its spotlight remembered too: the last person's recently opened notes and pages and the words they searched for, which it used to keep for the next one.
 - On the web, someone signing in for the first time with the temporary password an admin gave them is asked to choose their own, as on Android; the first run used to skip it and go on to the colours, and the app then stayed empty, every request refused. Loading the page again before choosing it asks it again. The first run on the web also keeps its « Vos données » step after signing in (it was skipped), and on both clients the import is offered once the password is your own.

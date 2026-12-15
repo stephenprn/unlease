@@ -157,6 +157,27 @@ describe('a collection page', () => {
     expect(screen.queryByRole('button', { name: 'En faire la photo principale' })).toBeNull();
   });
 
+  it('shared to view, a link’s page reads its owner’s note and offers nothing that changes the link', async () => {
+    const user = userEvent.setup();
+    updateLink(done, { comment: 'Pour l’anniversaire de Léa' });
+    const me = { id: 'u1', username: 'camille', name: 'Camille', color: 'green', role: 'member' as const, mustChangePassword: false, serverKey: false, founding: false };
+    setServer({ url: 'https://carnet.test', token: 'session', account: me });
+    writeShares([{ id: 's1', root: { type: 'note', id: line }, owner: { id: 'u2', name: 'Léa', color: 'violet' }, members: [{ person: me, role: 'viewer' }], role: 'viewer' }], 't1');
+    render(<LinkPanel id={done} onClose={() => {}} />);
+    // The owner's note is read, not typed in.
+    expect(screen.getByText('Pour l’anniversaire de Léa')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Votre note' })).toBeNull();
+    // No collection to change, no stamp, no people to edit.
+    expect(screen.queryByRole('button', { name: /changer de collection/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remettre à faire' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Modifier' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Plus d’actions' }));
+    const items = screen.getAllByRole('menuitem').map(item => item.textContent);
+    expect(items).not.toContain('Changer de collection');
+    expect(items).not.toContain('Supprimer');
+    expect(items).toContain('Copier l’adresse');
+  });
+
   it('names a link nobody could read as its row does, and says its reading was tried, not done', () => {
     updateLink(failed, { analyzedAt: Date.UTC(2026, 9, 12, 9) });
     render(<LinkPanel id={failed} onClose={() => {}} />);

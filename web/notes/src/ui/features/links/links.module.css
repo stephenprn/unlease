@@ -1413,3 +1413,18 @@ textarea.noteInput {
     margin-top: auto;
   }
 }
+
+/* A note shared to view: its owner's words, read, never a field to type in. */
+.readNote {
+  display: grid;
+  gap: 6px;
+}
+
+.readNote > :global(.t-meta-strong) {
+  color: var(--ink-muted);
+}
+
+.readNote > :global(.t-body) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

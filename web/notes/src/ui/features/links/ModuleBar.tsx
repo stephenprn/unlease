@@ -40,7 +40,8 @@ import styles from './links.module.css';
 /** The modules that open a dialog (or the cook mode). */
 type Opened = Extract<LinkModule, 'coupons' | 'cheaper' | 'secondhand' | 'groceries' | 'cooking' | 'ratings' | 'recap' | 'coverage' | 'ask'>;
 
-export function ModuleBar({ id }: { id: string }) {
+/** `readOnly` (a link of a collection shared to view) leaves out what would write: the copy asked for, an answer added to the note. */
+export function ModuleBar({ id, readOnly = false }: { id: string; readOnly?: boolean }) {
   const link = useLibraryStore(s => s.links[id]);
   const line = useLibraryStore(s => (link ? s.notes[link.noteId] : undefined));
   const server = useSettingsStore(selectServer);
@@ -123,7 +124,7 @@ export function ModuleBar({ id }: { id: string }) {
         <Button key={module} kind="tonal" small icon="page" onClick={() => navigate(copy)}>
           {t('See the copy')}
         </Button>
-      ) : (
+      ) : readOnly ? null : (
         <Button key={module} kind="tonal" small icon={icon} busy={copying} onClick={keep}>
           {label}
         </Button>
@@ -147,7 +148,7 @@ export function ModuleBar({ id }: { id: string }) {
       {modules.includes('ratings') ? <RatingsDialog id={id} open={opened === 'ratings'} onDismiss={close} /> : null}
       {modules.includes('recap') ? <RecapDialog id={id} open={opened === 'recap'} onDismiss={close} /> : null}
       {modules.includes('coverage') ? <CoverageDialog id={id} open={opened === 'coverage'} onDismiss={close} /> : null}
-      {modules.includes('ask') ? <AskDialog id={id} open={opened === 'ask'} onDismiss={close} /> : null}
+      {modules.includes('ask') ? <AskDialog id={id} open={opened === 'ask'} onDismiss={close} readOnly={readOnly} /> : null}
     </>
   );
 }
