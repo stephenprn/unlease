@@ -56,7 +56,7 @@ describe('the first run', () => {
       ['clock', false, false, false],
       ['radar', false, false, false],
       ['tasks', false, false, false],
-      ['sport', false, true, false],
+      ['sport', false, false, false],
     ]);
     expect(toggleSetupApp(['notes', 'pages'], 'notes', 'pages')).toEqual(['pages']);
     expect(toggleSetupApp(['pages'], 'notes', 'pages')).toEqual(['notes', 'pages']);

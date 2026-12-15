@@ -178,6 +178,7 @@ describe('each app’s look', () => {
       ['Clock', 'true'],
       ['Radar', 'true'],
       ['Tasks', 'true'],
+      ['Sport', 'true'],
     ]);
     await user.click(within(dialog).getByRole('checkbox', { name: 'Agenda' }));
     await user.click(within(dialog).getByRole('button', { name: 'Appliquer' }));
@@ -185,6 +186,6 @@ describe('each app’s look', () => {
     expect(own('contacts')).toMatchObject({ theme: 'dark' });
     expect(own('clock')).toMatchObject({ theme: 'dark' });
     expect(own('calendar')).toBeNull();
-    expect(useUiStore.getState().snack).toMatchObject({ message: 'Pages, Contacts, Clock, Radar et Tasks prendront cette apparence à leur prochaine ouverture.', tone: 'success' });
+    expect(useUiStore.getState().snack).toMatchObject({ message: 'Pages, Contacts, Clock, Radar, Tasks et Sport prendront cette apparence à leur prochaine ouverture.', tone: 'success' });
   });
 });
