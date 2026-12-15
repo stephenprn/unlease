@@ -100,16 +100,21 @@ function useServerDone(): boolean | null {
 /** What the person signed in holds on the server (`fetchHoldings`): undefined while it is asked, null when the server cannot say. */
 function useHoldings(server: Parameters<typeof fetchHoldings>[0] | null): Holdings | null | undefined {
   const [held, setHeld] = useState<{ readonly server: Parameters<typeof fetchHoldings>[0]; readonly holdings: Holdings | null } | null>(null);
+  // Not before a temporary password is replaced: the server answers nothing else until then.
+  const asked = server !== null && !(server.token !== '' && server.account?.mustChangePassword === true);
   useEffect(() => {
-    if (!server) return;
+    if (!server || !asked) return;
     let live = true;
     fetchHoldings(server).then(holdings => live && setHeld({ server, holdings }));
     return () => {
       live = false;
     };
-  }, [server]);
-  return server && held?.server === server ? held.holdings : undefined;
+  }, [server, asked]);
+  return server && asked && held?.server === server ? held.holdings : undefined;
 }
+
+/** Whether this browser's session was opened with a password someone else chose, still to replace. */
+const mustChooseOn = (server: ServerConfig): boolean => server.token !== '' && server.account?.mustChangePassword === true;
 
 export function SetupScreen() {
   const server = useSettingsStore(selectServer);
@@ -118,7 +123,8 @@ export function SetupScreen() {
   const serverDone = useServerDone();
   const admin = useAdmin(server);
   const app = theApp();
-  const [place, setPlace] = useState<Place>({ step: server ? 'apps' : 'server', task: null });
+  // A temporary password still to replace (the page loaded again mid-way): the welcome asks it first.
+  const [place, setPlace] = useState<Place>({ step: server && !mustChooseOn(server) ? 'apps' : 'server', task: null });
   const [finishing, setFinishing] = useState(false);
   // Whether the server held nothing when this browser came, as first heard: kept for the whole setup, so its restore stays while it runs.
   const [startedEmpty, setStartedEmpty] = useState<{ readonly url: string; readonly empty: boolean } | null>(null);
@@ -445,6 +451,8 @@ function Welcome({ initial, onNext }: { initial: ServerConfig | null; onNext: (s
   const [legacy, setLegacy] = useState(false);
   // The address answered: who you are comes next.
   const [reached, setReached] = useState<{ readonly url: string; readonly health: Health } | null>(null);
+  // Signed in with a password someone else chose, the page loaded again before it was replaced: replaced here first.
+  const choosing = initial !== null && mustChooseOn(initial);
   // This page's own server: its address is known, only who you are is left.
   const [served, setServed] = useState(false);
   const [editAddress, setEditAddress] = useState(false);
@@ -534,14 +542,16 @@ function Welcome({ initial, onNext }: { initial: ServerConfig | null; onNext: (s
           <h1 className="t-display">{APPS[theApp().id].name}</h1>
           <p className={`${styles.tagline} t-body`}>{setupWelcomeLead(theApp().id)}</p>
         </div>
-        {reached ? null : (
+        {reached || choosing ? null : (
           <div className={styles.setupArt}>
             <Collage scene="welcome" width={264} />
           </div>
         )}
         <OutlineLift lift="raised" className={styles.setupLift}>
           <div ref={formRef} style={formVars} className={`${styles.setupForm} paper`}>
-            {reached ? (
+            {initial && choosing && !reached ? (
+              <SignIn url={initial.url} choosing onDone={() => void checkServer(initial).then(signedIn, () => onNext(true))} />
+            ) : reached ? (
               <SignIn
                 url={reached.url}
                 onDone={() => signedIn(reached.health)}

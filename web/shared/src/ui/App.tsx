@@ -209,17 +209,29 @@ export function App() {
     if (opened) recordVisit(opened);
   }, [opened]);
 
-  if (!settled) {
-    // Shut for good until the page is loaded again: whose the records are could not be told.
-    if (failed) {
-      return (
-        <main className={shell.main}>
-          <EmptyState as="h1" scene="trash" title={t('This browser could not be made ready for you')} text={t('Its storage refused. Nothing was sent or shown. Load the page again; if it stays so, free some space or leave private browsing.')} />
-        </main>
-      );
-    }
-    return <main className={shell.main} aria-busy="true" />;
+  // Shut for good until the page is loaded again: whose the records are could not be told.
+  if (!settled && failed) {
+    return (
+      <main className={shell.main}>
+        <EmptyState as="h1" scene="trash" title={t('This browser could not be made ready for you')} text={t('Its storage refused. Nothing was sent or shown. Load the page again; if it stays so, free some space or leave private browsing.')} />
+      </main>
+    );
   }
+
+  // The first run shows nothing of the library: it stays mounted while the device is made ready for the
+  // person who just signed in, so a temporary password to replace, and the steps after, are not lost.
+  if (!onboarded) {
+    return (
+      <>
+        <SetupScreen />
+        <ServicesCssDialog />
+        <Snackbar />
+        <Tooltip />
+      </>
+    );
+  }
+
+  if (!settled) return <main className={shell.main} aria-busy="true" />;
 
   // Signed out, a session that ended, or a temporary password to replace: who you are, before anything else.
   if (onboarded && (signedOut || mustChoose)) {
@@ -232,18 +244,6 @@ export function App() {
     );
   }
 
-  if (!onboarded) {
-    return (
-      <>
-        <SetupScreen />
-        <ServicesCssDialog />
-        <Snackbar />
-        <Tooltip />
-      </>
-    );
-  }
-
-  // Back from a section of the Administration, on a tab opened there: its home.
   // Back from a section of the Administration, on a tab opened there: its home.
   // Back from Réglages' « Apparence », on a tab opened there: the overview.
   const fallback = page.name === 'admin' && page.section ? adminPath() : page.name === 'settings' && page.page ? paths.settings : (own?.backTo?.(page) ?? theApp().home);

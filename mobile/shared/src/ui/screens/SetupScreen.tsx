@@ -136,15 +136,17 @@ export interface SetupImporter {
 /** What the person signed in holds on the server (`fetchHoldings`): undefined while it is asked, null when the server cannot say. */
 function useHoldings(server: Parameters<typeof fetchHoldings>[0] | null): Holdings | null | undefined {
   const [held, setHeld] = useState<{ readonly server: Parameters<typeof fetchHoldings>[0]; readonly holdings: Holdings | null } | null>(null);
+  // Not before a temporary password is replaced: the server answers nothing else until then.
+  const asked = server !== null && !(server.token !== '' && server.account?.mustChangePassword === true);
   useEffect(() => {
-    if (!server) return;
+    if (!server || !asked) return;
     let live = true;
     fetchHoldings(server).then(holdings => live && setHeld({ server, holdings }));
     return () => {
       live = false;
     };
-  }, [server]);
-  return server && held?.server === server ? held.holdings : undefined;
+  }, [server, asked]);
+  return server && asked && held?.server === server ? held.holdings : undefined;
 }
 
 export function SetupScreen({ app, onDone, claudeExtra, appSections, importer }: SetupScreenProps) {
