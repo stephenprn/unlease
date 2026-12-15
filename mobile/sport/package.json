@@ -1,6 +1,6 @@
 {
   "name": "@unlease/sport-mobile",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Sport for Android: routines, each session timed with its sets and rests as they are done, the rest's end rung on the phone, and the history with records and progress, in React Native.",
   "license": "MIT",
   "repository": {

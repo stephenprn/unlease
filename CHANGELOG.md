@@ -4,6 +4,8 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+
 ### Added
 
 - **Sport, the suite's eighth app**, on Android and on the web, in place of Google Fit: a session started in one large press, its chronometer running; your routines (« Séances types »), each with its exercises, sets, weights and rest, worn by a cut-out on its stone; a catalogue of 99 exercises on 51 machines and weights (named as French gyms name them, « presse à cuisses », « poulie haute ») and 19 activities besides the weight room (a run, a swim, a class), and your own exercises with each machine's setting kept. Made for the gym floor: the set to do on its own card, large steppers, last time's numbers already in, « Série faite » full width. Each set ticked starts the rest; at its end the phone says it in rising steps you choose in Réglages (a flash growing, then a vibration growing harder, then a sound swelling, each for its seconds, any of them left out), the sound in the headphones only, on the speaker only or both, even with the app closed and the phone in a pocket (a notification keeps the session's time and the rest's countdown, with « +15 s » and « Passer »). Then the history week by week, your records (heaviest, estimated 1RM, best set, most reps) and each exercise's progress as a chart. Agenda can lay your sessions on the calendar: turn on « Séances de sport » among its layers, listed only while the server runs Sport. Turn Sport on in Administration, « Applications »; its APK is `sport-vX.Y.Z.apk`. Update the server before the apps.
@@ -39,7 +41,7 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ### Removed
 
-- **Breaking:** Wallet is gone: its Android app, its web app (`/wallet`) and its part of the server are no longer built, and the suite is seven apps. If you kept cards or papers in it, do this **before updating the server**, with Wallet 0.5.0: copy out what you want to keep (a card's number, a paper's or a document's scans, shared or downloaded from its page), since no app opens them afterwards; then erase it all with « Effacer des données » in Wallet's Réglages and let it sync, so no card, paper or file is left behind; then uninstall its Android app and remove its web app from the browsers that installed it. After the update the server answers none of Wallet's routes and the launcher no longer lists it. What you did not erase is not deleted: its records stay in the database and in your backups, its sealed files on the disk, in Seafile (`Wallet/`) and in S3, sealed as they were and read by nothing; only a server put back on 0.5.0 ([docs/UPGRADING.md](docs/UPGRADING.md#going-back)) shows them again.
+- **Breaking:** Wallet is gone: its Android app, its web app (`/wallet`) and its part of the server are no longer built. If you kept cards or papers in it, do this **before updating the server**, with Wallet 0.5.0: copy out what you want to keep (a card's number, a paper's or a document's scans, shared or downloaded from its page), since no app opens them afterwards; then erase it all with « Effacer des données » in Wallet's Réglages and let it sync, so no card, paper or file is left behind; then uninstall its Android app and remove its web app from the browsers that installed it. After the update the server answers none of Wallet's routes and the launcher no longer lists it. What you did not erase is not deleted: its records stay in the database and in your backups, its sealed files on the disk, in Seafile (`Wallet/`) and in S3, sealed as they were and read by nothing; only a server put back on 0.5.0 ([docs/UPGRADING.md](docs/UPGRADING.md#going-back)) shows them again.
 
 ### Fixed
 
@@ -402,7 +404,8 @@ The first release: the Unlease server and four apps, Carnet, Pages, Contacts and
 - French and English.
 - A demo on GitHub Pages (https://stephenprn.github.io/unlease/): the four web apps with made-up notes, pages, people and events and a server simulated in the page, so nothing leaves the browser. Each release updates it.
 
-[Unreleased]: https://github.com/stephenprn/unlease/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/stephenprn/unlease/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/stephenprn/unlease/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/stephenprn/unlease/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/stephenprn/unlease/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/stephenprn/unlease/compare/v0.3.0...v0.4.0
