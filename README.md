@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/images/marks.svg" alt="The marks of Carnet, Pages, Agenda, Contacts, Clock, Radar and Tasks" height="64">
+  <img src="docs/images/marks.svg" alt="The marks of Carnet, Pages, Agenda, Contacts, Clock, Radar, Tasks and Sport" height="64">
 </p>
 
 <h1 align="center">Unlease</h1>
 
 <p align="center">
   <b>Stop leasing your data to Google, and unleash yourself.</b><br>
-  Notes, documents, a calendar, contacts, an alarm clock, the news you follow and your to-do lists on your own server, in place of Google Keep, Docs, Calendar, Contacts, Clock, Alerts and Tasks.<br>
+  Notes, documents, a calendar, contacts, an alarm clock, the news you follow, your to-do lists and your workouts on your own server, in place of Google Keep, Docs, Calendar, Contacts, Clock, Alerts, Tasks and Fit.<br>
   One Docker container, apps for the web and Android, offline first.
 </p>
 
@@ -30,9 +30,9 @@
   <a href="https://demo.unlease.org/?lang=en"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.jpg"><img src="docs/images/banner-light.jpg" alt="Six of the apps side by side: Carnet's wall of notes, Pages' recent pages, a week in Agenda, the list in Contacts, the alarms in Clock and the day in Tasks"></picture></a>
 </p>
 
-Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Keep, **Pages** for Docs and Notion, **Agenda** for Calendar, **Contacts** for Contacts, **Clock** for Clock, **Radar** for Alerts and News and **Tasks** for Tasks. Your notes, documents, calendar, address book, alarms, the subjects you follow and your to-do lists live in one place you own and on every device you use, and they keep working without a network. Take one app or all seven: each stands on its own, and together they see into each other. A page cites a checklist, your contacts' birthdays show in your calendar, a task's day sits beside your meetings, and your alarm shows the day ahead.
+Unlease is eight apps you run yourself, in place of Google's: **Carnet** for Keep, **Pages** for Docs and Notion, **Agenda** for Calendar, **Contacts** for Contacts, **Clock** for Clock, **Radar** for Alerts and News, **Tasks** for Tasks and **Sport** for Fit. Your notes, documents, calendar, address book, alarms, the subjects you follow, your to-do lists and your workouts live in one place you own and on every device you use, and they keep working without a network. Take one app or all eight: each stands on its own, and together they see into each other. A page cites a checklist, your contacts' birthdays show in your calendar, a task's day sits beside your meetings, and your alarm shows the day ahead.
 
-- **Modular.** Run one app or all seven, and turn each on or off later in the Administration (its data is kept). On Android, install only the apps you want: each is its own APK.
+- **Modular.** Run one app or all eight, and turn each on or off later in the Administration (its data is kept). On Android, install only the apps you want: each is its own APK.
 - **One container on your homelab.** One Docker image for amd64 and arm64: a NAS, a Raspberry Pi 4 or 5, a small VPS. 1 GB of memory is comfortable. All your data is one SQLite file plus your photos, copied every day.
 - **Offline first.** The Android apps keep everything on the phone and sync with your server when they reach it. Installed from your server, the web apps keep an offline copy too.
 - **A server is optional.** Without one, an app keeps everything on that phone or in that browser, and you connect it to a server whenever you like.
@@ -50,7 +50,7 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 | Immich, Seerr | No | Your Immich albums in pages and its faces as contacts' photos; films and series sent to Seerr from Carnet |
 | A Meta access token | No | Instagram posts and reels (and your Pages' Facebook posts) read whole, through Meta's API |
 
-**Try it first:** [the demo](https://demo.unlease.org/?lang=en) runs the seven web apps in your browser, with made-up notes, pages, people, events, alarms, news and tasks, in English or French. Nothing leaves your browser, and every reload starts afresh. The pictures below come from it.
+**Try it first:** [the demo](https://demo.unlease.org/?lang=en) runs the eight web apps in your browser, with made-up notes, pages, people, events, alarms, news, tasks and workouts, in English or French. Nothing leaves your browser, and every reload starts afresh. The pictures below come from it.
 
 > [!WARNING]
 > Unlease is young (0.x). Until 1.0, a minor version (0.2 to 0.3) may break things, and the [changelog](CHANGELOG.md) says what to do. The Android apps are APKs from the [releases](https://github.com/stephenprn/unlease/releases/latest), not on a store.
@@ -196,18 +196,34 @@ Unlease is seven apps you run yourself, in place of Google's: **Carnet** for Kee
 
 </details>
 
-| | Carnet | Pages | Agenda | Contacts | Clock | Radar | Tasks |
-| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
-| On the web | `/notes` | `/pages` | `/agenda` | `/contacts` | `/clock` (alarms ring on the phone) | `/radar` (news rings on the phone) | `/tasks` (reminders ring on the phone) |
-| On Android | `carnet-vX.Y.Z.apk` | `pages-vX.Y.Z.apk` | `agenda-vX.Y.Z.apk` | `contacts-vX.Y.Z.apk` | `clock-vX.Y.Z.apk` | `radar-vX.Y.Z.apk` | `tasks-vX.Y.Z.apk` |
-| Without a server | ✓ | ✓ | ✓ | ✓ | ✓ (no weather) | – | ✓ |
-| Home-screen widgets | 6 | – | 5 | 2 | 5 | – | 2 |
-| Moves in from | Google Keep (Takeout) | – | Google Calendar (iCalendar) | Google Contacts (vCard, CSV), the phone | – | – | Google Tasks (Takeout) |
-| With Claude | reads and files links | answers about your pages | answers about your week | – | – | searches and sums up the news | – |
+### <img src="docs/images/marks/sport.svg" width="28" height="28" align="top" alt=""> Sport
+
+**Replaces Google Fit.** Your sessions at the gym and elsewhere: start one in a press, follow your routine set by set with big buttons made for the gym floor, rest between sets, and see your records and how far you have come.
+
+<details>
+<summary><b>Everything Sport does</b></summary>
+
+- **A session in one press**, its chronometer running; or a routine (« Upper body », « Legs »), its exercises and sets laid out with last time's weights already in; or another activity (a run, a swim, a class) timed with its distance, laps or rounds.
+- **Made for the gym floor**: the set to do on its own card, its weight and reps as large steppers (± 2.5 kg or 5 lb, ± 1 rep), last time's numbers beside them, « Set done » full width; warm-up, drop and failure sets; an exercise swapped when the machine is taken.
+- **The rest, rung on the phone**: each set ticked starts it (its own length per exercise, or yours); its end is said in rising steps you set: a flash growing, then a vibration growing harder, then a sound swelling, each for its seconds, any left out, the sound in your headphones only, on the speaker only or both, even with the app closed (« +15 s » and « Skip » on its notification).
+- **A catalogue of the gym**: 99 exercises on 51 machines and weights, by muscle, found in French or English (« presse à cuisses » or « leg press »), and your own, each machine's setting kept (« Seat 4, back 2 »). Kilograms or pounds.
+- **History and progress**: sessions week by week with the weeks' time as bars, the records each session set, and each exercise's records and chart (heaviest weight, estimated 1RM, volume, reps, time, distance) over three months, a year or always. No streaks.
+- **Across the suite**: turn on « Sport sessions » among Agenda's layers to see your sessions in your calendar.
+
+</details>
+
+| | Carnet | Pages | Agenda | Contacts | Clock | Radar | Tasks | Sport |
+| --- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| On the web | `/notes` | `/pages` | `/agenda` | `/contacts` | `/clock` (alarms ring on the phone) | `/radar` (news rings on the phone) | `/tasks` (reminders ring on the phone) | `/sport` (rests ring on the phone too) |
+| On Android | `carnet-vX.Y.Z.apk` | `pages-vX.Y.Z.apk` | `agenda-vX.Y.Z.apk` | `contacts-vX.Y.Z.apk` | `clock-vX.Y.Z.apk` | `radar-vX.Y.Z.apk` | `tasks-vX.Y.Z.apk` | `sport-vX.Y.Z.apk` |
+| Without a server | ✓ | ✓ | ✓ | ✓ | ✓ (no weather) | – | ✓ | ✓ |
+| Home-screen widgets | 6 | – | 5 | 2 | 5 | – | 2 | – |
+| Moves in from | Google Keep (Takeout) | – | Google Calendar (iCalendar) | Google Contacts (vCard, CSV), the phone | – | – | Google Tasks (Takeout) | – |
+| With Claude | reads and files links | answers about your pages | answers about your week | – | – | searches and sums up the news | – | – |
 
 ## How the apps behave
 
-The seven apps are one suite: on the phone and on the web they look, move and answer alike, so what you learn in one works in the others.
+The eight apps are one suite: on the phone and on the web they look, move and answer alike, so what you learn in one works in the others.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/android-dark.jpg"><img src="docs/images/android-light.jpg" alt="The seven Android apps side by side, each in its own colours: Carnet's wall of notes, a page in Pages, the days ahead in Agenda, the list in Contacts, the week's alarms in Clock, a briefing in Radar and the day planned in Tasks"></picture>
