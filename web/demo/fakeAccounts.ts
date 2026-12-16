@@ -51,8 +51,15 @@ const sessions = (): SessionView[] => [
 
 function temporary(): string {
   const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
-  const picks = crypto.getRandomValues(new Uint32Array(16));
-  return Array.from({ length: 4 }, (_, group) => Array.from({ length: 4 }, (_, i) => alphabet[picks[group * 4 + i]! % alphabet.length]).join('')).join('-');
+  // An even draw, as the server's `crypto.randomInt`: a byte past the alphabet's last whole multiple is drawn again.
+  const limit = 256 - (256 % alphabet.length);
+  const pick = (): string => {
+    for (;;) {
+      const byte = crypto.getRandomValues(new Uint8Array(1))[0]!;
+      if (byte < limit) return alphabet[byte % alphabet.length]!;
+    }
+  };
+  return Array.from({ length: 4 }, () => Array.from({ length: 4 }, pick).join('')).join('-');
 }
 
 const json = (value: unknown, status = 200): Response => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });
