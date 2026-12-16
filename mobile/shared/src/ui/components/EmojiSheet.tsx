@@ -11,7 +11,7 @@ import { StyleSheet, View, useWindowDimensions, type ListRenderItemInfo } from '
 
 import { pebbleTurn } from '@unlease/design/pebbles';
 import { t } from '@unlease/core/i18n';
-import { emojiName, EVERYDAY_EMOJI, searchEmoji, typedEmoji, type EmojiCatalogue } from '@unlease/design/emojiSearch';
+import { emojiKey, emojiName, EVERYDAY_EMOJI, sameEmoji, searchEmoji, typedEmoji, type EmojiCatalogue } from '@unlease/design/emojiSearch';
 
 import { useTheme, useThemedStyles } from '../theme/ThemeProvider';
 import type { Theme } from '../theme/theme';
@@ -97,13 +97,13 @@ function EmojiSheetComponent({ visible, allowNone, noneLabel, onPick, onDismiss,
 
   const pick = useCallback((emoji: string | null) => onPick(emoji), [onPick]);
 
-  const byEmoji = useMemo(() => new Map(catalogue?.emojis.map(emoji => [emoji.emoji, emoji]) ?? []), [catalogue]);
+  const byEmoji = useMemo(() => new Map(catalogue?.emojis.map(emoji => [emojiKey(emoji.emoji), emoji]) ?? []), [catalogue]);
   const pasted = typedEmoji(query);
   const searching = query.trim().length > 0 && !pasted;
 
   const rows = useMemo((): Row[] => {
     const named = (emoji: string): Cell => {
-      const known = byEmoji.get(emoji);
+      const known = byEmoji.get(emojiKey(emoji));
       return { emoji, name: known ? emojiName(known, languages) : emoji };
     };
     if (pasted) return cellRows('pasted', [named(pasted)], columns);
@@ -144,7 +144,7 @@ function EmojiSheetComponent({ visible, allowNone, noneLabel, onPick, onDismiss,
       return (
         <View style={styles.row}>
           {item.cells.map((cell, column) => (
-            <EmojiCell key={cell.emoji} emoji={cell.emoji} name={cell.name} turn={pebbleTurn(column + 2 * item.row)} current={cell.emoji === value} onPick={pick} />
+            <EmojiCell key={cell.emoji} emoji={cell.emoji} name={cell.name} turn={pebbleTurn(column + 2 * item.row)} current={sameEmoji(cell.emoji, value)} onPick={pick} />
           ))}
           {/* The last row keeps the grid's columns. */}
           {Array.from({ length: columns - item.cells.length }, (_, index) => (

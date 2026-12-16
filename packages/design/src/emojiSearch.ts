@@ -129,6 +129,19 @@ export function emojiNameLanguage(languages: readonly EmojiLanguage[]): EmojiLan
   return languages.includes(shown) ? shown : (languages[0] ?? 'fr');
 }
 
+/**
+ * An emoji as it is compared: without its variation selector (U+FE0F), which keyboards, older
+ * catalogues and pasted text add or leave out for the same picture (« 👍️ » and « 👍 »).
+ */
+export function emojiKey(emoji: string): string {
+  return emoji.replace(/\uFE0F/g, '');
+}
+
+/** Whether two emoji are the same picture, a variation selector aside (`emojiKey`). */
+export function sameEmoji(a: string | null | undefined, b: string | null | undefined): boolean {
+  return a != null && b != null && emojiKey(a) === emojiKey(b);
+}
+
 /** The name an emoji goes by (`emojiNameLanguage`). */
 export function emojiName(emoji: Emoji, languages: readonly EmojiLanguage[]): string {
   return emoji.name[emojiNameLanguage(languages)] || emoji.name.fr;

@@ -15,7 +15,7 @@ import { EmptyLine } from './EmptyLine';
 import { Icon } from './Icon';
 import { Popover } from './Popover';
 import { useScrollEdgesOn } from './scrollEdges';
-import { EVERYDAY_EMOJI, emojiName, emojiNameLanguage, loadEmojiCatalogue, searchEmoji, typedEmoji, type EmojiCatalogue } from './emojiSearch';
+import { EVERYDAY_EMOJI, emojiKey, emojiName, emojiNameLanguage, loadEmojiCatalogue, sameEmoji, searchEmoji, typedEmoji, type EmojiCatalogue } from './emojiSearch';
 import styles from './emoji.module.css';
 
 /** A fine pointer: the field takes the focus as the picker opens (a finger would get a keyboard over it). */
@@ -62,12 +62,12 @@ export function EmojiPanel({ value, allowNone, noneLabel, field, scroll, onPick 
     };
   }, []);
 
-  const byEmoji = useMemo(() => new Map(catalogue?.emojis.map(emoji => [emoji.emoji, emoji]) ?? []), [catalogue]);
+  const byEmoji = useMemo(() => new Map(catalogue?.emojis.map(emoji => [emojiKey(emoji.emoji), emoji]) ?? []), [catalogue]);
   const pasted = typedEmoji(query);
   const searching = query.trim().length > 0 && !pasted;
   const results = useMemo(() => (catalogue && searching ? searchEmoji(catalogue, query, languages) : []), [catalogue, searching, query, languages]);
   const name = (emoji: string): string => {
-    const known = byEmoji.get(emoji);
+    const known = byEmoji.get(emojiKey(emoji));
     return known ? emojiName(known, languages) : emoji;
   };
 
@@ -98,13 +98,13 @@ export function EmojiPanel({ value, allowNone, noneLabel, field, scroll, onPick 
       <div ref={scroll} data-scroller="" className={styles.emojiScroll} tabIndex={-1}>
         {pasted ? (
           <div className={styles.emojiGrid}>
-            <EmojiChoice emoji={pasted} name={name(pasted)} current={pasted === value} turn={0} onPick={onPick} />
+            <EmojiChoice emoji={pasted} name={name(pasted)} current={sameEmoji(pasted, value)} turn={0} onPick={onPick} />
           </div>
         ) : searching ? (
           results.length > 0 ? (
             <div className={styles.emojiGrid} role="group" aria-label={t('Emoji for “{query}”', { query: query.trim() })}>
               {results.map((emoji, index) => (
-                <EmojiChoice key={emoji.emoji} emoji={emoji.emoji} name={emojiName(emoji, languages)} current={emoji.emoji === value} turn={index} onPick={onPick} />
+                <EmojiChoice key={emoji.emoji} emoji={emoji.emoji} name={emojiName(emoji, languages)} current={sameEmoji(emoji.emoji, value)} turn={index} onPick={onPick} />
               ))}
             </div>
           ) : (
@@ -123,7 +123,7 @@ export function EmojiPanel({ value, allowNone, noneLabel, field, scroll, onPick 
               <h3 className={`${styles.emojiGroupName} t-label-small`}>{t('Frequently used')}</h3>
               <div className={styles.emojiGrid}>
                 {EVERYDAY_EMOJI.map((emoji, index) => (
-                  <EmojiChoice key={emoji} emoji={emoji} name={name(emoji)} current={emoji === value} turn={index} onPick={onPick} />
+                  <EmojiChoice key={emoji} emoji={emoji} name={name(emoji)} current={sameEmoji(emoji, value)} turn={index} onPick={onPick} />
                 ))}
               </div>
             </section>
@@ -136,7 +136,7 @@ export function EmojiPanel({ value, allowNone, noneLabel, field, scroll, onPick 
                     {catalogue.emojis
                       .filter(emoji => emoji.group === groupIndex)
                       .map((emoji, index) => (
-                        <EmojiChoice key={emoji.emoji} emoji={emoji.emoji} name={emojiName(emoji, languages)} current={emoji.emoji === value} turn={index} onPick={onPick} />
+                        <EmojiChoice key={emoji.emoji} emoji={emoji.emoji} name={emojiName(emoji, languages)} current={sameEmoji(emoji.emoji, value)} turn={index} onPick={onPick} />
                       ))}
                   </div>
                 </section>

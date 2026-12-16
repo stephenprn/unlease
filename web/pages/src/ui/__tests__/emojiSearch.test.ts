@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fold, loadEmojiCatalogue, searchEmoji, typedEmoji } from '@shared/ui/components/emojiSearch';
+import { emojiKey, fold, loadEmojiCatalogue, sameEmoji, searchEmoji, typedEmoji } from '@shared/ui/components/emojiSearch';
 
 describe('emoji search', () => {
   it('folds accents, case and ligatures', () => {
@@ -26,5 +26,16 @@ describe('emoji search', () => {
   it('takes a pasted emoji as it is', () => {
     expect(typedEmoji(' 👩🏽‍🍳 et le reste')).toBe('👩🏽‍🍳');
     expect(typedEmoji('soleil')).toBeNull();
+  });
+
+  it('takes an emoji with or without its variation selector for the same one', async () => {
+    // A page's icon chosen from an older catalogue, or typed on a keyboard, may carry U+FE0F.
+    expect(sameEmoji('👍\uFE0F', '👍')).toBe(true);
+    expect(sameEmoji('❤️', '❤')).toBe(true);
+    expect(sameEmoji('👍', '👎')).toBe(false);
+    expect(sameEmoji('👍', null)).toBe(false);
+    const catalogue = await loadEmojiCatalogue();
+    const keys = new Set(catalogue.emojis.map(entry => emojiKey(entry.emoji)));
+    expect(keys.size).toBe(catalogue.emojis.length);
   });
 });

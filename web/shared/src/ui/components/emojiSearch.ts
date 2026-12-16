@@ -5,7 +5,7 @@
  */
 import { buildEmojiCatalogue, type EmojiCatalogue, type EmojiCatalogueData } from '@unlease/design/emojiSearch';
 
-export { EVERYDAY_EMOJI, emojiName, emojiNameLanguage, fold, searchEmoji, typedEmoji, type Emoji, type EmojiCatalogue, type EmojiGroup } from '@unlease/design/emojiSearch';
+export { EVERYDAY_EMOJI, emojiKey, emojiName, emojiNameLanguage, fold, sameEmoji, searchEmoji, typedEmoji, type Emoji, type EmojiCatalogue, type EmojiGroup } from '@unlease/design/emojiSearch';
 
 let loading: Promise<EmojiCatalogue> | null = null;
 let loaded: EmojiCatalogue | null = null;
