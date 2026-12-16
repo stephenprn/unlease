@@ -5,7 +5,8 @@ import { clockOf, clockParts, daysChoiceOf, draftRing, handedDraft, handedSkipsF
 
 const PARIS = 'Europe/Paris';
 const at = (wall: string): number => wallToInstant(wall, PARIS);
-const plain = (text: string): string => text.replace(/ /g, ' ');
+/** French spaces numbers with no-break spaces (narrow or not): plain ones here, so the expected words read as typed. */
+const plain = (text: string): string => text.replace(/[\u00a0\u202f]/g, ' ');
 const PREFS = { defaultSound: 'birdsong', weatherDefault: false, agendaDefault: true };
 
 describe('when a draft would ring', () => {
