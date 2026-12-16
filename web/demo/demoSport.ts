@@ -103,7 +103,7 @@ export function sportChanges(now: number): { readonly time: number; readonly cha
             {
               type: SESSION_TYPE,
               id,
-              patch: sessionFields({ title: '', activity: routine === 'run' ? 'running' : 'swimming', routineId: null, startedAt: start, endedAt: start + length, exercises: [], metrics: routine === 'run' ? { distance: 5200 + week * 150, elevation: 40 } : { distance: 1500, laps: 60 }, effort: 3, note: '', createdAt: start, trashedAt: null, deletedAt: null }),
+              patch: sessionFields({ title: '', activity: routine === 'run' ? 'running' : 'swimming', routineId: null, startedAt: start, endedAt: start + length, exercises: [], metrics: routine === 'run' ? { distance: 5200 + week * 150, elevation: 40 } : { distance: 1500, laps: 60 }, effort: 3, note: '', strava: null, createdAt: start, trashedAt: null, deletedAt: null }),
             },
           ],
         });
@@ -117,7 +117,7 @@ export function sportChanges(now: number): { readonly time: number; readonly cha
           {
             type: SESSION_TYPE,
             id,
-            patch: sessionFields({ title: '', activity: 'weights', routineId: routine, startedAt: start, endedAt: ended, exercises, metrics: {}, effort: week === 7 ? 4 : 3, note: week === 6 && routine === LEGS ? 'Knee a little stiff: lighter on the leg press next time.' : '', createdAt: start, trashedAt: null, deletedAt: null }),
+            patch: sessionFields({ title: '', activity: 'weights', routineId: routine, startedAt: start, endedAt: ended, exercises, metrics: {}, effort: week === 7 ? 4 : 3, note: week === 6 && routine === LEGS ? 'Knee a little stiff: lighter on the leg press next time.' : '', strava: null, createdAt: start, trashedAt: null, deletedAt: null }),
           },
         ],
       });

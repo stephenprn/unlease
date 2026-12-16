@@ -4,6 +4,10 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ## [Unreleased]
 
+### Added
+
+- **Your Strava activities in Sport.** An admin sets one Strava API application for the server (Administration, « Application Strava », tried at Strava before it is kept); each person then links their own Strava account from Sport's Réglages, « Sur tous vos appareils », « Strava ». The server reads their activities every quarter of an hour (and at once with « Importer maintenant »): each run, ride, swim or hike becomes a session of the matching activity, with its time, distance and climb, and « Voir sur Strava » on it. The whole history comes in on the first link; a session you delete is never brought back, and an activity you already logged in Sport at the same time is left out. Works on a server reached only on your LAN or VPN. Imported activities are never sent to Claude (Strava's terms forbid it). How to make the application: [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md#strava-in-sport). Update the server before the apps: an older one drops the session's link to its Strava activity.
+
 ## [0.6.0] - 2026-12-15
 
 ### Added

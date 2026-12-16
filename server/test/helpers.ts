@@ -125,6 +125,8 @@ export interface TestServerOptions {
   readonly immichFetch?: typeof fetch;
   /** Meta's Graph API as the server reaches it (unreachable by default). */
   readonly metaFetch?: typeof fetch;
+  /** How Strava is reached; by default it cannot be. */
+  readonly stravaFetch?: typeof fetch;
   /** `UNLEASE_TRUSTED_PROXY_HEADER`: none by default, the connection's address. */
   readonly trustedProxyHeader?: ProxyHeader;
 }
@@ -145,6 +147,7 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
   const seerrFetch: typeof fetch = options.seerrFetch ?? (() => Promise.reject(new TypeError('fetch failed')));
   const immichFetch: typeof fetch = options.immichFetch ?? (() => Promise.reject(new TypeError('fetch failed')));
   const metaFetch: typeof fetch = options.metaFetch ?? (() => Promise.reject(new TypeError('fetch failed')));
+  const stravaFetch: typeof fetch = options.stravaFetch ?? (() => Promise.reject(new TypeError('fetch failed')));
   const provider = new ClaudeProvider(settings, { effort: 'low', createApi: () => claude, sleep: async () => {} });
   const s3 = new FakeS3('carnet-test', now);
   const seafile = new FakeSeafile();
@@ -161,7 +164,7 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
     settings,
     blobs,
     usage,
-    apps: { claudeEffort: 'low', analysisConcurrency: 2, claude: provider, fetcher, seerrFetch, immichFetch, metaFetch, now, ...(options.pushFetch ? { pushFetch: options.pushFetch } : {}), ...(options.placesFetch ? { placesFetch: options.placesFetch, placesUrl: 'https://photon.example.org' } : {}) },
+    apps: { claudeEffort: 'low', analysisConcurrency: 2, claude: provider, fetcher, seerrFetch, immichFetch, metaFetch, stravaFetch, now, ...(options.pushFetch ? { pushFetch: options.pushFetch } : {}), ...(options.placesFetch ? { placesFetch: options.placesFetch, placesUrl: 'https://photon.example.org' } : {}) },
     nodeId: world => (world === db ? 'srvtest01' : serverNodeId(world)),
     now,
     chores: false,
@@ -187,7 +190,7 @@ export function createTestServer(options: TestServerOptions = {}): TestServer {
     blobs,
     settings,
     listModels: options.listModels ?? (async () => ({ data: [] })),
-    checks: { checkS3: config => checkS3Bucket(config, s3.fetch), checkDrive: target => checkSeafile(target, seafile.fetch), checkSeerr: config => checkSeerrServer(config, seerrFetch), checkHolidays: suite.checks.checkHolidays!, checkImmich: suite.checks.checkImmich!, checkMeta: suite.checks.checkMeta! },
+    checks: { checkS3: config => checkS3Bucket(config, s3.fetch), checkDrive: target => checkSeafile(target, seafile.fetch), checkSeerr: config => checkSeerrServer(config, seerrFetch), checkHolidays: suite.checks.checkHolidays!, checkImmich: suite.checks.checkImmich!, checkMeta: suite.checks.checkMeta!, checkStrava: suite.checks.checkStrava! },
     admin,
     now,
   });

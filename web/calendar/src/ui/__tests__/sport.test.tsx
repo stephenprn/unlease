@@ -26,7 +26,7 @@ function aSession(start: number): void {
     {
       type: SESSION_TYPE,
       id: 's1',
-      patch: sessionFields({ title: '', activity: 'running', routineId: null, startedAt: start, endedAt: start + 45 * 60_000, exercises: [], metrics: { distance: 5000 }, effort: null, note: '', createdAt: start, trashedAt: null, deletedAt: null }),
+      patch: sessionFields({ title: '', activity: 'running', routineId: null, startedAt: start, endedAt: start + 45 * 60_000, exercises: [], metrics: { distance: 5000 }, effort: null, note: '', strava: null, createdAt: start, trashedAt: null, deletedAt: null }),
     },
   ]);
 }

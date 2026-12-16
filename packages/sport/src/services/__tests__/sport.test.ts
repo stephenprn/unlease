@@ -33,7 +33,7 @@ const record = (type: string, id: string, fields: Record<string, unknown>): Sync
 const done = (weight: number | null, reps: number | null, at = T0, kind: SessionSet['kind'] = 'work'): SessionSet => ({ kind, weight, reps, seconds: null, distance: null, level: null, done: true, doneAt: at });
 
 function session(id: string, startedAt: number, exercises: Session['exercises'], extra: Partial<Session> = {}): Session {
-  return { id, title: '', activity: 'weights', routineId: null, startedAt, endedAt: startedAt + 50 * MIN, exercises, metrics: {}, effort: null, note: '', createdAt: startedAt, trashedAt: null, deletedAt: null, editedAt: startedAt, ...extra };
+  return { id, title: '', activity: 'weights', routineId: null, startedAt, endedAt: startedAt + 50 * MIN, exercises, metrics: {}, effort: null, note: '', strava: null, createdAt: startedAt, trashedAt: null, deletedAt: null, editedAt: startedAt, ...extra };
 }
 
 const routine: Routine = {

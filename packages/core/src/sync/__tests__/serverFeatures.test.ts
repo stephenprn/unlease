@@ -13,6 +13,7 @@ describe('the server features the Administration sets up', () => {
       seerr: { url: 'https://seerr.example.org' },
       immich: { url: 'http://192.168.1.20:2283', keyHint: '…abcd' },
       meta: { tokenHint: null, instagram: null, expiresAt: null, refusedAt: null },
+      strava: { clientId: '', secretHint: null, athlete: null, connectedAt: null, importedAt: null, refusedAt: null },
     })!;
     expect(serverFeatures(full)).toEqual({ claude: true, backup: true, drive: true, seerr: true, immich: true });
   });

@@ -5,7 +5,8 @@
  * listing models), new S3 settings on the bucket (listed, a small file written
  * in the storage class chosen and deleted), a new drive on its library (with read and write rights, its
  * folder made if missing), Seerr at its address (and its key, when one comes), Immich with its key,
- * a Meta token on the Graph API (the Instagram account it reaches, looked up through itself).
+ * a Meta token on the Graph API (the Instagram account it reaches, looked up through itself), Strava's
+ * application at Strava's token endpoint (`apps/sport/strava`).
  * Only when all of it holds is anything stored. Keys, secrets and tokens never
  * reach a log.
  */
@@ -16,7 +17,7 @@ import { s3Problem, S3Client, S3Error } from '../backup/s3';
 import { SeafileClient, SeafileError, seafileProblem } from '../drive/seafile';
 import { checkImmichServer } from '../immich/check';
 import { checkMetaToken } from '../reading/meta';
-import type { BackupConfig, CalendarChanges, DriveConfig, HolidaysConfig, ImmichConfig, MetaConfig, SeerrConfig, SettingsChanges, SettingsStore } from './store';
+import type { BackupConfig, CalendarChanges, DriveConfig, HolidaysConfig, ImmichConfig, MetaConfig, SeerrConfig, SettingsChanges, SettingsStore, StravaApp } from './store';
 
 /** One free request authenticated with `apiKey`; tests stand in for it. */
 export type ListModels = (apiKey: string) => Promise<unknown>;
@@ -61,6 +62,9 @@ export type CheckImmich = (config: ImmichConfig) => Promise<Refusal | null>;
 /** Tries a Meta token: what it opens (`reading/meta.ts`), or why not. */
 export type CheckMeta = (token: string) => Promise<{ readonly ok: true; readonly config: MetaConfig } | Refusal>;
 
+/** Tries Strava's application: null when Strava knows its Client ID and secret. Sport's module brings it (`apps/sport/strava/client.ts`). */
+export type CheckStrava = (app: StravaApp) => Promise<Refusal | null>;
+
 export interface SettingsChecks {
   readonly listModels: ListModels;
   readonly checkS3: CheckS3;
@@ -69,6 +73,7 @@ export interface SettingsChecks {
   readonly checkHolidays: CheckHolidays;
   readonly checkImmich: CheckImmich;
   readonly checkMeta: CheckMeta;
+  readonly checkStrava: CheckStrava;
 }
 
 /** What the check writes (in the class backups will use) and deletes under the prefix: backups need to list, write and delete. */
@@ -110,6 +115,8 @@ export const defaultChecks: SettingsChecks = {
   checkHolidays: async () => refuse(502, 'Nager.Date injoignable'),
   checkImmich: config => checkImmichServer(config),
   checkMeta: token => checkMetaToken(token),
+  // Without Sport's module, nothing reaches Strava.
+  checkStrava: async () => refuse(502, 'Strava unreachable'),
 };
 
 const BUDGET_MAX_USD = 10_000;
@@ -121,6 +128,8 @@ const BUCKET_SHAPE = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
 const REGION_SHAPE = /^[a-z0-9-]{2,40}$/;
 /** A Meta access token: a user's or a system user's (`EAA…`), or an Instagram Login one (`IG…`), a few hundred characters. */
 const META_TOKEN_SHAPE = /^[A-Za-z0-9_|.-]{20,2048}$/;
+const STRAVA_ID_SHAPE = /^[0-9]{1,20}$/;
+const STRAVA_SECRET_SHAPE = /^[A-Za-z0-9]{16,128}$/;
 const PREFIX_SHAPE = /^[A-Za-z0-9!_.*'()/-]{0,200}$/;
 
 export const refuse = (status: 400 | 403 | 502, error: string): Refusal => ({ ok: false, status, error });
@@ -393,6 +402,19 @@ export async function applySettingsPatch(store: SettingsStore, body: unknown, ch
     metaToTry = token;
   }
 
+  // Strava's application: its Client ID and secret, tried at Strava; null forgets it.
+  let strava: StravaApp | null | undefined;
+  if (patch.strava === null) {
+    strava = null;
+  } else if (patch.strava !== undefined) {
+    if (!isObject(patch.strava)) return refuse(400, 'Invalid request');
+    const clientId = typeof patch.strava.clientId === 'string' ? patch.strava.clientId.trim() : '';
+    const clientSecret = typeof patch.strava.clientSecret === 'string' ? patch.strava.clientSecret.trim() : '';
+    if (!STRAVA_ID_SHAPE.test(clientId)) return refuse(400, 'Invalid Client ID');
+    if (!STRAVA_SECRET_SHAPE.test(clientSecret)) return refuse(400, 'Invalid Client Secret');
+    strava = { clientId, clientSecret };
+  }
+
   if (newKey !== null) {
     const check = await checkKey(newKey, checks.listModels);
     if (check === 'refused') return refuse(400, 'Key refused by Anthropic');
@@ -415,6 +437,10 @@ export async function applySettingsPatch(store: SettingsStore, body: unknown, ch
     const found = await checks.checkMeta(metaToTry);
     if (!found.ok) return found;
     meta = found.config;
+  }
+  if (strava) {
+    const refusal = await checks.checkStrava(strava);
+    if (refusal) return refusal;
   }
   if (calendar?.holidays?.country) {
     const before = store.holidays();
@@ -442,6 +468,7 @@ export async function applySettingsPatch(store: SettingsStore, body: unknown, ch
   if (seerr !== undefined) store.updateSeerr(seerr);
   if (immich !== undefined) store.updateImmich(immich);
   if (meta !== undefined) store.updateMeta(meta);
+  if (strava !== undefined) store.updateStravaApp(strava);
   if (drive === null) {
     // Its files come back first; the next pass (started at once) forgets it, even with none, so a pass under way stops first.
     if (store.drive()) store.updateDrive({ leaving: true });

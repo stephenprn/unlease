@@ -49,6 +49,7 @@ export function newSession(options: NewSession): Omit<Session, 'id' | 'editedAt'
     metrics: {},
     effort: null,
     note: '',
+    strava: null,
     createdAt: options.now,
     trashedAt: null,
     deletedAt: null,

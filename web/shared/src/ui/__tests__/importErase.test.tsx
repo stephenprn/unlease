@@ -91,6 +91,7 @@ const settingsView = (backup: BackupSettings, done: boolean): ServerSettings => 
   seerr: { url: '', keyHint: null },
   immich: { url: '', keyHint: null },
   meta: { tokenHint: null, instagram: null, expiresAt: null, refusedAt: null },
+  strava: { clientId: '', secretHint: null, athlete: null, connectedAt: null, importedAt: null, refusedAt: null },
 });
 
 /** A server whose token is `bon-jeton`, holding `notes`, its backup to S3 when `backup`. */

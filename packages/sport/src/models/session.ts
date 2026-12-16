@@ -76,6 +76,8 @@ export interface Session {
   /** How it felt, 1 (easy) to 5 (all out); null when not said. */
   readonly effort: number | null;
   readonly note: string;
+  /** The Strava activity it was imported from (its id, digits), written by the server alone; null: done here. */
+  readonly strava: string | null;
   readonly createdAt: number;
   readonly trashedAt: number | null;
   readonly deletedAt: number | null;

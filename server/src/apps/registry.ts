@@ -35,6 +35,7 @@ import { createClockApp, type ClockApp } from './clock';
 import { createRadarApp, type RadarApp } from './radar';
 import { createTasksApp, type TasksApp } from './tasks';
 import { createSportApp, type SportApp } from './sport';
+import { checkStravaApp } from './sport/strava/client';
 import type { Env, ServerApp } from './types';
 
 /** Every app's rules for what a push brings, given to the sync before any app is made: they hold whatever is on. */
@@ -70,6 +71,8 @@ export interface AppDeps {
   readonly immichFetch?: typeof fetch;
   /** How Meta's Graph API is reached. */
   readonly metaFetch?: typeof fetch;
+  /** How Strava is reached. */
+  readonly stravaFetch?: typeof fetch;
   readonly now?: () => number;
   /** How often Radar looks for subjects due; tests set it. */
   readonly radarTickMs?: number;
@@ -90,7 +93,7 @@ export interface Suite {
   readonly usage: UsageStore;
   /** Routes the apps share, served whatever is on: Claude's spending, the places found as they are typed, Immich. */
   readonly routes: (app: Hono<Env>) => void;
-  /** How the Administration's settings that belong to an app are tried (Seerr, Carnet's; the holidays, Agenda's). */
+  /** How the Administration's settings that belong to an app are tried (Seerr, Carnet's; the holidays, Agenda's; Strava's application, Sport's). */
   readonly checks: Partial<SettingsChecks>;
 }
 
@@ -120,7 +123,7 @@ export function createApps(deps: AppDeps): Suite {
   const clock = createClockApp({ db, fetcher, now });
   const radar = createRadarApp({ sync, records, usage, claude: () => claude.current(), now, ...(deps.radarTickMs ? { tickMs: deps.radarTickMs } : {}) });
   const tasks = createTasksApp({ sync, records, now });
-  const sport = createSportApp({ sync, records, now });
+  const sport = createSportApp({ sync, records, settings, now, ...(deps.stravaFetch ? { stravaFetch: deps.stravaFetch } : {}) });
   const seerrFetch = deps.seerrFetch;
   const places = new PlaceFinder({ photon: deps.placesUrl ?? null, registry: deps.placesUrl ? (deps.placesFrUrl ?? null) : null }, now, deps.placesFetch ?? fetch);
   return {
@@ -139,6 +142,6 @@ export function createApps(deps: AppDeps): Suite {
       placesRoute(app, { places });
       immichRoutes(app, { settings, blobs, now, ...(deps.immichFetch ? { fetcher: deps.immichFetch } : {}) });
     },
-    checks: { checkSeerr: config => checkSeerrServer(config, seerrFetch), checkHolidays: calendar.holidays.check, checkImmich: config => checkImmichServer(config, deps.immichFetch), checkMeta: token => checkMetaToken(token, deps.metaFetch) },
+    checks: { checkSeerr: config => checkSeerrServer(config, seerrFetch), checkHolidays: calendar.holidays.check, checkImmich: config => checkImmichServer(config, deps.immichFetch), checkMeta: token => checkMetaToken(token, deps.metaFetch), checkStrava: app => checkStravaApp(app, deps.stravaFetch) },
   };
 }

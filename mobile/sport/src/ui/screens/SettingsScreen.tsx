@@ -20,6 +20,7 @@ import { AppText, Button, Ground, Icon, ListRow, Segmented, Sheet, TopBar } from
 import { AdminEntrySection, AppearanceEntrySection, EraseEntryRow, LanguageSection } from '@shared/ui/features/settings/DeviceSections';
 import { BackgroundSyncSection } from '@shared/ui/features/settings/BackgroundSyncRows';
 import { SwitchRow } from '@shared/ui/features/appearance/SwitchRow';
+import { OwnSettingsSection } from '@shared/ui/features/settings/OwnSettingsSection';
 import { Section } from '@shared/ui/features/settings/Section';
 import { settingsScreenOf, type PhoneSettingsPlace } from '@shared/ui/features/settings/SettingsMatches';
 import { SettingsScroll } from '@shared/ui/features/settings/SettingsScroll';
@@ -31,6 +32,7 @@ import type { Theme } from '@shared/ui/theme/theme';
 
 import { flashNow } from '../features/RestFlash';
 import type { ScreenProps } from '../navigation/types';
+import { SECTIONS } from './AdminScreen';
 
 const UNIT_NAMES: Readonly<Record<WeightUnit, string>> = { kg: tx('Kilograms'), lb: tx('Pounds') };
 const OUTPUT_NAMES: Readonly<Record<SoundOutput, string>> = { headphones: tx('Headphones only'), speaker: tx('Speaker only'), both: tx('Both') };
@@ -110,6 +112,8 @@ export function SettingsScreen({ navigation, route }: ScreenProps<'Settings'>) {
               }} disabled={s.flashFor + s.vibrateFor + s.soundFor === 0} />
           </View>
         </Section>
+        {/* The person's own, kept on the server: the same on all their devices, theirs alone (their Strava account). */}
+        <OwnSettingsSection app="sport" appSections={SECTIONS} onOpen={section => navigation.navigate('OwnSetting', { section })} />
         <BackgroundSyncSection />
 
         <AppearanceEntrySection onOpen={() => navigation.navigate('Appearance')} />
@@ -152,9 +156,9 @@ export function AccountSettingsScreen({ navigation }: ScreenProps<'Account'>) {
   return <AccountScreen onBack={() => navigation.goBack()} onServer={() => navigation.navigate('Admin', { section: 'server' })} />;
 }
 
-/** One of the person's own settings kept on the server (`@shared/ui/screens/OwnSettingScreen`). */
+/** One of the person's own settings kept on the server (`@shared/ui/screens/OwnSettingScreen`): from « Sur tous vos appareils », a search, or Strava's page sending the browser back. */
 export function OwnSettingsScreen({ navigation, route }: ScreenProps<'OwnSetting'>) {
-  return <OwnSettingScreen app="sport" section={route.params?.section ?? null} onBack={() => navigation.goBack()} onLost={() => navigation.replace('Settings')} />;
+  return <OwnSettingScreen app="sport" section={route.params?.section ?? null} appSections={SECTIONS} onBack={() => navigation.goBack()} onLost={() => navigation.replace('Settings')} />;
 }
 
 /** Réglages' « Apparence » page, from its row or a search. */

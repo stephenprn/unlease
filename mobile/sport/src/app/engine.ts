@@ -77,7 +77,7 @@ export const quietEngine = (): void => NativeSportEngine?.quiet();
 
 /** Plays a rest's end now, as the settings would (Réglages' « Essayer »). */
 export function tryAlert(settings: SportSettings): void {
-  const plan = enginePlan({ id: 'try', title: '', activity: 'weights', routineId: null, startedAt: Date.now(), endedAt: null, exercises: [], metrics: {}, effort: null, note: '', createdAt: 0, trashedAt: null, deletedAt: null, editedAt: 0 }, null, settings, '');
+  const plan = enginePlan({ id: 'try', title: '', activity: 'weights', routineId: null, startedAt: Date.now(), endedAt: null, exercises: [], metrics: {}, effort: null, note: '', strava: null, createdAt: 0, trashedAt: null, deletedAt: null, editedAt: 0 }, null, settings, '');
   if (plan) NativeSportEngine?.tryAlert(JSON.stringify(plan));
 }
 

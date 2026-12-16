@@ -23,6 +23,7 @@ import type { SportSettings } from '@unlease/sport/models/settings';
 import { equipmentName, exerciseOf, type ExerciseBook } from '@unlease/sport/services/exercises';
 import { routinesById, sessionLook } from '@unlease/sport/services/history';
 import { lastPerformance, previousSet } from '@unlease/sport/services/previous';
+import { stravaActivityUrl } from '@unlease/sport/services/strava';
 import { newRecords, RECORD_NAMES, recordWords } from '@unlease/sport/services/records';
 import { addExercise, addSet, currentStep, elapsedSeconds, moveExercise, removeExercise, removeSet, sessionTotals, stepAfter, swapExercise, TRACK_FIELDS, undoneSets, updateSet, type Step } from '@unlease/sport/services/session';
 import { formatClockTime, formatDistance, formatLength, formatVolume, fromKg, readDuration, toKg, weightStep } from '@unlease/sport/services/units';
@@ -463,6 +464,14 @@ function Summary({ session, title }: { readonly session: Session; readonly title
         <p className="t-meta">
           {t('{day}, {from} to {to}', { day: formatDay(session.startedAt, now), from: formatClock(session.startedAt), to: formatClock(session.endedAt ?? now) })}
         </p>
+        {session.strava ? (
+          <p className="t-meta">
+            {/* Strava's own words for its link back, as its guidelines ask. */}
+            <a className={styles.stravaLink} href={stravaActivityUrl(session.strava)} target="_blank" rel="noreferrer noopener">
+              {t('View on Strava')}
+            </a>
+          </p>
+        ) : null}
       </header>
       <ul className={styles.facts} aria-label={t('In all')}>
         {facts.map(fact => (

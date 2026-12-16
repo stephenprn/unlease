@@ -3,7 +3,7 @@
  * whether its first run is over, link reading
  * (the Claude key, the model, the monthly budget, with the environment as a
  * fallback: an app value wins, then the environment, then the default), the
- * questions about the pages, the S3 backup, the drive that holds the files, Seerr, Immich and Meta's token. They are read on every use,
+ * questions about the pages, the S3 backup, the drive that holds the files, Seerr, Immich, Meta's token and Strava's application (with each person's link through it). They are read on every use,
  * so a change applies without a restart. Secrets are stored as they are and
  * only their last characters leave the server.
  */
@@ -22,6 +22,7 @@ import {
   isPagesReach,
   isStorageClass,
   NO_META,
+  NO_STRAVA,
   PAGES_ASK_DEFAULTS,
   parseEnabledApps,
   type BackupRecurrence,
@@ -31,6 +32,7 @@ import {
   type PagesAskSettings,
   type ServerSettings,
   type StorageClass,
+  type StravaSettings,
 } from '@unlease/core/sync/settings';
 import { transaction, type Database } from '../db/database';
 
@@ -110,6 +112,42 @@ export interface DriveConfig {
   /** Being turned off: its files come back first. */
   readonly leaving: boolean;
 }
+
+/** Strava's API application, for Sport: the server's. */
+export interface StravaApp {
+  readonly clientId: string;
+  readonly clientSecret: string;
+}
+
+/** A person's Strava account linked through the application: their own, in their world's settings. */
+export interface StravaLink {
+  /** The application it was made through: another one set since, and the link is gone. */
+  readonly clientId: string;
+  readonly athleteId: string;
+  /** Their name on Strava, as it said when linked. */
+  readonly athlete: string;
+  readonly accessToken: string;
+  /** Strava hands a new one now and then, and the old one stops working at once: always the latest. */
+  readonly refreshToken: string;
+  /** When the access token stops working, ms. */
+  readonly expiresAt: number;
+  readonly connectedAt: number;
+}
+
+/** A link asked for and not yet answered: its secret, the address Strava sends back to, where the browser goes next, when it was asked. */
+export interface StravaPending {
+  readonly state: string;
+  readonly redirect: string;
+  readonly back: string;
+  readonly at: number;
+}
+
+const STRAVA_LINK = 'strava.link';
+const STRAVA_PENDING = 'strava.pending';
+const STRAVA_IMPORTED = 'strava.importedAt';
+const STRAVA_REFUSED = 'strava.refusedAt';
+/** The start (s since 1970) the next reading of activities begins at. */
+const STRAVA_AFTER = 'strava.after';
 
 const APPS_KEY = 'apps.enabled';
 const SETUP_KEY = 'setup.done';
@@ -424,6 +462,105 @@ export class SettingsStore {
     return typeof url === 'string' && url && typeof apiKey === 'string' && apiKey ? { url, apiKey } : null;
   }
 
+  /** Strava's application, or null while none is set. */
+  stravaApp(): StravaApp | null {
+    const stored = this.stored();
+    const clientId = stored.get('strava.clientId');
+    const clientSecret = stored.get('strava.clientSecret');
+    return typeof clientId === 'string' && clientId && typeof clientSecret === 'string' && clientSecret ? { clientId, clientSecret } : null;
+  }
+
+  /** Strava's application, whole; null forgets it (and with it every person's link, which goes through it). */
+  updateStravaApp(app: StravaApp | null): void {
+    transaction(this.db, () => {
+      for (const name of ['clientId', 'clientSecret'] as const) {
+        const value = app?.[name];
+        if (value) this.put.run(`strava.${name}`, value);
+        else this.remove.run(`strava.${name}`);
+      }
+    });
+  }
+
+  private ownJson(key: string): Record<string, unknown> | null {
+    const value = this.ownStored().get(key);
+    if (typeof value !== 'string') return null;
+    try {
+      const parsed = JSON.parse(value) as unknown;
+      return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private ownTime(key: string): number | null {
+    const value = this.ownStored().get(key);
+    return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+  }
+
+  /** The person's Strava account, while it is linked through the application set now. */
+  stravaLink(): StravaLink | null {
+    const raw = this.ownJson(STRAVA_LINK);
+    const app = this.stravaApp();
+    if (!raw || !app || raw.clientId !== app.clientId) return null;
+    const text = (name: string): string => (typeof raw[name] === 'string' ? (raw[name] as string) : '');
+    const number = (name: string): number => (typeof raw[name] === 'number' ? (raw[name] as number) : 0);
+    if (!text('accessToken') || !text('refreshToken') || !text('athleteId')) return null;
+    return { clientId: app.clientId, athleteId: text('athleteId'), athlete: text('athlete'), accessToken: text('accessToken'), refreshToken: text('refreshToken'), expiresAt: number('expiresAt'), connectedAt: number('connectedAt') };
+  }
+
+  /** Keeps the person's link (new tokens included); null forgets it, with what its import remembered. */
+  setStravaLink(link: StravaLink | null): void {
+    transaction(this.ownDb, () => {
+      if (link) {
+        this.ownPut.run(STRAVA_LINK, JSON.stringify(link));
+        return;
+      }
+      for (const key of [STRAVA_LINK, STRAVA_IMPORTED, STRAVA_REFUSED, STRAVA_AFTER, STRAVA_PENDING]) this.ownRemove.run(key);
+    });
+  }
+
+  /** The link asked for and not yet answered, if any. */
+  stravaPending(): StravaPending | null {
+    const raw = this.ownJson(STRAVA_PENDING);
+    if (!raw || typeof raw.state !== 'string' || typeof raw.redirect !== 'string' || typeof raw.back !== 'string' || typeof raw.at !== 'number') return null;
+    return { state: raw.state, redirect: raw.redirect, back: raw.back, at: raw.at };
+  }
+
+  setStravaPending(pending: StravaPending | null): void {
+    if (pending) this.ownPut.run(STRAVA_PENDING, JSON.stringify(pending));
+    else this.ownRemove.run(STRAVA_PENDING);
+  }
+
+  /** Where the next reading of activities starts (s since 1970); null: from the start. */
+  stravaAfter(): number | null {
+    return this.ownTime(STRAVA_AFTER);
+  }
+
+  /** What a reading of activities leaves: where the next one starts, when it ran; when Strava refused the link (null: it works again). */
+  markStrava(changes: { readonly after?: number; readonly importedAt?: number; readonly refusedAt?: number | null }): void {
+    transaction(this.ownDb, () => {
+      if (changes.after !== undefined) this.ownPut.run(STRAVA_AFTER, changes.after);
+      if (changes.importedAt !== undefined) this.ownPut.run(STRAVA_IMPORTED, changes.importedAt);
+      if (changes.refusedAt === null) this.ownRemove.run(STRAVA_REFUSED);
+      else if (changes.refusedAt !== undefined) this.ownPut.run(STRAVA_REFUSED, changes.refusedAt);
+    });
+  }
+
+  /** Strava as the person sees it: the application's Client ID and secret's hint, their own link. */
+  strava(): StravaSettings {
+    const app = this.stravaApp();
+    if (!app) return NO_STRAVA;
+    const link = this.stravaLink();
+    return {
+      clientId: app.clientId,
+      secretHint: hintOf(app.clientSecret),
+      athlete: link ? link.athlete : null,
+      connectedAt: link ? link.connectedAt || null : null,
+      importedAt: link ? this.ownTime(STRAVA_IMPORTED) : null,
+      refusedAt: link ? this.ownTime(STRAVA_REFUSED) : null,
+    };
+  }
+
   /**
    * What a member's apps see: what is set up and what is theirs (their calendar's settings, their
    * Immich), never where the server's backups and files go nor any hint of its keys.
@@ -437,6 +574,7 @@ export class SettingsStore {
       drive: { ...view.drive, url: '', folder: DRIVE_FOLDER_DEFAULT, library: null, tokenHint: null },
       seerr: { url: view.seerr.url, keyHint: view.seerr.keyHint ? '…' : null },
       meta: { ...view.meta, tokenHint: view.meta.tokenHint ? '…' : null },
+      strava: { ...view.strava, secretHint: view.strava.secretHint ? '…' : null },
     };
   }
 
@@ -484,6 +622,7 @@ export class SettingsStore {
       seerr: { url: seerr?.url ?? '', keyHint: seerr?.apiKey ? hintOf(seerr.apiKey) : null },
       immich: { url: immich?.url ?? '', keyHint: immich ? hintOf(immich.apiKey) : null },
       meta: meta ? { tokenHint: hintOf(meta.token), instagram: meta.igUsername, expiresAt: meta.expiresAt, refusedAt: meta.refusedAt } : NO_META,
+      strava: this.strava(),
     };
   }
 

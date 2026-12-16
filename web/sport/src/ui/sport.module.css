@@ -763,6 +763,13 @@
   padding-top: 8px;
 }
 
+/* A session imported from Strava links back to it, bold and underlined as Strava's guidelines ask. */
+.stravaLink {
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .facts {
   display: flex;
   flex-wrap: wrap;

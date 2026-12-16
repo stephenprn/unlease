@@ -31,6 +31,8 @@ const metrics: Check = signed(value => isObject(value) && smallJson(SESSION_LIMI
 const nullableEffort: Check = signed(value => value === null || (Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 5), 'effort?');
 const nullableRest: Check = signed(value => value === null || (Number.isInteger(value) && (value as number) >= REST_RANGE.min && (value as number) <= REST_RANGE.max), `rest?:${REST_RANGE.min}:${REST_RANGE.max}`);
 const nullableBase: Check = signed(value => value === null || id(value), 'base?');
+/** A Strava activity's id: digits, as Strava's `id_str`. */
+const nullableStrava: Check = signed(value => value === null || (typeof value === 'string' && /^[0-9]{1,20}$/.test(value)), 'strava?');
 const nullableEquipment: Check = signed(value => value === null || id(value), 'equipment?');
 const step: Check = int(STEP_RANGE.min, STEP_RANGE.max);
 
@@ -48,12 +50,14 @@ export const SPORT_RECORD_TYPES = defineRecordTypes({
       metrics,
       effort: nullableEffort,
       note: str(SESSION_LIMITS.note),
+      // Written by the server's import from Strava (`server/src/apps/sport/strava`), never by a device.
+      strava: nullableStrava,
       createdAt: time,
       trashedAt: nullableTime,
       deletedAt: nullableTime,
     },
     merged: { note: { limit: SESSION_LIMITS.note } },
-    defaults: { metrics: {}, effort: null, note: '', routineId: null },
+    defaults: { metrics: {}, effort: null, note: '', routineId: null, strava: null },
   },
   sportRoutine: {
     app: 'sport',

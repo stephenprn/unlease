@@ -21,6 +21,7 @@ export const SETTINGS: ServerSettings = {
   seerr: { url: '', keyHint: null },
   immich: { url: '', keyHint: null },
   meta: { tokenHint: null, instagram: null, expiresAt: null, refusedAt: null },
+  strava: { clientId: '', secretHint: null, athlete: null, connectedAt: null, importedAt: null, refusedAt: null },
 };
 
 export const answer = (body: unknown, code = 200) => ({ ok: code < 400, status: code, headers: { get: () => null }, json: async () => body });

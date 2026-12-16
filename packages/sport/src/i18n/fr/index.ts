@@ -8,12 +8,14 @@ import { FR_CATALOGUE } from './catalogue';
 import { FR_PHONE } from './phone';
 import { FR_SCREENS } from './screens';
 import { FR_SHARED } from './shared';
+import { FR_STRAVA } from './strava';
 import { FR_WEB } from './web';
 
 export const SPORT_FRENCH: Dictionary = {
   ...FR_CATALOGUE,
   ...FR_SHARED,
   ...FR_SCREENS,
+  ...FR_STRAVA,
   ...FR_WEB,
   ...FR_PHONE,
 };

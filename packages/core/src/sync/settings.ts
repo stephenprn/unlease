@@ -190,6 +190,34 @@ export const NO_META: MetaSettings = { tokenHint: null, instagram: null, expires
 /** Where the token is made and what it needs: linked from its field. */
 export const META_DEVELOPERS = { url: 'https://developers.facebook.com/apps/', name: 'developers.facebook.com' } as const;
 
+/**
+ * Strava, for Sport: the server's Strava API application (its Client ID, shown whole, and its secret's
+ * last characters), set in the Administration; and the person's own Strava account linked through
+ * it (Sport's routes, `sport/sync/strava`), whose activities the server imports as sessions.
+ */
+export interface StravaSettings {
+  /** The application's Client ID (digits); '' while none is set. */
+  readonly clientId: string;
+  /** Never the secret. */
+  readonly secretHint: string | null;
+  /** The person's own Strava account linked through it: its name; null while not linked. */
+  readonly athlete: string | null;
+  /** When it was linked; null while not linked. */
+  readonly connectedAt: number | null;
+  /** When the activities were last read; null: not yet. */
+  readonly importedAt: number | null;
+  /** When Strava last refused the link (access withdrawn on Strava's side): link it again. Null: it works. */
+  readonly refusedAt: number | null;
+}
+
+export const NO_STRAVA: StravaSettings = { clientId: '', secretHint: null, athlete: null, connectedAt: null, importedAt: null, refusedAt: null };
+
+/** A new Strava application, tried at Strava before it is kept: Sport's link of every person goes through it. */
+export interface StravaPatch {
+  readonly clientId: string;
+  readonly clientSecret: string;
+}
+
 /** "Demander à Claude" on the pages: off until the Administration turns it on. */
 export interface PagesAskSettings {
   /** Questions about the pages may be asked. */
@@ -329,6 +357,7 @@ export interface ServerSettings {
   readonly seerr: SeerrSettings;
   readonly immich: ImmichSettings;
   readonly meta: MetaSettings;
+  readonly strava: StravaSettings;
 }
 
 /** A new Meta token, tried (the Instagram account it reads through, a post looked up) before it is kept. */
@@ -398,6 +427,8 @@ export interface SettingsPatch {
   readonly immich?: ImmichPatch | null;
   /** null forgets Meta's token: Instagram and Facebook links are read like any page again. */
   readonly meta?: MetaPatch | null;
+  /** null forgets Strava's application: every person's link through it stops. */
+  readonly strava?: StravaPatch | null;
 }
 
 export function isClaudeModel(value: unknown): value is ClaudeModel {
@@ -463,6 +494,18 @@ export function parseMetaSettings(value: unknown): MetaSettings {
   return { tokenHint: hint(raw.tokenHint), instagram: hint(raw.instagram), expiresAt: time(raw.expiresAt), refusedAt: time(raw.refusedAt) };
 }
 
+export function parseStravaSettings(value: unknown): StravaSettings {
+  const raw = (typeof value === 'object' && value !== null ? value : {}) as Partial<Record<keyof StravaSettings, unknown>>;
+  return {
+    clientId: typeof raw.clientId === 'string' && /^[0-9]{1,20}$/.test(raw.clientId) ? raw.clientId : '',
+    secretHint: hint(raw.secretHint),
+    athlete: typeof raw.athlete === 'string' ? raw.athlete : null,
+    connectedAt: time(raw.connectedAt),
+    importedAt: time(raw.importedAt),
+    refusedAt: time(raw.refusedAt),
+  };
+}
+
 /** A list of apps as a server holds it: ready ones, once each, in the suite's order; null when none is left. */
 export function parseEnabledApps(value: unknown): AppId[] | null {
   if (!Array.isArray(value)) return null;
@@ -471,7 +514,7 @@ export function parseEnabledApps(value: unknown): AppId[] | null {
 }
 
 export function parseServerSettings(body: unknown): ServerSettings | null {
-  const raw = body as { apps?: { enabled?: unknown }; setup?: { done?: unknown }; analysis?: Partial<ServerSettings['analysis']>; pages?: unknown; calendar?: unknown; backup?: unknown; drive?: unknown; seerr?: unknown; immich?: unknown; meta?: unknown } | null;
+  const raw = body as { apps?: { enabled?: unknown }; setup?: { done?: unknown }; analysis?: Partial<ServerSettings['analysis']>; pages?: unknown; calendar?: unknown; backup?: unknown; drive?: unknown; seerr?: unknown; immich?: unknown; meta?: unknown; strava?: unknown } | null;
   const analysis = raw?.analysis;
   if (!analysis || typeof analysis.enabled !== 'boolean') return null;
   return {
@@ -494,6 +537,8 @@ export function parseServerSettings(body: unknown): ServerSettings | null {
     immich: parseImmich(raw.immich),
     // An older server knows no Meta token.
     meta: parseMetaSettings(raw.meta),
+    // An older server knows no Strava.
+    strava: parseStravaSettings(raw.strava),
   };
 }
 

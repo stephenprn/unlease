@@ -4,7 +4,8 @@ import React from 'react';
 import { SetupScreen as SuiteSetup } from '@shared/ui/screens/SetupScreen';
 
 import type { ScreenProps } from '../navigation/types';
+import { SECTIONS } from './AdminScreen';
 
 export function SetupScreen({ navigation }: ScreenProps<'Setup'>) {
-  return <SuiteSetup app="sport" appSections={[]} onDone={() => navigation.reset({ index: 0, routes: [{ name: 'Home' }] })} />;
+  return <SuiteSetup app="sport" appSections={SECTIONS} onDone={() => navigation.reset({ index: 0, routes: [{ name: 'Home' }] })} />;
 }

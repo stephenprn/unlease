@@ -1,6 +1,7 @@
 /**
  * Sport's places a search finds (`core/services/settingsSearch`): Réglages' « Sport » section (the
- * unit, the rest, how its end is said, where its sound plays).
+ * unit, the rest, how its end is said, where its sound plays), one's Strava account, and Strava's
+ * application in the Administration.
  */
 import { tx } from '@unlease/core/i18n';
 import type { SettingsPlace } from '@unlease/core/services/settingsSearch';
@@ -28,4 +29,6 @@ export const SPORT_SETTINGS_PLACES: readonly SettingsPlace<GlyphName>[] = [
   own({ id: 'sport-auto', title: tx('Start the rest after each set'), glyph: 'go', words: ['automatique', 'auto', 'demarrer', 'start', 'serie', 'set'] }),
   own({ id: 'sport-alert', title: tx('End of the rest'), glyph: 'bell', words: ['fin', 'flash', 'vibration', 'vibrer', 'son', 'sound', 'alerte', 'alert', 'buzz', 'sonnerie'] }),
   own({ id: 'sport-output', title: tx('Sound plays on'), glyph: 'music', words: ['casque', 'ecouteurs', 'haut-parleur', 'enceinte', 'headphones', 'earbuds', 'speaker', 'bluetooth', 'audio'] }),
+  { id: 'sport-strava', app: 'sport', area: 'settings', section: 'sport-strava', title: tx('Strava'), within: null, glyph: 'link', words: ['strava', 'activites', 'course', 'velo', 'importer', 'synchroniser', 'compte', 'activities', 'run', 'ride', 'import', 'sync', 'account'] },
+  { id: 'sport-strava-app', app: 'sport', area: 'admin', section: 'sport-strava-app', title: tx('Strava application'), within: null, glyph: 'link', words: ['strava', 'api', 'client id', 'client secret', 'oauth', 'application'] },
 ];

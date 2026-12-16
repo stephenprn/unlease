@@ -44,10 +44,11 @@ const LOOK_SECTIONS: readonly string[] = [SETTINGS_SECTIONS.appearance, SETTINGS
 
 /**
  * The person's own settings kept on the server, each a page of Réglages (`own`): their week and
- * holidays, their published calendar, the calendar they share with other people, their Immich.
+ * holidays, their published calendar, the calendar they share with other people, their Immich,
+ * their Strava account (Sport's).
  * These are addresses (once the Administration's): never renamed.
  */
-export const OWN_SETTINGS: readonly string[] = ['calendar-holidays', 'calendar-publish', 'calendar-sharing', 'immich'];
+export const OWN_SETTINGS: readonly string[] = ['calendar-holidays', 'calendar-publish', 'calendar-sharing', 'immich', 'sport-strava'];
 
 /** « Compte »'s address, as a search's place names it. */
 export const ACCOUNT_SECTION = 'account';

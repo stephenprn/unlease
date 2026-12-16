@@ -11,7 +11,8 @@
  * (`/api/ratings`), a recap (`/api/recap`), other outlets (`/api/coverage`), answers
  * (`/api/ask`), a Seerr that has some films (`/api/seerr`), an Immich of drawn photos (`/api/immich`, `fakeImmich.ts`), « Vérifier le prix »
  * (`/api/notes/price-check`, a jumper that gets cheaper) and « Essayer » on a template
- * (`/api/notes/template-try`), all made up. A link's facts follow the template it is read with (its
+ * (`/api/notes/template-try`), Sport's Strava already linked (`/api/sport/strava`: read again,
+ * unlinked, never linked anew), all made up. A link's facts follow the template it is read with (its
  * collection's, else its kind's, `notes/services/templates`), with the version written in `readWith`.
  * Photos and a page's files (`/api/blobs`, `/api/files`) are kept in memory for the visit.
  * The Administration's routes (`/api/admin…`) pretend too: backups to an S3 that is a list in
@@ -53,8 +54,9 @@ import { isRestoreMode, type AdminStatus, type BackupRun, type BackupSnapshot, t
 import { APPS, isReadyApp, type AppId } from '@unlease/core/apps';
 import { createId } from '@unlease/core/services/ids';
 import { keysBetween } from '@unlease/core/services/fractionalIndex';
-import { parseEnabledApps, PAGES_ASK_DEFAULTS, PAGES_REACH_CHARS, BACKUP_KEEP_MAX, DRIVE_FOLDER_DEFAULT, isBackupRecurrence, isClaudeModel, isColdStorage, isPagesReach, isStorageClass, type BackupSettings, type DriveSettings, type PagesAskSettings, type SeerrSettings, type ImmichSettings, type MetaSettings, NO_META, type ServerSettings, type CalendarSettings, parseCalendarPatch } from '@unlease/core/sync/settings';
+import { parseEnabledApps, PAGES_ASK_DEFAULTS, PAGES_REACH_CHARS, BACKUP_KEEP_MAX, DRIVE_FOLDER_DEFAULT, isBackupRecurrence, isClaudeModel, isColdStorage, isPagesReach, isStorageClass, type BackupSettings, type DriveSettings, type PagesAskSettings, type SeerrSettings, type ImmichSettings, type MetaSettings, NO_META, type StravaSettings, type ServerSettings, type CalendarSettings, parseCalendarPatch } from '@unlease/core/sync/settings';
 import { accountRoute, DEMO_HUGO_ID, DEMO_LEA_ID, demoAccount, demoPeopleCount, demoShares, shareRoute } from './fakeAccounts';
+import { STRAVA_CONNECT_PATH, STRAVA_IMPORT_PATH, STRAVA_PATH } from '@unlease/sport/sync/strava';
 import { immichRoute } from './fakeImmich';
 import { refreshAsked } from '@unlease/radar/services/schedule';
 import { briefingFields, subjectFromRecord } from '@unlease/radar/sync/entities';
@@ -296,6 +298,8 @@ export class FakeServer {
   private drive: DriveSettings = { provider: null, url: '', folder: DRIVE_FOLDER_DEFAULT, library: null, tokenHint: null, leaving: false };
   private seerr: SeerrSettings = { url: 'https://seerr.maison.example', keyHint: '…7d1e' };
   private meta: MetaSettings = NO_META;
+  /** Strava: an application set, and the demo's person linked through it (no Strava is reached: linking again is refused). */
+  private strava: StravaSettings = { clientId: '104729', secretHint: '…d3m0', athlete: 'Camille Durand', connectedAt: Date.now() - 20 * 86_400_000, importedAt: Date.now() - 6 * 60_000, refusedAt: null };
   private immich: ImmichSettings = { url: 'https://photos.maison.example', keyHint: '…a3f9' };
   private snapshots: BackupSnapshot[] = [3, 27, 51].map(hours => {
     const at = Date.now() - hours * HOUR;
@@ -577,11 +581,38 @@ export class FakeServer {
       const refused = this.updateMeta(body.meta);
       if (refused) return jsonResponse({ error: refused }, 400);
     }
+    if ('strava' in body) {
+      const patch = body.strava as { clientId?: unknown; clientSecret?: unknown } | null;
+      if (patch === null) this.strava = { clientId: '', secretHint: null, athlete: null, connectedAt: null, importedAt: null, refusedAt: null };
+      else if (typeof patch.clientId !== 'string' || !/^[0-9]{1,20}$/.test(patch.clientId.trim())) return jsonResponse({ error: 'Invalid Client ID' }, 400);
+      else if (typeof patch.clientSecret !== 'string' || !/^[A-Za-z0-9]{16,128}$/.test(patch.clientSecret.trim())) return jsonResponse({ error: 'Invalid Client Secret' }, 400);
+      else this.strava = { ...this.strava, clientId: patch.clientId.trim(), secretHint: `…${patch.clientSecret.trim().slice(-4)}` };
+    }
     return jsonResponse(this.settingsView());
   }
 
   private settingsView(): ServerSettings {
-    return { apps: { enabled: [...this.apps] }, setup: { done: this.setupDone }, analysis: this.settings, pages: this.pages, calendar: this.calendar, backup: this.backup, drive: this.drive, seerr: this.seerr, immich: this.immich, meta: this.meta };
+    return { apps: { enabled: [...this.apps] }, setup: { done: this.setupDone }, analysis: this.settings, pages: this.pages, calendar: this.calendar, backup: this.backup, drive: this.drive, seerr: this.seerr, immich: this.immich, meta: this.meta, strava: this.strava };
+  }
+
+  /** Sport's Strava routes: nothing reaches Strava from the demo, so the activities are already in and linking again is refused. */
+  private stravaRoute(url: URL, method: string): Promise<Response> | null {
+    if (url.pathname === STRAVA_CONNECT_PATH && method === 'POST') return this.appRoute('sport', async () => jsonResponse({ error: 'Strava can’t be reached from the demo' }, 502));
+    if (url.pathname === STRAVA_IMPORT_PATH && method === 'POST') {
+      return this.appRoute('sport', async () => {
+        await delay(600);
+        if (this.strava.athlete === null) return jsonResponse({ error: 'Strava is not connected' }, 409);
+        this.strava = { ...this.strava, importedAt: Date.now() };
+        return jsonResponse({ imported: 0 });
+      });
+    }
+    if (url.pathname === STRAVA_PATH && method === 'DELETE') {
+      return this.appRoute('sport', async () => {
+        this.strava = { ...this.strava, athlete: null, connectedAt: null, importedAt: null, refusedAt: null };
+        return jsonResponse({ ok: true });
+      });
+    }
+    return null;
   }
 
   /** The Meta part of `PUT /api/settings`: any token of the right shape opens the demo's Instagram account, for good. */
@@ -1317,6 +1348,8 @@ export class FakeServer {
     if (/^\/api\/pages\/[^/]+\/versions/.test(url.pathname)) return this.appRoute('pages', async () => pageVersionsRoute(() => this.allRecords(), url, method) ?? new Response('not found', { status: 404 }));
     if (url.pathname === '/api/notes/mentions' && method === 'GET') return this.appRoute('notes', async () => this.mentions('notes', url));
     if (url.pathname === CONTACT_PHOTO_PATH && method === 'POST') return this.appRoute('contacts', () => this.contactPhoto(JSON.parse(String(init?.body ?? '{}'))));
+    const strava = this.stravaRoute(url, method);
+    if (strava) return strava;
     const immich = immichRoute(url, method, this.immich.url !== '', (id, blob) => this.uploads.set(id, blob));
     if (immich) {
       await delay(120);

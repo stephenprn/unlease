@@ -18,8 +18,11 @@ export type RootStackParamList = {
   Appearance: { readonly section?: string } | undefined;
   /** « Compte »; a search hands it its place's `section`, which it has no use for. */
   Account: { readonly section?: string } | undefined;
-  /** One of the person's own settings kept on the server, from Réglages' « Sur tous vos appareils », a search or an old address of the Administration. */
-  OwnSetting: { readonly section?: string } | undefined;
+  /**
+   * One of the person's own settings kept on the server, from Réglages' « Sur tous vos appareils », a
+   * search or an old address of the Administration; `strava`: back from Strava's page (`connected`, `refused`).
+   */
+  OwnSetting: { readonly section?: string; readonly strava?: string } | undefined;
   Erase: undefined;
   Admin: { readonly section?: string } | undefined;
 };

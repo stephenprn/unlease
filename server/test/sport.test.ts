@@ -23,6 +23,7 @@ function sessionRecord(id: string, extra: Partial<Session> = {}) {
     metrics: {},
     effort: null,
     note: 'Bonne séance',
+    strava: null,
     createdAt: T0 - 60 * MIN,
     trashedAt: null,
     deletedAt: null,

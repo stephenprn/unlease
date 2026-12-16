@@ -14,7 +14,7 @@
  *   séance type », the bin.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Linking, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { t, tx } from '@unlease/core/i18n';
 import { createId } from '@unlease/core/services/ids';
@@ -28,6 +28,7 @@ import { lastPerformance, previousSet } from '@unlease/sport/services/previous';
 import { newRecords, RECORD_NAMES, recordWords } from '@unlease/sport/services/records';
 import { addExercise, addSet, currentStep, elapsedSeconds, moveExercise, removeExercise, removeSet, sessionTotals, stepAfter, swapExercise, TRACK_FIELDS, undoneSets, updateSet, type Step } from '@unlease/sport/services/session';
 import { formatClockTime, formatDistance, formatLength, formatVolume, fromKg, readDuration, toKg, weightStep } from '@unlease/sport/services/units';
+import { stravaActivityUrl } from '@unlease/sport/services/strava';
 import { setWords } from '@unlease/sport/services/words';
 import type { SportSettings } from '@unlease/sport/models/settings';
 import { changeSession, createRoutine, finish, saveSessionNote, setEffort, setMetrics, toggleSet, trashSession } from '@app/store/actions';
@@ -427,6 +428,8 @@ function Summary({ session, title, navigation }: { session: Session; title: stri
   const [editing, setEditing] = useState<Step | null>(null);
   const exercises = useExerciseSheets({ session, book, onFocus: setEditing, onProgress: id => navigation.navigate('Exercise', { id }) });
   const weights = session.activity === WEIGHTS;
+  // The Strava activity it was imported from.
+  const strava = session.strava;
   const facts = [formatLength(totals.seconds), totals.sets > 0 ? plural(totals.sets, 'set') : null, totals.volume > 0 ? formatVolume(totals.volume, settings.unit) : null, totals.distance > 0 ? formatDistance(totals.distance) : null].filter((fact): fact is string => fact !== null);
   return (
     <>
@@ -435,6 +438,14 @@ function Summary({ session, title, navigation }: { session: Session; title: stri
         <EdgeScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.summaryHead}>
             <AppText variant="meta">{t('{day}, {from} to {to}', { day: formatDay(session.startedAt, now), from: formatClock(session.startedAt), to: formatClock(session.endedAt ?? now) })}</AppText>
+            {strava ? (
+              // Strava's own words for its link back, bold and underlined, as its guidelines ask.
+              <Tappable accessibilityRole="link" onPress={() => void Linking.openURL(stravaActivityUrl(strava)).catch(() => undefined)} style={styles.stravaLink}>
+                <AppText variant="metaStrong" color={theme.color.link} style={styles.underline}>
+                  {t('View on Strava')}
+                </AppText>
+              </Tappable>
+            ) : null}
             <View style={styles.facts}>
               {facts.map(fact => (
                 <AppText key={fact} variant="title" style={styles.tabular}>
@@ -552,6 +563,9 @@ function makeStyles(theme: Theme) {
     addSet: { alignSelf: 'flex-start' },
     sheetRows: { paddingHorizontal: 6, paddingBottom: 16 },
     summaryHead: { paddingHorizontal: 24, paddingTop: 4, gap: 6 },
+    // Its words on the head's column, its press tint a little around them.
+    stravaLink: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', paddingHorizontal: 6, marginHorizontal: -6, ...corners(SHAPES.small) },
+    underline: { textDecorationLine: 'underline' },
     // On the column of the summary's head.
     noSets: { marginHorizontal: 24 },
     facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 4 },

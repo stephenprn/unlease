@@ -51,6 +51,7 @@ function fakeServer(notes = 0, done = notes > 0, accounts: { claim?: boolean; te
     seerr: { url: '', keyHint: null },
     immich: { url: '', keyHint: null },
     meta: { tokenHint: null, instagram: null, expiresAt: null, refusedAt: null },
+    strava: { clientId: '', secretHint: null, athlete: null, connectedAt: null, importedAt: null, refusedAt: null },
   });
   vi.stubGlobal(
     'fetch',

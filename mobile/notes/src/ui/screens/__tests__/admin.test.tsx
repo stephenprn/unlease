@@ -37,6 +37,7 @@ const SETTINGS: ServerSettings = {
   seerr: { url: '', keyHint: null },
   immich: { url: '', keyHint: null },
   meta: { tokenHint: null, instagram: null, expiresAt: null, refusedAt: null },
+  strava: { clientId: '', secretHint: null, athlete: null, connectedAt: null, importedAt: null, refusedAt: null },
 };
 
 function status(notes: number, restoring = false): AdminStatus {
