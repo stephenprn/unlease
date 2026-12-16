@@ -1,5 +1,7 @@
 # Every push and pull request: the shared packages, each program's checks, and the English dictionaries.
 # A release runs it too, on its tag, before anything is published (release.yml).
+# Each job runs the steps of its part's `npm run verify`, one step per check, so a failure names it:
+# keep the two in step.
 name: CI
 
 on:
@@ -26,7 +28,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run verify
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Tests
+        run: npm test
 
   web:
     name: The web apps (typecheck, lint, tests, both builds)
@@ -38,7 +45,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run verify -w web
+      - name: Typecheck
+        run: npm run typecheck -w web
+      - name: Lint
+        run: npm run lint -w web
+      - name: Tests
+        run: npm test -w web
+      - name: Build the web apps
+        run: node web/scripts/build.mjs
+      - name: Build the website
+        run: node web/scripts/build-site.mjs
 
   server:
     name: Server (typecheck, tests)
@@ -50,7 +66,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run verify -w server
+      - name: Typecheck
+        run: npm run typecheck -w server
+      - name: Tests
+        run: npm test -w server
 
   mobile:
     name: ${{ matrix.name }} for Android (typecheck, lint, tests)
@@ -81,7 +100,12 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/${{ matrix.app }}/package-lock.json
       - run: npm ci
-      - run: npm run verify
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint -- --quiet
+      - name: Tests
+        run: npm test -- --silent
 
   alarm-engine:
     name: Clock's alarm engine (JVM tests)
