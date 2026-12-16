@@ -49,6 +49,8 @@ npx vitest packages/core/src/services          # watched, again on each save
 npm test -w web -- --project notes             # one web app's (a project per app, `site` for the website)
 npm test -w server -- test/calendar.test.ts    # one file of the server's
 (cd mobile/tasks && npm test -- src/ui)        # part of a phone app's (Jest takes a path)
+npm run test:coverage                          # the shared packages' tests with their coverage (coverage/packages)
+npm run test:coverage -w server                # the server's (server/coverage); CI shows both on each run's summary page
 ```
 
 Tests sit in a `__tests__/` folder beside what they test (`*.test.ts` or `*.test.tsx`), the server's in `server/test/`. A fix comes with the test that would have caught it; a change to the record types, the sync or a package's services comes with tests in its package, where both clients and the server get them.

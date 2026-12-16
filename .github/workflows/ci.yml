@@ -71,6 +71,25 @@ jobs:
       - name: Tests
         run: npm test -w server
 
+  coverage:
+    name: Test coverage (shared packages, server)
+    # The same tests again, instrumented, for the numbers on the run's summary page. The jobs above
+    # are the checks; this one only reports (the web's suite takes too long instrumented).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Shared packages
+        run: npm run test:coverage
+      - name: Server
+        run: npm run test:coverage -w server
+      - name: Report
+        run: node tools/ci/coverage-summary.mjs "Shared packages=coverage/packages" "Server=server/coverage" >> "$GITHUB_STEP_SUMMARY"
+
   mobile:
     name: ${{ matrix.name }} for Android (typecheck, lint, tests)
     runs-on: ubuntu-latest
