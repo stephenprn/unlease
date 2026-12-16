@@ -24,8 +24,8 @@ jobs:
     name: Tag and versions agree, upload key present
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: node tools/release/version.mjs --check "$GITHUB_REF_NAME"
@@ -71,11 +71,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: '*-apk'
           merge-multiple: true
@@ -101,7 +101,7 @@ jobs:
           EOF
       # A third party's action holding `contents: write`: pinned to a commit, not a tag that can move.
       - id: release
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           name: Unlease ${{ github.ref_name }}
           body_path: notes.md
