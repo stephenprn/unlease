@@ -2,6 +2,24 @@
   "name": "unlease",
   "version": "0.6.0",
   "description": "Stop leasing your data to Google: a self-hosted suite of apps, one server, apps you install one by one, their data linked.",
+  "keywords": [
+    "self-hosted",
+    "google-alternative",
+    "degoogle",
+    "privacy",
+    "local-first",
+    "notes",
+    "calendar",
+    "contacts",
+    "tasks",
+    "react-native",
+    "android",
+    "pwa"
+  ],
+  "homepage": "https://unlease.org",
+  "bugs": {
+    "url": "https://github.com/stephenprn/unlease/issues"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -18,6 +36,7 @@
     "lint": "eslint packages --max-warnings 0",
     "test": "vitest run",
     "verify": "npm run typecheck && npm run lint && npm run test",
+    "build": "npm run build -w server && npm run build -w web",
     "i18n": "node tools/i18n/check.mjs",
     "bump": "node tools/release/version.mjs"
   },
