@@ -10,7 +10,7 @@ All notable changes to Unlease are written here: the server and every app share 
 
 ### Security
 
-- The server's web framework is up to date with its security fixes (Hono 4.13.27, its Node adapter 2.1.13); the code is now scanned by CodeQL and its dependencies kept current by Dependabot. Nothing to do but update.
+- The server's web framework is up to date with its security fixes (Hono 5, its Node adapter 2.1.13); the code is now scanned by CodeQL and its dependencies kept current by Dependabot. Nothing to do but update.
 
 ## [0.6.0] - 2026-12-15
 
