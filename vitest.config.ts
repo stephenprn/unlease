@@ -12,5 +12,7 @@ export default defineConfig({
     environment: 'node',
     globals: true,
     setupFiles: ['vitest.setup.ts'],
+    // Some tests are heavy on purpose (thousands of placements, pictures drawn pixel by pixel): room on a busy runner.
+    testTimeout: 20_000,
   },
 });
