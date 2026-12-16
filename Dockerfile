@@ -9,7 +9,7 @@
 
 # The server and the web apps share one npm workspace (the root lockfile); only their own
 # dependencies are installed, never the phone apps'.
-FROM node:24-alpine AS deps
+FROM node:25-alpine AS deps
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY server/package.json server/
@@ -27,13 +27,13 @@ RUN npm run build -w server
 RUN cd web && node scripts/build.mjs
 
 # Runtime dependencies: only sharp (a native addon) is not bundled.
-FROM node:24-alpine AS runtime-deps
+FROM node:25-alpine AS runtime-deps
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY server/package.json server/
 RUN npm ci -w server --omit=dev --no-audit --no-fund && rm -rf node_modules/@unlease && npm cache clean --force
 
-FROM node:24-alpine
+FROM node:25-alpine
 LABEL org.opencontainers.image.title="Unlease" \
       org.opencontainers.image.description="Stop leasing your data to Google: your own suite of apps on your own server: Carnet (notes, lists, links that read themselves), Pages (a wiki), Contacts (an address book) and Agenda (a calendar)" \
       org.opencontainers.image.source="https://github.com/stephenprn/unlease" \
