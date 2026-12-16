@@ -68,7 +68,8 @@ function versionsFound() {
 
 /** A version's section of the changelog, without its heading; null when it has none. */
 function section(changelog, version) {
-  const heading = new RegExp(`^## \\[${version.replace(/[.]/g, '\\.')}\\][^\\n]*\\n`, 'm');
+  const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const heading = new RegExp(`^## \\[${escaped}\\][^\\n]*\\n`, 'm');
   const start = heading.exec(changelog);
   if (!start) return null;
   const rest = changelog.slice(start.index + start[0].length);

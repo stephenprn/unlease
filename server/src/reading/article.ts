@@ -58,7 +58,7 @@ function isHidden(element: Element): boolean {
 
 function absolute(value: string | undefined, base: string): string | null {
   const trimmed = value?.trim();
-  if (!trimmed || trimmed.startsWith('data:') || trimmed.startsWith('javascript:')) return null;
+  if (!trimmed) return null;
   try {
     const url = new URL(trimmed, base);
     return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;

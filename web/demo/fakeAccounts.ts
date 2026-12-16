@@ -51,7 +51,8 @@ const sessions = (): SessionView[] => [
 
 function temporary(): string {
   const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
-  return Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join('')).join('-');
+  const picks = crypto.getRandomValues(new Uint32Array(16));
+  return Array.from({ length: 4 }, (_, group) => Array.from({ length: 4 }, (_, i) => alphabet[picks[group * 4 + i]! % alphabet.length]).join('')).join('-');
 }
 
 const json = (value: unknown, status = 200): Response => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });

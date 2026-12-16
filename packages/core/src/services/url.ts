@@ -136,7 +136,8 @@ interface SiteRule {
   readonly path?: (path: string) => string;
 }
 
-const site = (domain: string): RegExp => new RegExp(`(^|\\.)${domain.replace(/\./g, '\\.')}$`);
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const site = (domain: string): RegExp => new RegExp(`(^|\\.)${escapeRegExp(domain)}$`);
 /** Every country site: amazon.fr, amazon.co.uk… */
 const anyTld = (name: string): RegExp => new RegExp(`(^|\\.)${name}\\.[a-z]{2,3}(\\.[a-z]{2})?$`);
 
