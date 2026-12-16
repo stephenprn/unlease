@@ -70,12 +70,32 @@ describe('the website', () => {
     }
   });
 
+  it('shows the apps together, and what each one takes from Google', () => {
+    for (const locale of LOCALES) {
+      const html = pageOf(locale, ASSETS);
+      const copy = COPY[locale];
+      expect(html).toContain('id="linked"');
+      expect(html).toContain('id="move"');
+      for (const caption of copy.linked.captions) expect(html).toContain(caption);
+      // Every source lands in a ready app, each named once, and links to its section.
+      const apps = copy.moveIn.from.map(([, , id]) => id);
+      expect(new Set(apps).size).toBe(apps.length);
+      for (const id of apps) expect(html).toContain(`<a class="to" href="#${SITE_APPS.find(app => app.id === id)!.key}">`);
+      // The note's chips replace its slots whole.
+      expect(html).not.toMatch(/\{(event|person)\}/);
+      // The footer names every app and the version the page was built at.
+      for (const app of SITE_APPS) expect(html).toContain(`<a href="#${app.key}">${app.name}</a>`);
+      expect(html).toMatch(/class="version"[^>]*>Version \d+\.\d+\.\d+</);
+    }
+  });
+
   it('says the same things in every language', () => {
     for (const locale of LOCALES) {
       const copy = COPY[locale];
       expect(copy.holds.items).toHaveLength(COPY.en.holds.items.length);
       expect(copy.run.steps).toHaveLength(COPY.en.run.steps.length);
       expect(copy.faq.items).toHaveLength(COPY.en.faq.items.length);
+      expect(copy.moveIn.from.map(([, , id]) => id)).toEqual(COPY.en.moveIn.from.map(([, , id]) => id));
       expect(copy.together.people).toEqual(COPY.en.together.people);
       expect(copy.foot.made).toContain('{name}');
       expect(copy.other.locale).not.toBe(locale);

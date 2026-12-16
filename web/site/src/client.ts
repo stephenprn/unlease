@@ -29,7 +29,7 @@ const arrive = new IntersectionObserver(
   },
   { threshold: 0.3 },
 );
-for (const app of document.querySelectorAll('.app')) arrive.observe(app);
+for (const part of document.querySelectorAll('.app, .linked')) arrive.observe(part);
 
 // Once content runs under the bar, the bar shows its ground. The scene's motion with the scroll is
 // the stylesheet's (view timelines): nothing here runs per frame but this one class, set on change.
@@ -195,9 +195,11 @@ document.querySelector('.theme')?.addEventListener('click', event => {
   }
   const { clientX: x, clientY: y } = event;
   const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  void document
-    .startViewTransition(flip)
-    .ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] }, { duration: 650, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: '::view-transition-new(root)' }));
+  // The theme opens as a circle of its own, never the crossfade a change of page plays.
+  root.classList.add('flipping');
+  const turn = document.startViewTransition(flip);
+  void turn.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] }, { duration: 650, easing: 'cubic-bezier(.2,0,0,1)', pseudoElement: '::view-transition-new(root)' }));
+  void turn.finished.finally(() => root.classList.remove('flipping'));
 });
 
 // The commands, copied as they are written; where the clipboard refuses, they are selected instead.

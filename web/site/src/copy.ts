@@ -5,7 +5,9 @@
  *
  * French keeps its no-break spaces before a colon and inside « ».
  */
-import { SUITE_NAME, type AppId } from '@unlease/core/apps';
+import { APPS, SUITE_NAME, type AppId } from '@unlease/core/apps';
+
+const { notes: CARNET, calendar: AGENDA, contacts: CONTACTS, clock: CLOCK, tasks: TASKS } = Object.fromEntries(Object.entries(APPS).map(([id, app]) => [id, app.name])) as Record<AppId, string>;
 
 export const LOCALES = ['en', 'fr'] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -58,6 +60,23 @@ export interface Copy {
     readonly shared: string;
     readonly busy: string;
   };
+  /** How the apps show one another's data: a note, the day it lands on, the alarm that rings with it. */
+  readonly linked: {
+    readonly title: string;
+    readonly text: string;
+    /** What the drawing shows, said whole. */
+    readonly label: string;
+    /** A note naming an event and a person: `{event}` and `{person}` become their chips. */
+    readonly note: { readonly title: string; readonly body: string; readonly event: string; readonly person: string };
+    /** The day in Agenda: its title, a birthday from Contacts, a task from Tasks, the event. */
+    readonly day: { readonly title: string; readonly birthday: string; readonly task: string; readonly time: string };
+    /** The alarm as it rings: the hour, the weather, the day's first word. */
+    readonly ring: { readonly day: string; readonly weather: string; readonly today: string };
+    /** What each sheet says, under it: Carnet, Agenda, Clock. */
+    readonly captions: readonly [string, string, string];
+  };
+  /** What each app takes from Google (and Notion) when one moves in. */
+  readonly moveIn: { readonly title: string; readonly text: string; readonly from: readonly (readonly [source: string, file: string, app: AppId])[] };
   readonly holds: { readonly title: string; readonly items: readonly (readonly [title: string, text: string])[] };
   readonly run: { readonly title: string; readonly steps: readonly string[]; readonly guide: string; readonly phones: string; readonly where: string; readonly comment: string; readonly commands: string; readonly copy: string; readonly copied: string; readonly copyFailed: string };
   /** What people ask before they install it, answered from the README. */
@@ -75,6 +94,8 @@ export interface Copy {
     readonly docs: string;
     readonly privacy: string;
     readonly changelog: string;
+    readonly apps: string;
+    readonly version: (version: string) => string;
   };
 }
 
@@ -155,6 +176,26 @@ const en: Copy = {
     shared: 'Camille shares it, Léa can edit',
     busy: 'Busy',
   },
+  linked: {
+    title: 'Apps that know each other.',
+    text: 'Each app stays simple, and each shows what the others hold. No copying, no exporting, nothing to keep in step.',
+    label: `A note in ${CARNET} names Saturday’s dinner and Léa; in ${AGENDA}, that Saturday shows Hugo’s birthday from ${CONTACTS} and a task from ${TASKS} beside the dinner; ${CLOCK}’s alarm rings with the day ahead.`,
+    note: { title: 'Saturday', body: 'Bring the Comté to {event}, and ask {person} about the wine.', event: 'Dinner at Léa’s', person: 'Léa' },
+    day: { title: 'Saturday 20 December', birthday: 'Hugo’s birthday', task: 'Buy candles', time: '19:30' },
+    ring: { day: 'Saturday', weather: 'Sunny, 9°', today: 'Dinner at Léa’s at 19:30' },
+    captions: ['A note names a person or an event', 'Birthdays and tasks land in your week', 'Your alarm rings with the day ahead'],
+  },
+  moveIn: {
+    title: 'Bring everything with you.',
+    text: 'Each app reads what Google lets you take, shows you every item and what it will become, and writes nothing until you say so.',
+    from: [
+      ['Google Keep', 'Takeout', 'notes'],
+      ['Google Tasks', 'Takeout', 'tasks'],
+      ['Google Contacts', 'vCard or CSV', 'contacts'],
+      ['Google Calendar', 'iCalendar', 'calendar'],
+      ['Notion', 'Its export, or any Markdown', 'pages'],
+    ],
+  },
   holds: {
     title: 'Yours, and it stays that way.',
     items: [
@@ -204,6 +245,8 @@ const en: Copy = {
     docs: 'Documentation',
     privacy: 'Privacy and costs',
     changelog: 'Changelog',
+    apps: 'The apps',
+    version: version => `Version ${version}`,
   },
 };
 
@@ -284,6 +327,26 @@ const fr: Copy = {
     shared: 'Partagée par Camille, Léa peut modifier',
     busy: 'Occupée',
   },
+  linked: {
+    title: 'Des apps qui se connaissent.',
+    text: 'Chaque app reste simple, et chacune montre ce que gardent les autres. Ni copier-coller, ni export, rien à tenir à jour.',
+    label: `Une note de ${CARNET} nomme le dîner de samedi et Léa ; dans ${AGENDA}, ce samedi montre l’anniversaire d’Hugo venu de ${CONTACTS} et une tâche venue de ${TASKS} à côté du dîner ; l’alarme de ${CLOCK} sonne avec la journée à venir.`,
+    note: { title: 'Samedi', body: 'Apporter le comté au {event}, et demander le vin à {person}.', event: 'Dîner chez Léa', person: 'Léa' },
+    day: { title: 'Samedi 20 décembre', birthday: 'Anniversaire d’Hugo', task: 'Acheter des bougies', time: '19:30' },
+    ring: { day: 'Samedi', weather: 'Ensoleillé, 9°', today: 'Dîner chez Léa à 19:30' },
+    captions: ['Une note nomme une personne ou un événement', 'Anniversaires et tâches arrivent dans votre semaine', 'Votre alarme sonne avec la journée à venir'],
+  },
+  moveIn: {
+    title: 'Emportez tout avec vous.',
+    text: 'Chaque app lit ce que Google vous laisse emporter, vous montre chaque élément et ce qu’il deviendra, et n’écrit rien avant votre accord.',
+    from: [
+      ['Google Keep', 'Takeout', 'notes'],
+      ['Google Tasks', 'Takeout', 'tasks'],
+      ['Google Contacts', 'vCard ou CSV', 'contacts'],
+      ['Google Agenda', 'iCalendar', 'calendar'],
+      ['Notion', 'Son export, ou du Markdown', 'pages'],
+    ],
+  },
   holds: {
     title: 'À vous, et pour de bon.',
     items: [
@@ -333,6 +396,8 @@ const fr: Copy = {
     docs: 'Documentation',
     privacy: 'Vie privée et coûts',
     changelog: 'Journal des versions',
+    apps: 'Les apps',
+    version: version => `Version ${version}`,
   },
 };
 

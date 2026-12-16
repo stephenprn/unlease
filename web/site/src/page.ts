@@ -9,6 +9,8 @@ import { RELEASES_PAGE, SELF_HOSTING_GUIDE, SUITE_NAME } from '@unlease/core/app
 import { SITE_APPS, inks, PAPER, type Piece, type PieceWords, type SiteApp } from './apps';
 import { glyph, logo, subject, type GlyphName } from './art';
 import { COPY, LOCALES, type Copy, type Locale } from './copy';
+import { version } from '../../package.json';
+
 import { AUTHOR, CARD, CHANGELOG_URL, DEMO_URL, DOCS_URL, LICENSE_URL, PRIVACY_URL, REPOSITORY, SITE_URL, TOUCH_ICON, cardFile } from './links';
 
 /** The files a page names, as the build wrote them (paths from the site's root). */
@@ -91,11 +93,58 @@ function together(copy: Copy): string {
 </section>`;
 }
 
+const appOf = (id: string): SiteApp => SITE_APPS.find(app => app.id === id)!;
+/** A chip naming another app's record inside a drawing: its ink, and what it is. */
+const ref = (id: string, mark: string, text: string): string => `<span class="ref ink-${appOf(id).key}">${mark}${text}</span>`;
+
+/**
+ * How the apps show one another's data, as three sheets laid down along a thread: a note in Carnet
+ * naming an event and a person, the day in Agenda where a birthday and a task have landed beside
+ * that event, and Clock's alarm ringing with the day. Drawn in the site's paper, every word said
+ * whole in its label.
+ */
+function linked(copy: Copy): string {
+  const words = copy.linked;
+  const body = escape(words.note.body)
+    .replace('{event}', ref('calendar', glyph('calendar'), words.note.event))
+    .replace('{person}', ref('contacts', '<b>@</b>', words.note.person));
+  const caption = (id: string, index: number): string => `<p class="cap">${icon(appOf(id))}<span>${words.captions[index]}</span></p>`;
+  return `<section class="band linked" id="linked" data-scene-of="home">
+  <h2>${words.title}</h2>
+  <p class="say">${words.text}</p>
+  <figure class="thread" role="img" aria-label="${escape(words.label)}">
+    <svg class="string" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><path d="M60 70C200 6 300 120 500 62S800 10 940 70"/></svg>
+    <div class="step" aria-hidden="true"><div class="sheet note"><h3>${words.note.title}</h3><p>${body}</p></div>${caption('notes', 0)}</div>
+    <div class="step" aria-hidden="true"><div class="sheet day"><h3>${words.day.title}</h3><ul>
+      <li>${glyph('cake')}<span>${words.day.birthday}</span>${icon(appOf('contacts'))}</li>
+      <li><span class="box"></span><span>${words.day.task}</span>${icon(appOf('tasks'))}</li>
+      <li class="event ink-${appOf('calendar').key}"><b>${words.day.time}</b><span>${words.note.event}</span></li>
+    </ul></div>${caption('calendar', 1)}</div>
+    <div class="step" aria-hidden="true"><div class="sheet ring"><p class="at">07:30</p><p class="when">${words.ring.day}<span>${glyph('sun')}${words.ring.weather}</span></p><p class="today">${glyph('calendar')}${words.ring.today}</p></div>${caption('clock', 2)}</div>
+  </figure>
+</section>`;
+}
+
+/** What each app takes from Google when one moves in: the source, the file it gives, the app it goes to. */
+const moveIn = (copy: Copy): string => `<section class="band move" id="move" data-scene-of="home">
+  <div>
+    <h2>${copy.moveIn.title}</h2>
+    <p class="say">${copy.moveIn.text}</p>
+  </div>
+  <ul class="moves">${copy.moveIn.from
+    .map(([source, file, id]) => {
+      const app = appOf(id);
+      return `<li><span class="src"><b>${source}</b><span>${file}</span></span><span class="way" aria-hidden="true">${glyph('arrowRight')}</span><a class="to" href="#${app.key}">${icon(app)}${app.name}</a></li>`;
+    })
+    .join('')}</ul>
+</section>`;
+
 const commands = (copy: Copy): string =>
   `<span class="dim"># ${copy.run.comment}</span>
 mkdir unlease &amp;&amp; cd unlease
-curl -fsSLO ${REPOSITORY}/releases/latest/download/docker-compose.yml
-curl -fsSL -o .env ${REPOSITORY}/releases/latest/download/example.env
+get=${REPOSITORY}/releases/latest/download
+curl -fsSLO $get/docker-compose.yml
+curl -fsSL -o .env $get/example.env
 sed -i "s/^UNLEASE_TOKEN=.*/UNLEASE_TOKEN=$(openssl rand -hex 32)/" .env
 docker compose up -d`;
 
@@ -143,11 +192,13 @@ export function structuredData(locale: Locale): string {
 const foot = (copy: Copy, demo: string, locale: Locale, up: string): string => `<footer class="foot">
   <div class="foot-top">
     <div class="foot-brand"><a class="brand" href="#top">${logo()}${SUITE_NAME}</a><p>${copy.foot.tagline}</p></div>
+    <nav class="foot-apps" aria-label="${escape(copy.foot.apps)}"><p>${copy.foot.apps}</p>${SITE_APPS.map(app => `<a href="#${app.key}">${app.name}</a>`).join('')}</nav>
     <nav aria-label="${escape(copy.foot.try)}"><p>${copy.foot.try}</p><a href="${demo}">${copy.foot.demo}</a><a href="${RELEASES_PAGE}">${copy.foot.phones}</a><a href="${CHANGELOG_URL}">${copy.foot.changelog}</a></nav>
     <nav aria-label="${escape(copy.foot.host)}"><p>${copy.foot.host}</p><a href="${SELF_HOSTING_GUIDE}">${copy.foot.guide}</a><a href="${DOCS_URL}">${copy.foot.docs}</a><a href="${PRIVACY_URL}">${copy.foot.privacy}</a><a href="${REPOSITORY}">${copy.nav.source}</a></nav>
   </div>
   <div class="foot-end">
     <p>${copy.foot.note}</p>
+    <a class="version" href="${CHANGELOG_URL}">${copy.foot.version(version)}</a>
     <p>${copy.foot.made.replace('{name}', `<a class="author" href="${AUTHOR.url}" rel="author">${AUTHOR.name}</a>`)}</p>
     <a class="lang" href="${locale === 'en' ? `${copy.other.locale}/` : up}" lang="${copy.other.locale}" hreflang="${copy.other.locale}">${copy.other.name}</a>
   </div>
@@ -229,6 +280,7 @@ ${LOCALES.filter(each => each !== locale).map(each => `<meta property="og:locale
     </div>
   </div>
 </div>
+${linked(copy)}
 <section class="band both" id="both" data-scene-of="home">
   <div>
     <h2>${copy.both.title}</h2>
@@ -245,6 +297,7 @@ ${together(copy)}
   <h2>${copy.holds.title}</h2>
   <ul class="holds">${copy.holds.items.map(([title, text], index) => `<li><span class="chip sheet ink-${SITE_APPS[HOLDS[index]![1]]!.key}">${glyph(HOLDS[index]![0])}</span><h3>${title}</h3><p>${text}</p></li>`).join('')}</ul>
 </section>
+${moveIn(copy)}
 <section class="band run" id="run" data-scene-of="home">
   <div>
     <h2>${copy.run.title}</h2>
@@ -285,8 +338,7 @@ const CARD_STYLE = `
 .og .brand{align-self:center;font-size:26px}.og .logo{width:44px;height:44px}
 .og h1{margin-top:26px;font-size:96px}
 .og .sub{margin-top:20px;font-size:25px}
-.og .tiles{margin-top:auto;padding-top:0;height:236px;transform:translateY(40px)}
-.og .tile{flex:1 1 0;max-width:none}`;
+.og .tiles{--w:192px;margin-top:auto;padding-top:0;transform:translateY(22px)}`;
 
 export function cardPage(locale: Locale, css: string): string {
   const copy = COPY[locale];

@@ -18,8 +18,10 @@ import { LOCALES } from './copy';
 
 const DAY = `--ink:${INK};--muted:#5A574E;--paper:#F8F5E6;--action:#A75C2A;--on-action:#F9F4ED;--link:#8C491A;--hair:rgba(32,30,29,.14);--outline:rgba(32,30,29,.22);--slip:#2E2B25;--home-top:#F4F0E2;--home-bottom:#E8D9B5;--grain:.9;--speck:.2;--glow:.5;--lift:0 4px 10px rgba(46,43,37,.12),0 14px 30px rgba(46,43,37,.14);color-scheme:light`;
 const NIGHT = `--ink:#F9F4ED;--muted:#B4B0AC;--paper:#34312E;--action:#F6A06B;--on-action:${NIGHT_INK};--link:#FFC6A5;--hair:rgba(249,244,237,.13);--outline:rgba(249,244,237,.19);--slip:#44403D;--home-top:#292725;--home-bottom:#11100F;--grain:.5;--speck:.5;--glow:.1;--lift:0 6px 20px rgba(0,0,0,.6);color-scheme:dark`;
-/** How each card of the opening leans, in the suite's order. */
-const TILTS = [-3, 2, -1.5, 2.5, -2.5, 1.5, -2];
+/** How each card of the deck leans on a narrow screen, in the suite's order. */
+const TILTS = [-3, 2, -1.5, 2.5, -2.5, 1.5, -2, 3];
+/** The angle between two cards of the hand on a wide window. */
+const FAN_STEP = 5.8;
 
 const each = (rule: (app: SiteApp, index: number) => string): string => SITE_APPS.map(rule).join('\n');
 const scenes = (rest: string): string => SITE_APPS.map(app => `body[data-scene='${app.key}'] ${rest.replaceAll('$', app.key)}`).join(',');
@@ -129,26 +131,39 @@ ${SITE_APPS.map(app => `.swap[data-app='${app.key}']{--chip-ink:${inks(app.seed)
 .facts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin-top:clamp(16px,2.4vh,24px);font-size:15px;font-weight:500;color:var(--muted)}
 .facts li{display:flex;align-items:center;gap:6px}
 .facts .glyph{width:18px;height:18px;color:var(--link)}
-.tiles{align-self:stretch;margin-top:auto;padding-top:clamp(44px,8vh,84px);display:flex;justify-content:center;align-items:flex-start;height:clamp(250px,37vh,350px);box-sizing:content-box}
+.tiles{position:relative;align-self:stretch;margin-top:auto}
 /* A card is its app's colour, clipped to its own corners: the drawing inside ends where the card does. */
-.tile{--r:0deg;position:relative;flex:1 1 0;max-width:214px;height:calc(100% + 110px);margin:0 3px;padding:24px 22px 0;overflow:hidden;border-radius:30px;background:var(--f);text-align:left;color:${INK};transform-origin:50% 22%;transform:translateY(var(--y,0px)) rotate(var(--r));transition:transform .6s var(--spring)}
+.tile{--r:0deg;position:relative;display:block;overflow:hidden;border-radius:30px;background:var(--f);text-align:left;color:${INK}}
 @supports (corner-shape:squircle){.tile{corner-shape:squircle;border-radius:52px}}
 .tile-art{position:absolute;inset:0}
-.tile .form{position:absolute;left:-18%;top:34%;width:150%;transition:transform .8s var(--spring)}
-.tile .piece{position:absolute;left:30%;top:23%;width:62%;transform:rotate(9deg);transition:transform .7s var(--spring)}
+.tile .form{position:absolute;left:-18%;top:40%;width:150%;transition:transform .8s var(--spring)}
+.tile .piece{position:absolute;left:28%;top:30%;width:64%;transform:rotate(9deg);transition:transform .7s var(--spring)}
 .tile .piece svg{display:block;width:100%;height:auto}
 .tile .piece .live{position:absolute;inset:0}
-.tile .who{position:relative;display:flex;align-items:center;gap:10px;font-size:clamp(15px,1.45vw,21px);font-weight:650;letter-spacing:-.01em}
-.tile .icon{width:clamp(28px,2.5vw,36px);height:auto;aspect-ratio:1}
-.tile .was{position:relative;display:block;margin-top:6px;font-size:14px;font-weight:500;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .4s var(--out)}
-.tile:hover,.tile:focus-visible,.tile.up{--y:-40px;--r:0deg;z-index:2}
+.tile .who{position:relative;display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+.tile .icon{height:auto;aspect-ratio:1}
+.tile .was{position:relative;display:block;margin-top:6px;font-weight:500;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .4s var(--out)}
 .tile:hover .was,.tile:focus-visible .was,.tile.up .was{opacity:.8;transform:none}
 .tile:hover .form,.tile.up .form{transform:rotate(-6deg) scale(1.06)}
 .tile:hover .piece,.tile.up .piece{transform:translateY(-12%) rotate(-3deg) scale(1.06)}
-${SITE_APPS.map((_, index) => `.tile:nth-child(${index + 1}){--r:${TILTS[index % TILTS.length]}deg;animation-delay:${250 + index * 70}ms}`).join('')}
-@keyframes deal{from{transform:translateY(75%) rotate(calc(var(--r) * 6))}}
+/* On a wide window the suite is held as a hand: the cards fanned on an arc round a point far below,
+   each overlapping the one before by the same step, so the hand keeps its width however wide the
+   window grows. Everything is measured from one card's width, itself bounded by the window's width
+   and height. The card the sentence names slides up out of the hand along its own lean. */
+@media (min-width:921px){
+  .tiles{--w:clamp(118px,min(13.4vw,24vh),214px);--pivot:calc(var(--w) * 7.6);height:calc(var(--w) * 1.62);padding-top:clamp(36px,6vh,72px);box-sizing:content-box}
+  .tile{position:absolute;left:50%;top:clamp(36px,6vh,72px);width:var(--w);height:calc(var(--w) * 1.34);margin-left:calc(var(--w) / -2);padding:calc(var(--w) * .1) calc(var(--w) * .1) 0;transform-origin:50% var(--pivot);transform:rotate(var(--a)) translateY(var(--y,0px));transition:transform .6s var(--spring);box-shadow:-6px 2px 14px rgba(46,43,37,.12)}
+  [data-theme='dark'] .tile{box-shadow:-8px 2px 18px rgba(0,0,0,.42)}
+  .tile .who{gap:calc(var(--w) * .045);font-size:max(14px,calc(var(--w) * .094))}
+  .tile .icon{width:max(18px,calc(var(--w) * .15))}
+  .tile .was{font-size:max(13px,calc(var(--w) * .066))}
+  .tile:hover,.tile:focus-visible,.tile.up{--y:calc(var(--w) * -.2);z-index:9}
+${SITE_APPS.map((_, index) => `  .tile:nth-child(${index + 1}){--a:${((index - (SITE_APPS.length - 1) / 2) * FAN_STEP).toFixed(2)}deg;animation-delay:${200 + index * 55}ms}`).join('\n')}
+  /* The hand opens from a stack: every card dealt from the middle out to its place on the arc. */
+  @keyframes fan{from{transform:rotate(0deg) translateY(calc(var(--w) * .5))}}
+  .tile{animation:fan 1s var(--spring) backwards}
+}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
-.tile{animation:deal .9s var(--spring) backwards}
 .hero h1,.hero .sub,.hero .actions,.hero .facts{animation:rise .6s var(--out) backwards}
 .hero .sub{animation-delay:.08s}.hero .actions{animation-delay:.16s}.hero .facts{animation-delay:.24s}
 
@@ -297,7 +312,7 @@ ${LOCALES.map(locale => { const at = locale === 'en' ? '' : `[lang='${locale}'] 
 .slot.later{flex:.75}
 
 /* What it holds to: four lines. */
-.band{max-width:1360px;margin:0 auto;padding:clamp(88px,14vh,160px) var(--side)}
+.band{max-width:1360px;margin:0 auto;padding:clamp(80px,12vh,136px) var(--side)}
 /* Below the apps, each section is laid out and painted only near the window; its last size holds its place. */
 .band,.foot{content-visibility:auto;contain-intrinsic-size:auto 900px}
 .band>h2,.run h2,.both h2{font-size:clamp(40px,5.4vw,76px);font-weight:700;letter-spacing:-.035em;line-height:1;max-width:12em;text-wrap:balance}
@@ -309,8 +324,61 @@ ${LOCALES.map(locale => { const at = locale === 'en' ? '' : `[lang='${locale}'] 
 .holds p{font-size:19px;line-height:1.5;color:var(--muted);max-width:30em}
 ${SITE_APPS.map(app => `.ink-${app.key}{background:${inks(app.seed).light.field}}`).join('')}
 
+/* The apps together: a note, the day it lands on, the alarm that rings with it; three sheets laid down along one thread. */
+.linked{text-align:center;display:grid;justify-items:center}
+.linked>h2{max-width:14em}
+.linked .say{max-width:30em}
+.thread{position:relative;width:100%;margin-top:clamp(40px,7vh,72px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,48px);align-items:start;text-align:left}
+.string{position:absolute;left:4%;right:4%;top:72px;width:92%;height:120px;overflow:visible}
+.string path{fill:none;stroke:var(--outline);stroke-width:2.5;stroke-dasharray:2 9;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.step{position:relative;display:grid;gap:22px;justify-items:center}
+.step>.sheet{--r:24px;width:min(100%,360px);min-height:212px;padding:22px 24px 24px;background:var(--paper);box-shadow:var(--lift);outline:1px solid var(--hair)}
+.step:nth-child(2)>.sheet{transform:rotate(-2.2deg)}.step:nth-child(3)>.sheet{transform:rotate(1.4deg) translateY(18px)}.step:nth-child(4)>.sheet{transform:rotate(-1deg)}
+.step h3{font-size:clamp(19px,1.7vw,22px);font-weight:700;letter-spacing:-.01em}
+.note p{margin-top:12px;font-size:18px;line-height:1.75}
+.ref{display:inline-flex;align-items:center;gap:5px;padding:1px 10px 1px 7px;border-radius:9px;font-weight:600;color:${INK};white-space:nowrap;line-height:1.5}
+.ref .glyph{width:17px;height:17px}.ref b{font-weight:700;opacity:.7}
+.day ul{margin-top:14px;display:grid;gap:10px}
+.day li{display:flex;align-items:center;gap:11px;font-size:16px}
+.day li>span:not(.box){flex:1;min-width:0}
+.day li>.glyph{width:22px;height:22px;color:var(--muted)}
+.day li .icon{width:24px;height:24px}
+.day .box{width:20px;height:20px;border-radius:6px;margin:0 1px}
+.day .event{padding:9px 12px;border-radius:12px;color:${INK};font-weight:600}
+.day .event b{font-variant-numeric:tabular-nums}
+.step>.ring{background:var(--slip);color:var(--on-slip);outline:none}
+.ring .at{font-size:clamp(52px,5vw,68px);font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.ring .when{margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:16px;font-weight:600}
+.ring .when span{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:var(--on-slip-muted)}
+.ring .when .glyph{width:19px;height:19px;color:var(--slip-action)}
+.ring .today{margin-top:18px;padding-top:14px;border-top:1px solid rgba(249,244,237,.14);display:flex;align-items:center;gap:9px;font-size:15px;color:var(--on-slip-muted)}
+.ring .today .glyph{width:19px;height:19px}
+.cap{display:flex;align-items:center;gap:10px;max-width:19em;font-size:17px;line-height:1.35;font-weight:500}
+.cap .icon{width:32px;height:32px}
+.js .linked .step{opacity:0;transform:translateY(26px);transition:opacity .5s var(--out),transform .8s var(--spring)}
+.js .linked.in .step{opacity:1;transform:none}
+.js .linked.in .step:nth-child(3){transition-delay:.12s}.js .linked.in .step:nth-child(4){transition-delay:.24s}
+.js .string path{stroke-dashoffset:200;transition:stroke-dashoffset 1.6s var(--out) .2s}.js .linked.in .string path{stroke-dashoffset:0}
+
+/* Moving in: each source, the file it gives, and the app it goes to, along a dotted way. */
+.move{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:40px clamp(32px,6vw,96px);align-items:center}
+.move h2{font-size:clamp(40px,5.4vw,76px);font-weight:700;letter-spacing:-.035em;line-height:1;max-width:9em;text-wrap:balance}
+.move .say{max-width:21em}
+.moves{border-top:1px solid var(--outline)}
+.moves li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(48px,1fr) auto;align-items:center;gap:18px;padding:18px 0;border-bottom:1px solid var(--outline)}
+.src{display:grid;gap:2px}
+.src b{font-size:clamp(19px,1.7vw,23px);font-weight:650;letter-spacing:-.01em}
+.src span{font-size:15px;color:var(--muted)}
+.way{position:relative;height:24px;display:flex;align-items:center;justify-content:flex-end;color:var(--muted)}
+.way::before{content:'';position:absolute;left:0;right:14px;top:50%;border-top:2px dotted var(--outline)}
+.way .glyph{position:relative;width:20px;height:20px}
+.to{--r:14px;display:inline-flex;align-items:center;gap:10px;min-width:9.5em;padding:6px 14px 6px 6px;border-radius:14px;font-size:clamp(17px,1.5vw,20px);font-weight:650;transition:background-color .2s}
+.to .icon{width:36px;height:36px}
+.to:hover{background:var(--hair)}
+.moves li:hover .way .glyph{transform:translateX(4px);transition:transform .25s var(--out)}
+
 /* Run it: the steps, and the commands on the slip. */
-.run{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px clamp(32px,6vw,96px);align-items:start}
+.run{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:40px clamp(32px,6vw,96px);align-items:start}
 .steps{margin-top:36px;display:grid;gap:18px;counter-reset:step}
 .steps li{display:flex;gap:16px;align-items:baseline;font-size:20px;line-height:1.4;counter-increment:step}
 .steps li::before{content:counter(step);font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);width:1ch}
@@ -351,19 +419,24 @@ html:not(.js) .slip button{display:none}
 .close .logo{width:clamp(96px,10vw,136px);height:auto;aspect-ratio:1}
 .close h2{margin-top:36px}.close p{margin-top:18px;font-size:clamp(18px,1.7vw,24px);line-height:1.42;color:var(--muted)}
 .foot{max-width:1360px;margin:0 auto;padding:56px var(--side) 48px;border-top:1px solid var(--outline);font-size:15px;color:var(--muted)}
-.foot-top{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));gap:36px clamp(24px,4vw,64px);align-items:start}
+.foot-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.1fr) repeat(2,minmax(0,1fr));gap:36px clamp(24px,4vw,64px);align-items:start}
 .foot .brand{color:var(--ink);font-size:20px}.foot .logo{width:34px;height:34px}
 .foot-brand p{margin-top:14px;font-size:17px;max-width:18em}
 .foot nav{display:grid;justify-items:start;gap:2px;font-weight:500}
 .foot nav p{margin-bottom:8px;font-weight:600;color:var(--ink)}
 .foot nav a{padding:6px 0}
+.foot-apps{grid-template-columns:repeat(2,auto);column-gap:28px}.foot-apps p{grid-column:1 / -1}
+.version{font-variant-numeric:tabular-nums}.version:hover{color:var(--ink)}
 .foot a:hover{color:var(--ink)}
 .foot-end{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;margin-top:48px;padding-top:24px;border-top:1px solid var(--hair)}
 .foot-end .lang{margin-left:auto;padding:8px 0}
 .author{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--outline);text-underline-offset:3px;transition:text-decoration-color .2s}
 .author:hover{text-decoration-color:currentColor}
 
-::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.3s}
+.flipping::view-transition-old(root),.flipping::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html{scrollbar-color:color-mix(in srgb,var(--ink) 28%,transparent) var(--home-top)}
 
 @media (max-width:920px){
   .bar{gap:12px}.bar nav{display:none}.bar .lang{margin-left:auto}
@@ -374,7 +447,7 @@ html:not(.js) .slip button{display:none}
   .tiles::-webkit-scrollbar{display:none}
   .tile{flex:0 0 min(68vw,300px);max-width:none;height:auto;aspect-ratio:4/5;margin:0 -7px;padding:22px 22px 0;scroll-snap-align:center;scroll-snap-stop:always;animation:none;transform:rotate(var(--r)) scale(.86);transition:transform .45s var(--spring)}
   .tile.up{--r:0deg;transform:none;z-index:2}
-  .tile:hover{--y:0px}
+${SITE_APPS.map((_, index) => `  .tile:nth-child(${index + 1}){--r:${TILTS[index % TILTS.length]}deg}`).join('\n')}
   .tile .who{font-size:23px;gap:12px}.tile .icon{width:40px}
   .tile .was{font-size:16px;opacity:.8;transform:none}
   .tile .form{left:-16%;top:44%;width:148%}
@@ -389,9 +462,13 @@ html:not(.js) .slip button{display:none}
   .together{grid-template-columns:1fr}.household{min-height:560px}.household .busy{bottom:0}.household .who{width:min(84%,360px)}.household .shared{width:min(86%,410px)}.household .busy{width:min(76%,340px)}
   .holds li{grid-template-columns:auto minmax(0,1fr)}.holds p{grid-column:1 / -1}
   .band{padding-top:72px;padding-bottom:72px}
+  .thread{grid-template-columns:1fr;gap:40px;max-width:420px}.string{display:none}.step:nth-child(3)>.sheet{transform:rotate(1.4deg)}
+  .move{grid-template-columns:1fr}
+  .moves li{grid-template-columns:minmax(0,1fr) auto;gap:6px 14px}.way{display:none}
+  .foot-top{grid-template-columns:repeat(2,minmax(0,1fr))}.foot-apps{grid-column:1 / -1}
   .run,.faq{grid-template-columns:1fr}.slip{transform:none}.faq>div:first-child{position:static}
   .questions details p{padding-right:0}
-  .foot-top{grid-template-columns:repeat(2,minmax(0,1fr))}.foot-brand{grid-column:1 / -1}
+  .foot-brand{grid-column:1 / -1}
   .foot-end .lang{margin-left:0}
 }
 @media (max-width:480px){.bar .btn{padding:0 14px}.bar .btn .long{display:none}.bar .btn .short{display:inline}.brand{font-size:21px}.bar{gap:10px}}
@@ -399,7 +476,8 @@ html:not(.js) .slip button{display:none}
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important}
   .js .app>*,.js .app h2 .l,.screen,.form-big,.pc,.tile,.tile .form,.tile .piece,.forms,.phone,.word,.btn,.chip,.js .dot,.logo-l,.logo-r{transition:opacity .3s ease!important}
-  .js .app>*,.js .app h2 .l,.forms,.phone,.word,.btn,.chip,.tile .form,.tile .piece,.js .dot,.window{transform:none!important}
+  .js .app>*,.js .app h2 .l,.forms,.phone,.word,.btn,.chip,.tile .form,.tile .piece,.js .dot,.window,.js .linked .step{transform:none!important}
+  .js .linked .step{transition:opacity .3s ease!important}.js .string path{stroke-dashoffset:0}
   .turn{transition:none}
   .form-big,.pc{animation:none!important}
   .js .draw{stroke-dashoffset:0}
