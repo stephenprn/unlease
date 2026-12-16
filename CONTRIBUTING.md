@@ -14,31 +14,44 @@ Node 24, plus Java 17 and the Android SDK for the phone apps.
 ```bash
 npm install                                    # the root workspace: the shared packages' tools, the web apps, the server
 cp server/.env.example server/.env             # set UNLEASE_TOKEN and UNLEASE_DATA_DIR=./data
-(cd mobile/notes && npm install)               # Carnet for Android: its own install (React Native pins its own React, ESLint, Jest, Babel)
-(cd mobile/pages && npm install)               # Pages for Android: the same, on the same shared layer (mobile/shared)
+(cd mobile/notes && npm install)               # an app for Android (here Carnet): its own install, React Native pins its own React, ESLint, Jest, Babel
 ```
 
-- The web apps: `npm run dev -w web`, then http://localhost:5173/notes (Carnet) and /pages (Pages). `?demo` runs them against a fake server inside the page (no server, no key, nothing spent).
+The phone apps are `mobile/notes` (Carnet), `pages`, `contacts`, `calendar` (Agenda), `clock`, `radar`, `tasks` and `sport`, all on one shared layer (`mobile/shared`, no install of its own); install the ones you work on.
+
+- The web apps: `npm run dev -w web`, then http://localhost:5173/notes (Carnet), /pages, /contacts, /agenda, /clock, /radar, /tasks or /sport. `?demo` runs them against a fake server inside the page (no server, no key, nothing spent).
 - Server: `npm run dev -w server`.
-- An Android app: `npm start` (Metro) and `npm run android` in `mobile/notes` or `mobile/pages`, on a device or emulator ([mobile/README.md](mobile/README.md)). It installs a dev build (« Carnet Dev », `com.stephenprn.carnet.dev`) beside the app you use, never over it: connect it to a server of your own ([mobile/README.md#dev-builds](mobile/README.md#dev-builds)).
+- An Android app: `npm start` (Metro) and `npm run android` in its `mobile/<app>`, on a device or emulator ([mobile/README.md](mobile/README.md)). It installs a dev build (« Carnet Dev », `com.stephenprn.carnet.dev`) beside the app you use, never over it: connect it to a server of your own ([mobile/README.md#dev-builds](mobile/README.md#dev-builds)).
 
 ## Where things go
 
 - `packages/core`: what every app shares (sync, ids, references, rich text, i18n, formatting, search, the apps' registry, the setup). `packages/design`: the design system's data. `packages/<app>`: an app's domain (`notes` for Carnet, `pages` for Pages), shared by its phone app, its web app and its part of the server.
 - `web/shared`: the shell every web app shares (setup, Réglages, the Administration, storage, sync, components); `web/<app>`: an app's web app (its page, entry and screens). `mobile/shared`: what every phone app shares; `mobile/<app>`: an app's APK. `server/src/apps/<app>`: its part of the server; the rest of `server/src` is the platform, the same for every app.
 
-## Checks
+## Running the tests
 
-Each part has one command that runs its typecheck, lint and tests; CI runs them all and the dictionary check on every pull request.
+The shared packages, the web apps and the server are tested with [Vitest](https://vitest.dev), each phone app with Jest. Each part has one command that runs its typecheck, lint and tests; CI runs the same checks, and the dictionary check, on every push and pull request (`.github/workflows/ci.yml`).
 
 ```bash
-npm run verify                                 # shared packages
-npm run verify -w web
-npm run verify -w server
-(cd mobile/notes && LANG=fr_FR.UTF-8 npm run verify)
-(cd mobile/pages && LANG=fr_FR.UTF-8 npm run verify)
-node tools/i18n/check.mjs
+npm run verify                                 # shared packages: typecheck, lint, tests
+npm run verify -w web                          # the web apps and the website: the same, then their builds
+npm run verify -w server                       # server: typecheck, tests
+(cd mobile/notes && LANG=fr_FR.UTF-8 npm run verify)   # a phone app (its screen tests read French), mobile/shared's tests included
+node tools/i18n/check.mjs                      # every sentence is English and has its French
 ```
+
+While you work, run the tests alone, or only the ones you touch:
+
+```bash
+npm test                                       # the shared packages' tests
+npx vitest run packages/notes                  # a package's
+npx vitest packages/core/src/services          # watched, again on each save
+npm test -w web -- --project notes             # one web app's (a project per app, `site` for the website)
+npm test -w server -- test/calendar.test.ts    # one file of the server's
+(cd mobile/tasks && npm test -- src/ui)        # part of a phone app's (Jest takes a path)
+```
+
+Tests sit in a `__tests__/` folder beside what they test (`*.test.ts` or `*.test.tsx`), the server's in `server/test/`. A fix comes with the test that would have caught it; a change to the record types, the sync or a package's services comes with tests in its package, where both clients and the server get them.
 
 ## A few rules that bite
 
