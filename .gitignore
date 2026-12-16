@@ -64,7 +64,11 @@ yarn-error.log
 .metro-health-check*
 
 # testing
-/coverage
+coverage/
+
+# Python (the generators in tools/)
+__pycache__/
+*.pyc
 
 # Yarn
 .yarn/*
