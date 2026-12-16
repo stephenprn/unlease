@@ -1,11 +1,14 @@
 # Monthly updates, grouped so each ecosystem opens one pull request at a time.
 # Security updates are separate: GitHub opens them as soon as an advisory lands (Settings → Code security).
+# Their commits read like the repository's: `chore: bump …`, no scope.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    commit-message:
+      prefix: chore
     groups:
       actions:
         patterns: ['*']
@@ -15,6 +18,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    commit-message:
+      prefix: chore
     open-pull-requests-limit: 5
     groups:
       minor-and-patch:
@@ -34,6 +39,8 @@ updates:
       - /mobile/sport
     schedule:
       interval: monthly
+    commit-message:
+      prefix: chore
     open-pull-requests-limit: 5
     ignore:
       - dependency-name: '*'
@@ -42,8 +49,13 @@ updates:
       phone-patches:
         update-types: [patch]
 
-  # The image's base (node:24-alpine).
+  # The image's base (node:24-alpine): Node's next LTS is a choice made by hand (`engines`, CI, the image).
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: monthly
+    commit-message:
+      prefix: chore
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
